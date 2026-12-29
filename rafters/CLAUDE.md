@@ -26,14 +26,21 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
 - **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
   steps out of position unless the roster forces it.
-- **Practice builds systems, and there is one model of strength.** Drills raise levels (`S.sys`), the five hold them down (`caps`),
-  and `run()` in `sim.js` turns levels into points a night against what the other club runs. Team strength is the men (`myQ`)
-  plus that, and nothing else. No meters, no per stretch targets, no grades.
-- **Every point of a margin has a name.** `nights()` adds up the men, each system, what they run and the bounces. The verdict
-  and the calendar say it. A new effect on a game goes in that sum or it does not go in.
+- **Practice builds who the team is.** Drills work at a way to play (`S.sys`, hidden, 0 to 10), the five hold it down (`caps`), and the best of them becomes the club's
+  name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Known for it, Feared. The player sees the name, the stripes, the team
+  shape and words. **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
+- **Eight categories, one set for everything:** Shooting, Inside, Plays, Running, Defense, Glass, Legs, Clutch (`CATS` in `drills.js`). A drill belongs to the one it builds
+  the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `board.js` (`COL`, `PX`) and nowhere else.
+- **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`), the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
+  kick to the corner, a turnover) and the trip says so (`b.pk`, `T.log`). Never pay a name in points. After a change to one run `node tools/perks.js`, and `SOLVE=1` to size them again.
+- **Every point of a margin has a name.** `nights()` adds up the men, how drilled they are (`drilled`), the building and the bounces. That is `edge`. What a name did is counted in `at.log`: how many,
+  and what they were worth against the same trips without it. A game it won is one won by no more than that (`swung`). A page says counts, never points.
+- **Every club has a name too** (`SIM.who(S, team)`), each season, from its real men. A name has two that answer it (`ans`), and they take some of it.
+- **One thing to change before a big night and in a series:** play our game, or take away theirs (`choice`, `away`, `COST`). It costs something real, homework makes it better, and it works less once seen.
+- **Team OVR is `SIM.overall`**: the best eight, whole numbers, and what they play like on tired legs. Show it wherever two clubs are compared.
 - **Every game is played by one set of odds.** `trip()` in `game.js` plays every trip of every game the club is in: the calendar, a series, the
   night you watch. `sim.js` hands it one number, points a night, and it only spends that. Who shoots, who is fouled and who makes his free throws moves points
-  between men and minutes and never adds any. Never decide a result in `night.js`, `flow.js` or the booth. After a change to a shot, a set or a foul run `node tools/games.js`:
+  between men and minutes and never adds any. The one thing that does is a club's name (`PERK`). Never decide a result in `night.js`, `flow.js` or the booth. After a change to a shot, a set or a foul run `node tools/games.js`:
   simmed, close and watched have to agree, 12 points of edge in has to be about 12 out, and the year has to look like the year (`YEARS`).
 - **How well a team runs something is asked in one place**, `SIM.runs(S, team, key)`, 0 to 1 (`SIM.runsAll` for all of it at once). The odds, how sharp a set looks and what the booth says all come from it.
 - **Late fouls, timeouts and who is on the floor are rules, not theater.** They live in `game.js`: the bonus, five fouls and he sits, six and he is out, who gets fouled on purpose, when to hold the ball, two for one.
@@ -47,14 +54,17 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
 - **Nobody shares a spot.** `room()` leans two men apart before they meet and `apart()` in `motion.js` keeps them there. Two who belong together for a moment (a handoff, a jump) are `with_` each other.
   A man who goes up at another comes down `beside` him. `tools/bodies.mjs` holds it.
 - **The floor is a true one**, 94 by 50 feet at `FT`, and both corners of the arc have room for a man. The camera shows the whole end being attacked at 390 and 375 wide. `tools/spacing.mjs` holds it.
-- **The booth never makes a number up.** Every line is in `booth.js`, ours, with slots that the game fills. It names no level and no points a night: it talks basketball. What a system is called up there is `CALLED`.
+- **The booth never makes a number up.** Every line is in `booth.js`, ours, with slots that the game fills. It names no level and no points a night: it talks basketball. What a way to play is called up there is `CALLED`, and what it says when a name shows on a trip is `SHOWS`.
   Two people a run, out of ten. No real broadcaster, no real catchphrase. A line stays up long enough to read, and at higher speed there are fewer lines, not faster ones.
 - **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills.** `work()` feeds the one growth model. No second way to train a man.
 - **Practice has no timed input.** Watch it, speed it up or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
-- **A combo nobody has found is never named, in the preview or anywhere.** The clue is all a player gets, and what nearly clicked.
-- **What carries between runs:** combos found, half found clues and known clashes (`rtr_combos`). Drills are learned again.
+- **Nobody gives a clue about a combo** (the owner's call). Not the book, not the preview, not the coach, not a near miss. They are found by trying drills together. The book shows the
+  ones found and a count of the rest. Enough of them are pairs a fan would try (the last lists of `C1`): run `node tools/combos.js` after a change.
+- **What carries between runs:** combos found, known clashes, and a name that went into the walls (`rtr_combos`). Drills are learned again.
+- **There is always something left to earn** (`HONORS`): they count seasons, not stretches, and `strike()` gives them out once a year.
+- **The practice screen stays compact:** small slots, small drill rows, small locked tiles, eight small bars.
 - **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
   chalk language that `board.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
 - **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
@@ -97,8 +107,8 @@ you pick. Its notes live in the knowledge base under `games/rafters/`.
   - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
     the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
   - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
-- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the game
-  plan and the book: `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+- **Files own one thing.** Rules: `sim.js`, `flow.js`, `ui.js`. The library: `drills.js`. The schedule, the report, the night
+  before a big one and the book, and the small parts a name is drawn with (`nameTag`, `stripes`, `bars8`): `board.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -123,9 +133,10 @@ node tools/play.js             a scripted run by touch, ten seasons into season 
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
-node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, and the systems switched off
+node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
+node tools/perks.js            what each step of each name is worth in 1974, 1995 and 2019. SOLVE=1 sizes them. FEEL=1 counts what you would see
 node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
-node tools/combos.js           how many seasons the combos last a player who hunts them
+node tools/combos.js           how fast combos are found with no clues, by an ordinary hand and by a hunter, and how long they last
 ```
 
 The scripts are not cache versioned yet. Add `?v=` and the record before this is linked from

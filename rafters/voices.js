@@ -15,14 +15,14 @@ const OWNERS = [
   { n: 'Vic Dragomir', t: 'hasty', role: 'Club owner', c: '#5b2a2a', tie: '#ffc24a', look: { h: 72, w: 215, tone: 1, hair: 'receding', hairColor: 'black', beard: 'mustache', gear: [] } },
   { n: 'Edna Purcell', t: 'tight', role: 'Club owner', c: '#3a4a44', tie: '#a7c4a0', look: { h: 67, w: 140, tone: 3, hair: 'curly', hairColor: 'grey', beard: 'none', gear: ['glasses'] } },
   { n: 'Sonny Delacroix', t: 'stars', role: 'Club owner', c: '#e9e2d0', tie: '#b22d7c', look: { h: 74, w: 190, tone: 2, hair: 'long', hairColor: 'black', beard: 'goatee', gear: [] } }];
-const { usd, num, ord, name, city } = U, F1 = v => (Math.round(v * 10) / 10).toFixed(1), aO = s => B.SYS[s].a, last = n => n.replace(/^\S+ /, ''), and = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), low = s => s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1), clamp = X.clamp;
+const { usd, num, ord, name, city } = U, aW = s => B.SYS[s].work, wayN = s => B.SYS[s].n, mid = s => wayN(s).replace(/^The /, 'the '), last = n => n.replace(/^\S+ /, ''), and = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), low = s => s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1), clamp = X.clamp;
 const SPOTW = ['point guard', 'shooting guard', 'small forward', 'power forward', 'center'], SKN = Object.fromEntries(U.SK4), WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], some = (n, w) => `${WORD[n] || n} ${w}${n === 1 ? '' : /ch$/.test(w) ? 'es' : 's'}`;
 
 /* ---------- WHAT IS REMEMBERED ---------- */
 const mem = S => S.vox || (S.vox = { seq: 0, seen: 0, n: S.n, log: [], last: {}, used: {}, now: null, snap: null, cnt: {}, beat: '', who: [], owe: null, due: [], asks: 0, askT: -9, star: null, peak: {}, hurtAt: {}, ser: '', met: 0 });
 const owner = S => OWNERS[Math.floor(X.rng(S.seed + ':owner')() * OWNERS.length)], T_ = S => S.n * 5 + (S.phase === 'over' ? 4 : S.stretch), ref = m => ({ i: m.i, p: m.p, no: m.no, n: m.n });
 const best = S => { const l = S.roster.filter(m => !m.out).sort(X.byO), old = l.find(m => m.i === mem(S).star); return old && old.o >= l[0].o ? old : l[0]; };
-const snapOf = S => ({ n: S.n, h: S.hist.length, fans: S.fans, gym: S.gym, arena: S.arena, moves: S.moves || 0, slots: X.slotsOf(S), said: !!S.promise, lib: X.count(S), staff: Object.fromEntries(Object.entries(S.staff).map(([k, w]) => [k, w ? w.n : ''])), sys: { ...S.sys }, five: S.five.slice(), men: Object.fromEntries(S.roster.map(m => { const p = X.pot(S, m); return [m.i, [m.o, m.hurt || 0, p.lo, p.hi, m.with || 0, m.n]]; })) });
+const snapOf = S => ({ n: S.n, h: S.hist.length, fans: S.fans, gym: S.gym, arena: S.arena, moves: S.moves || 0, slots: X.slotsOf(S), said: !!S.promise, lib: X.count(S), staff: Object.fromEntries(Object.entries(S.staff).map(([k, w]) => [k, w ? w.n : ''])), five: S.five.slice(), men: Object.fromEntries(S.roster.map(m => { const p = X.pot(S, m); return [m.i, [m.o, m.hurt || 0, p.lo, p.hi, m.with || 0, m.n]]; })) });
 const gamesIn = (a, b) => X.GAMES.slice(a, b).reduce((x, y) => x + y, 0);
 
 /* ---------- THE TRIGGER TABLE ----------
@@ -33,7 +33,7 @@ const gamesIn = (a, b) => X.GAMES.slice(a, b).reduce((x, y) => x + y, 0);
 const TABLE = GO.TABLE = {}, on = (id, who, w, pri, again, where, move, test) => { TABLE[id] = { id, who, w, pri, again, where, move, test }; };
 
 /* the head coach */
-on('c.hello', 'coach', 2, 95, 'r', 'PG', 'talk', c => c.S.n === 1 && c.V.met && { me: c.S.coach, a: aO(B.HEADS[c.S.coach][0]), b: aO(B.HEADS[c.S.coach][1]) });
+on('c.hello', 'coach', 2, 95, 'r', 'PG', 'talk', c => c.S.n === 1 && c.V.met && { me: c.S.coach, a: aW(B.HEADS[c.S.coach][0]), b: aW(B.HEADS[c.S.coach][1]) });
 on('c.open', 'coach', 2, 60, 'y', 'PG', 'shrug', c => c.fall && c.S.forgot > .05 && { pct: Math.round(c.S.forgot * 100) });
 on('c.combo', 'coach', 2, 92, 0, 'G', 'fist', c => c.prac && c.P.found.length && { combo: B.combos[c.P.found[0]].n, of: and(B.combos[c.P.found[0]].of.map(d => B.D[d].n)), _k: c.P.found[0], _must: 1 });
 on('c.again', 'coach', 1, 30, 2, 'G', 'nod', c => { const k = c.prac && c.P.combos.find(q => !c.P.found.includes(q)); return k && { combo: B.combos[k].n }; });
@@ -43,15 +43,17 @@ on('c.snag', 'coach', 1, 38, 2, 'G', 'down', c => { const s = c.prac && c.P.step
 on('c.skill', 'coach', 1, 34, 1, 'G', 'nod', c => { const g = c.prac && c.gains.filter(q => q.n > 1).sort((a, b) => b.n - a.n)[0]; return g && { man: name(g.m), skill: SKN[g.sk], n: g.n }; });
 on('c.ovr', 'coach', 2, 57, 2, 'G', 'nod', c => { const m = c.prac && c.ups.sort(X.byO)[0]; return m && { man: name(m), o: m.o, _k: m.i }; });
 on('c.rise', 'coach', 2, 66, 'y', 'GB', 'fist', c => { const m = c.S.roster.filter(m => X.isKid(m) && m.was && m.o - m.was >= 3 && (m.got || 0) > 1).sort((a, b) => b.o - b.was - a.o + a.was)[0]; return m && { man: name(m), o: m.o, was: m.was, _k: m.i }; });
-on('c.step', 'coach', 2, 64, 1, 'G', 'fist', c => { if (!c.prac) return; const s = X.SY.filter(s => Math.floor(c.S.sys[s]) > Math.floor(c.P.before[s]) && c.S.sys[s] >= 3).sort((a, b) => c.S.sys[b] - c.S.sys[a])[0]; return s && { sys: aO(s), is: B.SYS[s].pl ? 'are' : 'is', lv: F1(c.S.sys[s]), was: F1(c.P.before[s]), _k: s }; });
-on('c.fade', 'coach', 2, 52, 2, 'P', 'down', c => { if (!c.h || c.opening) return; const o = c.old.sys, s = X.SY.filter(s => o[s] - c.S.sys[s] >= .25 && o[s] >= 3).sort((a, b) => o[b] - c.S.sys[b] - o[a] + c.S.sys[a])[0]; return s && { sys: aO(s), lv: F1(c.S.sys[s]), was: F1(o[s]), _k: s }; });
-on('c.cap', 'coach', 2, 48, 'y', 'G', 'shrug', c => { const C = X.caps(c.S), s = X.SY.filter(s => c.S.sys[s] >= C[s] && c.S.sys[s] >= 4).sort((a, b) => c.S.sys[b] - c.S.sys[a])[0]; return s && { sys: aO(s), cap: F1(C[s]) }; });
+const nameUp = (k, first) => c => { const e = c.prac && (c.P.names || []).find(e => e.k === k && !!e.first === first); return e && { team: wayN(e.m), work: aW(e.m), perk: X.who(c.S, 'me').now, step: B.STEPS[e.s], was: e.was && mid(e.was), _k: e.m + e.s, _must: 1 }; };
+on('c.name', 'coach', 2, 93, 0, 'G', 'fist', nameUp('up', true)); on('c.step', 'coach', 2, 94, 0, 'G', 'fist', nameUp('up', false)); on('c.turn', 'coach', 2, 93, 0, 'G', 'talk', nameUp('new', false));
+const slipped = k => c => { const e = c.h && (c.h.names || []).find(e => e.k === k); return e && { team: wayN(e.m), work: aW(e.m), _must: 1 }; };
+on('c.fade', 'coach', 2, 96, 0, 'PO', 'down', slipped('warn')); on('c.slip', 'coach', 2, 97, 0, 'PO', 'down', slipped('down'));
+on('c.cap', 'coach', 2, 48, 'y', 'G', 'shrug', c => { const G = c.S.id.m && X.progress(c.S), q = G && G.kind === 'men' && B.SYS[G.m]; return q && { team: q.n, work: q.work, men: q.men }; });
 on('c.clash', 'coach', 2, 63, 1, 'G', 'down', c => { const q = c.prac && c.P.newClash[0]; return q && { d1: B.D[q[0]].n, d2: B.D[q[1]].n, _must: 1 }; });
 on('c.heavy', 'coach', 1, 44, 2, 'G', 'down', c => c.prac && c.P.heavy && {});
 on('c.legs2', 'coach', 2, 68, 2, 'PG', 'down', c => c.worn.length > 1 && { a: name(c.worn[0]), b: name(c.worn[1]), en: Math.round(c.worn[0].en) });
 on('c.legs1', 'coach', 1, 50, 1, 'PG', 'down', c => c.worn.length && { man: name(c.worn[0]), en: Math.round(c.worn[0].en), _k: c.worn[0].i });
 on('c.fresh', 'coach', 1, 22, 'y', 'PG', 'nod', c => { const f = c.five; return c.S.stretch > 1 && f.every(m => m.en >= 80) && { en: Math.round(f.reduce((a, m) => a + m.en, 0) / 5) }; });
-on('c.next', 'coach', 2, 53, 1, 'P', 'talk', c => { const good = X.stoppers[c.S.now.id].filter(s => !B.SYS[s].pl).sort((a, b) => c.S.sys[b] - c.S.sys[a])[0]; return good && !c.S.now.old && { city: city(c.S.now.big), sys: aO(c.S.now.id), good: aO(good), _k: c.S.n + '.' + c.S.stretch }; });
+on('c.next', 'coach', 2, 53, 1, 'P', 'talk', c => { const W = X.who(c.S, c.S.now.big); return !c.S.now.old && { city: city(c.S.now.big), team: W.n, perk: W.now, ans: W.ans[0].n, _k: c.S.n + '.' + c.S.stretch }; });
 on('c.foe', 'coach', 2, 74, 'y', 'P', 'fist', c => c.S.stretch === 0 && c.S.now.foe && { city: city(c.S.now.big) });
 on('c.old.lost', 'coach', 2, 70, 'y', 'PB', 'fist', c => { const o = c.S.now.old; return o && !o.won && !c.S.now.foe && { city: city(c.S.now.big), by: last(o.by) }; });
 on('c.old.won', 'coach', 2, 58, 'y', 'PB', 'talk', c => { const o = c.S.now.old; return o && o.won && !c.S.now.foe && { city: city(c.S.now.big) }; });
@@ -59,13 +61,13 @@ on('c.deadline', 'coach', 2, 79, 'y', 'P', 'talk', c => c.S.stretch === X.DEADLI
 on('c.new', 'coach', 2, 73, 0, 'P', 'nod', c => { const m = c.in.find(m => c.S.five.includes(m.i)); return m && { man: name(m), pos: SPOTW[c.S.five.indexOf(m.i)], o: m.o, _k: m.i, _hot: 1 }; });
 on('c.depth', 'coach', 1, 42, 0, 'P', 'nod', c => { const m = c.in.find(m => !c.S.five.includes(m.i)); return m && { man: name(m), o: m.o, _k: m.i }; });
 on('c.left', 'coach', 2, 76, 0, 'P', 'shrug', c => { const i = c.out.find(i => c.old.five.includes(i)); return i && { man: last(c.old.men[i][5]), _k: i, _hot: 1, _must: 1 }; });
-on('c.earned', 'coach', 2, 62, 2, 'PG', 'talk', c => { const l = X.lineup(c.S), q = l.moves.filter(x => x.from < 0); return l.gap >= .3 && q.length === 1 && { man: name(q[0].m), gap: F1(l.gap), _k: q[0].m.i }; });
+on('c.earned', 'coach', 2, 62, 2, 'PG', 'talk', c => { const l = X.lineup(c.S), q = l.moves.filter(x => x.from < 0); return l.gap >= .3 && q.length === 1 && { man: name(q[0].m), _k: q[0].m.i }; });
 on('c.offpos', 'coach', 1, 45, 2, 'PG', 'shrug', c => { const l = c.five.map((m, k) => ({ m, k, v: X.offPts(m, k) })).filter(x => x.v >= 6).sort((a, b) => b.v - a.v)[0]; return l && { man: name(l.m), pos: SPOTW[l.k], pts: l.v }; });
 on('c.thin', 'coach', 2, 65, 3, 'PG', 'shrug', c => { const k = SPOTW.findIndex((_, k) => !c.S.roster.some(m => X.fit(m) && !X.steps(m, k))); return k >= 0 && { pos: SPOTW[k], _k: k }; });
 on('c.road.up', 'coach', 2, 60, 1, 'B', 'fist', c => c.road && c.rw / c.rn >= .62 && { w: c.rw, l: c.rn - c.rw, city: city(c.S.now.big) });
 on('c.road.down', 'coach', 2, 59, 1, 'B', 'down', c => c.road && c.rw / c.rn <= .34 && { w: c.rw, l: c.rn - c.rw, city: city(c.S.now.big) });
 on('c.road.even', 'coach', 1, 43, 0, 'B', 'nod', c => c.road && c.rw / c.rn > .34 && c.rw / c.rn < .62 && { w: c.rw, l: c.rn - c.rw });
-on('c.sysw', 'coach', 2, 61, 2, 'B', 'nod', c => { if (!c.road) return; const n = BOARD.attribution(c.N.at).w, w = c.N.at.wins, s = Object.keys(w).sort((a, b) => w[b] - w[a])[0]; return n >= 3 && { n, sys: aO(s) }; });
+on('c.sysw', 'coach', 2, 61, 2, 'B', 'nod', c => { const d = c.road && c.N.at.won >= 3 && X.did(c.N.at.log, c.N.at.n)[0]; return d && { n: c.N.at.won, cnt: num(d.n), what: d.many }; });
 on('c.eve', 'coach', 2, 54, 1, 'B', 'talk', c => { const m = X.clubMen(c.S, c.S.now.big).sort(X.byO)[0]; return m && { man: name(m), city: city(c.S.now.big), o: m.o, _k: c.S.n + '.' + c.S.stretch }; });
 on('c.slots', 'coach', 2, 72, 0, 'P', 'fist', c => !c.opening && c.old && X.slotsOf(c.S) > c.old.slots && { n: X.slotsOf(c.S), _k: X.slotsOf(c.S), _hot: 1 });
 on('c.camp', 'coach', 1, 36, 'y', 'P', 'nod', c => c.opening && c.S.camp && c.S.camp.length && { man: last(c.S.camp[0]) });
@@ -138,7 +140,7 @@ on('s.high', 'star', 2, 77, 2, 'P', 'fist', c => c.h && c.h.pct >= .66 && { w: c
 on('s.low', 'star', 2, 78, 2, 'P', 'down', c => c.h && c.h.pct <= .3 && { w: c.h.W, l: c.h.L });
 on('s.like', 'star', 2, 74, 0, 'P', 'nod', c => { const m = c.in.slice().sort(X.byO)[0], l = c.S.roster.filter(q => !c.in.includes(q)).sort(X.byO); return m && m !== c.star && l[2] && m.o >= l[2].o && { man: name(m), o: m.o, _k: m.i, _hot: 1 }; });
 on('s.gone', 'star', 2, 81, 0, 'P', 'down', c => { const i = c.out.find(i => c.old.men[i][4] > 2); return i && { man: last(c.old.men[i][5]), n: cap(WORD[c.old.men[i][4]] || '' + c.old.men[i][4]), _k: i, _hot: 1 }; });
-on('s.sys', 'star', 2, 55, 'y', 'GB', 'nod', c => { const lv = X.levels(c.S), s = X.SY.filter(s => !B.SYS[s].pl && /O|D/.test(B.SYS[s].side)).sort((a, b) => lv[b] - lv[a])[0]; return lv[s] >= 5 && { sys: aO(s), lv: F1(lv[s]) }; });
+on('s.sys', 'star', 2, 55, 'y', 'GB', 'nod', c => c.S.id.s > 1 && { team: wayN(c.S.id.m) });
 on('s.mark', 'star', 2, 66, 'y', 'PGB', 'fist', c => c.star.with > 1 && c.V.peak[c.star.i] && c.star.o > c.V.peak[c.star.i] && { o: c.star.o });
 on('s.years', 'star', 2, 59, 'y', 'PGB', 'talk', c => c.fall && c.star.with >= 4 && { n: WORD[c.star.with] ? cap(WORD[c.star.with]) : c.star.with });
 on('s.rook', 'star', 2, 65, 'y', 'PGB', 'nod', c => { const m = c.S.roster.filter(m => m.home && m.y === 1 && !m.out && m !== c.star).sort((a, b) => X.pot(c.S, b).mid - X.pot(c.S, a).mid)[0]; return m && { kid: name(m), pot: U.potT(m) }; });
@@ -159,7 +161,7 @@ on('k.known', 'scout', 2, 60, 'y', 'P', 'nod', c => c.S.staff.scouts && c.known 
 const klass = c => D.rookies.map(m => ({ m, p: X.pot(c.S, m) }));
 on('k.sleeper', 'scout', 2, 76, 'y', 'A', 'talk', c => { if (!c.S.staff.scouts) return; const l = klass(c), q = l.filter(x => x.m.rank > 5).sort((a, b) => b.p.mid - a.p.mid)[0]; return q && l.filter(x => x.p.mid > q.p.mid).length < 6 && { man: q.m.n, rank: ord(q.m.rank), hi: q.p.hi }; });
 on('k.board', 'scout', 1, 40, 'y', 'A', 'talk', c => { const m = c.S.staff.scouts && D.rookies[0]; return m && { man: m.n, o: m.o }; });
-on('k.read', 'scout', 2, 56, 2, 'B', 'talk', c => { if (!c.S.staff.scouts) return; const R = X.readOf(c.S, c.S.now.big).seen; return R.length > 1 && { city: city(c.S.now.big), a: aO(R[0]), b: aO(R[1]) }; });
+on('k.read', 'scout', 2, 56, 2, 'B', 'talk', c => { if (!c.S.staff.scouts) return; const W = X.who(c.S, c.S.now.big); return { city: city(c.S.now.big), team: W.n, perk: W.now }; });
 on('t.hurt', 'trainer', 2, 84, 0, 'P', 'down', c => c.S.staff.trainer && c.hurt && { ...c.hurt, _must: 1 });
 on('t.hurt.end', 'trainer', 2, 70, 0, 'O', 'down', c => { const m = c.S.staff.trainer && c.newHurt[0]; return m && { man: name(m), _k: m.i, _must: 1 }; });
 on('t.back', 'trainer', 2, 67, 0, 'P', 'nod', c => c.S.staff.trainer && c.healed && { ...c.healed, _must: 1 });
