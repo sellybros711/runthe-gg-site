@@ -7,18 +7,18 @@
  * NOTHING OPENS A GUIDE BY ITSELF. A first visit goes straight into day 1,
  * and the goal line (part of the HUD) says the next thing to do. How it
  * works is behind a button on the You page. */
-import { CONFIG, GAME } from './config.js?v=61';
-import { MAP } from './map.js?v=24';
-import { the, nextBest as bestOf, daysTo, shyOf, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, halfwayLost, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, dawnLeft, trainedOf, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, racksOut, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=69';
-import { holeGeom, playRounds } from './shot.js?v=4';
-import { makeBot } from './bot.js?v=64';
-import { createStore } from './store.js?v=69';
+import { CONFIG, GAME } from './config.js?v=62';
+import { MAP } from './map.js?v=25';
+import { the, nextBest as bestOf, daysTo, shyOf, usualNext, tourneyPay, tomorrowOf, whatIf, lossOf, halfwayLost, opensAt, staffingOf, tierRank, crewed, handsFree, isRaw, runs, crewFx, sheetPlan, topOf, greensAt, greensNow, cartsAt, wantedOf, nextSpend, dawnLeft, trainedOf, owedOf, asksOf, lookOf, staffRoster, candidates, crewWork, situationOf, castOf, skillOf, hcpText, perksOf, teamOf, skillsOf, lessonDeal, shopBy, racksOut, shopNow, shopDeal, lessonsNow, TEACH, teaches, jobsOf, placeOfJob, netOf, resume, hasItem, startShift, step, endShift, makeCtx, command, goalOf, clockOf, sheetOf, stations, looksOf, shopList, placeCard, placeAt, shown, holesOf, recordsOf, trophiesOf, milestoneOf, membersOf, decoCheck, designCheck, designDecode, designEncode, designBudget, designPoints, landMap, clubsOf, priceList, moodOf, gmShare, hereAfter, prestigeOf, lookNow, duesOf, seatsOf, eachSpends, trapsOf, geomOf, buildOf, jobOpen, stepsUp, feeOf, holeStep, obShown, sigName, opensOn, stakesOf } from './sim.js?v=70';
+import { holeGeom, playRounds } from './shot.js?v=5';
+import { makeBot } from './bot.js?v=65';
+import { createStore } from './store.js?v=70';
 import { createAnalytics } from './analytics.js?v=1';
-import { createInput } from './input.js?v=4';
-import { createRenderer } from './render.js?v=100';
-import { paperOf, beatsOf, saveSay, goalSay } from './story.js?v=14';
-import './land.js?v=13';   // fetched beside render.js, which uses it, not after it
-import './links.js?v=7';   // and the second property beside map.js, which carries it
+import { createInput } from './input.js?v=5';
+import { createRenderer } from './render.js?v=101';
+import { paperOf, beatsOf, saveSay, goalSay } from './story.js?v=15';
+import './land.js?v=14';   // fetched beside render.js, which uses it, not after it
+import './links.js?v=8';   // and the second property beside map.js, which carries it
 
 const $ = id => document.getElementById(id);
 /* seconds as minutes and seconds. Rounded first, then split: 119.7 seconds is 2:00, never 1:60 */
@@ -1317,7 +1317,7 @@ function fontsLater() {
   /* the course is playable: lift the loading screen */
   Promise.race([fontsCome, new Promise(f => setTimeout(f, FONT_MS))]).then(() => { $('home').classList.remove('wait'); if (window.__loaded) window.__loaded(); });
   /* sound comes after the start too (sound.js): every sound is made in code, so there is nothing more to download */
-  import('./sound.js?v=4').then(m => { SND = m; paintSound(); }, () => {});
+  import('./sound.js?v=5').then(m => { SND = m; paintSound(); }, () => {});
   /* and so does what makes it an installed app: offline, and a new version put on at the home screen (installed.js).
      Fetched a little later still, so it is behind the course's own pictures. With no network it is here already, and has something to say.
      `playing` is a day that is open, a card on it or not: a day picked up again can open on a card, and the clock then stands still until it is answered */

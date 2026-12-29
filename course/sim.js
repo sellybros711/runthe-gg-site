@@ -19,8 +19,8 @@
  * Golfers never path-find. They walk a graph made from the hole list, hold a
  * tee until the hole ahead is clear, and a watchdog moves on any group that
  * has not advanced in cfg.shift.watchdogS. A group can never block the course. */
-import { rngNext, rngPick, mixSeed, HEADINGS, dist, clamp, checksum } from './rng.js?v=3';
-import { holeGeom, holeStrokes } from './shot.js?v=4';
+import { rngNext, rngPick, mixSeed, HEADINGS, dist, clamp, checksum } from './rng.js?v=4';
+import { holeGeom, holeStrokes } from './shot.js?v=5';
 
 /* ---- the round and the route, both made from the list of open holes ---- */
 

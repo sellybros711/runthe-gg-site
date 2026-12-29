@@ -9,7 +9,7 @@
  * The people: Walt, who sold you the course, and Mayor Dee. Every number in a line comes from the config or
  * the day. Presentation only: nothing here reaches the sim or the server. */
 
-import { the, bareName, goalBasis, tellsOf, toldOf, TELLS } from './sim.js?v=69';
+import { the, bareName, goalBasis, tellsOf, toldOf, TELLS } from './sim.js?v=70';
 
 const WALT = 'Walt', MAYOR = 'Mayor Dee';
 /* the rival's owner speaks from config (rival.owner) */

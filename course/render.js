@@ -24,7 +24,7 @@
  *
  * World x is east and y is north; three's X is x and Z is minus y. */
 import * as THREE from './vendor/three-start-42X5EEDR.js';
-import { createLand, tiled } from './land.js?v=13';
+import { createLand, tiled } from './land.js?v=14';
 import { createCrew } from './crew.js?v=7';
 import { createLook, softDraw, createMist, sunAt, gradeAt, costOf, GLSL as FX } from './look.js?v=3';
 
