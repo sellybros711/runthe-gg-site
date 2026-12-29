@@ -10512,7 +10512,7 @@ function camUp(P, fire){ var I = P.ci, d = S.dpr; P.ci = null; if (!I || I.mode 
   var q = I.hist[0]; if (q && q[2] > 0.004 && Math.hypot(I.x - q[3], I.y - q[4]) < 16 * d){ P.aimAng = q[1]; P.pow = q[2]; if (I.curve) camHeld(P, I); } else P.aimAng = I.want; P.pow = Math.max(P.pow, 0.021); strike(); }
 /* THE LINE LIES ON THE CARPET AND GROWS WITH THE PULL (aimNow): a power gauge, straight the way he is aimed, never bent for a slope, never
    stopped by a wall and never the length of the putt. aimPaint draws it, here through the camera behind the ball. */
-function camLine(ctx, P, C, base, now){ var V = P.v3; aimPaint(ctx, P, now, function(x, y){ var z = V.zAt(x, y) + 0.03, dp = V.dep(x, y, z); return { s:V.pc.f / dp, h:V.hid(x, y, z + 0.08), ok:dp > 0.8 }; }, function(x, y){ return V.pr(x, y, V.zAt(x, y) + 0.03); }); }
+function camLine(ctx, P, C, base, now){ var V = P.v3; aimPaint(ctx, P, now, function(x, y){ var z = V.zAt(x, y, 1) + 0.03, dp = V.dep(x, y, z); return { s:V.pc.f / dp, h:V.hid(x, y, z + 0.08), ok:dp > 0.8 }; }, function(x, y){ return V.pr(x, y, V.zAt(x, y, 1) + 0.03); }); }
 // the pull as it was held just before the thumb began to lift: the average of the frames between POWER.from and POWER.to ms ago
 function camHeld(P, I){ var t = performance.now(), n = 0, p = 0, a = 0, a0 = I.hist[0][1], W = window.RTT_PUTT_CAM.wrap; I.hist.forEach(function(h){ if (t - h[0] < POWER.to || h[2] <= 0.004) return; n++; p += h[2]; a += W(h[1] - a0); }); if (n){ P.pow = p / n; P.aimAng = a0 + a / n; } }
 // what the thumb is doing, drawn round the thumb: how hard, where to let go for nothing, and that fine aim is on

@@ -225,8 +225,9 @@ function builder(C){
       for (var s = 2; s < nn; s++){ var f = s / nn, zz = z + dz * f, i = Math.round((x + dx * f - b[0]) / st), j = Math.round((y + dy * f - b[1]) / st); if (zz > HMAX) return false; if (i < 0 || j < 0 || i >= HX || j >= HY) return false; var k = j * HX + i;
         if (CT[k] > zz + 0.04) return true; if (!only && (GR[k] > zz + 0.08 || (TOP[k] > zz && BOT[k] < zz))) return true; } return false; }
     /* THE HEIGHT THE BALL IS DRAWN AT IS THE HEIGHT OF WHAT IS DRAWN UNDER IT. On a jump's ramp that is the ramp, on a bridge that is down
-       (V.clk, the hole's clock) its deck. floorAt is the carpet and the water alone. */
-    function zAt(x, y){ var q, i, h = 0; for (i = 0; i < decks.length; i++){ q = decks[i].b; if (x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1 && (B.out.clk == null || DK.bridgeDown(q, B.out.clk))){ var e = decks[i].z, u = (x - q.x0) / (q.x1 - q.x0), v = (y - q.y0) / (q.y1 - q.y0); return (e[0] * (1 - u) + e[1] * u) * (1 - v) + (e[2] * (1 - u) + e[3] * u) * v; } }
+       (V.clk, the hole's clock) its deck. floorAt is the carpet and the water alone, and down asks for a bridge's deck as if it were
+       down, which is where the aim line lies: a gauge does not jump as a bridge lifts. */
+    function zAt(x, y, down){ var q, i, h = 0; for (i = 0; i < decks.length; i++){ q = decks[i].b; if (x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1 && (down || B.out.clk == null || DK.bridgeDown(q, B.out.clk))){ var e = decks[i].z, u = (x - q.x0) / (q.x1 - q.x0), v = (y - q.y0) / (q.y1 - q.y0); return (e[0] * (1 - u) + e[1] * u) * (1 - v) + (e[2] * (1 - u) + e[3] * u) * v; } }
       for (i = 0; i < wedges.length; i++) h = Math.max(h, wedges[i].on(x, y)); return D.surf(x, y) + h; }
     B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:[X0, Y0, X1, Y1],
       haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:zAt, floorAt:D.surf, deck:deck, clk:null, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };

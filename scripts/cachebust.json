@@ -3171,8 +3171,8 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "163",
-      "sha": "e7d4ae766b768e17"
+      "v": "164",
+      "sha": "8e95ebea9a80c943"
     },
     "putt/land.js": {
       "v": "37",
@@ -3183,8 +3183,8 @@
       "sha": "b494485c573f8bdb"
     },
     "putt/cam3d.js": {
-      "v": "4",
-      "sha": "8da99a4e6b0bff14"
+      "v": "5",
+      "sha": "dc9e3e81990785eb"
     },
     "putt/trip3d.js": {
       "v": "22",
