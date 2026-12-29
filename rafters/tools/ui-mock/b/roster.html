@@ -1,0 +1,23 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>B. The five, cut out</title><link rel="stylesheet" href="b.css">
+<style>
+body { background: var(--club); color: #fff; }
+.court { position: absolute; left: -12%; top: 0; width: 124%; height: 58vh; } .court path, .court circle { fill: none; stroke: #37a3a6; stroke-width: 5; }
+.team { position: absolute; z-index: 6; right: 12px; top: 12px; text-align: right; font: 400 20px/1.05 Tall; text-transform: uppercase; white-space: nowrap; } .team b { float: right; font: 400 62px/.75 Wood; letter-spacing: -4px; color: var(--trim); margin: 0 0 0 9px; }
+.pl { position: absolute; min-width: 60px; min-height: 60px; } .pl .cut { position: relative; display: block; } .pl .cut canvas { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(5px 5px 0 #06363c); }
+.pl b { position: absolute; z-index: 2; font-family: Wood; font-weight: 400; line-height: .75; letter-spacing: -.06em; color: var(--trim); text-shadow: 3px 3px 0 #06363c; } .pl span { position: absolute; z-index: 3; white-space: nowrap; font: 400 23px/1 Tall; text-transform: uppercase; background: #14181c; padding: 3px 7px; } .pl span em { font-style: normal; color: #ff9d8a; }
+.bench { position: absolute; left: 0; right: 0; top: 58vh; bottom: 56px; background: var(--trim); color: var(--ink); overflow-y: auto; scrollbar-width: none; padding: 8px 12px 16px; clip-path: polygon(0 16px, 100% 0, 100% 100%, 0 100%); }
+.bench button { display: flex; align-items: center; width: 100%; min-height: 44px; border-bottom: 2px solid var(--ink); gap: 9px; } .bench b { font-family: Wood; font-weight: 400; letter-spacing: -.05em; line-height: .9; width: 82px; } .bench i { font-family: Tall; font-style: normal; text-transform: uppercase; line-height: 1; flex: 1; } .bench span { font-size: 14px; line-height: 1.1; text-align: right; } .bench button:first-child { color: #c0201a; border-color: #c0201a; }
+/* one strip of ink as long as the wage line. What is left is bare paper */
+.wage { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: #fff; color: #fff; font: 400 23px/56px Tall; text-transform: uppercase; } .wage i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); font-style: normal; padding-left: 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+</style></head><body>
+<svg class="court" viewBox="0 0 480 490" preserveAspectRatio="none"><path d="M150 -10L118 210H362L330 -10M20 -10C20 420 460 420 460 -10M-20 480H500"/><circle cx="240" cy="210" r="62"/></svg>
+<button class="home">&lt; Out</button><div class="team"></div><div id="five"></div><div class="bench" id="bench"></div><div class="wage"></div>
+<script src="../shared/boot.js"></script><script src="b.js"></script><script>
+MOCK.ready(S => { const M = MOCK, $ = q => document.querySelector(q), us = S.us, h = innerHeight, sz = o => Math.round(20 + (o - 65) * 1.9); $('.team').innerHTML = `<b>${us.o}</b>Attack ${us.a}<br>Defense ${us.d}`;
+  /* nearer is bigger, and better is bigger type */
+  const P = [['Thorpe', 'PF', 14, 6.5, 17, 'sad', 4, 62, 8, 'worn out'], ['Bol', 'C', 55, 8.5, 21, 'flex', 5, -42, 36, 'to 76'], ['McMillan', 'SF', 72, 29, 22, 'hips', 5, -42, 20, 'is a PG'], ['Harper', 'SG', 3, 26.5, 23.5, 'sadB', 2, 84, 34, 'worn out'], ['Paxson', 'PG', 42, 36, 21, 'hold', 4, -68, 138, '']];
+  $('#five').innerHTML = P.map(([n, at, x, y, H, pose, f, bx, by, say], i) => { const m = M.man('us', n); return `<button class="pl" style="left:${x}%;top:${y}vh;z-index:${i + 1}"><i class="cut" data-pm="us:${n}" data-p="${pose}" data-f="${f}" data-z="3" data-h="${Math.round(H * h / 100)}"></i><b style="left:${bx}px;top:${by * h / 844}px;font-size:${Math.round((sz(m.o) - 12) * 1.18)}px">${m.o}</b><span style="${x > 60 ? 'right:-6px' : 'left:0'};bottom:-2px">${at} ${n} <em>${say}</em></span></button>`; }).join('');
+  $('#bench').innerHTML = us.men.filter(m => !P.some(p => p[0] === m.n)).sort((a, b) => b.o - a.o).map((m, i) => `<button><b style="font-size:${sz(m.o)}px">${m.o}</b><i style="font-size:${Math.round(18 + (m.o - 60) * .8)}px">${m.p} ${m.n}</i><span>${i ? M.pot(m) === '' + m.o ? 'At his best' : 'Could be ' + M.pot(m) : 'Healthy again.<br>Better than Paxson'}</span></button>`).join('');
+  const L = S.line; $('.wage').innerHTML = `<i style="width:${L.pay / L.line * 100}%">${M.usd(L.pay)} of ${M.usd(L.line)} in wages. ${M.usd(L.room)} left</i>`; B.men(); B.paper(); });
+</script></body></html>

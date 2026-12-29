@@ -1,0 +1,46 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="may"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A. The series, from the rafters</title><link rel="stylesheet" href="a.css">
+<style>
+.stage { bottom: 158px; }
+.ban { text-align: center; }
+.ban h2 { font-weight: 400; line-height: .85; letter-spacing: .5px; }
+.ban .n { display: block; font-size: 134px; line-height: .74; margin: 9px 0 6px; text-shadow: 0 4px rgba(20, 8, 8, .5); }
+.ban .id { display: block; font-size: 29px; line-height: .9; } .ban small { font-size: 18px; opacity: .92; }
+#us { left: -10px; top: 5.5vh; width: 202px; height: 32.6vh; padding: 21px 6px 0 12px; z-index: 3; color: #fffaf0; }
+#them { right: 8px; top: 8vh; width: 158px; height: 27.5vh; padding: 19px 6px 0; z-index: 1; color: #fffaf0; }
+#us h2 { font-size: 27px; } #them h2 { font-size: 21px; } #them .n { font-size: 98px; margin: 8px 0 5px; } #them .id { font-size: 23px; }
+#line { right: 0; top: 37.6vh; z-index: 2; }
+#line::before { content: ''; position: absolute; left: 196px; right: 3px; top: -34vh; height: 34vh; border: solid #55403a; border-width: 0 3px; z-index: -1; }
+#legs { position: absolute; left: 22px; right: 16px; top: 25.6vh; font-style: normal; font-size: 21px; line-height: .85; color: #ffd35a; }
+.pick { position: absolute; z-index: 4; bottom: 158px; width: 34%; height: 22vh; min-height: 138px; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 0 7px 10px; font-size: 25px; line-height: .8; color: #e0c0a4; text-shadow: 0 2px #2a1210; }
+.pick[aria-pressed=true] { color: #fff; }
+.boards { display: flex; background: #120c0b; border: solid #6d4a3a; border-width: 4px 0 3px; }
+.boards button { flex: 1; min-height: 50px; padding: 5px 4px 4px 10px; font-size: 20px; line-height: .86; color: #b48f74; border-right: 3px solid #3a2620; }
+.boards button[aria-pressed=true] { flex: 1.35; color: #ffd35a; background: radial-gradient(circle at 50% 120%, #7a4a12, #2a1609 75%); font-size: 23px; text-shadow: 0 0 9px #ff9a2e; }
+.say { height: 40px; padding: 5px 12px 0; font-size: 19px; line-height: .92; background: #2a1914; color: #f0d5b4; }
+@media (max-height: 740px) { #legs { display: none; } #line { top: 35.5vh; } .ban .n { font-size: 92px; } #them .n { font-size: 74px; } #us { height: 31.6vh; width: 186px; padding-top: 25px; } #them { height: 27.5vh; top: 7vh; } #us h2 { font-size: 23px; } .ban .id { font-size: 24px; } #them .id { font-size: 20px; } .ban small { font-size: 16px; } .pick { font-size: 22px; } }
+</style></head><body>
+<div class="stage" id="st"></div>
+<button class="exit"><b>BACK</b></button>
+<section class="cloth ban sway" id="us"><h2>Port Calder</h2><b class="n" data-n></b><span class="id">Runners</span><small>Known for it</small><em id="legs"></em></section>
+<section class="cloth ban sway" id="them" style="animation-delay:-2s"><h2>Los Angeles</h2><b class="n" data-n></b><span class="id">Closers</span><small>Feared</small></section>
+<div class="bulbs" id="line" role="img"></div>
+<button class="pick" style="left:0" aria-pressed="true">Ride<br>the five</button><button class="pick" style="left:33%" aria-pressed="false">Play it<br>straight</button><button class="pick" style="left:66%" aria-pressed="false">Go<br>deep</button>
+<div class="table"><div class="say" id="say"></div><div class="boards"><button class="bd" aria-pressed="true">Run on every miss</button><button class="bd" aria-pressed="false">Harper on Worthy</button><button class="bd" aria-pressed="false">Slow it down</button></div><button class="horn">Tip off<small>Game 5, in Los Angeles</small></button></div>
+<script src="../shared/boot.js"></script><script src="a.js"></script><script>
+MOCK.ready(S => {
+  const M = MOCK, $ = q => document.querySelector(q), us = S.us, la = S.of('LAL'), P = S.post, tired = M.tonight(us.men), W = KITS.tonight('LAL', RUN.mar.club, 1988);
+  $('#us [data-n]').textContent = us.o; $('#them [data-n]').textContent = la.o; $('#legs').textContent = tired + ' on these legs';
+  A.cloth($('#us'), { c: RUN.mar.club.c, t: RUN.mar.club.t, tail: 'v', rope: 90, seed: 2, cut: 9 }); A.cloth($('#them'), { c: M.color('LAL'), t: '#fdb927', tail: 'v', rope: 110, seed: 5, cut: 11, dim: .12 });
+  /* the line score. The bigger number of each night is lit, the smaller one only glows */
+  const w = []; [['YOU', 0, 3], ['L.A.', 1, 14]].forEach(([t, k, y]) => { w.push({ t, x: 2, y, c: '#d9b98c' }, { t: '' + [P.x, P.y][k], x: 114, y, c: '#ffffff' }); P.g.forEach((g, i) => w.push({ t: '' + g.s[k], x: 27 + i * 21, y, c: (g.s[0] > g.s[1]) === (k === 0) ? '#ffc23a' : '#8a3d16' })); }); A.bulbs($('#line'), 121, 24, w, { p: 3 }); $('#line').setAttribute('aria-label', 'Two games each. ' + P.g.map((g, i) => `Game ${i + 1}: ${g.s.join(' to ')}`).join('. '));
+  const st = $('#st'), B = A.bowl(st, { host: KITS.house('LAL', 'Los Angeles', 1988), crowd: KITS.crowd('LAL', 1988), eye: 0 }), g = B.g, H = B.st.H, X = B.st.W, keep = PPL.cv(g.canvas.width, g.canvas.height); keep.getContext('2d').drawImage(g.canvas, 0, 0); st.append(A.roof(X * B.st.k, 150)); g.fine = B.st.fine;
+  const five = ['Petersen', 'Thorpe', 'Harper', 'Jackson', 'McMillan'], kit = n => M.dress('us', M.man('us', n), W.away), fresh = ['Bol', 'Oldham', 'Paxson', 'Majerle', 'Sparrow'], y0 = H - 47;
+  const group = (cx, l) => l.map(([n, dx, dy, pose, f]) => ({ kit: kit(n), x: cx + dx, y: y0 + dy, pose, f }));
+  const G = [group(X * .165, [['Petersen', -25, -17, 'sad', 4], ['Jackson', 21, -17, 'hips', 5], ['McMillan', -4, -10, 'hips', 4], ['Thorpe', 15, 0, 'sadB', 4], ['Harper', -17, 3, 'sad', 3]]), group(X * .5, [['Bol', 17, -16, 'idle', 4], ['Petersen', -20, -13, 'hips', 4], ['Paxson', -2, 2, 'clapA', 4]]), group(X * .83, [['Bol', 13, -18, 'flex', 4], ['Oldham', -21, -16, 'ready', 4], ['Majerle', 24, -2, 'pump', 4], ['Sparrow', -13, 1, 'clapA', 4], ['Paxson', 6, 4, 'cheerA', 4]])];
+  const theirs = ['Worthy', 'Johnson', 'Abdul-Jabbar', 'Woolridge', 'Scott'].map((n, i) => { const m = la.men.find(q => q.n === n) || la.men[i]; return { kit: M.dress('LAL', m, W.home), x: X * (.36 + i * .145), y: B.a.yF + 20 + (i & 1) * 7, pose: ['hips', 'hold', 'ready', 'flex', 'hips'][i], f: 4 }; });
+  const SAY = [`<b>Harper and Thorpe are gassed.</b> You play like a ${tired}, and round two only gets heavier.`, 'Your five, with a breather each. Nothing gained. Nothing spent.', '<b>Paxson and Bol take real minutes.</b> Legs come back. Harper sits more than you like.'];
+  const light = n => { B.st.at(0, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(keep, 0, 0); B.st.at(0, 0); if (H > 400) A.men(g, theirs, .12); g.fillStyle = 'rgba(22,9,10,.42)'; g.fillRect(0, B.a.yF - 14, X, H); g.fillStyle = 'rgba(22,9,10,.5)'; g.fillRect(0, H - 34, X, 34); G.forEach((l, i) => i !== n && A.men(g, l, .62)); A.spot(g, X * [.165, .5, .83][n], y0 - 3, 47, [X * [.3, .55, .7][n], 8], 1); A.men(g, G[n], 0); $('#say').innerHTML = SAY[n]; };
+  light(0); M.pick('.pick', light); M.pick('.bd');
+});
+</script></body></html>

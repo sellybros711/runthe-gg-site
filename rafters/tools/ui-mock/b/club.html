@@ -1,0 +1,22 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>B. The club, as tonight's program</title><link rel="stylesheet" href="b.css">
+<style>
+body { background: var(--trim); }
+.mast { position: absolute; z-index: 1; left: -7px; top: 10px; font: 400 99px/.8 Wood; letter-spacing: -7px; color: var(--red); white-space: nowrap; }
+.town { position: absolute; left: 0; right: 0; top: 60px; height: 43vh; overflow: hidden; clip-path: polygon(0 34px, 100% 0, 100% calc(100% - 56px), 0 100%); } .town canvas { position: absolute; }
+#me { z-index: 4; right: -26px; top: 20vh; }
+.big { position: absolute; z-index: 5; left: 2px; top: calc(43vh - 58px); font: 400 158px/.75 Wood; letter-spacing: -11px; color: #fff; text-shadow: 5px 5px 0 var(--ink); }
+.sub { position: absolute; z-index: 6; left: 0; top: calc(43vh + 64px); background: var(--ink); color: #fff; padding: 6px 14px 7px 12px; font: 400 27px/1 Tall; text-transform: uppercase; } .sub small { font-size: 20px; color: var(--trim); margin-left: 6px; }
+.nums { position: absolute; z-index: 3; left: 12px; right: 12px; top: calc(43vh + 107px); display: flex; align-items: baseline; gap: 16px; font: 400 23px/1 Tall; text-transform: uppercase; } .nums b { font: 400 39px/1 Wood; letter-spacing: -2px; }
+.toc { position: absolute; left: 12px; right: 12px; top: calc(43vh + 150px); bottom: 74px; display: flex; flex-direction: column; border-top: 5px solid var(--ink); justify-content: space-evenly; }
+.toc button { display: flex; align-items: baseline; min-height: 44px; font: 400 32px/1 Tall; text-transform: uppercase; padding-top: 7px; } .toc button i { flex: 1; margin: 0 7px; height: 4px; background: radial-gradient(circle 1.7px at 4px 2px, var(--ink) 95%, #0000) 0 0/8px 4px; } .toc button span { font: 700 16px/1 Small; text-transform: none; } .toc button.hot { color: var(--red); }
+.go { position: absolute; bottom: 0; }
+@media (max-height: 740px) { .big { font-size: 118px; top: calc(43vh - 38px); } .sub { top: calc(43vh + 47px); font-size: 23px; } .nums { top: calc(43vh + 87px); } .nums b { font-size: 31px; } .toc { top: calc(43vh + 124px); bottom: 66px; } .toc button { font-size: 25px; } }
+</style></head><body>
+<b class="mast">Herons</b><div class="town" id="town"></div><i class="cut" id="me" data-pm="us:Harper" data-p="hold" data-f="3" data-z="3"></i><b class="big"></b><div class="sub">Runners <small>Known for it</small></div>
+<div class="nums"></div><nav class="toc"><button class="hot">The five<i></i><span>Two of them are worn out</span></button><button>The office<i></i><span>2 clubs called</span></button><button>The league<i></i><span>7th of 26</span></button><button>The book<i></i><span>23 of 73 drills</span></button></nav>
+<button class="go">Practice<small>4 of 4, then Boston</small></button>
+<script src="../shared/boot.js"></script><script src="b.js"></script><script>
+MOCK.ready(S => { const M = MOCK, $ = q => document.querySelector(q), us = S.us; $('.big').textContent = us.o; $('.nums').innerHTML = `<b>${S.W}-${S.L}</b><span>${M.num(S.fans)} fans</span><span>${M.usd(S.cash)}</span>`; $('#me').dataset.h = Math.round(innerHeight * .37);
+  const T = HOME.scene(RUN.mar.club, { arena: 1, gym: 1, scout: 0 }, 0, 'dusk').c, t = $('#town'); const c = PPL.cv(T.width, T.height); c.getContext('2d').drawImage(T, 0, 0); const k = 1; c.style.cssText = `width:${T.width * k}px;left:${(t.clientWidth - T.width * k) / 2 + 26}px;top:${-innerHeight * .03 - 62}px`; t.append(c); B.men(); B.paper(); });
+</script></body></html>
