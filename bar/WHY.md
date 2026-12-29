@@ -3517,16 +3517,31 @@ With four on the menu, two can be unjudged on one night. The critics judge one a
 
 ### `lantern.js`
 
-THE NEVER-OUT LANTERN. Its own file, for a pub that has won one: about 2 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
+WHAT HANGS FOR THE AWARDS: a clipping, a plaque and THE NEVER-OUT LANTERN. Its own file, for a pub that has won any of them: about 4 KB behind the loading screen (`lampIn` in `main.js`), and nothing for anybody else. `labpage.js` asks for it too, long before a win
 can need it. No lamp in it (`PointLight`): the number of lamps is in every shader, and one more on the night of the win would stop the room while all of them were made again. What it throws on the wall and
 in the air are glows, which the room draws in one call for all of them. It is about twice as big as a real one and hangs out from the wall, to be read on a phone.
 
 It is up when `fa` is an earlier night. On the night itself it waits for `ui.lamp`: the page says 0 until the night card, the story and the shop are off the room, then 1, and it drops onto its hook and lights.
 With reduced motion it is simply there, lit. A plate hangs under it for each win.
 
+THE CLIPPING AND THE PLAQUE (the owner: "a framed clipping and plaque in the room for the lower awards"). A drink that is a Neighborhood favorite puts the clipping up, Best in the city the plaque. One of each
+for the pub, however many drinks win: the wall has room for that and no more, and with no name on them a second would say nothing new. The Originals page says which drink has what. A name was not painted
+because it could not be read: the page of the clipping is about 25 dots wide on a phone. So it has a headline's shape and a picture of a drink.
+
+They are flat, painted and close to a keepsake in size, and stand in its row. The row over the back shelf is ten even places now, not eight: the regulars keep theirs from the third on, and the first two, at the
+kitchen end, wait for these. That end is on a phone's screen from the opening on, and the wall there never moves when a wall is knocked out or the bar gets longer. Every other wall place is one a player
+can hang something on, or off a phone's screen. The lantern hangs in the gap between the fifth and sixth keepsake (`keepAt(map, 4.5)`), at both lengths of the bar.
+
+The plaque is painted brass, not polished: a flat polished face at that height only mirrors the dark.
+
+### `hangs` (`lab.js`)
+
+For the clipping and the plaque: -1 not won, 0 won tonight and never before, 1 up already. A drink climbs one award a night, so one at the second award had the first on an earlier night. It is worked out from
+`f` and `fa`, which every pub with an award has, so an older save has both up on its next load. Nothing new is saved and no rule reads it.
+
 ### `labIn`, `lampIn` (`main.js`)
 
-The lantern has to be there at the first look, so it comes with the rules, wherever a pub comes in.
+What hangs for an award has to be there at the first look, so it comes with the rules, wherever a pub comes in.
 
 ## `lab.js` (the short ones)
 
