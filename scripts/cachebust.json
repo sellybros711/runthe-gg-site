@@ -3171,20 +3171,20 @@
       "sha": "260c8dc0bc33a527"
     },
     "putt/putt.js": {
-      "v": "159",
-      "sha": "7afe7f3093ef0e0e"
+      "v": "162",
+      "sha": "c1e787fd9be39d98"
     },
     "putt/land.js": {
       "v": "37",
       "sha": "95e62624b1cb56ef"
     },
     "putt/hole3d.js": {
-      "v": "25",
-      "sha": "abcf8dec4cc4e243"
+      "v": "26",
+      "sha": "b494485c573f8bdb"
     },
     "putt/cam3d.js": {
-      "v": "1",
-      "sha": "1cc4e8b975841dc1"
+      "v": "3",
+      "sha": "879d3e0633d669c6"
     },
     "putt/trip3d.js": {
       "v": "22",

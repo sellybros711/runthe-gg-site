@@ -77,6 +77,23 @@ function builder(C){
     for (j = 0; j < ny; j++) for (i = 0; i < nx; i++){ var lo = -1, hi = -1; for (k = 0; k < nz; k++) if (G[(k + 2) * DK + (j + 2) * DJ + i + 2]){ if (lo < 0) lo = k; hi = k; } if (hi >= 0) cols.push(x0 + i * sv, y0 + j * sv, z0 + lo * sv - hs, z0 + hi * sv + hs, B.course ? 1 : 0); }
     B.chunks.push({ a:from, n:B.sol.n - from, c:[x0 + nx * sv / 2, y0 + ny * sv / 2, z0 + nz * sv / 2], r:Math.hypot(nx, ny, nz) * sv / 2, land:!B.course, own:B.course, hx:nx * sv / 2, hy:ny * sv / 2 }); };
 
+  /* A JUMP'S RAMP IS ONE SMOOTH PLANE (the owner, 2026-12-29: "Slopes need to be smooth"), where voxels made stairs of it. It rises from
+     the carpet itself at its foot to the very height the ball leaves its lip at. Striped along the way it is ridden, on a plain base. */
+  var wedges = [];
+  B.wedge = function(rp, floor, col){ var L = rp.len, hw = rp.w / 2, hh = rp.h, dx = rp.dx, dy = rp.dy, from = B.sol.n, N = Math.max(2, Math.ceil(L / 0.6)), TRIM = 0.12, PALE = '#f4efe2', WOOD = '#5b4a3a', a, i, j, c;
+    var at = function(a, s, z){ var x = rp.x + dx * a - dy * s, y = rp.y + dy * a + dx * s; return [x, y, floor(x, y) + z]; }, rise = function(a){ return hh * (1 + a / L); };
+    var tint = function(c, nx, ny, nz, m){ var q = shades(c)[toneOf(nx, ny, nz)]; return graded(q[0] * m, q[1] * m, q[2] * m, 255); }, cuts = [-hw]; for (c = 0.625; c < rp.w - 0.01; c += 0.625) cuts.push(c - hw); cuts.push(hw);
+    wedges.push({ on:function(x, y){ var a = (x - rp.x) * dx + (y - rp.y) * dy; return a <= 0 && a >= -L && Math.abs((y - rp.y) * dx - (x - rp.x) * dy) <= hw ? rise(a) : 0; } });
+    for (j = 0; j < cuts.length - 1; j++){ var s0 = cuts[j], s1 = cuts[j + 1], cl = j % 2 ? PALE : col, top = tint(cl, -dx * hh / L, -dy * hh / L, 1, 1);
+      for (i = 0; i < N; i++){ var a0 = -L + L * i / N, a1 = -L + L * (i + 1) / N; B.sol.quad(at(a0, s0, rise(a0)), at(a0, s1, rise(a0)), at(a1, s1, rise(a1)), at(a1, s0, rise(a1)), top); }
+      B.sol.quad(at(0, s0, -0.3), at(0, s1, -0.3), at(0, s1, hh - TRIM), at(0, s0, hh - TRIM), tint(WOOD, dx, dy, 0, 0.9)); B.sol.quad(at(0, s0, hh - TRIM), at(0, s1, hh - TRIM), at(0, s1, hh), at(0, s0, hh), tint(cl, dx, dy, 0, 0.95)); }
+    [-1, 1].forEach(function(sd){ var s = sd * hw, nx = -dy * sd, ny = dx * sd, ec = (sd < 0 ? 0 : cuts.length - 2) % 2 ? PALE : col; for (i = 0; i < N; i++){ var a0 = -L + L * i / N, a1 = -L + L * (i + 1) / N, t0 = rise(a0), t1 = rise(a1), u0 = Math.max(0, t0 - TRIM), u1 = Math.max(0, t1 - TRIM);
+      B.sol.quad(at(a0, s, 0), at(a1, s, 0), at(a1, s, u1), at(a0, s, u0), tint(WOOD, nx, ny, 0, 0.9)); B.sol.quad(at(a0, s, u0), at(a1, s, u1), at(a1, s, t1), at(a0, s, t0), tint(ec, nx, ny, 0, 0.95)); } });
+    // what the sun and the camera ask of it: its height every quarter foot, and one box
+    for (a = -L; a <= 0; a += 0.12) for (c = -hw; c <= hw; c += 0.2){ var p = at(a, c, 0); cols.push(p[0], p[1], p[2], p[2] + rise(a), 1); }
+    var m = at(-L / 2, 0, hh / 2), hx = (Math.abs(dx) * L + Math.abs(dy) * rp.w) / 2, hy = (Math.abs(dy) * L + Math.abs(dx) * rp.w) / 2; B.chunks.push({ a:from, n:B.sol.n - from, c:m, r:Math.hypot(hx, hy, hh / 2), land:false, own:true, hx:hx, hy:hy,
+      past:function(x, y){ return (x - rp.x) * dx + (y - rp.y) * dy > 0; } }); };   // it is seen through only for a ball lying past its lip, never for the one riding it
+
   /* DAY OR NIGHT, asked of the world's own picture. Many lands paint a sky over their far edge (LD.after): it is run onto a small
      canvas and read off, top and bottom. A land that paints none keeps the ground's rule, but for the day worlds with a dark floor. */
   var DAY = { temple:1, wonderland:1, dino:1, oz:1, cyclops:1, medusa:1, olympus:1, beanstalk:1, lochness:1, himalayas:1, pacific:1, bigtop:1, notredame:1, treasure:1 };
@@ -138,33 +155,42 @@ function builder(C){
     NX = Math.ceil(NX / 8) * 8; NY = Math.ceil(NY / 8) * 8;
     var MA = new Uint8Array(NX * NY), ZO = new Float32Array(NX * NY), FH = new Float32Array((NX + 1) * (NY + 1)), carpet = new Uint32Array(NX * NY), matAt = C.matFn || function(x, y){ return C.mats.at(x, y); };
     for (j = 0; j <= NY; j++){ for (i = 0; i <= NX; i++) FH[j * (NX + 1) + i] = F.h(ox + i * cs, oy + j * cs) * K; if ((j & 31) === 31) yield; }
+    // a cell on a slope (C.slopeAt: a ramp lane, a river that runs down a level) is not flat at one height: its corners are each asked, so
+    // the lane is one smooth surface and not a step to a landing. SL is which slope, ZO then only how far under the floor its water lies
+    var slopeAt = C.slopeAt || function(){ return null; }, SLS = [], SL = new Uint8Array(NX * NY);
     for (j = 0; j < NY; j++){ for (i = 0; i < NX; i++){ k = j * NX + i; x = ox + (i + 0.5) * cs; y = oy + (j + 0.5) * cs; m = matAt(x, y); MA[k] = m === M.OUT ? 0 : m + 1;
-        if (m !== M.OUT) ZO[k] = TZ(x, y) + (m === M.WATER || m === M.ICE ? -0.22 : m === M.FLOW ? -0.16 : 0); } if ((j & 7) === 7) yield; }
+        if (m !== M.OUT){ var sl = slopeAt(x, y); if (sl){ if (SLS.indexOf(sl) < 0) SLS.push(sl); SL[k] = SLS.indexOf(sl) + 1; } ZO[k] = (sl ? 0 : TZ(x, y)) + (m === M.WATER || m === M.ICE ? -0.22 : m === M.FLOW ? -0.16 : 0); } } if ((j & 7) === 7) yield; }
+    // the water a bridge crosses lies under its deck, all of that water: a floor that dips would else have set the deck in it
+    var DK = window.RTT_PUTT, decks = DK.deckZ ? (C.bridges || []).map(function(q){ return { b:q, z:DK.deckZ(C, q, D.surf) }; }) : [];
+    decks.forEach(function(d){ var low = Math.fround(Math.min.apply(null, d.z) - 0.18 - D.CARP), W1 = M.WATER + 1, q = [], n2 = Math.floor(((d.b.y0 + d.b.y1) / 2 - oy) / cs) * NX + Math.floor(((d.b.x0 + d.b.x1) / 2 - ox) / cs);
+      if (MA[n2] === W1 && ZO[n2] > low) q.push(n2); while (q.length){ var c = q.pop(); if (MA[c] !== W1 || ZO[c] <= low || SL[c]) continue; ZO[c] = low; q.push(c - 1, c + 1, c - NX, c + NX); } }); yield;
     // the carpet runs on a little way under the rail, whose inside face stands on the very line a ball is turned at
-    for (n = 0; n < 3; n++){ var MB = MA.slice(); for (j = 1; j < NY - 1; j++) for (i = 1; i < NX - 1; i++){ k = j * NX + i; if (MB[k]) continue; var kn = MB[k - 1] ? k - 1 : MB[k + 1] ? k + 1 : MB[k - NX] ? k - NX : MB[k + NX] ? k + NX : -1; if (kn >= 0){ MA[k] = MB[kn]; ZO[k] = ZO[kn]; } } }
+    for (n = 0; n < 3; n++){ var MB = MA.slice(); for (j = 1; j < NY - 1; j++) for (i = 1; i < NX - 1; i++){ k = j * NX + i; if (MB[k]) continue; var kn = MB[k - 1] ? k - 1 : MB[k + 1] ? k + 1 : MB[k - NX] ? k - NX : MB[k + NX] ? k + NX : -1; if (kn >= 0){ MA[k] = MB[kn]; ZO[k] = ZO[kn]; SL[k] = SL[kn]; } } }
     var KEY = {}; KEY[M.WATER] = 'haz'; KEY[M.ICE] = 'ice'; KEY[M.MUD] = 'slow'; KEY[M.SAND] = 'sand'; KEY[M.BELT] = 'belt'; KEY[M.FLOW] = 'flow';
     var flatM = function(m){ return m === M.WATER || m === M.ICE || m === M.FLOW; };
-    var cz = function(i, j, k){ return D.CARP + ZO[k] + (flatM(MA[k] - 1) ? 0 : FH[j * (NX + 1) + i]); };
+    var cz = function(i, j, k){ return D.CARP + ZO[k] + (SL[k] ? SLS[SL[k] - 1].z(ox + i * cs, oy + j * cs) : 0) + (flatM(MA[k] - 1) ? 0 : FH[j * (NX + 1) + i]); };
     // a slope takes the sun a little, more than life, so a green's fall can be read off the carpet
     for (j = 0; j < NY; j++){ for (i = 0; i < NX; i++){ k = j * NX + i; if (!MA[k]){ carpet[k] = 0; continue; } x = ox + (i + 0.5) * cs; y = oy + (j + 0.5) * cs; m = MA[k] - 1; key = KEY[m] || 'carpet';
         var f0 = FH[j * (NX + 1) + i], gx = (FH[j * (NX + 1) + i + 1] - f0) / cs, gy = (FH[(j + 1) * (NX + 1) + i] - f0) / cs, wet = WET[key];
-        if (flatM(m)) gx = gy = 0; ti = Math.floor((x - b[0]) / D.TCELL); tj = Math.floor((y - b[1]) / D.TCELL);
+        if (flatM(m)) gx = gy = 0; if (SL[k] && !wet){ f0 = cz(i, j, k); gx = (cz(i + 1, j, k) - f0) / cs; gy = (cz(i, j + 1, k) - f0) / cs; } ti = Math.floor((x - b[0]) / D.TCELL); tj = Math.floor((y - b[1]) / D.TCELL);
         rgb = pick(D.rampOf({ m:key, ti:ti, tj:tj, dt:0 }, ti * 2 + (i & 1), tj * 2 + (j & 1)), 3);
         var nap = key === 'carpet' ? ((Math.floor(y / 2.4) & 1) ? 0.965 : 1.035) * (hq(i, j, 41) < 0.07 ? 0.95 : 1) : 1; nap *= clamp(1 - (gx * SUN[0] + gy * SUN[1]) * 1.5, 0.72, 1.25);
         carpet[k] = lit(rgb, x, y, cz(i, j, k), wet ? 0 : 255, nap); } if ((j & 7) === 7) yield; }
     // the edge of the carpet runs on under the rail, so no dark thread shows beside it
     for (n = 0; n < 5; n++) for (j = 1; j < NY - 1; j++) for (i = 1; i < NX - 1; i++){ k = j * NX + i; if (carpet[k]) continue; carpet[k] = carpet[k - 1] || carpet[k + 1] || carpet[k - NX] || carpet[k + NX]; }
     function cq(i, j, s){ var k = j * NX + i, u, v; if (s === 1){ if (!MA[k]) return; } else { var any = 0, ok = true, z = ZO[k], fl = flatM(MA[k] - 1);
-        for (v = 0; v < s; v++) for (u = 0; u < s; u++){ var kk = k + v * NX + u; if (MA[kk]) any = 1; if (!MA[kk] || Math.abs(ZO[kk] - z) > 1e-4 || flatM(MA[kk] - 1) !== fl) ok = false; }
-        if (!any) return; if (ok && !fl){ var W1 = NX + 1, c0 = j * W1 + i, a = FH[c0], c = FH[c0 + s], d = FH[c0 + s * W1], e = FH[c0 + s * W1 + s], h = s >> 1; if (Math.abs(FH[c0 + h * W1 + h] - (a + c + d + e) / 4) > 0.006 || Math.abs(FH[c0 + h] - (a + c) / 2) > 0.006 || Math.abs(FH[c0 + h * W1] - (a + d) / 2) > 0.006 || Math.abs(FH[c0 + s * W1 + h] - (d + e) / 2) > 0.006 || Math.abs(FH[c0 + h * W1 + s] - (c + e) / 2) > 0.006) ok = false; }
+        for (v = 0; v < s; v++) for (u = 0; u < s; u++){ var kk = k + v * NX + u; if (MA[kk]) any = 1; if (!MA[kk] || Math.abs(ZO[kk] - z) > 1e-4 || SL[kk] !== SL[k] || flatM(MA[kk] - 1) !== fl) ok = false; }
+        if (!any) return; if (ok && SL[k]){ var hh = s >> 1, z0 = cz(i, j, k), z1 = cz(i + s, j, k), z2 = cz(i, j + s, k), z3 = cz(i + s, j + s, k); if (Math.abs(cz(i + hh, j + hh, k) - (z0 + z1 + z2 + z3) / 4) > 0.006 || Math.abs(cz(i + hh, j, k) - (z0 + z1) / 2) > 0.006 || Math.abs(cz(i, j + hh, k) - (z0 + z2) / 2) > 0.006 || Math.abs(cz(i + hh, j + s, k) - (z2 + z3) / 2) > 0.006 || Math.abs(cz(i + s, j + hh, k) - (z1 + z3) / 2) > 0.006) ok = false; }
+        else if (ok && !fl){ var W1 = NX + 1, c0 = j * W1 + i, a = FH[c0], c = FH[c0 + s], d = FH[c0 + s * W1], e = FH[c0 + s * W1 + s], h = s >> 1; if (Math.abs(FH[c0 + h * W1 + h] - (a + c + d + e) / 4) > 0.006 || Math.abs(FH[c0 + h] - (a + c) / 2) > 0.006 || Math.abs(FH[c0 + h * W1] - (a + d) / 2) > 0.006 || Math.abs(FH[c0 + s * W1 + h] - (d + e) / 2) > 0.006 || Math.abs(FH[c0 + h * W1 + s] - (c + e) / 2) > 0.006) ok = false; }
         if (!ok){ var g = s >> 1; cq(i, j, g); cq(i + g, j, g); cq(i, j + g, g); cq(i + g, j + g, g); return; } }
       var x0 = ox + i * cs, y0 = oy + j * cs, x1 = x0 + s * cs, y1 = y0 + s * cs; gm.quad([x0, y0, cz(i, j, k)], [x1, y0, cz(i + s, j, k)], [x1, y1, cz(i + s, j + s, k)], [x0, y1, cz(i, j + s, k)], WH); }
     for (j = 0; j < NY; j += 8){ for (i = 0; i < NX; i += 8) cq(i, j, 8); if ((j & 31) === 0) yield; }
     // the step from one floor to another, and the bank of a pond
     var wallLo = PX.ramp(T.wallLo), sideCol = function(t, m){ var q = pick(wallLo, t); return graded(q[0] * m, q[1] * m, q[2] * m, 255); }, from = B.sol.n;
     for (j = 0; j < NY; j++) for (i = 0; i < NX; i++){ k = j * NX + i; if (!MA[k]) continue; x = ox + i * cs; y = oy + j * cs;
-      if (i + 1 < NX && MA[k + 1]){ var za = cz(i + 1, j, k), zb = cz(i + 1, j, k + 1); if (Math.abs(za - zb) > 0.03) B.sol.quad([x + cs, y, Math.min(za, zb)], [x + cs, y + cs, Math.min(za, zb)], [x + cs, y + cs, Math.max(za, zb)], [x + cs, y, Math.max(za, zb)], sideCol(za > zb ? 1 : 3, 1)); }
-      if (j + 1 < NY && MA[k + NX]){ za = cz(i, j + 1, k); zb = cz(i, j + 1, k + NX); if (Math.abs(za - zb) > 0.03) B.sol.quad([x, y + cs, Math.min(za, zb)], [x + cs, y + cs, Math.min(za, zb)], [x + cs, y + cs, Math.max(za, zb)], [x, y + cs, Math.max(za, zb)], sideCol(za > zb ? 2 : 1, 1)); } }
+      var za, zb, zc, zd;   // the two floors at each end of the cell's side, so a bank beside a slope runs with it
+      if (i + 1 < NX && MA[k + 1]){ za = cz(i + 1, j, k); zb = cz(i + 1, j, k + 1); zc = SL[k] || SL[k + 1] ? cz(i + 1, j + 1, k) : za; zd = SL[k] || SL[k + 1] ? cz(i + 1, j + 1, k + 1) : zb; if (Math.max(Math.abs(za - zb), Math.abs(zc - zd)) > 0.03) B.sol.quad([x + cs, y, Math.min(za, zb)], [x + cs, y + cs, Math.min(zc, zd)], [x + cs, y + cs, Math.max(zc, zd)], [x + cs, y, Math.max(za, zb)], sideCol(za > zb ? 1 : 3, 1)); }
+      if (j + 1 < NY && MA[k + NX]){ za = cz(i, j + 1, k); zb = cz(i, j + 1, k + NX); zc = SL[k] || SL[k + NX] ? cz(i + 1, j + 1, k) : za; zd = SL[k] || SL[k + NX] ? cz(i + 1, j + 1, k + NX) : zb; if (Math.max(Math.abs(za - zb), Math.abs(zc - zd)) > 0.03) B.sol.quad([x, y + cs, Math.min(za, zb)], [x + cs, y + cs, Math.min(zc, zd)], [x + cs, y + cs, Math.max(zc, zd)], [x, y + cs, Math.max(za, zb)], sideCol(za > zb ? 2 : 1, 1)); } }
     yield;
 
     // ---- the rail: one clean kerb along every edge, round at the joints, on its plinth
@@ -177,10 +203,13 @@ function builder(C){
     var RO = 0.78, PSS = (C.polys || [C.poly]).map(function(p){ return p.pts || p; }), topC = rc(wall, 0, 0, 1), ends = {};
     function off(p, n, w){ return [p[0] + n[0] * w, p[1] + n[1] * w]; }
     function face(a, c, a2, c2, nx, ny, top, z0, tc){ if (tc == null) tc = top; var A = function(p, z){ return [p[0], p[1], z]; }; B.sol.quad(A(a, z0), A(c, z0), A(c, tc - 0.5), A(a, top - 0.5), rc(wallLo, nx, ny, 0, 0.72), rc(wallLo, nx, ny, 0)); B.sol.quad(A(a, top - 0.5), A(c, tc - 0.5), A(c, tc - bev), A(a, top - bev), rc(wall, nx, ny, 0)); B.sol.quad(A(a, top - bev), A(c, tc - bev), A(c2, tc), A(a2, top), rc(wall, nx * 0.7, ny * 0.7, 0.7, 1.04)); }
-    // a rail is the same height all along a room, and rises with the carpet where a hill would stand over it
+    // a rail is the same height all along a room, and rises with the carpet where a hill would stand over it. Beside a slope it is cut
+    // short enough to run down it as one line. Below the ground (a sunk room) it stays up at the ground's own level, as that room's does
+    function besideSlope(x, y, n){ return slopeAt(x - n[0] * 0.06, y - n[1] * 0.06); }
     function railAt(p, t){ return Math.max(D.RAIL + t, D.CARP + t + F.h(p[0], p[1]) * K + 0.42); }
     C.edges.forEach(function(E){ var dx = E[2] - E[0], dy = E[3] - E[1], L = Math.hypot(dx, dy); if (L < 1e-6) return; dx /= L; dy /= L; var mx2 = (E[0] + E[2]) / 2, my2 = (E[1] + E[3]) / 2, n = [-dy, dx], P = window.RTT_PUTT; if (P.inAny(PSS, mx2 + n[0] * 0.06, my2 + n[1] * 0.06) >= 0) n = [dy, -dx];
-      var nn = Math.max(1, Math.round(L / 1.5)), prev = null; for (var s = 0; s <= nn; s++){ var last = s === nn, p0 = [E[0] + dx * L * Math.min(s, nn) / nn, E[1] + dy * L * Math.min(s, nn) / nn]; if (last) break; var p1 = [E[0] + dx * L * (s + 1) / nn, E[1] + dy * L * (s + 1) / nn], tr = D.railTier((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), top = railAt(p0, tr), tp1 = railAt(p1, tr);
+      var nn = Math.max(1, Math.round(L / 1.5)), prev = null, q9; for (q9 = 0; q9 <= 12; q9++) if (besideSlope(E[0] + dx * L * (q9 + 0.5) / 13, E[1] + dy * L * (q9 + 0.5) / 13, n)){ nn = Math.max(nn, Math.ceil(L / 0.4)); break; }
+       for (var s = 0; s <= nn; s++){ var last = s === nn, p0 = [E[0] + dx * L * Math.min(s, nn) / nn, E[1] + dy * L * Math.min(s, nn) / nn]; if (last) break; var p1 = [E[0] + dx * L * (s + 1) / nn, E[1] + dy * L * (s + 1) / nn], on = besideSlope((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, n), tr = on ? 0 : D.railTier((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), top = railAt(p0, on ? Math.max(0, on.z(p0[0], p0[1])) : tr), tp1 = railAt(p1, on ? Math.max(0, on.z(p1[0], p1[1])) : tr);
         face(p0, p1, off(p0, n, bev), off(p1, n, bev), -n[0], -n[1], top, -1.4, tp1); face(off(p0, n, RO), off(p1, n, RO), off(p0, n, RO - bev), off(p1, n, RO - bev), n[0], n[1], top, -1.4, tp1);
         var t0 = off(p0, n, bev), t1 = off(p1, n, bev), t2 = off(p1, n, RO - bev), t3 = off(p0, n, RO - bev); B.sol.quad([t0[0], t0[1], top], [t1[0], t1[1], tp1], [t2[0], t2[1], tp1], [t3[0], t3[1], top], topC);
         if (prev != null && Math.abs(prev - top) > 0.03){ var lo = Math.min(prev, top) - 0.1, hi = Math.max(prev, top) - 0.03, u = off(p0, n, RO); B.sol.quad([p0[0], p0[1], lo], [u[0], u[1], lo], [u[0], u[1], hi], [p0[0], p0[1], hi], rc(wall, dx, dy, 0)); }
@@ -195,8 +224,12 @@ function builder(C){
     function blocked(x, y, z, e, only){ var dx = e[0] - x, dy = e[1] - y, dz = e[2] - z, L = Math.hypot(dx, dy), nn = Math.min(260, Math.ceil(L / 0.2)); if (L < 0.4) return false;
       for (var s = 2; s < nn; s++){ var f = s / nn, zz = z + dz * f, i = Math.round((x + dx * f - b[0]) / st), j = Math.round((y + dy * f - b[1]) / st); if (zz > HMAX) return false; if (i < 0 || j < 0 || i >= HX || j >= HY) return false; var k = j * HX + i;
         if (CT[k] > zz + 0.04) return true; if (!only && (GR[k] > zz + 0.08 || (TOP[k] > zz && BOT[k] < zz))) return true; } return false; }
+    /* THE HEIGHT THE BALL IS DRAWN AT IS THE HEIGHT OF WHAT IS DRAWN UNDER IT. On a jump's ramp that is the ramp, on a bridge that is down
+       (V.clk, the hole's clock) its deck. floorAt is the carpet and the water alone. */
+    function zAt(x, y){ var q, i, h = 0; for (i = 0; i < decks.length; i++){ q = decks[i].b; if (x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1 && (B.out.clk == null || DK.bridgeDown(q, B.out.clk))){ var e = decks[i].z, u = (x - q.x0) / (q.x1 - q.x0), v = (y - q.y0) / (q.y1 - q.y0); return (e[0] * (1 - u) + e[1] * u) * (1 - v) + (e[2] * (1 - u) + e[3] * u) * v; } }
+      for (i = 0; i < wedges.length; i++) h = Math.max(h, wedges[i].on(x, y)); return D.surf(x, y) + h; }
     B.out = { cam3:true, C:C, sol:B.sol, chunks:B.chunks, gm:gm, landN:landN, land:{ d:land, w:GX, h:GY, x:b[0] - st / 2, y:b[1] - st / 2, s:st }, carpet:{ d:carpet, w:NX, h:NY, x:ox, y:oy, s:cs }, shade:shade, b:b, box:[X0, Y0, X1, Y1],
-      haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:D.surf, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
+      haze:haze, skyc:SK.sky, bgc:h0, night:night, blocked:blocked, groundAt:groundAt, zAt:zAt, floorAt:D.surf, clk:null, mill:D.mill, amb:{ water:[], lights:D.lights, anim:(LD && LD.anim) || null }, bg:BGC, ART:1, K:K, tris:(gm.n + B.sol.n) * 2 };
     project(B.out); return B.out; };
   return B;
 }
@@ -341,6 +374,10 @@ function bar(x0, y0, x1, y1, w, za, zb, h, top, sd){ var dx = x1 - x0, dy = y1 -
   for (var i = 0; i < 4; i++){ var a = P[i], b = P[(i + 1) % 4], fx = b[1] - a[1], fy = a[0] - b[0], l = Math.hypot(fx, fy) || 1, s = 0.92 - (fx / l * 0.7 + fy / l * 0.5) * 0.14 * (i % 2 ? 1 : 1); DYN.quad(a, b, T[(i + 1) % 4], T[i], packed(sd, s * 0.8), packed(sd, s)); } }
 function post(x, y, r, z, h, top, sd){ for (var i = 0; i < 10; i++){ var a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832, p = [x + Math.cos(a) * r, y + Math.sin(a) * r, z], q = [x + Math.cos(b) * r, y + Math.sin(b) * r, z], P = [p[0], p[1], z + h], Q = [q[0], q[1], z + h]; DYN.quad(p, q, Q, P, packed(sd, 0.9 - Math.cos(a) * 0.1)); DYN.quad(P, Q, [x, y, z + h], [x, y, z + h], packed(top, 1.05)); } }
 function vane(a, b, c, d, col){ DYN.quad(a, b, c, d, packed(col, 1)); }
+// a bridge's deck (putt.js deckAt): its top is the plane the ball rolls on, in five planks, and its thickness hangs under it
+function deck(c){ var T = 0.14, at = function(u, v, z){ var p = [0, 0, z]; for (var i = 0; i < 3; i++) p[i] += (c[0][i] * (1 - u) + c[1][i] * u) * (1 - v) + (c[3][i] * (1 - u) + c[2][i] * u) * v; return p; }, top = '#8a6a44', side = '#5a4128', i;
+  for (i = 0; i < 5; i++){ var a = i / 5, b = (i + 1) / 5, g = i ? 0.012 : 0; if (i) DYN.quad(at(0, a - g, 0), at(1, a - g, 0), at(1, a + g, 0), at(0, a + g, 0), packed('#3b2a18', 1)); DYN.quad(at(0, a + g, 0), at(1, a + g, 0), at(1, b - (i < 4 ? 0.012 : 0), 0), at(0, b - (i < 4 ? 0.012 : 0), 0), packed(top, i % 2 ? 1.02 : 1.09)); }
+  [[0, 0, 0, 1], [1, 0, 1, 1], [0, 1, 1, 1], [0, 0, 1, 0]].forEach(function(e){ DYN.quad(at(e[0], e[1], -T), at(e[2], e[3], -T), at(e[2], e[3], 0), at(e[0], e[1], 0), packed(side, 0.95)); }); DYN.quad(at(0, 0, -T), at(1, 0, -T), at(1, 1, -T), at(0, 1, -T), packed(side, 0.85)); }
 function begin(){ DYN.n = 0; }
 function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = Math.max(2, Math.round(q.W * g.scale)), H = Math.max(2, Math.round(q.H * g.scale)), i; if (g.cv.width !== W || g.cv.height !== H){ g.cv.width = W; g.cv.height = H; }
   use(g, V); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -358,7 +395,7 @@ function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = M
   // a piece of the hole that stands on the line from the camera to the ball
   function inWay(k){ var ax = V.ball[0], ay = V.ball[1], ex = p.e[0] - ax, ey = p.e[1] - ay, l2 = ex * ex + ey * ey || 1, t = clamp(((k.c[0] - ax) * ex + (k.c[1] - ay) * ey) / l2, 0.03, 1), dx = k.c[0] - ax - ex * t, dy = k.c[1] - ay - ey * t; return Math.abs(dx) < k.hx + 0.25 && Math.abs(dy) < k.hy + 0.25 && V.ball[2] + (p.e[2] - V.ball[2]) * t < k.c[2] + k.r + 1; }
   // 0 the hole's own, 1 the land behind the ball, 2 the land that may stand between it and the camera, which can dissolve
-  for (i = 0; i < V.chunks.length; i++){ var k = V.chunks[i]; k.on = !seen(k) ? -1 : !k.land ? (V.see && k.own && inWay(k) ? 3 : 0) : V.over || V.dep(k.c[0], k.c[1], k.c[2]) - k.r > bd ? 1 : 2; }
+  for (i = 0; i < V.chunks.length; i++){ var k = V.chunks[i]; k.on = !seen(k) ? -1 : !k.land ? (V.see && k.own && (!k.past || (!V.air && k.past(V.ball[0], V.ball[1]))) && inWay(k) ? 3 : 0) : V.over || V.dep(k.c[0], k.c[1], k.c[2]) - k.r > bd ? 1 : 2; }
   for (var ps = 0; ps < 4; ps++){ if (ps === 2) solids(g.L); if (ps === 3){ solids(g.L); gl.uniform4f(g.L.u.uClear, bs[0] / p.W, 0.3, 0.45, bd); } var a = -1, n = 0; for (i = 0; i < V.chunks.length; i++){ k = V.chunks[i]; if (k.on !== ps) continue; drawn += k.n; if (a >= 0 && a + n === k.a) n += k.n; else { if (n) chunk(a, n); a = k.a; n = k.n; } } if (n) chunk(a, n); }
   common(g.G); gl.uniform1i(g.G.u.uT, 0); gl.uniform3fv(g.G.u.uE, p.e); gl.uniform4f(g.G.u.uB, V.b[0], V.b[1], V.b[2], V.b[3]); gl.bindVertexArray(g.ag);
   [[V.carpet, g.tc, V.landN, V.gm.n - V.landN, 0], [V.land, g.tl, 0, V.landN, 1]].forEach(function(r){ var T = r[0]; gl.uniform4f(g.G.u.uTR, T.x, T.y, T.w * T.s, T.h * T.s); gl.uniform1f(g.G.u.uEdge, r[4]); gl.bindTexture(gl.TEXTURE_2D, r[1]); if (r[3]) chunk(r[2], r[3]); });
@@ -370,7 +407,7 @@ function draw(V, q){ var g = setup(); if (!g) return false; var gl = g.gl, W = M
 /* WHAT LIES FLAT ON THE CARPET IS PAINTED OVER THE PICTURE, so the rails and the blocks are cut back out of it: a raft or a
    river then passes behind the rail, as it should. Anything low on the ground that a standing thing covers is behind it. */
 function hull(P){ P.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; }); var H = [], half = function(it){ var s = H.length; for (var i = 0; i < P.length; i++){ var p = P[it ? P.length - 1 - i : i]; while (H.length >= s + 2){ var a = H[H.length - 2], b = H[H.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; H.pop(); } H.push(p); } H.pop(); }; half(0); half(1); return H; }
-function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = []; C.edges.forEach(function(e){ var dx = e[2] - e[0], dy = e[3] - e[1], l = Math.hypot(dx, dy); if (l < 1e-6) return; dx /= l; dy /= l; var n = Math.max(1, Math.ceil(l / 2.5)), x = 0.3, ps = (C.polys || [C.poly]).map(function(p){ return p.pts || p; }), sg = window.RTT_PUTT.inAny(ps, (e[0] + e[2]) / 2 - dy * 0.06, (e[1] + e[3]) / 2 + dx * 0.06) >= 0 ? -1 : 1; for (var i = 0; i < n; i++){ var a = i ? l * i / n : -x, b = i === n - 1 ? l + x : l * (i + 1) / n, q = []; [a, b].forEach(function(t){ [0, 0.78 * sg].forEach(function(s){ q.push([e[0] + dx * t - dy * s, e[1] + dy * t + dx * s]); }); }); var z = V.zAt(e[0] + dx * l * (i + 0.5) / n + dy * sg * 0.1, e[1] + dy * l * (i + 0.5) / n - dx * sg * 0.1); L.push({ q:q, z0:z - 0.1, z1:z + 0.6 }); } });
+function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = []; C.edges.forEach(function(e){ var dx = e[2] - e[0], dy = e[3] - e[1], l = Math.hypot(dx, dy); if (l < 1e-6) return; dx /= l; dy /= l; var x = 0.3, ps = (C.polys || [C.poly]).map(function(p){ return p.pts || p; }), sg = window.RTT_PUTT.inAny(ps, (e[0] + e[2]) / 2 - dy * 0.06, (e[1] + e[3]) / 2 + dx * 0.06) >= 0 ? -1 : 1, sl = C.slopeAt && C.slopeAt((e[0] + e[2]) / 2 + dy * sg * 0.1, (e[1] + e[3]) / 2 - dx * sg * 0.1), n = Math.max(1, Math.ceil(l / (sl ? 0.5 : 2.5))); for (var i = 0; i < n; i++){ var a = i ? l * i / n : -x, b = i === n - 1 ? l + x : l * (i + 1) / n, q = []; [a, b].forEach(function(t){ [0, 0.78 * sg].forEach(function(s){ q.push([e[0] + dx * t - dy * s, e[1] + dy * t + dx * s]); }); }); var z = V.floorAt(e[0] + dx * l * (i + 0.5) / n + dy * sg * 0.1, e[1] + dy * l * (i + 0.5) / n - dx * sg * 0.1); L.push({ q:q, z0:z - 0.1, z1:z + 0.6 }); } });
     (C.blocks || []).forEach(function(b){ var zt = 0.95 + (b.tri ? 1.9 : b.low ? 0.7 : 1.5), q = b.rot; if (b.tri){ L.push({ q:b.tri, z0:0.95, z1:zt }); return; }
     if (q){ L.push({ q:[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function(k){ return [q.cx + q.c * q.hl * k[0] - q.s * q.hw * k[1], q.cy + q.s * q.hl * k[0] + q.c * q.hw * k[1]]; }), z0:0.95, z1:zt }); return; } var nx = Math.max(1, Math.ceil((b.x1 - b.x0) / 1.5)), ny = Math.max(1, Math.ceil((b.y1 - b.y0) / 1.5)); for (var i = 0; i < nx; i++) for (var j = 0; j < ny; j++){ if (i && j && i < nx - 1 && j < ny - 1) continue; var X = function(q){ return b.x0 + (b.x1 - b.x0) * q / nx; }, Y = function(q){ return b.y0 + (b.y1 - b.y0) * q / ny; }; L.push({ q:[[X(i), Y(j)], [X(i + 1), Y(j)], [X(i + 1), Y(j + 1)], [X(i), Y(j + 1)]], z0:0.95, z1:zt }); } });
     (C.bumpers || []).forEach(function(u){ var z = V.zAt(u.x, u.y), q = []; for (var a = 0; a < 8; a++) q.push([u.x + Math.cos(a * Math.PI / 4) * u.r * 0.8, u.y + Math.sin(a * Math.PI / 4) * u.r * 0.8]); L.push({ q:q, z0:z, z1:z + u.r * 1.5 }); }); }
@@ -380,5 +417,5 @@ function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = 
 // keep what follows on the course: each room as the camera sees it, cut where it passes behind the camera
 function clipTo(ctx, V){ ctx.beginPath(); (V.C.polys || [V.C.poly]).forEach(function(pl){ var P = (pl.pts || pl).map(function(p){ return [p[0], p[1], V.zAt(p[0], p[1])]; }), Q = []; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], da = V.dep(a[0], a[1], a[2]) - 0.35, db = V.dep(b[0], b[1], b[2]) - 0.35; if (da >= 0) Q.push(a); if ((da >= 0) !== (db >= 0)){ var t = da / (da - db); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
     if (Q.length < 3) return; Q = Q.map(function(p){ return V.pr(p[0], p[1], p[2]); }); var A = 0; Q.forEach(function(p, i){ var n = Q[(i + 1) % Q.length]; A += p[0] * n[1] - n[0] * p[1]; }); if (A < 0) Q.reverse(); Q.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip(); }
-window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
+window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, deck:deck, _gl:function(){ return G; } };
 })();
