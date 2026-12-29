@@ -10,7 +10,8 @@
  *  - it is not how far the ball rolls: the code that sets it asks neither the physics nor the pull's feet, and on the page the same pull
  *    is the same length on the flat, on a hill, on ice and in sand, while the ball itself rolls different distances;
  *  - it is straight on a sloped hole, and only the Bank Shot Putter's comes off a wall;
- *  - it fades to nothing at its end, on the page's own canvas calls as well as in the sum;
+ *  - it is one arrow that is never shorter than its floor, whatever the putter, and grows the most in the first bit of the pull;
+ *  - it is solid: only the last of the body softens, never under 35%, in the sum and in the page's own canvas calls, and the tip is whole;
  *  - with a mouse and a thumb at three screens it follows a real pull, holds still when the thumb only shakes, and a guest gets the
  *    starter's.
  */
@@ -21,13 +22,16 @@ let bad = 0; const claim = (ok, t) => { console.log((ok ? '  ok   ' : '  FAIL ')
 const KINDS = [['starter', 0, null], ['tier 1', 1, null], ['tier 2', 2, null], ['tier 3', 3, null], ['Scope', 2, 'scope']].map(k => [k[0], P.aimShare(k[1], k[2])]);
 console.log('\n1. the table and the fade');
 claim(KINDS.every((k, i) => k[1] > 0 && k[1] <= 1 && (!i || k[1] > KINDS[i - 1][1])), 'a better putter shows more: ' + KINDS.map(k => k[0] + ' ' + Math.round(k[1] * 100) + '%').join(', '));
-{ const f = Array.from({ length:101 }, (_, i) => P.aimFade(i / 100)); claim(f[0] === 1 && f[100] === 0 && f.every((v, i) => !i || v <= f[i - 1]) && f[70] > 0.2 && f[70] < 0.8, `whole at the ball, ${f[70].toFixed(2)} at seven tenths, nothing at the end`); }
+{ const f = Array.from({ length:101 }, (_, i) => P.aimFade(i / 100)); claim(f.slice(0, 81).every(v => v === 1) && f.every((v, i) => !i || v <= f[i - 1]) && f[100] < 0.7 && f[100] >= 0.35, `solid for the first 80%, and no fainter than ${Math.round(f[100] * 100)}% at the end`); }
 
 console.log('\n2. the length is the pull, and not the putt');
-{ const g = Array.from({ length:101 }, (_, i) => P.gaugeFt(i / 100)); claim(g.every((v, i) => !i || v > g[i - 1]) && g[0] === P.AIM_GAUGE.min && g[100] === P.AIM_GAUGE.max, `longer with every bit of pull, ${g[0]} ft on the carpet to ${g[100]}`);
+{ const G = P.AIM_GAUGE, g = Array.from({ length:101 }, (_, i) => P.lineFt(i / 100, 1)), at = (p, k) => P.lineFt(p, k[1]);
+  claim(KINDS.every(k => Array.from({ length:101 }, (_, i) => at(i / 100, k)).every((v, i, a) => v >= G.floor && (!i || v > a[i - 1]))), `every putter's line is longer with every bit of pull, and never under ${G.floor} ft of carpet`);
+  claim(KINDS.every(k => Math.abs(at(1, k) - k[1] * G.max) < 1e-9) && [0.05, 0.15, 0.5, 1].every(p => KINDS.every((k, i) => !i || at(p, k) > at(p, KINDS[i - 1]))), `a full pull shows each putter's share of ${G.max} ft, and a better one shows more at any pull`);
+  claim(KINDS.every(k => at(0.15, k) - at(0, k) > 0.3 * (at(1, k) - at(0, k))), 'the first 15% of the pull is a third of the growth'); claim(P.lineFt(0.05, 0.4) > G.floor * 1.15, `a tap with the starter shows: ${G.floor} ft to ${P.lineFt(0.05, 0.4).toFixed(1)} at 5% and ${P.lineFt(0.15, 0.4).toFixed(1)} at 15%`);
   const near = []; for (const t of ['main', 'members']) for (let n = 1; n <= P.TOURS[t].levels.length; n++){ const C = P.buildLevel(n, t); near.push(Math.hypot(C.cup[0] - C.tee[0], C.cup[1] - C.tee[1])); } const past = near.filter(d => d > g[100]).length; claim(past > near.length * 0.95, `the whole of it is short of the cup from the tee on ${past} of ${near.length} holes`);
   const r = [10, 25, 50, 75, 100].map(i => P.curveFt(i / 100) / g[i]); claim(Math.max(...r) > Math.min(...r) * 4, `and is no fixed share of the roll (the ball goes ${r.map(v => v.toFixed(1)).join(', ')} times as far at 10, 25, 50, 75 and 100%)`);
-  const src = fs.readFileSync(path.join(ROOT, 'golf/putt/putt.js'), 'utf8'), fn = n => { const a = src.indexOf('function ' + n + '('), b = src.indexOf('\nfunction ', a + 1); if (a < 0) throw new Error('no ' + n); return src.slice(a, b); }; claim(['gaugeFt', 'aimNow', 'aimSpot', 'camLine', 'aimDots'].every(n => !/simulate\(|pullFt\(|curveFt\(|speedFor\(/.test(fn(n))), 'nothing that sets or draws it asks how far the ball rolls'); }
+  const src = fs.readFileSync(path.join(ROOT, 'golf/putt/putt.js'), 'utf8'), fn = n => { const a = src.indexOf('function ' + n + '('), b = src.indexOf('\nfunction ', a + 1); if (a < 0) throw new Error('no ' + n); return src.slice(a, b); }; claim(['lineFt', 'aimNow', 'aimSpot', 'aimPaint', 'camLine'].every(n => !/simulate\(|pullFt\(|curveFt\(|speedFor\(/.test(fn(n))), 'nothing that sets or draws it asks how far the ball rolls'); }
 
 console.log('\n3. on the page');
 let chromium; try { ({ chromium } = await import('playwright')); } catch (e) { ({ chromium } = await import(execSync('npm root -g').toString().trim() + '/playwright/index.mjs')); }
@@ -46,15 +50,15 @@ for (const [vw, vh, putter, reach, perk] of [[390, 844, null, 0, null], [390, 84
   const at = await pg.evaluate(() => { const r = document.querySelector('.pt-stage').getBoundingClientRect(); return [r.x + r.width * 0.55, r.y + r.height * 0.5]; }), cdp = touch ? await cx.newCDPSession(pg) : null;
   const go = (k, x, y) => cdp ? cdp.send('Input.dispatchTouchEvent', { type:k === 'down' ? 'touchStart' : k === 'up' ? 'touchEnd' : 'touchMove', touchPoints:k === 'up' ? [] : [{ x, y }] }) : k === 'down' ? pg.mouse.move(x, y).then(() => pg.mouse.down()) : k === 'up' ? pg.mouse.up() : pg.mouse.move(x, y);
   await go('down', at[0], at[1]); const room = Math.min(vh - at[1] - 16, 220), out = [];
-  for (const u of [0.3, 0.45, 0.6, 0.8, 1]){ await go('move', at[0], at[1] + room * u); await frames(2); await calm(); out.push(await pg.evaluate(() => { const P = RTT_PUTT._state().play; return [P.pow, P.aimLn.len, P.aimLn.p.share, RTT_PUTT.gaugeFt(P.pow) * P.aimLn.p.share, P.aimLn.p.bank]; }));
+  for (const u of [0.3, 0.45, 0.6, 0.8, 1]){ await go('move', at[0], at[1] + room * u); await frames(2); await calm(); out.push(await pg.evaluate(() => { const P = RTT_PUTT._state().play; return [P.pow, P.aimLn.len, P.aimLn.p.share, RTT_PUTT.lineFt(P.pow, P.aimLn.p.share), P.aimLn.p.bank]; }));
     if (SHOTS){ fs.mkdirSync(SHOTS, { recursive:true }); await pg.screenshot({ path:path.join(SHOTS, `${vw}-${putter || 'guest'}-${Math.round(u * 100)}.png`) }); } }
   claim(out.every((o, i) => o[2] === want && o[4] === (perk === 'bank') && Math.abs(o[1] - o[3]) < 0.1 && (!i || (o[0] > out[i - 1][0] && o[1] > out[i - 1][1]))), tag + `the line grows with the ${touch ? 'thumb' : 'mouse'}: ` + out.map(o => `${Math.round(o[0] * 100)}% is ${o[1].toFixed(1)} ft`).join(', '));
   // a thumb that shakes a pixel: the number holds, and the line with it, and it is the putt he is then given
   const still = await pg.evaluate(() => RTT_PUTT._state().play.pow), lens = []; for (let i = 0; i < 12; i++){ await go('move', at[0], at[1] + room + (i % 2 ? 1 : -1)); await frames(1); lens.push(await pg.evaluate(() => [RTT_PUTT._state().play.pow, RTT_PUTT._state().play.aimLn.len])); }
   const span = k => Math.max(...lens.map(l => l[k])) - Math.min(...lens.map(l => l[k])); claim(span(1) < 0.12 && Math.abs(lens[11][0] - still) < 0.012, tag + `a thumb shaking a pixel moves the line ${span(1).toFixed(2)} ft`); const held = await pg.evaluate(() => RTT_PUTT._pull().ft);
-  // the strength it is painted at, off the page's own canvas calls: strongest near the ball, next to nothing at the end
-  const ink = await pg.evaluate(async () => { const c = CanvasRenderingContext2D.prototype, d = Object.getOwnPropertyDescriptor(c, 'fillStyle'), seen = []; Object.defineProperty(c, 'fillStyle', { configurable:true, get:d.get, set(v){ const m = /^rgba\((?:255,255,255|255,211,106),([\d.]+)\)$/.exec(v); if (m && /camLine/.test(new Error().stack)) seen.push(+m[1]); d.set.call(this, v); } }); for (let i = 0; i < 16; i++) await new Promise(r => requestAnimationFrame(r)); Object.defineProperty(c, 'fillStyle', d); return [Math.max(...seen), Math.min(...seen), seen.length]; });
-  claim(ink[2] > 3 && ink[0] > 0.9 && ink[1] < 0.2, tag + `painted from ${ink[0]} down to ${ink[1]}`);
+  // the strength it is painted at, off the page's own canvas calls: the body and its core, never the dark edge
+  const ink = await pg.evaluate(async () => { const c = CanvasRenderingContext2D.prototype, f = c.fill, seen = []; c.fill = function(...a){ if (/aimPaint/.test(new Error().stack) && this.fillStyle !== '#06120b') seen.push(this.globalAlpha); return f.apply(this, a); }; for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); c.fill = f; return [Math.max(...seen), Math.min(...seen), seen.length / 4]; });
+  claim(ink[2] >= 3 && ink[2] < 60 && ink[0] === 1 && ink[1] >= 0.35, tag + `painted solid, no fainter than ${ink[1].toFixed(2)}, in ${Math.round(ink[2])} coloured fills a frame`);
   await go('up', at[0], at[1] + room); await frames(2); const s = await pg.evaluate(() => RTT_PUTT._state().play.strokes), hit = await pg.evaluate(() => RTT_PUTT._state().play.lastFt); claim(s === 1 && Math.abs(hit - held) < 0.6 && !errs.length, tag + `let go, it is struck at the pull he held (${held.toFixed(1)} ft, hit ${hit.toFixed(1)}), and nothing thrown` + (errs.length ? ': ' + errs[0] : '')); await cx.close(); }
 // the same pulls on holes that roll nothing alike
 { const cx = await b.newContext({ viewport:{ width:390, height:844 } }), pg = await cx.newPage(), errs = []; pg.on('pageerror', e => errs.push(e.message)); await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort()); await pg.goto('http://127.0.0.1:' + srv.address().port + '/golf/', { waitUntil:'domcontentloaded' }); await pg.waitForFunction(() => window.RTT_PUTT && window.RTT_PUTT_3D && window.RTT_PUTT_CAM && window.RTT_G3D && document.readyState === 'complete', null, { timeout:60000 }); await pg.waitForTimeout(1500);
