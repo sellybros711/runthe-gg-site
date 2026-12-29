@@ -108,7 +108,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
 .tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
 .float{position:absolute;left:0;top:0;pointer-events:none;font:850 14px/1.2 system-ui,sans-serif;color:#fff;white-space:nowrap;padding:4px 10px;border-radius:999px;background:rgba(24,14,10,.86);border:1px solid rgba(255,230,190,.14);box-shadow:0 4px 14px rgba(0,0,0,.4);animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
-.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;border-color:transparent;border-radius:12px;padding:5px 9px;animation-duration:2.4s}
+.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;border-color:transparent;border-radius:12px;padding:5px 9px;width:max-content;max-width:calc(100vw - 12px);box-sizing:border-box;white-space:normal;z-index:13;animation:said 2.4s linear forwards}@keyframes said{0%,100%{opacity:0}5%,90%{opacity:1}}   /* over every chip, name and coin in the room, and it holds still (speak in play.js) */
 .float.cash{color:#7cf0a8;font-size:16px}
 .float.good{color:var(--amber2)}
 .float.bad{color:var(--bad)}

@@ -125,3 +125,24 @@ test('AN OLDER PAGE carries the rungs through and plays the first of the four', 
 test('WHAT THE PAGE SAYS: a name, a prize, a picture and a card for every rung, short, with no dash in it', () => {
   const dash = new RegExp('[' + String.fromCharCode(8211, 8212) + ']'); for (const g of PAGE.RUNGS.slice(1)) { assert.ok(g.name && g.prize != null && g.art.includes('<svg') && g.head.includes('{n}') && g.body); for (const t of [g.name, g.prize, g.head, ...g.body.split(/[.!] /)]) assert.ok(t.length < 70 && !dash.test(t), t); } assert.equal(PAGE.RUNGS[4].name, 'Nationally recognized'); assert.equal(new Set(PAGE.RUNGS.slice(1).map(g => g.head)).size, 4);
 });
+
+test('WHAT HANGS ON THE WALL: a clipping from the first award, a plaque from the second, one of each for the pub, never before the night it is won is told', () => {
+  const at = (d, night = 20) => LAB.hangs({ n: 9, d }, night).join(), won = (id, f, fa = 9) => H(id, { f, fa });
+  assert.equal(at([]), '-1,-1'); assert.equal(at([H('h1')]), '-1,-1', 'a drink with no award');
+  assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f)])), ['1,-1', '1,1', '1,1', '1,1']); assert.deepEqual([1, 2, 3, 4].map(f => at([won('h1', f, 20)])), ['0,-1', '1,0', '1,1', '1,1'], 'what was won tonight waits, what was won before does not');
+  assert.equal(at([won('h1', 1), won('h2', 1, 20)]), '1,-1', 'a second favorite has the clipping up already'); assert.equal(at([won('h1', 1, 20), won('h2', 1, 20)]), '0,-1'); assert.equal(at([won('h1', 2, 20), won('h2', 3)]), '1,1'); assert.equal(at([won('h1', 1, 20), won('h2', 2, 20)]), '1,0');
+  assert.equal(at([H('h1', { f: 1, fa: 9, c: undefined })]), '-1,-1', 'never judged'); assert.equal(at([won('h1', 9)]), '-1,-1');
+  for (const [k, s] of [[1, 'clipping'], [2, 'plaque']]) { const G = PAGE.RUNGS[k]; assert.ok(G.up.includes('The ' + s + "'s going up") && G.on.includes('The ' + s + "'s on")); }
+});
+
+test('AN OLDER PUB with awards already won has them up on its next load, and night by night they go up once and stay', () => {
+  const b = upgradeBar({ ...copy(OLD.at(-1).bar), v: 51 }, CONFIG); Object.assign(b.lab.d[0], { f: 2, fa: b.night - 1 }); const S = startNight(upgradeBar(copy(b), CONFIG), CONFIG); assert.deepEqual(LAB.hangs(S.lab, S.no), [1, 1]);
+  let n = own([H('h1', { sold: 400, pf: 60 })], { ck1: 'h1' }); const seen = []; for (let i = 0; i < 8; i++) { const S0 = startNight(n, CONFIG), r = go(n); seen.push(LAB.hangs(S0.lab, S0.no).join() + '>' + LAB.hangs(r.S.lab, r.S.no).join()); n = r.bar; }
+  const order = seen.join(' ').split(/[ >]/).filter((x, i, a) => x !== a[i - 1]); assert.deepEqual(order, ['-1,-1', '0,-1', '1,-1', '1,0', '1,1'], seen.join(' '));
+});
+
+test('A PUB WITH NO AWARD never asks for the file they are drawn in, and one with any waits for it', () => {
+  const src = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8'), say = /const lampIn = (\(b\) => .*);\n/.exec(src); assert.ok(say); const need = new Function('lampHere', 'return ' + say[1])(false), pubs = (f) => ({ lab: { n: 1, d: [H('h1', f ? { f, fa: 9 } : {})] } });
+  assert.ok(need(null) && need({}) && need({ lab: { n: 0, d: [] } }) && need(pubs(0))); for (const f of [1, 2, 3, 4]) assert.ok(!need(pubs(f)), 'award ' + f);
+  assert.match(fs.readFileSync(new URL('../render.js', import.meta.url), 'utf8'), /S\.lab\.d\.some\(d => d\.f > 0\)\) loadLamp\(\)/);
+});

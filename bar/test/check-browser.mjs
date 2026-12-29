@@ -468,6 +468,33 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     return { chips: R.length, overlapping: n };
   });
   ok(crowd.overlapping === 0, name + ': chips over the room overlap (' + JSON.stringify(crowd) + ')');
+  /* WHAT A GUEST SAYS CAN BE READ, and is never in the way (`speak` in play.js). Two at the bar talk at once, with a chip on each, and the first says two things: no line lies on another,
+     on its own chip or on what is fixed to the screen, and none moves. Then one is laid right over a chip: it is drawn on top, and a tap there is still the chip's */
+  const talk = await page.evaluate(async () => {
+    const B = window.__bar, S = B.state(), wait = (ms) => new Promise(r => setTimeout(r, ms)), box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+    const hits = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], seats = B.ctx().seats, at0 = (q) => q.seat >= 0 && !(q.place >= 0) && !(q.spot >= 0) && q.state !== 'in' && q.state !== 'out' && seats[q.seat].kind === 'stool';
+    /* whoever is on a stool, and with fewer than two of them somebody else is put on a free one for as long as this takes: the clock is stopped */
+    const two = S.patrons.slice().sort((a, b) => at0(b) - at0(a)).slice(0, 2); if (!two.length) return null; window.__talk = two.map(q => [q.id, { ...q }]); window.__q = S.queue.length;
+    for (const q of two) if (!at0(q)) { const i = seats.findIndex((s, k) => s.kind === 'stool' && !S.patrons.some(o => o.seat === k)); if (i >= 0) Object.assign(q, { seat: i, place: -1, spot: -1, x: seats[i].x, y: seats[i].y }); }
+    for (const q of two) { q.state = 'want'; q.want = q.want || 'lager'; q.taken = false; } B.look(two[0].x, two[0].y); await wait(900);
+    const T = ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.'], all = () => T.map(t => [...document.querySelectorAll('.float.say')].find(e => e.textContent === t));
+    T.forEach((text, i) => { const q = two[i % two.length]; S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: q.x, y: q.y, text, id: q.id }); });
+    for (let i = 0; i < 40 && !all().every(Boolean); i++) await wait(25); if (!all().every(Boolean)) return { said: 0 };
+    const L = all(), a = L[0], at = L.map(box), fixed = ['#top', '#chips', '#goalText', '#askQ', '#tray', '.edgechip.l', '.edgechip.r'].map(k => document.querySelector(k)).filter(e => e && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').map(box);
+    const P = B.project(two[0].x, two[0].y, 2.15), chip = [...document.querySelectorAll('.pat .bub.wave')].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').sort((x, y) => { const d = (e) => { const r = box(e); return Math.hypot((r[0] + r[2]) / 2 - P.x, r[3] - P.y); }; return d(x) - d(y); })[0];
+    await wait(200); const out = { said: L.length, at, apart: !at.some((r, i) => at.some((o, j) => j > i && hits(r, o))), clear: !at.some(r => fixed.some(f => hits(r, f))), on: at.every(r => r[0] >= 0 && r[1] >= 0 && r[2] <= innerWidth && r[3] <= innerHeight), still: L.every((e, i) => !e.isConnected || String(box(e)) === String(at[i])), chip: !!chip }; if (!chip) return out;
+    const c = box(chip), x = (c[0] + c[2]) / 2, y = (c[1] + c[3]) / 2; out.own = !hits(at[0], c);
+    /* held up for the tap: one of its own, so the clock that takes the real ones away has nothing to do with it */
+    const e = a.cloneNode(true); e.id = 'heldSay'; e.style.animation = 'none'; e.style.left = Math.round(x - (at[0][2] - at[0][0]) / 2) + 'px'; e.style.top = Math.round(y - 14) + 'px'; document.getElementById('over').prepend(e);
+    e.style.pointerEvents = 'auto'; out.top = document.elementFromPoint(x, y) === e; e.style.pointerEvents = ''; out.under = chip.contains(document.elementFromPoint(x, y)); out.tap = [x, y]; out.size = [c[2] - c[0], c[3] - c[1]]; return out;
+  });
+  if (ok(talk, name + ': nobody at the bar to talk')) {
+    ok(talk.said === 3 && talk.apart && talk.clear && talk.on && talk.still, name + ': two guests talking at once cannot both be read (' + JSON.stringify(talk) + ')');
+    ok(talk.chip && talk.own && talk.top && talk.under && talk.size.every(n => n >= 44), name + ': a chip is over what its guest says, or cannot be tapped under it (' + JSON.stringify(talk) + ')');
+    if (talk.tap) { await (vp.hasTouch ? page.touchscreen.tap(...talk.tap) : page.mouse.click(...talk.tap));
+      ok(await page.waitForFunction(() => window.__bar.state().queue.slice(window.__q).some(c => c[0] === 'then' && c[1] === 'p'), null, { timeout: 5000, polling: 50 }).then(() => true, () => false), name + ': a tap on a chip under a speech bubble did nothing (' + JSON.stringify(await page.evaluate(() => window.__bar.state().queue)) + ')'); }
+    await page.evaluate(() => { const S = window.__bar.state(); S.queue.length = window.__q; const h = document.getElementById('heldSay'); if (h) h.remove(); for (const [id, was] of window.__talk) { const q = S.patrons.find(p => p.id === id); if (q) { for (const k in q) if (!(k in was)) delete q[k]; Object.assign(q, was); } } });
+  }
   await words('in a night');
   await page.waitForTimeout(200);
   await page.evaluate(() => { const P = window.__bar.state().player; P.at = window.__at[0]; P.pouring = window.__at[1]; });
