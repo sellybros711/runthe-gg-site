@@ -9,6 +9,11 @@ name: Run The Course checks
 # nav entry or a sitemap line added anywhere would list the game, and a
 # filter on course/** would never see it.
 #
+# The browser job is the exception. It plays a whole game for over half an
+# hour, and only what the page loads can change its answer, so it plays only
+# when one of those files changed. NEEDS in that job is the list. When the
+# change cannot be worked out, it plays. "Run workflow" always plays it.
+#
 # Locally, the same commands:
 #   node --test course/test/*.test.mjs
 #   node course/headless.mjs --shifts 20
@@ -58,14 +63,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # course/ itself, the save route course/test/serve.mjs answers with, and the sign in scripts
+      # course/index.html loads. A pull request is checked out merged, so HEAD^1 is the main it would
+      # land on. A push to main may hold many commits, so it is compared with what main was before.
+      - name: Did anything the game loads change
+        id: changed
+        env:
+          NEEDS: '^(course/|functions/_course/|functions/api/course|arcade/auth(-ui)?\.js$|\.github/workflows/course-checks\.yml$)'
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          run=true
+          case "$EVENT" in
+            pull_request) base=$(git rev-parse -q --verify 'HEAD^1' || true) ;;
+            push) git fetch -q --no-tags --depth=1 origin "$BEFORE" || true
+                  base=$(git rev-parse -q --verify "$BEFORE^{commit}" || true) ;;
+            *) base= ;;
+          esac
+          if [ -n "$base" ] && files=$(git diff --name-only "$base" HEAD); then
+            if grep -E "$NEEDS" <<< "$files"; then echo "The files above changed: playing it."; else run=false; echo "None of the $(wc -l <<< "$files") changed files are ones the game loads: not played."; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
+        if: steps.changed.outputs.run == 'true'
         with:
           node-version: '22'
       - name: Chromium
+        if: steps.changed.outputs.run == 'true'
         run: |
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: A whole shift at 390x844 and 1440x900
+        if: steps.changed.outputs.run == 'true'
         run: node course/test/check-browser.mjs
 
   # 187 and 203 applied twice (each must be safe to run twice) on top of the
