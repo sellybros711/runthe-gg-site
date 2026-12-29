@@ -46,6 +46,19 @@ var V_MAX = 15;             // ft/s
 // THE HARDEST PULL. A mini hole's power bar tops out at MAX_FT; the solver, the ace search and every recorded route are
 // held to it too (the owner, 2026-10-19: a route at 44 ft showed an ace on Double Loop that full power could not make).
 var MAX_FT = 42;
+/* HOW FAR A PULL SENDS THE BALL. Live, a pull is a straight share of MAX_FT, so a tenth of a pull is already four feet.
+   THE NEW CURVE (the owner, 2026-12-28: "increase the variance in speed based on how far you pull it back. The short putts are still
+   going really fast and the longest not fast enough", and "It's just a little hard to control") is a test, on with ?power=b:
+     feet     a + b p^n, p the share of a full pull: a tap in at the bottom, most of the travel for the soft and middle putts,
+              and a fifth more speed than live at the top (a fifth more speed is 44% more roll)
+     travel   the thumb goes this many px for a full pull (live 202 at most), or as far as the screen lets it
+     hold     ms the thumb rests before fine aim, which slows the power and the line to a quarter (live 380)
+     still    px the thumb may shake before the power moves, so a number can be held
+     from, to a release hits the average of the pull this many ms before it, so a thumb that rolls as it lifts changes nothing
+   pullFt is the one place a pull becomes feet, and launch the one place feet become speed. TO MAKE IT LIVE: set POWER.on to true.
+   A real green and the scored Daily Hole keep the live pull while it is a test: a board is never played on two curves. */
+var POWER = { on:false, a:1, b:59.5, n:1.5, travel:360, hold:220, still:1.5, from:170, to:50 };
+var POWER_ASK = typeof location !== 'undefined' && /[?&]power=b(&|$)/.test(location.search || '');
 var TGT_R = 0.4;            // a trick shot target (a bottle and its coaster): what the ball has to touch to knock it over
 var TGT_KEEP = 0.7;         // one that topples keeps the ball going at this share of its speed
 var TGT_E = 0.55;           // and one hit out of order rings and stays up: the ball bounces off it this hard
@@ -6190,7 +6203,7 @@ var RTT_PUTT = {
   M:M, BALL_R:BALL_R, CUP_R:CUP_R, CUP_R_MINI:CUP_R_MINI, V_MAX:V_MAX, MAX_FT:MAX_FT, V_STIMP:V_STIMP, ART:ART, HOP_MAX:HOP_MAX, CYC_TOP:CYC_TOP,
   THEMES:THEMES, TEMPLATES:TEMPLATES, COURSE_ORDER:COURSE_ORDER, DAILY_POOL:DAILY_POOL,
   hstr:hstr, mulberry:mulberry, hash3:hash3,
-  simulate:simulate, eyeSees:eyeSees, eyeAng:eyeAng, gazePath:gazePath, gazeOn:gazeOn, letheAt:letheAt, letheAng:letheAng, LETHE_KEEP:LETHE_KEEP, boltAt:boltAt, boltPh:boltPh, boltFalls:boltFalls, sizerAt:sizerAt, sizeAtT:sizeAtT, glassFlip:glassFlip, glassCross:glassCross, stalkLen:stalkLen, stalkDeck:stalkDeck, raftAt:raftAt, raftsOf:raftsOf, driftNear:driftNear, driftWet:driftWet, RAFT_LOST:RAFT_LOST, humpAt:humpAt, wakePush:wakePush, wakePrep:wakePrep, yetiPrep:yetiPrep, printDepth:printDepth, printPull:printPull, printsAt:printsAt, skidPrep:skidPrep, logsAt:logsAt, skidReach:skidReach, LOG_E:LOG_E, LOG_RISE:LOG_RISE, LOG_R:LOG_R, tidePrep:tidePrep, bellPrep:bellPrep, bellAt:bellAt, quickPrep:quickPrep, quickIn:quickIn, quickAt:quickAt, quickEdge:quickEdge, quickRing:quickRing, QS_F:QS_F, QS_GRIP:QS_GRIP, QS_V:QS_V, QS_SINK:QS_SINK, QS_SHAKE:QS_SHAKE, bellNear:bellNear, bellReach:bellReach, BELL_E:BELL_E, BELL_CLEAR:BELL_CLEAR, tideAt:tideAt, tideShore:tideShore, tideH:tideH, tideLevel:tideLevel, tideWait:tideWait, tideUV:tideUV, tideBay:tideBay, TIDE_WOB:TIDE_WOB, TIDE_LO:TIDE_LO, TIDE_HI:TIDE_HI, TIDE_P:TIDE_P, wirePrep:wirePrep, wireMount:wireMount, WIRE_CATCH:WIRE_CATCH, WIRE_ANG:WIRE_ANG, WIRE_F:WIRE_F, WIRE_MIN:WIRE_MIN, WIRE_Z:WIRE_Z, PRINT_D:PRINT_D, PRINT_STOMP:PRINT_STOMP, PRINT_DRAG:PRINT_DRAG, HUMP_E:HUMP_E, HUMP_RISE:HUMP_RISE, WAKE_A:WAKE_A, WEE_R:WEE_R, BIG_R:BIG_R, WEE_SLOPE:WEE_SLOPE, BIG_SLOPE:BIG_SLOPE, BOLT_WARN:BOLT_WARN, BOLT_FLY:BOLT_FLY, BOLT_ROLL:BOLT_ROLL, speedFor:speedFor, feetFor:feetFor, inBlock:inBlock, starsOf:starsOf, threeOf:threeOf, frontier:frontier, opened:opened, revealed:revealed, allAccess:allAccess, worldGate:worldGate, worldStars:worldStars, starsThrough:starsThrough, fricOf:fricOf, moverAt:moverAt,
+  simulate:simulate, POWER:POWER, curveFt:curveFt, eyeSees:eyeSees, eyeAng:eyeAng, gazePath:gazePath, gazeOn:gazeOn, letheAt:letheAt, letheAng:letheAng, LETHE_KEEP:LETHE_KEEP, boltAt:boltAt, boltPh:boltPh, boltFalls:boltFalls, sizerAt:sizerAt, sizeAtT:sizeAtT, glassFlip:glassFlip, glassCross:glassCross, stalkLen:stalkLen, stalkDeck:stalkDeck, raftAt:raftAt, raftsOf:raftsOf, driftNear:driftNear, driftWet:driftWet, RAFT_LOST:RAFT_LOST, humpAt:humpAt, wakePush:wakePush, wakePrep:wakePrep, yetiPrep:yetiPrep, printDepth:printDepth, printPull:printPull, printsAt:printsAt, skidPrep:skidPrep, logsAt:logsAt, skidReach:skidReach, LOG_E:LOG_E, LOG_RISE:LOG_RISE, LOG_R:LOG_R, tidePrep:tidePrep, bellPrep:bellPrep, bellAt:bellAt, quickPrep:quickPrep, quickIn:quickIn, quickAt:quickAt, quickEdge:quickEdge, quickRing:quickRing, QS_F:QS_F, QS_GRIP:QS_GRIP, QS_V:QS_V, QS_SINK:QS_SINK, QS_SHAKE:QS_SHAKE, bellNear:bellNear, bellReach:bellReach, BELL_E:BELL_E, BELL_CLEAR:BELL_CLEAR, tideAt:tideAt, tideShore:tideShore, tideH:tideH, tideLevel:tideLevel, tideWait:tideWait, tideUV:tideUV, tideBay:tideBay, TIDE_WOB:TIDE_WOB, TIDE_LO:TIDE_LO, TIDE_HI:TIDE_HI, TIDE_P:TIDE_P, wirePrep:wirePrep, wireMount:wireMount, WIRE_CATCH:WIRE_CATCH, WIRE_ANG:WIRE_ANG, WIRE_F:WIRE_F, WIRE_MIN:WIRE_MIN, WIRE_Z:WIRE_Z, PRINT_D:PRINT_D, PRINT_STOMP:PRINT_STOMP, PRINT_DRAG:PRINT_DRAG, HUMP_E:HUMP_E, HUMP_RISE:HUMP_RISE, WAKE_A:WAKE_A, WEE_R:WEE_R, BIG_R:BIG_R, WEE_SLOPE:WEE_SLOPE, BIG_SLOPE:BIG_SLOPE, BOLT_WARN:BOLT_WARN, BOLT_FLY:BOLT_FLY, BOLT_ROLL:BOLT_ROLL, speedFor:speedFor, feetFor:feetFor, inBlock:inBlock, starsOf:starsOf, threeOf:threeOf, frontier:frontier, opened:opened, revealed:revealed, allAccess:allAccess, worldGate:worldGate, worldStars:worldStars, starsThrough:starsThrough, fricOf:fricOf, moverAt:moverAt,
   makeField:makeField, finishCourse:finishCourse, inPoly:inPoly, _spaceTrip:spaceTrip, ROLLS:ROLLS,
   greenCharacter:greenCharacter, buildReal:buildReal, spotFor:spotFor, fromHost:fromHost,
   CAL_THEMES:CAL_THEMES, HOLIDAY_FOLK:HOLIDAY_FOLK, holidayFolk:holidayFolk, easterDay:easterDay, buildMini:buildMini, buildFrom:buildFrom, LEVELS:LEVELS, WORLDS:WORLDS, TOURS:TOURS, PER:PER, buildLevel:buildLevel, worldOf:worldOf, lvHelpers:{ hole:hole, rm:rm, pg:pg }, lvKit:{ bowl:bowl, board:board, blk:blk, bumps:bumps, climb:climb, secret:secret, ferry:ferry }, tourDesc:tourDesc, levelName:levelName, TGT_R:TGT_R, TGT_KEEP:TGT_KEEP, themedCourse:themedCourse, dailyHole:dailyHole, dailyLevel:dailyLevel, themeForDay:themeForDay, scoreName:scoreName
@@ -10424,13 +10437,14 @@ var AIM_ASIDE = 1.05, AIM_ARM = 110, AIM_DEAD = 18, AIM_FULL = 220, AIM_WIDE = 1
 function camOrbit(P, da, dt){ var W = window.RTT_PUTT_CAM.wrap, c = P.cv || (P.cv = { yaw:P.aimAng, tilt:0 }); c.yaw = W(c.yaw + da); c.tilt = clamp(c.tilt + dt, -0.12, 0.5); P.aimAng = c.yaw; P.lookT = performance.now(); }
 function camLook(P, X, Y, id){ var I = P.ci; if (!I) return; P.pow = 0; if (I.mode === 'pull') P.aimAng = I.aim0; I.mode = CAMT.m === 'b' && !P.overview ? 'look' : ''; I.id = id; I.x = X; I.y = Y; }
 function camDown(P, X, Y, id){ var d = S.dpr, room = (window.innerHeight - S.cv.getBoundingClientRect().top) * d - Y - 14 * d; P.pow = 0; P.pull = null;
-  P.ci = { id:id, x0:X, y0:Y, x:X, y:Y, vx:0, vy:0, mode:'', aim0:P.aimAng, yaw0:P.v3.pc.yaw, want:P.aimAng, full:clamp(room, 130 * d, AIM_FULL * d), hist:[], sx:X, sy:Y, st:performance.now(), fine:false }; }
+  P.ci = { id:id, x0:X, y0:Y, x:X, y:Y, vx:0, vy:0, mode:'', aim0:P.aimAng, yaw0:P.v3.pc.yaw, want:P.aimAng, full:clamp(room, 130 * d, (newPull(P.C) ? AIM_DEAD + POWER.travel : AIM_FULL) * d), curve:newPull(P.C), hist:[], sx:X, sy:Y, st:performance.now(), fine:false }; }
 function camMove(P, X, Y){ var I = P.ci, d = S.dpr; if (!I) return; var dx = X - I.x0, dy = Y - I.y0, L = Math.hypot(dx, dy), mx = X - I.x, my = Y - I.y, now = performance.now(), b = CAMT.m === 'b'; I.x = X; I.y = Y;
   if (I.mode === 'look'){ camOrbit(P, -mx / d * LOOK_RAD, my / d * 0.004); return; }
   if (!I.mode){ if (L < 12 * d) return; I.mode = 'pull'; I.vx = dx; I.vy = dy; mx = my = 0; }
   if (Math.hypot(X - I.sx, Y - I.sy) > 5 * d){ I.sx = X; I.sy = Y; I.st = now; } if (I.fine && Math.hypot(X - I.fx, Y - I.fy) > 52 * d) I.fine = false;
   var g = I.fine ? AIM_FINE : 1; I.vx += mx * g; I.vy += my * g; if (!I.fine){ var k = Math.min(1, Math.hypot(mx, my) / (60 * d)); I.vx += (dx - I.vx) * k; I.vy += (dy - I.vy) * k; }
-  var behind = b && !P.overview, Lv = behind ? (I.vy > 0 ? Math.hypot(I.vx, I.vy) : 0) : Math.hypot(I.vx, I.vy); I.off = L < AIM_DEAD * d || Lv < AIM_DEAD * d; P.pow = I.off ? 0 : clamp((Lv - AIM_DEAD * d) / (I.full - AIM_DEAD * d), 0, 1);
+  var behind = b && !P.overview, Lv = behind ? (I.vy > 0 ? Math.hypot(I.vx, I.vy) : 0) : Math.hypot(I.vx, I.vy); I.off = L < AIM_DEAD * d || Lv < AIM_DEAD * d; var Lp = Lv, st = POWER.still * d * (I.fine ? 0.33 : 1); if (I.curve){ I.lp = Lp = I.off || I.lp == null ? Lv : Lv >= I.full ? I.full : clamp(I.lp, Lv - st, Lv + st); }
+  P.pow = I.off ? 0 : clamp((Lp - AIM_DEAD * d) / (I.full - AIM_DEAD * d), 0, 1);
   if (I.off){ I.want = I.aim0; return; }
   // behind the ball the line is measured from where the camera stood as the pull began: if a wide one makes it turn, the line does not
   var V = P.v3, K = window.RTT_PUTT_CAM; I.want = behind ? I.yaw0 + clamp(K.wrap(K.heading(V, P.ball[0], P.ball[1], -I.vx, -Math.max(I.vy, AIM_ARM * d)) - V.pc.yaw), -AIM_WIDE, AIM_WIDE) : K.heading(V, P.ball[0], P.ball[1], -I.vx, -I.vy); }
@@ -10448,11 +10462,11 @@ function camAimTick(P, now, dt){ var I = P.ci, K = window.RTT_PUTT_CAM, h = S.ov
   if (!dial && CAMT.m === 'b'){ dial = camDial(); dial._h = S.stage.clientHeight < 340; } if (dial){ var vis = on ? '1' : '0'; if (dial.style.opacity !== vis){ dial.style.opacity = vis; dial.style.pointerEvents = on ? 'auto' : 'none'; } var tk = dial.querySelector('i'), bx = (-P.v3.pc.yaw * 57.2958 * 4 % 20).toFixed(1); if (tk._x !== bx){ tk._x = bx; tk.style.backgroundPositionX = bx + 'px'; }
     var rb = dial.querySelector('.pt-rec'), off = on && (P.cv || Math.abs(K.wrap(P.aimAng - Math.atan2(P.C.cup[1] - P.ball[1], P.C.cup[0] - P.ball[0]))) > 0.05), rv = off ? 'visible' : 'hidden'; if (rb.style.visibility !== rv) rb.style.visibility = rv; }
   if (!I || I.mode !== 'pull' || P.state !== 'aim') return; var d = S.dpr;
-  if (!I.fine && !I.off && now - I.st > AIM_HOLD){ I.fine = true; I.fx = I.x; I.fy = I.y; try{ S.host.buzz && S.host.buzz(8); }catch(e){} }
-  P.aimAng += K.wrap(I.want - P.aimAng) * (1 - Math.exp(-dt / (I.fine ? 60 : 38))); I.hist.push([now, P.aimAng, P.pow, I.x, I.y]); while (I.hist.length > 2 && now - I.hist[0][0] > 90) I.hist.shift(); }
+  if (!I.fine && !I.off && now - I.st > (I.curve ? POWER.hold : AIM_HOLD)){ I.fine = true; I.fx = I.x; I.fy = I.y; try{ S.host.buzz && S.host.buzz(8); }catch(e){} }
+  P.aimAng += K.wrap(I.want - P.aimAng) * (1 - Math.exp(-dt / (I.fine ? 60 : 38))); I.hist.push([now, P.aimAng, P.pow, I.x, I.y]); while (I.hist.length > 2 && now - I.hist[0][0] > (I.curve ? POWER.from : 90)) I.hist.shift(); }
 function camUp(P, fire){ var I = P.ci, d = S.dpr; P.ci = null; if (!I || I.mode !== 'pull') { P.pow = 0; return; }
   if (!fire || I.off || P.pow <= 0.004){ P.pow = 0; P.aimAng = I.aim0; return; }
-  var q = I.hist[0]; if (q && q[2] > 0.004 && Math.hypot(I.x - q[3], I.y - q[4]) < 16 * d){ P.aimAng = q[1]; P.pow = q[2]; } else P.aimAng = I.want; P.pow = Math.max(P.pow, 0.021); strike(); }
+  var q = I.hist[0]; if (q && q[2] > 0.004 && Math.hypot(I.x - q[3], I.y - q[4]) < 16 * d){ P.aimAng = q[1]; P.pow = q[2]; if (I.curve) camHeld(P, I); } else P.aimAng = I.want; P.pow = Math.max(P.pow, 0.021); strike(); }
 /* THE LINE LIES ON THE CARPET. It says which way and nothing else, exactly as far as today's dots do (aimFeet, off the
    putter in the bag): it never grows with the pull, never bends for a slope and never stops where a wall is. */
 function camLine(ctx, P, C, base, now){ var V = P.v3, GL = aimFeet(), bp = puttEquipped() === 'bank' ? bankLine(P, GL) : null, ux = Math.cos(P.aimAng), uy = Math.sin(P.aimAng), d = S.dpr, fine = P.ci && P.ci.fine, held = P.ci && P.ci.mode === 'pull' && !P.ci.off, col = fine ? '255,211,106' : '255,255,255';
@@ -10463,6 +10477,8 @@ function camLine(ctx, P, C, base, now){ var V = P.v3, GL = aimFeet(), bp = puttE
   for (f = 0.3; f < head; f += 0.5) fill(piece(f, Math.min(head, f + 0.5), 0.085, 0.085), '10,30,18', 0.3);   // a soft bed, so it reads on any carpet
   for (f = run - step + 0.3; f < head; f += step){ var a = Math.max(0.3, f), b = Math.min(head, f + 0.45); if (b - a > 0.04) fill(piece(a, b, 0.055, 0.055), col, held ? 0.95 : 0.7); }
   fill(piece(head - 0.05, GL, 0.24, 0), '10,30,18', 0.3); fill(piece(head, GL - 0.06, 0.18, 0), col, held ? 1 : 0.8); ctx.restore(); }
+// the pull as it was held just before the thumb began to lift: the average of the frames between POWER.from and POWER.to ms ago
+function camHeld(P, I){ var t = performance.now(), n = 0, p = 0, a = 0, a0 = I.hist[0][1], W = window.RTT_PUTT_CAM.wrap; I.hist.forEach(function(h){ if (t - h[0] < POWER.to || h[2] <= 0.004) return; n++; p += h[2]; a += W(h[1] - a0); }); if (n){ P.pow = p / n; P.aimAng = a0 + a / n; } }
 // what the thumb is doing, drawn round the thumb: how hard, where to let go for nothing, and that fine aim is on
 function camThumb(ctx, P, V){ var I = P.ci; if (!I || P.state !== 'aim' || !S.held) return; var d = S.dpr, W = V.pc.W, H = V.pc.H, pow = P.pow; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineCap = 'round';
   var pill = function(x, y, t, bg, fg, sz){ ctx.font = '800 ' + Math.round(sz * d) + 'px system-ui,sans-serif'; var w = ctx.measureText(t).width + 22 * d, h = (sz + 14) * d; x = clamp(x, w / 2 + 6 * d, W - w / 2 - 6 * d); y = clamp(y, h / 2 + 6 * d, H - h / 2 - 6 * d); ctx.fillStyle = bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(x - w / 2, y - h / 2, w, h); ctx.fill(); ctx.fillStyle = fg; ctx.fillText(t, x, y + d); };
@@ -10474,7 +10490,7 @@ function camThumb(ctx, P, V){ var I = P.ci; if (!I || P.state !== 'aim' || !S.he
   var dx = I.x - I.x0, dy = I.y - I.y0, L = Math.hypot(dx, dy) || 1, R = 36 * d; if (L > r0 + R){ ctx.strokeStyle = 'rgba(8,24,16,.35)'; ctx.lineWidth = 7 * d; ctx.beginPath(); ctx.moveTo(I.x0 + dx / L * r0, I.y0 + dy / L * r0); ctx.lineTo(I.x - dx / L * R, I.y - dy / L * R); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 4 * d; ctx.stroke(); }
   ctx.strokeStyle = 'rgba(8,24,16,.62)'; ctx.lineWidth = 9 * d; ctx.beginPath(); ctx.arc(I.x, I.y, R, 0.75 * Math.PI, 2.25 * Math.PI); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 6 * d; ctx.beginPath(); ctx.arc(I.x, I.y, R, 0.75 * Math.PI, (0.75 + 1.5 * Math.max(0.01, pow)) * Math.PI); ctx.stroke();
   // beside the thumb, on the side with more room, and never over the ball
-  var bp = V.pr(P.ball[0], P.ball[1], V.zAt(P.ball[0], P.ball[1])), sd = I.x > W / 2 ? -1 : 1, px = I.x + sd * 76 * d, py = I.y - 34 * d; if (Math.hypot(px - bp[0], py - bp[1]) < 62 * d) px = I.x - sd * 76 * d;
+  var bp = V.pr(P.ball[0], P.ball[1], V.zAt(P.ball[0], P.ball[1])), sd = I.x > W / 2 ? -1 : 1, px = I.x + sd * 76 * d, py = I.curve ? Math.min(I.y - 34 * d, H - 66 * d) : I.y - 34 * d; if (Math.hypot(px - bp[0], py - bp[1]) < 62 * d) px = I.x - sd * 76 * d;
   pill(px, py, pow >= 0.995 ? 'MAX' : Math.round(pow * 100) + '%', 'rgba(8,24,16,.9)', col, 20); if (I.fine) pill(px, py + 32 * d, 'Fine aim', '#ffd36a', '#2a1c05', 11); ctx.restore(); }
 
 /* HOW THE BALL LOOKS (switch: feel). All of it is painted off the putt the physics has already played out: the path, where
@@ -10774,8 +10790,13 @@ function onKey(e){
 var PLAY_RATE = 1.45;
 function gnow(){ return performance.now() * PLAY_RATE; }
 function maxFt(C){ return C.kind === 'real' ? 60 : MAX_FT; }
+function newPull(C){ return C.kind !== 'real' && (POWER.on || (POWER_ASK && !(S && S.round && S.round.mode === 'pdaily'))); }
+function curveFt(p){ return POWER.a + POWER.b * Math.pow(p, POWER.n); }
+function pullFt(C, p){ return newPull(C) ? curveFt(clamp(p, 0, 1)) : p * maxFt(C); }
+function ftPull(C, ft){ if (!newPull(C)) return ft / maxFt(C); var a = 0, b = 1; for (var i = 0; i < 40; i++){ var m = (a + b) / 2; if (curveFt(m) < ft) a = m; else b = m; } return (a + b) / 2; }
+function launch(C, ft){ return newPull(C) ? Math.sqrt(2 * fricOf(C, M.GREEN) * ft) : speedFor(C, ft); }
 function strike(){
-  var P = S.play, C = P.C, ft = P.pow * maxFt(C), v = speedFor(C, ft), a = C.kind === 'real' ? Math.atan2(P.target[1] - P.ball[1], P.target[0] - P.ball[0]) : P.aimAng;
+  var P = S.play, C = P.C, ft = pullFt(C, P.pow), v = launch(C, ft), a = C.kind === 'real' ? Math.atan2(P.target[1] - P.ball[1], P.target[0] - P.ball[0]) : P.aimAng;
   var t0 = gnow() / 1000 - P.clock0;
   P.shot = simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, t0);
   if (onSecret(C, P.shot)) P.foundSecret = true;
@@ -11968,7 +11989,8 @@ RTT_PUTT._trailLeft = function(n, tid){ return trailLeft(tid || 'main', n); };
 RTT_PUTT._secretFrom = secretFrom;
 RTT_PUTT._holeTips = function(n, tid){ var L = tourOf(tid || 'main').levels[n - 1]; return holeTips(n, tid || 'main', L ? threeOf(L) : null); };
 RTT_PUTT._loot = trailLoot; RTT_PUTT._merge = pmerge; RTT_PUTT._prog = cloudProg; RTT_PUTT._bag = function(){ bagSheet(); }; RTT_PUTT._closet = function(){ closetSheet(); }; RTT_PUTT._foot = courseFoot; RTT_PUTT._left = trailLeft;
-RTT_PUTT._putt = function(ang, ft){ var P = S && S.play; if (!P || P.state !== 'aim') return false; P.aimAng = ang; P.pow = ft / maxFt(P.C); strike(); return true; };
+RTT_PUTT._putt = function(ang, ft){ var P = S && S.play; if (!P || P.state !== 'aim') return false; P.aimAng = ang; P.pow = ftPull(P.C, ft); strike(); return true; };
+RTT_PUTT._pull = function(ft){ var C = S.play.C; return { on:newPull(C), ft:pullFt(C, S.play.pow), share:ft == null ? null : ftPull(C, ft) }; };
 RTT_PUTT._covers = function(){ var P = S.play; return P && P.camNow ? golferCovers(P, P.camNow) : null; };
 RTT_PUTT._lose = function(){ loseLife(pload()); }; RTT_PUTT._livesSheet = function(){ livesSheet(); }; RTT_PUTT._outOfLives = function(){ outOfLives(); }; RTT_PUTT._passBtn = passBtn;
 RTT_PUTT._chestRoll = chestRoll; RTT_PUTT._chestLuck = chestLuck; RTT_PUTT._keeperBlocks = function(n){ return keeperBlocks(pload(), n, 'main'); };

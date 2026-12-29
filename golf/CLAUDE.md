@@ -30,6 +30,7 @@ there are append-only: a changed decision is a new dated note that supersedes th
 node golf/putt/check-putt.mjs               physics, real greens, both tours replayed under par, dailies, the page
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
 node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
+node golf/check-putt-power.mjs              the new pull behind ?power=b: the curve, every hole at its full pull, a made up thumb, live untouched (serves itself)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
 node golf/putt/ace.mjs <tour> <n>           build an ace for one hole, then verify it with robust()
@@ -142,6 +143,8 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   direction: nothing in it may touch `simulate`, and a putt lands where it always did. Classic (`hole3d.js`'s still) stays as the
   menu's setting and the fallback (no WebGL 2, a lost context, a device under `SLOW_FPS`), so a change to a hole's look goes in both.
   A pull never turns the camera on its own. `golf/check-putt-camera.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`, and feet become speed in one, `launch`** (putt.js). The new curve (`POWER`, the owner,
+  2026-12-28) is a test behind `?power=b` until he says so. `POWER.on` makes it live. The recorded routes stay under `MAX_FT` either way.
 - `LIGHT` in `hole3d.js` is copied from PXHD: change one and change both.
 - **When the picture changes, bump the `?v=` of putt.js, trail.js or hole3d.js**, or a returning player
   sees the old cached trail. A renderer speedup must match the old render pixel for pixel: hash the
