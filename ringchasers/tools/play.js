@@ -54,5 +54,5 @@ const HAND = () => { const S = UI.S, X = SIM, W = { brk: 1.4, press: 1, man: 1, 
     if (n === 2) { await p.reload(); await p.waitForSelector('[data-cont]'); await pause(400); await p.locator(P + '[data-cont]').click(); await pause(500); console.log('reloaded into season', await S(() => UI.S.n)); }
     if (errs.length) break;
   }
-  if (+seasons >= 10) console.log('season', await S(() => UI.S.n), 'decade', used.decade, 'still', await S(() => UI.S.decade.score)); console.log('used', JSON.stringify(used)); console.log(wh, Math.round((Date.now() - t0) / 1000) + 's, errors', errs.length, errs.slice(0, 3)); console.log('clipping:', clip.size ? [...clip].join('\n  ') : 'none'); await b.close();
+  if (+seasons >= 10) console.log('season', await S(() => UI.S.n), 'decade', used.decade, 'still', await S(() => UI.S.decade.score)); console.log('used', JSON.stringify(used)); console.log(wh, Math.round((Date.now() - t0) / 1000) + 's, errors', errs.length, errs.slice(0, 3)); console.log('clipping:', clip.size ? [...clip].join('\n  ') : 'none'); await b.close(); if (errs.length || clip.size) process.exit(1);
 })().catch(e => { console.error(String(e.stack).slice(0, 900)); process.exit(1); }); const SIMY = 10;
