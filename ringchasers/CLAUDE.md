@@ -29,7 +29,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **Practice builds who the team is.** Drills work at a way to play (`S.sys`, hidden, 0 to 10), the five hold it down (`caps`), and the best of them becomes the club's
   name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Well known, Feared. The player sees the name, the stripes, the team
   strengths and words. On screen it is the team's **identity** (the side is its second identity), never its "name": a new player reads that as the club's. Before there is one it says "No identity yet", in gray, and what is closest is hollow (`pillYet`). **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
-- **Eight categories, one set for everything:** Shooting, Inside, Ball skills, Running, Defense, Rebounds, Stamina, Clutch (`CATS` in `drills.js`, what each means in `MEANS`). A drill belongs to the one it builds
+- **Eight categories, one set for everything:** Shooting, Inside, Playmaking, Speed, Defense, Rebounds, Stamina, Clutch (`CATS` in `drills.js`, what each means in `MEANS`). A drill belongs to the one it builds
   the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `parts.js` (`COL`, `PX`) and nowhere else, and a color never shows without its picture or its name.
 - **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`) and are said of us and of a rival, so they never say you, we or they, the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
   kick to the corner, a turnover) and the trip says so (`b.pk`, `T.log`). Never pay a name in points. After a change to one run `node tools/perks.js`, and `SOLVE=1` to size them again.
@@ -149,7 +149,7 @@ The owner's rule, after day one said "No name yet" and he read it as the club ha
 | **identity** | what practice makes a team: Runners, Clockwork, The wall. The second one is the second identity | name, play style, side |
 | **Forming, Well known, Feared** | the three steps of an identity | Known for it, level |
 | **team strengths** | the eight bars. In words: Weak, OK, Strong | team shape, Thin, Fine |
-| **Shooting, Inside, Ball skills, Running, Defense, Rebounds, Stamina, Clutch** | the eight, for a drill, a strength and a skill | Plays, Glass, Legs |
+| **Shooting, Inside, Playmaking, Speed, Defense, Rebounds, Stamina, Clutch** | the eight, for a drill, a strength and a skill | Plays, Glass, Legs |
 | **season, stretch** | a season has four stretches: one practice, about 20 games and a big night | month, period, spell, year one |
 | **practice, drill, combo** | a practice is one session. Drills go in its slots. Drills that work together are a combo | session, day, click, trick |
 | **clash** | two drills that cost each other half | fight |

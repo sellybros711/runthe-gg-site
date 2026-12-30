@@ -123,7 +123,7 @@ close: L('That\'s it. Go home. Eat something.|Good. Done. Hands in, then showers
 closeHot: L('Somebody shake {man}\'s hand. Then go home.|{man}, good work. All of you, showers.|Done. {man}, I\'d like that again next time.|That\'s it. {man} showed up today.|Good day, {man}. Everybody else, close behind.|{man} had it today. Showers.|Buy {man} a sandwich. He earned it. Done.'),
 closeFoe: L('Good. {city} is out there somewhere. Rest up.|Hands in. We\'ve got {city} to think about.|That\'s it. Next stop, games. Then {city}.|Done. Start thinking about {city}.')
 };
-const WHAT = { shoot: 'shooting', inside: 'work inside', plays: 'ball work', run: 'running', def: 'defense', glass: 'rebounding', legs: 'leg work', clutch: 'late game work' }, NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'], TIRED = 60;
+const WHAT = { shoot: 'shooting', inside: 'work inside', plays: 'playmaking', run: 'speed', def: 'defense', glass: 'rebounding', legs: 'leg work', clutch: 'late game work' }, NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'], TIRED = 60;
 
 /* ---------- HOW LONG. A drill, and a huddle by how many slots the day has: six of them must not feel like a meeting ---------- */
 const DAY = 8.6, TALK = [3.9, 3.9, 3.9, 3.9, 3.7, 3.4, 3.1], REST = 3.8, CLOSE = 2.6, BREAK = 1.05;
