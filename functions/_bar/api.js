@@ -119,6 +119,7 @@ function labClaim(b, cfg, book) {
     if (d.sold !== undefined) d.sold = top(d.sold, nights * LAB.SOLD_MOST); if (d.pf !== undefined) d.pf = top(d.pf, d.sold | 0);
     if (no(d) <= from) { delete d.at; } else if (d.at !== undefined) d.at = top(d.at, nights);
     if (d.h !== undefined && !LAB.TECHS.includes(d.h)) delete d.h;
+    if (d.cut !== undefined && (!Object.keys(LAB.PARTNERS).includes(d.cut) || !Array.isArray(d.i) || d.i.some(p => p[0] === d.cut))) delete d.cut;
     if (d.on !== undefined) d.on = top(d.on, nights); if (d.fa !== undefined) d.fa = top(d.fa, nights);
     return d;
   }) };

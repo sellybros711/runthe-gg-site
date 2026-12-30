@@ -205,6 +205,13 @@ test('NOBODY LOSES A SESSION: what is due at the sign runs by itself with no ans
   const same = night(second(crew(['server']))), busy = night(second({ ...crew(['server']), lab: { n: 0, d: [], p: PJ('h1') } })); assert.equal(same.S.result.take, busy.S.result.take, 'its dice are the night\'s');
 });
 
+test('KEEP IT SIMPLE leaves a mix-in out, and the drink says which one: on the menu, in the short form, in the next pub and in a pub moved in', () => {
+  const made = (d, i = ['lemon', 'syrup', 'soda']) => { const r = night({ ...second({ built: { cocktails: 1 }, lab: { n: 0, d: [], p: PJ('h1', { n: 3, i, d: ['leave', d] }) } }), night: 9 }, [['launch', 'Plain Jane', 'ck0']]); assert.deepEqual(r.took, [true]); return r.bar.lab.d[0]; };
+  const d = made('simple'); assert.equal(d.i.length, 3); assert.ok(['lemon', 'syrup', 'soda'].includes(d.cut) && !d.i.some(p => p[0] === d.cut)); for (const o of [made('odd'), made(null), made('simple', ['lemon', 'syrup'])]) assert.ok(!('cut' in o));
+  const lab = { n: 12, d: Array.from({ length: 12 }, (_, i) => H(i + 1, { h: 'shake', ...(i % 2 ? { cut: 'lime' } : {}), nm: 'Jane ' + i })) }, b = { ...second(), night: 40, lab }, s = pack(copy(b)); assert.ok(s.lab.shelf.split(';').length > 9); assert.deepEqual(unpack(copy(s)).lab, lab);
+  assert.equal(carryFrom(CONFIG, [lab]).d[1].cut, 'lime'); const c = claimable({ ...copy(b), lab: { ...copy(lab), d: copy(lab.d).map((o, i) => (i === 3 ? { ...o, cut: 'lemon' } : i === 5 ? { ...o, cut: 'glue' } : o)) } }, CONFIG).lab.d; assert.equal(c[1].cut, 'lime'); assert.ok(!('cut' in c[3]) && !('cut' in c[5]));
+});
+
 test('CAREERS: a point a shift, two more with a drink in the works, and twelve nights or so to the top', () => {
   const K = CONFIG.careers; let b = second({ ...crew(['server'], 4), cash: 5000 }); b = upgradeBar(b, CONFIG); assert.deepEqual(b.career.server, { j: 'server', p: { server: 0 } });
   const a = night(b).bar; assert.equal(a.career.server.p.server, K.shift); assert.equal(night({ ...b, lab: { n: 0, d: [], p: PJ('h1') } }).bar.career.server.p.server, K.shift + K.craft);

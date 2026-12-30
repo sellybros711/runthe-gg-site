@@ -1,6 +1,6 @@
 /* Run The Pub: glow and haze, in one draw call. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { isLite } from './look.js?v=38';
+import { isLite } from './look.js?v=39';
 
 const MAX = 72;
 export function createHalos(scene, map) {
