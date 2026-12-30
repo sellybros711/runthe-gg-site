@@ -1,20 +1,20 @@
 /* Run The Pub: the renderer. three.js lives behind this file, room.js and pov.js. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=139';
-import { createPeople, seasonWear } from './people.js?v=61';
-import { createBottleSet, stockOf, poursOf } from './bottles.js?v=33';
-import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=39';
-import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=68';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=137';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=140';
+import { createPeople, seasonWear } from './people.js?v=62';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=34';
+import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=40';
+import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=69';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=138';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=105';
-import { minuteOf, lightAt } from './dusk.js?v=88';
-import { late } from './late.js?v=6';
-import { createGround } from './relief.js?v=4';
-import { RIM } from './figure.js?v=19';
-import { createHalos } from './halo.js?v=4';
-import { patchSun, createSunlight } from './sunlight.js?v=102';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=123';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=106';
+import { minuteOf, lightAt } from './dusk.js?v=89';
+import { late } from './late.js?v=7';
+import { createGround } from './relief.js?v=5';
+import { RIM } from './figure.js?v=20';
+import { createHalos } from './halo.js?v=5';
+import { patchSun, createSunlight } from './sunlight.js?v=103';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=124';
 
 patchSun();   // before the first material is made
 
@@ -261,14 +261,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
   /* (WHY.md) */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
-  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=9').then((M) => { prep = M.createReady(renderer); }));
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=164'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=10').then((M) => { prep = M.createReady(renderer); }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=165'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
   /* the light round what needs you, and what a tap lands on (touch.js). play.js brings it */
   let touch = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=69').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=70').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD (WHY.md) */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
@@ -387,7 +387,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (t >= 1.7) m.done = true;
   }
   /* WHAT HANGS FOR THE AWARDS (WHY.md) */
-  let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=15').then((M) => { lamp = M.createLantern(world); }));
+  let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=16').then((M) => { lamp = M.createLantern(world); }));
   function sync(L, time, settle, S, say) {
     if (moment && moment.done) endMoment();
     const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '') + (!L.wide && L.items.some(o => o.spot === 'corner') ? 'corner' : '');   // the jukebox moves along for it
@@ -826,7 +826,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let lastT = 0, frameDt = 0.016, frameNo = 0;
   const mvPos = new THREE.Vector3(), mvLook = new THREE.Vector3();
   let shown = false, there = 9, waitAt = -1, soon = [], soonKey = '', hiddenDone = 0;   // is the pour what was last drawn, frames since the view you are going to was, since when you have been at a station that is not ready
-  let povGreen = false, povBlend = 0, povDrink = null, povKey = '', away = false, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = 'tap0';
+  let povGreen = false, povBlend = 0, povDrink = null, povKey = '', away = false, povHold = 0, lastPourTick = -1, povEndFill = null, povAt = null;
   const stageOf = (b) => b >= cfg.buzz.done ? 'done' : b >= cfg.buzz.sloppy ? 'sloppy' : b >= cfg.buzz.loud ? 'loud' : b >= cfg.buzz.chatty ? 'chatty' : 'fresh';
   function facing(face) { return { e: Math.PI / 2, w: -Math.PI / 2, n: Math.PI, s: 0 }[face] || 0; }
 
@@ -1171,7 +1171,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     const cameIn = away && !mv; away = !!mv; if (mv) povBlend = povHold = 0;
     /* (WHY.md) */
     const mix = ui && ui.mix, stood = mix ? mix.d : P.at && ctx.map.stations[P.at].drink, atPour = !mv && !!stood && stood !== 'water' && !(mix && mix.going);
-    if (atPour) povAt = mix ? 'ck0' : P.at;
+    if (atPour) povAt = ctx.map.stations[mix ? 'ck0' : P.at] || povAt;   // the place, not its name: a line put up for one guest's drink is gone once it is served
     green = !!S.green;
     if (atPour && (stood + (mix ? mix.key : '') !== povKey || green !== povGreen)) { povKey = stood + (mix ? mix.key : ''); povDrink = stood; povGreen = green; tell('setStation', povDrink, null, green); }
     if (P.lastPour && P.lastPour.tick !== lastPourTick) { lastPourTick = P.lastPour.tick; if (povBlend > 0.3) { povHold = time + 0.75; povEndFill = P.lastPour.f; } }
@@ -1221,7 +1221,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       shown = false;
       if (povBlend > 0 && !calm) {
         /* the swoop: the camera drops toward the station */
-        const st = ctx.map.stations[povAt], k = povBlend * 2, e = k * k;
+        const st = povAt || ctx.map.stations.tap0, k = povBlend * 2, e = k * k;
         const to = new THREE.Vector3(WX(st.x + 0.4), 2.2 * K, WZ(st.y - 1.2));
         camera.position.lerp(to, e); camera.lookAt(target.clone().lerp(new THREE.Vector3(WX(st.x + 0.9), 1.1 * K, WZ(st.y)), e));
       }

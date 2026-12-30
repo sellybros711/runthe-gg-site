@@ -15,6 +15,6 @@ test('every part of the browser check runs in CI, and the saves check with them'
 
 test('each part is something the check does, and only when it is asked for', () => {
   const src = read('./check-browser.mjs');
-  for (const p of ['switch', 'originals', 'early']) assert.ok(src.includes("if (does('" + p + "')) await "), p);
+  for (const p of ['switch', 'originals', 'early', 'choice']) assert.ok(src.includes("if (does('" + p + "')) await "), p);
   assert.ok(src.includes(".filter(([name]) => does(name.split(' ')[0]))")); for (const p of ['phone', 'desktop']) assert.ok(src.includes("['" + p + ' '), p);
 });

@@ -5,14 +5,16 @@
  * alone, so a test can ask it. `createGlow` finds each thing's shape as the camera sees it and draws the light round it, all of them in one draw call.
  * `play.js` asks for this file, puts the little names over the glow, and sends the commands. Nothing here changes a night. */
 import * as THREE from './three.min.js?v=1';
-import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow } from './sim.js?v=137';
-import { placeOf } from './map.js?v=68';
+import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow, asksNow } from './sim.js?v=138';
+import { placeOf } from './map.js?v=69';
 
+/* somebody has left it to you and you have not picked: nothing is lit or counted for them, or the room would give the answer away */
+const yours = (p) => asksNow(p) && !p.ch.d && !!p.ch.best;
 /* still owed from the tray: guests whose order you took, less what is already poured */
 export function owedOf(S, ctx, dk) {
   const held = S.player.tray.filter(c => c.d === dk).length;
   if (!S.rules) return Math.max(0, S.patrons.filter(p => p.seat >= 0 && p.state === 'want' && p.taken && p.want === dk && !S.staff.some(V => covers(ctx, V, p))).length - held);
-  return Math.max(0, S.patrons.reduce((n, p) => n + (p.state === 'want' && p.taken && !S.staff.some(V => V.claimed.includes(p.id)) && !(p.place < 0 && S.staff.some(V => covers(ctx, V, p))) ? owes(ctx, p).filter(d => d === dk).length : 0), 0) - held);
+  return Math.max(0, S.patrons.reduce((n, p) => n + (p.state === 'want' && p.taken && !yours(p) && !S.staff.some(V => V.claimed.includes(p.id)) && !(p.place < 0 && S.staff.some(V => covers(ctx, V, p))) ? owes(ctx, p).filter(d => d === dk).length : 0), 0) - held);
 }
 
 /* WHAT CAN BE TAPPED, and where. `boxes` hold the thing in the room: [west, east, south, north] in the sim's metres and [low, high] in the room's own.

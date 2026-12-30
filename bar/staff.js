@@ -1,26 +1,29 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, payOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=137';
-import { late } from './late.js?v=6';
+import { command, statsOf, careerOf, payOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=138';
+import { late } from './late.js?v=7';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { glassArt } = await late('./icons.js?v=41');
-const { LOOKS } = await late('./acts.js?v=69');
+const { glassArt } = await late('./icons.js?v=42');
+const { LOOKS } = await late('./acts.js?v=70');
+const { createCareers } = await late('./careers.js?v=1');
 
 export function createStaff(lent) {
-  const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
+  const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, later, juneIn } = lent;
   /* STAFF (the owner, 2026-12-03: "you pay recruiters to go out and look for hires, and they come back with a list of
      employees that have different strengths and weaknesses"). Each role: who you have, or how to look for one, then
      the applicants an ad brought. Then the glass shelves. */
   const R = CONFIG.recruit;
   const bars = (role, st) => barsOf(CONFIG.hires[role].stats, st);
-  const barsOf = (stats, st) => '<span class="stats">' + stats.map(k => '<span class="st"><i>' + R.names[k] + '</i><u><s style="width:' + st[k] * 10 + '%"></s></u><b>' + st[k] + '</b></span>').join('') + '</span>';
+  const barsOf = (stats, st) => '<span class="stats">' + stats.map(k => '<span class="st"><i>' + R.names[k] + '</i><u><s style="width:' + st[k] * 10 + '%"></s></u><b>' + Math.round(st[k] * 10) / 10 + '</b></span>').join('') + '</span>';
   const traits = (st) => { const t = []; for (const k in st) { if (st[k] >= R.goodAt) t.push('<i class="good">' + R.good[k] + '</i>'); else if (st[k] <= R.badAt) t.push('<i class="bad">' + R.bad[k] + '</i>'); } return t.length ? '<span class="traits">' + t.join(' ') + '</span>' : ''; };
   const does = (role) => { const h = CONFIG.hires[role]; return h.stats.map(k => R.names[k] + ' ' + h.does[k]).join('. ') + '.'; };
   /* the clothes a hire works in: the same as they wear in the room (render.js) */
   const UNIFORM = { server: { shirt: 0xb8262b, apron: true }, bartender: { shirt: 0x24508f, apron: true }, security: { shirt: 0x111111, apron: false }, barback: { shirt: 0x3f6b3a, apron: true }, cook: { shirt: 0xf3efe6, apron: true } };
   const uniform = (role) => ({ ...UNIFORM[jobOf(CONFIG, role)], pants: 0x1c1c1c });
   const roleLook = (role) => ({ server: 9001, bartender: 9002, security: 9003, barback: 9004, cook: 9005 })[jobOf(CONFIG, role)];
+  /* their job, how far along they are, and what else they could be */
+  const careers = createCareers({ get S() { return lent.S; }, CONFIG, money, row, an, portrait, uniform, roleLook, banner, render, later, snap, $ });
   const ADI = { sign: '🪧', paper: '📰', online: '💻', agency: '🤝' };
   const adCards = (id) => '<div class="ads">' + Object.keys(R.ads).map(ad => {
     const A = R.ads[ad], soon = (A.chapter || 1) > lent.S.chapter;
@@ -37,18 +40,19 @@ export function createStaff(lent) {
       /* a second pair of hands is a job only once the first is filled */
       if (h.same && !lent.S.hires[h.same]) continue;
       if (have) {
-        const c = lent.S.crew[id], st = crewStats(CONFIG, lent.S.crew, id), nm = c ? c.name : 'Your ' + h.name.toLowerCase();
-        out.push('<div class="staff on"><div class="sPic">' + portrait(c ? c.look : roleLook(id), uniform(id)) + '</div><div class="sMain"><small class="role">' + h.name + (lent.S.hires[id] > 1 ? ' · Trained' : '') + '</small><b>' + nm + '</b>' +
-          '<span class="wage">' + money(payOf(lent.S, CONFIG, id)) + (id === 'security' && lent.S.rules ? ' a night you tick' : ' a night') + '</span>' + bars(id, st) + '</div></div>');
+        const c = lent.S.crew[id], st = statsOf(lent.S, CONFIG, id), job_ = careerOf(lent.S, CONFIG, id), nm = c ? c.name : 'Your ' + h.name.toLowerCase();
+        out.push('<div class="staff on"><div class="sPic">' + portrait(c ? c.look : roleLook(id), uniform(id)) + '</div><div class="sMain"><small class="role">' + (job_ ? job_.name : h.name) + (lent.S.hires[id] > 1 ? ' · Trained' : '') + '</small><b>' + nm + '</b>' +
+          '<span class="wage">' + money(payOf(lent.S, CONFIG, id)) + (id === 'security' && lent.S.rules ? ' a night you tick' : ' a night') + '</span>' + bars(id, st) + '</div></div>' + careers.box(id));
         /* THE DOOR is paid for the nights it is ticked, as a house act is */
         if (id === 'security' && lent.S.rules) {
           out.push('<div class="gigs" role="group" aria-label="Nights on the door">' + CONFIG.week.days.map((d, i) => '<button class="gig' + (lent.S.door.includes(i) ? ' on' : '') + '" data-gig="' + i + '" data-door="1" aria-pressed="' + lent.S.door.includes(i) + '" aria-label="' + d + '">' + dayShort(i) + '</button>').join('') + '</div>');
           out.push('<p class="note">' + (lent.S.door.length ? 'A friendly face on the door means better tips. Best on a busy night.' : 'Tick the nights you want them on the door.') + '</p>');
         }
         const T = CONFIG.train[id], acts = [];
-        if (T) { const done = lent.S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
+        if (T) { const done = lent.S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb + (job_ && job_.need != null && !done ? ' Worth a level.' : ''), done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
+        /* training after hours would go here, beside the class that costs money */
         acts.push(row(lent.letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Opens the job up again. You won\'t get the hiring fee back.', lent.letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
-        out.push('<div class="acts">' + acts.join('') + '</div>');
+        out.push('<div class="acts">' + careers.jobs(id) + acts.join('') + '</div>');
         continue;
       }
       const later_ = (h.chapter || 1) > ch, needs = h.needs && !lent.S.built[h.needs];
@@ -170,5 +174,5 @@ export function createStaff(lent) {
   })();
   /* the level an ad brings, as five stars: the low end solid, up to the high end outlined */
   const stars = (lo, hi) => '<span class="stars">' + [1, 2, 3, 4, 5].map(k => '<i class="' + (k * 2 <= lo ? 'f' : k * 2 - 1 <= hi ? 'h' : '') + '">★</i>').join('') + '</span>';
-  return { rows: staffRows, hire, LOOKS };
+  return { rows: staffRows, hire, LOOKS, tap: careers.tap, promoted: careers.promoted, went: careers.went };
 }
