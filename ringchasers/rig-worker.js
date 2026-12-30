@@ -1,5 +1,5 @@
 /* RUN THE RAFTERS: THE PAINTERS. The same rig.js, on a core of its own, so the page that is showing a game never has to stop and draw a man. It is asked for a picture and sends back the pixels.
    No page in here: a canvas is only somewhere to put them. If a browser will not start it, rig.js draws in its spare moments the way it always did */
 self.window = self; self.document = { createElement: () => { const c = { width: 0, height: 0, getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), putImageData: im => { c.im = im; } }) }; return c; } };
-importScripts('kits.js', 'people.js', 'rig.js'); const kits = new Map();
+importScripts('kits.js?n=1', 'people.js?n=1', 'rig.js?n=1'); const kits = new Map();
 self.onmessage = e => { const { n, k, kit, ps, face, z } = e.data; if (kit) { if (kits.size > 160) kits.clear(); kits.set(k, kit); } const K = kits.get(k); let c = null; if (K && PPL.knows(ps)) { try { c = PPL.fresh(K, ps, face, z); } catch (x) { c = null; } } if (!c) return self.postMessage({ n, no: 1 }); const { width: w, height: h, ox, oy, ball, mouth } = c, b = c.im.data.buffer; self.postMessage({ n, w, h, ox, oy, ball, mouth, b }, [b]); };
