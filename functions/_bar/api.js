@@ -136,6 +136,7 @@ function labClaim(b, cfg, book) {
   /* the classics it found: one a night at most, and each only from parts that were open by then. The levels are worked out from the drinks, so they need nothing */
   if (b.lab.cl) { const say = b.lab.cl; b.lab.cl = []; const had = book && from ? say.filter(c => book.cl && book.cl.includes(c)) : []; b.lab.cl.push(...had); for (let i = 0; i < Math.min(nights, say.length - had.length); i++) { const c = LAB.mixable(cfg, b).find(c => say.includes(c)); if (!c) break; b.lab.cl.push(c); } b.lab.cl.sort((x, y) => say.indexOf(x) - say.indexOf(y)); if (!b.lab.cl.length) delete b.lab.cl; }
   /* a No. 2 has a first, and is the only one of it */
+  if (![1, 2].includes(b.lab.wk)) delete b.lab.wk;   // the sessions not yet counted for the crew: two at most
   { const seen = new Set(); for (const d of [...b.lab.d, b.lab.p, b.lab.q]) if (d && d.o !== undefined) { const one = b.lab.d.find(o => o.id === d.o); if (!one || one.o || seen.has(d.o) || no(one) >= no(d) || one.b !== d.b || one.t !== d.t || LAB.totalOf(one) < cfg.originals.follow.from) delete d.o; else seen.add(d.o); } }
   /* a trophy is from an awards night it has played, with a drink of that season */
   if (b.lab.tr) { const E = cfg.originals.awards.every; b.lab.tr = b.lab.tr.filter(n => n % E === 0 && n <= nights && b.lab.d.some(d => LAB.totalOf(d) >= cfg.originals.awards.from && d.at > n - E && d.at <= n)); if (!b.lab.tr.length) delete b.lab.tr; }

@@ -319,6 +319,12 @@ test('A PUB MOVED IN cannot hand itself a book, levels, trophies or a No. 2 it n
   const mine = (await call('GET', 'state', null, { slot: 2, seed: 6 })).json.bar; assert.equal(mine.lab.from, 1); const kept = await call('POST', 'replace', { slot: 2, bar: { ...mine, night: 3, lab: { ...mine.lab, from: 2, n: 2, d: [...mine.lab.d, H(2, { nm: 'Slipped In', c: [10, 10, 10, 10] })] } } }); assert.equal(kept.status, 200); assert.deepEqual(kept.json.bar.lab.d.map(d => d.nm), ['Glass 1']);
 });
 
+test('A PUB MOVED IN with nonsense in its sessions plays on: nothing breaks, the pours are ten at most and the crew learn no more than anyone', () => {
+  for (const [wk, s, pours] of [[-9e9, 5, -7], ['x', 'x', 1e9], [9e9, 99, 'ten']]) { const c = claimable(copy({ ...second(), night: 5, pours, lab: { n: 0, d: [], wk, ws: {}, p: PJ('h1', { n: 1, x: [1e9, -5, 'z', 30], s }) } }), CONFIG);
+    assert.ok(!('wk' in c.lab) && !(c.pours > 10) && !(c.pours < 0)); assert.equal(runNights({ nights: 3, bar: c, seed: 1, check: true, craft: 'careful' }).bar.lab.n >= 1, true); }
+  assert.equal(claimable(copy({ ...second(), night: 5, lab: { n: 0, d: [], wk: 2 } }), CONFIG).lab.wk, 2);
+});
+
 test('A PUB WITH EVERYTHING stays under what its table takes', () => {
   const ids = Object.keys(O.choice.who), J = Object.keys(CONFIG.careers.jobs), b = { ...second(), night: 200, all: 1, built: Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1])), hires: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, 2])), crew: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { name: 'Bartholomew', look: 1048575, wage: 100, st: { speed: 10, skill: 10, charm: 10 } }])), career: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { j: 'host', p: Object.fromEntries(J.map(j => [j, 26])) }])),
     lab: { n: 142, from: 100, d: Array.from({ length: 140 }, (_, i) => H(i + 1, { nm: 'Sixteen Long ' + i, i: [['whiskey', 4], ['lemon', 1], ['syrup', 1], ['soda', 3]], sold: 4000, pf: 900, h: 'muddle', x: [180, 180, 180, 180], ...(i > 100 ? { o: 'h' + (i - 90) } : {}) })), cl: LAB.classicsOf(CONFIG), ch: Object.fromEntries(ids.map(i => [i, 3])), tr: [28, 56, 84, 112, 140, 168, 196], book: 'EaEH'.repeat(60), p: PJ('h141', { x: [400, 400, 400, 400] }), q: PJ('h142', { x: [400, 400, 400, 400] }) } };
