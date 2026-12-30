@@ -1,0 +1,103 @@
+name: Ring Chasers checks
+
+# Ring Chasers is served and unlisted until the owner puts it live. This runs only
+# when the game changes, or a page that could list it. Four jobs at the same time:
+#
+#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, still unlisted
+#   truth     every claim a page or the booth makes, held beside whole seasons
+#   screens   every page and sheet, on two phone sizes
+#   season    a whole season by touch, at a phone's density, with the memory its pictures take
+#
+# No secrets, no deploy.
+
+on:
+  pull_request:
+    paths:
+      - 'ringchasers/**'
+      - 'index.html'
+      - 'sitemap.xml'
+      - 'arcade/index.html'
+      - 'scripts/newsletter/games.json'
+      - '.github/workflows/ringchasers-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ringchasers/**'
+      - '.github/workflows/ringchasers-checks.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ringchasers-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/posture.mjs
+      - run: node ringchasers/tools/stamp.mjs --check
+      - run: node ringchasers/tools/copy-check.mjs
+      - run: node ringchasers/tools/check-looks.mjs
+      - run: node ringchasers/tools/kits.mjs
+
+  truth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/copy-truth.mjs
+
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [390x844, 375x667]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every page and sheet
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: A season by touch, and the memory its pictures take
+        env:
+          SLOW: '4'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node -r ./ringchasers/tools/memory.js ringchasers/tools/play.js http://localhost:8000/ringchasers/ 41 390x844 - 2022 1
