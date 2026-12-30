@@ -187,11 +187,13 @@ export function createLabpage(lent) {
     if (run || R.craftNot(S(), CONFIG, q)) return; const was = S().lw; command(lent.S, 'craft', ...(q === 'q' ? ['q'] : []));
     let n = 0; const got = () => { const w = S().lw; if (w && w !== was) watch(0); else if (n++ < 60) setTimeout(got, 40); }; got();
   }
-  const then = () => { later(0); };
+  const then = () => { later(0); setTimeout(() => { if (view === 'home' && S().lw && S().lw.ask) see('.nx'); }, 60); };
+  /* on a short screen: the work, or the question it stopped at, comes up to the top of the page */
+  const see = (q) => { const c = el.querySelector(q), b = el.parentElement; if (c && b) b.scrollTo({ top: b.scrollTop + c.getBoundingClientRect().top - b.getBoundingClientRect().top - 12, behavior: lent.calm() ? 'auto' : 'smooth' }); };
   function watch(from) {
     const w = S().lw; if (show && show.session && show.session(null, then)) return;
     const x = R.STATS.map(k => w.from[k]); if (w.pours) x[R.STATS.indexOf(w.aim)] += w.pours; for (const b of w.beats.slice(0, from)) x[R.STATS.indexOf(b.stat)] += b.v;
-    run = { id: w.id, x, i: from, w, due: 0, say: w.pours && !from ? 'Your perfect pours go in first. +' + w.pours : 'Everybody round.' }; sound.clink(); render(); if (lent.calm()) { finish(); return; } run.due = setTimeout(beat, 420);
+    run = { id: w.id, x, i: from, w, due: 0, say: w.pours && !from ? 'Your perfect pours go in first. +' + w.pours : 'Everybody round.' }; sound.clink(); render(); see('[data-work="' + w.id + '"]'); if (lent.calm()) { finish(); return; } run.due = setTimeout(beat, 420);
   }
   const who = (k) => (k === 'you' ? 'You' : S().crew[k] && S().crew[k].name ? S().crew[k].name.split(' ')[0] : 'Your ' + (CONFIG.hires[k] ? CONFIG.hires[k].name.toLowerCase() : 'crew'));
   function beat() {
