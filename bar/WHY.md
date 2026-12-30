@@ -5021,10 +5021,22 @@ player who reads the clues finds 12 of the classics, and one who guesses finds o
 Juice, cream and egg are shaken, spirits are stirred, gas is built. Right is a small lift and wrong a small dent, because the pairing is meant to be the big sum: about 6 points of 40 for a
 great one, 3 for a good one, nothing for a fine one and 6 down for an odd one.
 
-### Inspired, and the second drink
+### The session
 
-A run of three to five ideas at once, seldom, once a night a drink. The chance goes by how good they are and by their job. The usual ideas were cut a little to pay for it (5, 2 and 14 for 6, 2
-and 16), so a crew's mean stayed where it was. The fx says `run` and not `n`: `n` is every fx's own number. With four hands or more there can be two in the works, and the ideas are split.
+The owner, 2026-12-29: "it would be awesome to be able to watch it and make it suspenseful and enjoyable watch", "for there to be a way for this to not interrupt the daily gameplay", "create drinks in
+the evenings or in the nights after you close, after hours, and in the morning before you open". So nothing about a drink in the works happens while the pub serves. `craft` runs a session: one a
+drink a night number, so one after close and one the next morning. All of it is worked out at once and left in `S.lw`, so watching, speeding it up and skipping it come out the same. The question is
+half way through, and what follows is worked out from the answer. A session nobody ran runs by itself as the sign goes round, with no answer.
+
+It moved when, not how strong. What a night gave was ideas, three tasters and up to ten perfect pours, three nights running. Pours are now saved up, ten at most, and a drink meets them about twice
+and not three times, so the scores fell by about 1.3 of 40. One more idea a session (6, 2 and 15 for 5, 2 and 14) put them back: a great drink 29 and a good one 25.1 (24 seeds, two kinds of player), where they had been 28.6 and
+25.4. A drink takes about two evenings and not four, so a player who makes them back to back makes 7 in 28 nights and not 5.
+
+### Inspired, and the held breath
+
+A run of three to five ideas at once, seldom, once a session. The chance goes by how good they are and by their job. A roll that was near it is a `hush`, two at most, and a session with neither has
+its nearest one marked. So there is always a moment to hold your breath for, and it does not say how it ends. Never one after the run: that would give it away. With four hands or more there
+can be two in the works, each at three quarters.
 
 ### Careers
 

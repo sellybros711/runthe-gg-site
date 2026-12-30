@@ -55,8 +55,8 @@ const ALL = [
   ['happy hour', {}, [['promo', 'happy', 1]], (n) => assert.ok(n.S.arrivals.some(a => a.by === 'h'))],
   ['happy hour called off', { promo: { happy: 1 } }, [['promo', 'happy', 0]], (n) => assert.ok(!n.S.arrivals.some(a => a.by === 'h'))],
   ['the one on the house', {}, [['promo', 'treat', 1]], (n) => assert.ok(n.S.arrivals.some(a => a.by === 'h'))],
-  ['a drink of your own, begun', { lab: { n: 1, d: [] } }, [['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste']], (n) => assert.ok(n.S.lw, 'it is not worked on tonight')],
-  ['its question', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['advise', 1, 'push']], (n) => assert.equal(n.S.lab.p.d[0], 'push')],
+  ['a drink of your own, begun', { lab: { n: 1, d: [] } }, [['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste']], (n) => assert.ok(n.S.auto && n.S.auto[0].n === 1 && n.S.lab.p.n === 1, 'its first session did not run as the sign went round')],
+  ['its question', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['craft'], ['advise', 1, 'push']], (n) => { assert.equal(n.S.lab.p.d[0], 'push'); assert.equal(n.S.lab.p.n, 2); assert.ok(!n.S.auto); }],
   ['it is scrapped', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['scrap']], (n) => assert.ok(!n.S.lw)],
   ['it is named and on the menu', { lab: { n: 0, d: [], p: { ...WORK, n: 3, x: [90, 90, 90, 90] } } }, [['launch', 'Low Embers', 'ck1'], ['launch', 'Late Embers']], (n) => { assert.equal(n.S.lc && n.S.lc.id, 'h1', 'tonight is not launch night'); assert.equal(n.ctx.map.stations.ck1.drink, 'h1'); assert.equal(n.ctx.cfg.drinks.h1.name, 'Late Embers'); }],
 ];
@@ -105,7 +105,7 @@ test('EVERY COMMAND OF THE SHOP before you open: taken, there tonight as if it w
       const last = evening(more, cmds).end(cmds), S = startNight(last, CONFIG), ctx = makeCtx(last, CONFIG), E = early.S;
       assert.equal(cashNow(E), cashNow(S), what + ': another price'); assert.deepEqual(E.built, S.built); assert.deepEqual(copy(E.layout), copy(S.layout)); assert.deepEqual(early.ctx.seats, ctx.seats); assert.deepEqual(copy(early.ctx.map), copy(ctx.map)); assert.deepEqual(early.ctx.fun, ctx.fun);
       const crew = (q) => q.staff.map(V => [V.role, V.trained, V.name, V.look, V.st, V.job]); assert.deepEqual(crew(E), crew(S), what + ': another crew');
-      for (const k of ['clean', 'wages', 'show', 'reserved', 'vibe', 'cookMul', 'foodMul', 'call', 'lc', 'lw', 'places', 'fun', 'promo']) assert.deepEqual(copy({ v: E[k] }), copy({ v: S[k] }), what + ': ' + k + ' is not what it would have been');
+      for (const k of ['clean', 'wages', 'show', 'reserved', 'vibe', 'cookMul', 'foodMul', 'call', 'lc', 'places', 'fun', 'promo']) assert.deepEqual(copy({ v: E[k] }), copy({ v: S[k] }), what + ': ' + k + ' is not what it would have been');
       /* as many are coming as would have, for each reason */
       assert.deepEqual(copy(E.due), copy(S.due), what + ': another crowd'); for (const [by] of S.due) if (!/^(afterwork|party|r\d|h)$/.test(by)) assert.equal(heads(E, by), heads(S, by), what + ': ' + by);
     }

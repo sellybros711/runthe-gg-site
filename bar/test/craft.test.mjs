@@ -156,24 +156,53 @@ const PJ = (id, over) => ({ id, k: 'c', b: 'whiskey', t: 'bright', i: ['lemon', 
 /* a night with everything that flew past */
 const watch = (bar) => { const n = begin(bar), bot = makeBot(), fx = [], had = new Set(); while (n.S.phase !== 'closed') { bot(n.S, n.ctx); step(n.S, n.ctx); for (const f of n.S.fx) if (!had.has(f.n)) { had.add(f.n); fx.push({ ...f }); } } n.S.result; return { ...n, fx }; };
 
-test('INSPIRED is a run of three to five, once a night a drink at most, more often with better people and better jobs, and the night itself never moves', () => {
-  const count = (over, nights = 60) => { let k = 0; for (let s = 0; s < nights; s++) { const w = watch({ ...second(over), seed: 500 + s, lab: { n: 0, d: [], p: PJ('h1') } }), hot = w.fx.filter(f => f.k === 'inspired'); assert.ok(hot.length <= 1); for (const f of hot) { assert.ok(f.run >= O.burst.n[0] && f.run <= O.burst.n[1] && LAB.STATS.includes(f.stat) && f.v >= 3 && f.who); k++; } const got = w.S.lw.got.reduce((a, b) => a + b, 0); const left = got - w.fx.filter(f => /^(idea|thimble|inspired|ppoint)$/.test(f.k)).reduce((a, f) => a + f.v, 0); assert.ok(left >= 0 && left % 3 === 0 && left <= 3 * O.tasters, 'the meters and what flew do not agree: a taster with nobody in to ask is all that flies unseen'); } return k / nights; };
-  const poor = count(crew(['server', 'bartender'], 2)), good = count(crew(['server', 'bartender'], 9)); assert.ok(good > poor && poor > 0, poor + ' ' + good);
+test('INSPIRED is a run of three to five, once a session at most, more often with better people and better jobs. And every session has a held breath in it', () => {
+  let near = 0; const count = (over, n = 160) => { let k = 0; for (let s = 0; s < n; s++) { const { S, ctx } = begin({ ...second(over), seed: 500 + s, lab: { n: 0, d: [], p: PJ('h1') } }); command(S, 'craft'); step(S, ctx); const B = S.lw.beats, hot = B.filter(b => b.run); assert.ok(hot.length <= 1); for (const b of hot) { assert.ok(b.run >= O.burst.n[0] && b.run <= O.burst.n[1] && b.v >= 3 && b.v % (b.run + 1) === 0); k++; }
+    const hush = B.filter(b => b.hush); near += hush.length; assert.ok(hush.length <= 2 && hot.length + hush.length > 0, 'nothing to hold your breath for'); assert.ok(!hot.length || hush.every(b => B.indexOf(b) < B.indexOf(hot[0])), 'a near one after the run'); assert.ok(B.every(b => LAB.STATS.includes(b.stat) && Number.isInteger(b.v) && b.v > 0 && b.who && !(b.run && b.hush))); } return k / n; };
+  const poor = count(crew(['server', 'bartender'], 2)), good = count(crew(['server', 'bartender'], 9)); assert.ok(good > poor && poor > 0, poor + ' ' + good); assert.ok(near > 0);
   const mad = count({ ...crew(['server', 'bartender'], 9), career: { bartender: { j: 'madmix', p: { bartender: 26, cook: 26, madmix: 0 } } } }); assert.ok(mad > good * 1.3, good + ' ' + mad);
-  const bar = second(crew(['server'])); assert.equal(watch(bar).S.result.take, watch({ ...bar, lab: { n: 0, d: [], p: PJ('h1') } }).S.result.take, 'its dice are the night\'s');
 });
 
-test('A PERFECT POUR BY YOU is a point where you aimed, ten a night, for the first in the works', () => {
-  const w = watch({ ...second(), night: 12, rep: 4, lab: { n: 0, d: [], p: PJ('h1', { a: 'looks' }) } }), pp = w.fx.filter(f => f.k === 'ppoint'); assert.ok(w.S.perfect > 0); assert.equal(pp.length, Math.min(O.pours, w.S.perfect)); assert.ok(pp.every(f => f.stat === 'looks' && f.v === 1)); assert.equal(watch(second()).fx.filter(f => f.k === 'ppoint').length, 0);
+test('A PERFECT POUR BY YOU is saved up, ten at most, and goes in first at the next session, where you aimed', () => {
+  const n = toShut(begin({ ...second(), night: 12, rep: 4, lab: { n: 1, d: [], p: PJ('h2', { a: 'looks' }) } })), S = n.S; assert.ok(S.perfect > 0); assert.equal(S.pours, Math.min(O.pours, S.perfect)); assert.ok(!S.fx.some(f => /^(idea|thimble|inspired|ppoint)$/.test(f.k)));
+  const saved = S.pours, next = done(n); assert.equal(next.pours, saved); const m = begin(next); assert.equal(m.S.pours, saved); assert.ok(did(m, 'craft')); assert.equal(m.S.pours, 0); const w = m.S.lw; assert.equal(w.pours, saved); assert.equal(w.aim, 'looks');
+  assert.equal(w.to.looks, w.from.looks + saved + w.beats.filter(b => b.stat === 'looks').reduce((a, b) => a + b.v, 0)); assert.equal(toShut(begin({ ...second(), pours: 9 })).S.pours, 10); assert.equal(upgradeBar({ ...second(), pours: 4000 }, CONFIG).pours, 10); assert.equal(claimable({ ...copy(second()), pours: 4000 }, CONFIG).pours, 10);
 });
 
-test('TWO IN THE WORKS from four hands, each at three quarters, and the second moves up when the first is done', () => {
+test('TWO IN THE WORKS from four hands, each at three quarters, a session each, and the second moves up when the first is done', () => {
   const C = (b) => ['create', 'c', b, 'bright', 'lemon', 'rocks:lemon:taste:shake'], four = ['server', 'bartender', 'server2'];
   assert.deepEqual(night(second({ ...crew(['server']), cash: 900 }), [C('whiskey'), C('vodka')]).took, [true, false]);
-  const a = night(second({ ...crew(four), cash: 1900 }), [C('whiskey'), C('vodka'), C('vodka')]); assert.deepEqual(a.took, [true, true, false]); assert.equal(a.bar.lab.p.id, 'h1'); assert.equal(a.bar.lab.q.id, 'h2'); assert.equal(a.bar.lab.p.paid, 0); assert.equal(a.bar.lab.q.paid, O.cost[0]);
-  const b = night(a.bar, [['advise', 1, 'push'], ['advise', 1, 'smooth', 'q']]); assert.deepEqual(b.took, [true, true]); assert.equal(b.bar.lab.p.n, 1); assert.equal(b.bar.lab.q.d[0], 'smooth'); assert.ok(b.S.result.lab.work2 && b.S.lw2.n < LAB.ideasFor(CONFIG, 3));
-  const c = night(b.bar, [['launch', 'Second Of Two', 'mix0', 'q'], ['launch', 'First Of Two', 'mix0'], ['launch', 'Nothing There', 'mix0', 'q']]); assert.deepEqual(c.took, [true, true, false]); const c2 = night(b.bar, [['launch', 'First Of Two', 'mix0']]).bar; assert.ok(c2.lab.p && c2.lab.p.id === 'h2' && c2.lab.p.n === 2); assert.ok(!c.bar.lab.p && !c.bar.lab.q);
+  const a = night(second({ ...crew(four), cash: 1900 }), [C('whiskey'), C('vodka'), C('vodka'), ['craft'], ['craft', 'q'], ['craft'], ['craft', 'q']]); assert.deepEqual(a.took, [true, true, false, true, true, false, false]); assert.equal(a.bar.lab.p.id, 'h1'); assert.equal(a.bar.lab.q.id, 'h2'); assert.equal(a.bar.lab.p.paid, 0); assert.equal(a.bar.lab.q.paid, O.cost[0]);
+  assert.equal(a.S.lw.id, 'h2'); assert.equal(a.S.lw.beats.filter(b => !b.sip).length, Math.round(LAB.ideasFor(CONFIG, 3) * O.split));
+  const m = begin(a.bar); for (const [c, ok] of [[['craft', 'q'], 1], [['craft'], 0], [['advise', 2, 'odd'], 0], [['advise', 1, 'smooth'], 1], [['craft'], 1], [['advise', 1, 'push'], 1]]) assert.equal(did(m, ...c), !!ok, c.join()); assert.deepEqual([m.S.lab.p.n, m.S.lab.q.n, m.S.lab.p.d[0], m.S.lab.q.d[0]], [2, 2, 'push', 'smooth']);
+  toShut(m); const lw = [['launch', 'Second Of Two', 'mix0', 'q'], ['launch', 'First Of Two', 'mix0'], ['launch', 'Nothing There', 'mix0', 'q']].map(c => did(m, ...c)); assert.deepEqual(lw, [true, true, false]); assert.ok(!m.S.lab.p && !m.S.lab.q); done(m);
   const d = night(a.bar, [['scrap', 'q']]); assert.deepEqual(d.took, [true]); assert.ok(d.bar.lab.p && !d.bar.lab.q);
+});
+
+test('A SESSION: never in a night, one a night number, the question waits, the rest of it follows the answer, and all of it adds up', () => {
+  const bar = second({ ...crew(['server', 'bartender'], 6), cash: 900, lab: { n: 1, d: [H(1, { x: [50, 20, 30, 40] })] } }), C = ['create', 'c', 'whiskey', 'sweet', 'lemon+syrup', 'rocks:cherry:taste:shake'], sum = (o) => LAB.STATS.map(k => o[k]);
+  assert.equal(LAB.craftNot(begin(bar).S, CONFIG), 'none'); const n = begin(bar); let mid = 0; const bot = makeBot(); assert.ok(did(n, ...C)); assert.equal(LAB.craftNot(n.S, CONFIG), ''); assert.ok(did(n, 'craft')); const w = n.S.lw;
+  assert.deepEqual([w.id, w.n, w.of, w.last, w.ask, w.auto], ['h2', 1, 3, 0, undefined, undefined]); assert.deepEqual(sum(w.from), [0, 0, 0, 0]); assert.deepEqual(sum(w.to), n.S.lab.p.x); assert.equal(LAB.craftNot(n.S, CONFIG), 'done'); assert.ok(!did(n, 'craft'));
+  assert.ok(did(n, 'level', 'stools') || true); assert.equal(n.S.lw.id, 'h2', 'shopping threw the session away');
+  while (n.S.phase !== 'closed') { bot(n.S, n.ctx); step(n.S, n.ctx); if (n.S.phase === 'service' && !mid) { mid = 1; assert.equal(LAB.craftNot(n.S, CONFIG), 'shut'); assert.ok(!did(n, 'craft')); assert.deepEqual(n.S.lab.p.x, sum(w.to)); } } assert.deepEqual(n.S.lab.p.x, sum(w.to), 'something was added in the night'); assert.ok(!n.S.auto && !(n.S.result.lab || {}).auto);
+  did(n, 'lockup'); if (n.S.card) did(n, 'pick', 0); assert.ok(!did(n, 'craft'), 'two on one night number'); const two = begin(done(n)); assert.equal(two.S.lw, undefined); assert.ok(did(two, 'craft')); const v = two.S.lw, half = v.beats.length, was = copy(v.beats);
+  assert.equal(v.ask, 1); assert.equal(LAB.asking(two.S, CONFIG), 1); assert.equal(two.S.lab.p.n, 1); assert.equal(LAB.craftNot(two.S, CONFIG), 'ask'); assert.deepEqual(sum(v.to), two.S.lab.p.x);
+  const other = resume(copy(two.bar), copy(two.S.log), two.S.tick, CONFIG); assert.equal(JSON.stringify(other.S.lw), JSON.stringify(two.S.lw), 'a refresh lost the question'); assert.ok(did(two, 'advise', 1, 'smooth')); assert.ok(did({ ...two, S: other.S, ctx: other.ctx }, 'advise', 1, 'push'));
+  assert.deepEqual(two.S.lw.asked, { q: 1, a: 'smooth', at: half }); assert.equal(two.S.lw.ask, undefined); assert.deepEqual(copy(two.S.lw.beats.slice(0, half)), was); assert.deepEqual(copy(other.S.lw.beats.slice(0, half)), was); assert.notDeepEqual(copy(two.S.lw.to), copy(other.S.lw.to)); assert.equal(two.S.lab.p.n, 2);
+  for (const S of [two.S, other.S]) { const o = S.lw; LAB.STATS.forEach(k => assert.equal(o.to[k], o.from[k] + (k === o.aim ? o.pours : 0) + o.beats.filter(b => b.stat === k).reduce((a, b) => a + b.v, 0))); }
+  const three = begin(done(toShut(two))); assert.ok(did(three, 'craft')); assert.equal(three.S.lw.last, 1); assert.equal(three.S.lw.ask, 2); assert.ok(did(three, 'advise', 2, 'simple')); assert.equal(LAB.craftNot(three.S, CONFIG), 'ready'); assert.ok(LAB.ready(three.S, CONFIG)); done(toShut(three));
+  assert.deepEqual({ ...LAB.bestSoFar({ d: [H(1, { x: [50, 20, 30, 40] }), H(2, { x: [10, 60, 30, 5] }), { id: 'h3' }] }) }, { taste: 50, looks: 60, kick: 30, twist: 40, total: 140 }); assert.equal(LAB.bestSoFar({ d: [] }), null); assert.equal(LAB.bestSoFar(undefined), null); assert.ok(LAB.fillOf(0) === 0 && LAB.fillOf(9999) < 1);
+});
+
+test('NOBODY LOSES A SESSION: what is due at the sign runs by itself with no answer, a question left waiting is answered with none, and an older pub\'s half made drink goes on', () => {
+  const p = (over) => second({ lab: { n: 0, d: [], p: PJ('h1', over) } }), a = night(p({ n: 1, x: [30, 30, 30, 30], paid: 60 })); assert.deepEqual(a.S.auto, [{ id: 'h1', n: 2, of: 3, last: 0 }]); assert.deepEqual(a.S.result.lab.auto, a.S.auto); assert.equal(a.bar.lab.p.n, 2); assert.equal(a.bar.lab.p.d[0], null); assert.equal(a.S.lw.auto, 1);
+  const fx = begin(p({ n: 2 })), seen = []; const bot = makeBot(); while (fx.S.phase === 'open') { bot(fx.S, fx.ctx); step(fx.S, fx.ctx); for (const f of fx.S.fx) if (f.k === 'worked') seen.push({ ...f }); } assert.equal(seen.length, 1); assert.equal(seen[0].last, 1); assert.ok(seen[0].text); assert.ok(LAB.ready(fx.S, CONFIG));
+  const left = begin(p({ n: 1 })); assert.ok(did(left, 'craft')); toShut(left); assert.ok(!left.S.auto); assert.deepEqual([left.S.lab.p.n, left.S.lw.asked.a], [2, null]); done(left);
+  const eve = toShut(begin(second({ cash: 900, night: 5, lab: { n: 0, d: [], p: PJ('h1', { n: 0 }) } }))); eve.S.lab.p.s = 0; assert.equal(eve.S.lab.p.n, 1); assert.ok(did(eve, 'craft')); assert.equal(eve.S.lw.ask, 1);
+  did(eve, 'end'); assert.ok(eve.S.done); assert.equal(eve.S.lab.p.n, 2);
+  const s = begin(p({ n: 1 })); assert.ok(did(s, 'craft')); assert.ok(did(s, 'scrap')); assert.ok(!s.S.lw && !s.S.lab.p); done(toShut(s));
+  for (const o of OLD.filter(o => o.lab && o.lab.p && o.lab.p.n < 3)) { const b = { ...upgradeBar({ ...copy(o.bar), lab: copy(o.lab) }, CONFIG), rules: 9 }, k = b.lab.p.n, m = begin(upgradeBar(b, CONFIG)); assert.equal(LAB.craftNot(m.S, CONFIG), k >= LAB.nightsOf(CONFIG, b.lab.p) ? 'ready' : ''); }
+  const same = night(second(crew(['server']))), busy = night(second({ ...crew(['server']), lab: { n: 0, d: [], p: PJ('h1') } })); assert.equal(same.S.result.take, busy.S.result.take, 'its dice are the night\'s');
 });
 
 test('CAREERS: a point a shift, two more with a drink in the works, and twelve nights or so to the top', () => {

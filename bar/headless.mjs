@@ -24,6 +24,7 @@ export function runNights({ nights = 20, seed = 1, cfg = CONFIG, map = MAP, bar 
     const ctx = makeCtx(b, cfg, map), S = startNight(b, cfg, map), bot = makeBot({ pourAt }), made = new Set();
     /* --early: nothing is bought after close. The same auto-player reads the same goal line before it opens, as if it was still after hours */
     if (early) { const buyer = makeBot(), later = () => ({ ...S, phase: 'after', card: null }), shops = () => !/^(end|use|pick)$/.test(goalOf(later(), ctx).act); while (S.applicants) { bot(S, ctx); step(S, ctx); } for (let k = 0; k < 40 && shops(); k++) { buyer(later(), ctx); step(S, ctx); } if (crafter) while (crafter(S, ctx, made)) step(S, ctx); }
+    if (crafter && !early && b.lab) { while (S.applicants) { bot(S, ctx); step(S, ctx); } while (crafter(S, ctx, made, 1)) step(S, ctx); }   // the morning's session
     while (!S.done && S.tick < maxTicks) { if (crafter && !early && S.phase === 'after' && (!S.card || S.picked !== null) && goalOf(S, ctx).act === 'end' && crafter(S, ctx, made)) { step(S, ctx); continue; } if (early && S.phase === 'after') { if (S.card && S.picked === null) command(S, 'pick', 0); command(S, 'end'); } else bot(S, ctx); step(S, ctx); }
     if (!S.done) throw new Error('night ' + S.no + ' never ended (phase ' + S.phase + ', ' + S.patrons.length + ' patrons in)');
     const end = endNight(S, ctx, b);

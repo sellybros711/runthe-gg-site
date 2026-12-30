@@ -18,10 +18,10 @@ export function makeCrafter({ how = 'careful', seed = 1 } = {}) {
     }
     return best;
   }
-  /* what it sends this evening, one command at a time: each is decided once the one before has been taken */
-  return function craft(S, ctx, done) {
+  /* what it sends this evening or (`only` the work there is) in the morning, one command at a time: each is decided once the one before has been taken */
+  return function craft(S, ctx, done, only) {
     const cfg = ctx.cfg, send = (k, ...c) => { if (done.has(k)) return false; done.add(k); command(S, ...c); return true; }; if (!shopNow(S) || S.rules < 9) return false;
-    if (!done.has('mix') && S.no >= cfg.originals.from) {
+    if (!only && !done.has('mix') && S.no >= cfg.originals.from) {
       const o = LAB.openOf(cfg, S), can = LAB.mixable(cfg, S), hit = can.length && (how === 'expert' || how === 'careful' && roll() < 0.5) ? cfg.drinks[pick(can)].recipe.map(r => r[0]) : null, b = hit ? hit[0] : pick(o.spirits), ids = hit ? hit.slice(1) : some(o.mixins, 1 + Math.floor(roll() * 2));
       if (LAB.SPIRITS[b] ? !LAB.mixNot(S, cfg, b, ids) : false) return send('mix', 'testmix', b, ids.join('+')); done.add('mix');
     }
@@ -31,14 +31,16 @@ export function makeCrafter({ how = 'careful', seed = 1 } = {}) {
         const i = LAB.recipeOf(p).slice(1).map(r => r[0]), on = S.layout.house || {}, total = (l) => { const d = S.lab.d.find(d => d.id === on[l]); return d ? d.c ? LAB.totalOf(d) : 99 : -1; }, lines = Object.keys(cfg.menu.lines).filter(l => !LAB.lineNot(S, cfg, i, p.g, l)).sort((a, b) => total(a) - total(b));
         if (lines.length && total(lines[0]) < 99) return send('name' + p.id, 'launch', p.o ? 'Second ' + p.id : 'Drink ' + p.id, lines[0], q);
       }
-      const n = LAB.asking(S, cfg, q); if (n && !done.has('ask' + p.id)) { const sum = (a) => LAB.timesOf(S.lab, cfg, { ...p, d: p.d.map((v, i) => (i === n - 1 ? a : v)) }).reduce((x, y) => x + y), l = Object.keys(LAB.ASKS[n - 1]); return send('ask' + p.id, 'advise', n, smart ? l.sort((a, b) => sum(b) - sum(a))[0] : pick(l), q); }
+      const n = LAB.asking(S, cfg, q); if (n && !done.has('ask' + p.id)) { const sum = (a) => LAB.timesOf(S.lab, cfg, { ...p, d: p.d.map((v, i) => (i === n - 1 ? a : v)) }).reduce((x, y) => x + y), l = Object.keys(LAB.ASKS[n - 1]); return send('ask' + p.id, 'advise', n, smart ? l.sort((a, b) => sum(b) - sum(a))[0] : pick(l)); }
+      if (!LAB.craftNot(S, cfg, q)) { done.delete('ask' + p.id); return send('work' + p.id, 'craft', ...(q === 'q' ? ['q'] : [])); }
     }
+    if (only) return false;
     for (const role in S.career || {}) { const c = careerOf(S, cfg, role), J = cfg.careers.jobs, up = c.level === cfg.careers.at.length ? c.can.filter(j => J[j].from && !c.known.some(k => k.job === j)).sort((a, b) => (J[b].hidden || 0) - (J[a].hidden || 0)) : []; if (up.length) return send('job' + role, 'promote', role, how === 'random' ? pick(up) : up[0]); }
     if (!done.has('new2') && S.no >= cfg.originals.from) {
       const k = done.has('new') ? 'new2' : 'new', cost = LAB.costFor(S, cfg); if (cost && cashNow(S) < cost * 1.5) { done.add('new2'); return false; }
       const first = smart && S.lab && S.lab.d.filter(d => LAB.canFollow(cfg, S.lab, d)).sort((a, b) => LAB.totalOf(b) - LAB.totalOf(a))[0]; let d = null;
       if (first && roll() < 0.35) { const o = LAB.openOf(cfg, S); for (let n = 0; n < 40 && !d; n++) { const i = some(o.mixins, 1 + Math.floor(roll() * 2)), e = { b: first.b, t: first.t, i, g: LAB.isLong(i) ? 'tall' : 'rocks', r: first.r, a: first.a, h: LAB.plainTech(cfg, S, i), o: first.id }; if (words[LAB.wordOf(cfg, e.b, e.t, i)] > 1 && !LAB.whyNot(S, cfg, e.b, e.t, i, e.g, e.r, e.a, e.h, e.o)) d = e; } }
-      d = d || design(S, cfg); if (d && !LAB.whyNot(S, cfg, d.b, d.t, d.i, d.g, d.r, d.a, d.h, d.o)) return send(k, 'create', 'c', d.b, d.t, d.i.join('+'), [d.g, d.r, d.a, d.h].concat(d.o || []).join(':')); done.add(k); return k === 'new';
+      d = d || design(S, cfg); if (d && !LAB.whyNot(S, cfg, d.b, d.t, d.i, d.g, d.r, d.a, d.h, d.o)) return send(k, 'create', 'c', d.b, d.t, d.i.join('+'), [d.g, d.r, d.a, d.h].concat(d.o || []).join(':')); done.add(k); return k === 'new' && craft(S, ctx, done);
     }
     return false;
   };

@@ -239,7 +239,7 @@ export const ready = (S, cfg, q) => !!(S.lab && S.lab[pq(q)] && S.lab[pq(q)].n >
 /* the question that waits tonight: 1 or 2, or 0 */
 /* the second one in the works is `q` */
 const pq = (q) => (q === 'q' ? 'q' : 'p');
-export const asking = (S, cfg, q) => { const p = S.lab && S.lab[pq(q)], n = p ? p.n : 0; return T.shopNow(S) && p && n >= 1 && n <= 2 && n < nightsOf(cfg, p) && !p.d[n - 1] && canWork(cfg, p) ? n : 0; };
+export const asking = (S, cfg, q) => { const p = S.lab && S.lab[pq(q)], n = p ? p.n : 0; if (S.rules > 8) return p && S.lw && S.lw.id === p.id && S.lw.ask || 0; return T.shopNow(S) && p && n >= 1 && n <= 2 && n < nightsOf(cfg, p) && !p.d[n - 1] && canWork(cfg, p) ? n : 0; };
 /* (WHY.md) */
 export const unnamed = (S) => { const d = S.lab && S.lab.d[S.lab.d.length - 1]; return d && !d.c && !d.rn ? d : null; };
 /* how many of its own this pub can pour at once */
@@ -266,9 +266,11 @@ export function act(S, ctx, name, a, b, v, w, x) {
     return true;
   }
   if (name === 'testmix') return testmix(S, ctx, String(a), String(b || '').split('+'));
-  const L = S.lab, q = S.rules > 8 && (name === 'launch' ? v : name === 'advise' ? v : a) === 'q' ? 'q' : 'p', p = L && L[q], gone = () => { delete L[q]; if (q === 'p' && L.q) { L.p = L.q; delete L.q; } };
+  const L = S.lab, q = S.rules > 8 && (name === 'launch' ? v : a) === 'q' ? 'q' : 'p', p = L && L[q], gone = () => { delete L[q]; if (q === 'p' && L.q) { L.p = L.q; delete L.q; } };
+  if (name === 'craft') { const k = a === 'q' ? 'q' : 'p'; if (craftNot(S, cfg, k)) return false; session(S, ctx, k); return true; }
+  if (name === 'advise' && S.rules > 8) { if (!S.lw || !S.lw.ask || a !== S.lw.ask || !has(ASKS[a - 1], b)) return false; wrap(S, ctx, b); return true; }
   if (name === 'advise') { if (!a || a !== asking(S, cfg, q) || !has(ASKS[a - 1], b)) return false; p.d[a - 1] = b; return true; }
-  if (name === 'scrap') { if (!p) return false; if (!p.n) S.spent -= Math.floor((p.paid || 0) / 2); gone(); return true; }
+  if (name === 'scrap') { if (!p) return false; if (!p.n && !(S.lw && S.lw.ask && S.lw.id === p.id)) S.spent -= Math.floor((p.paid || 0) / 2); if (S.rules > 8 && S.lw && S.lw.id === p.id) S.lw = undefined; gone(); return true; }
   if (name !== 'launch' || q === 'q' && !p) return false;
   const n = T.cleanName(a, cfg.prices.nameMax).trim(); if (!n || !T.nameOk(a)) return false;
   if (!ready(S, cfg, q)) { const d = unnamed(S); if (!d || d.nm === n || nameTaken(S, cfg, n, d.id)) return false; d.nm = n; d.rn = 1; ctx.cfg = T.cfgFor(cfg, S.rules, { lab: L }); return true; }
@@ -286,7 +288,7 @@ export function act(S, ctx, name, a, b, v, w, x) {
 /* (WHY.md) */
 export function begin(S, ctx, bar) {
   const cfg = ctx.cfg, L = S.lab = JSON.parse(JSON.stringify(bar.lab)), nine = S.rules > 8;
-  for (const q of nine ? ['p', 'q'] : ['p']) { const p = L[q]; if (p && p.n < nightsOf(cfg, p) && canWork(cfg, p)) S[q === 'q' ? 'lw2' : 'lw'] = { rng: T.mixSeed(S.seed, 7919 + +p.id.slice(1)), k: 0, n: 0, tk: 0, heard: [], got: [0, 0, 0, 0], ...(nine ? { q } : {}) }; }
+  if (!nine && L.p && L.p.n < cfg.originals.nights && canWork(cfg, L.p)) S.lw = { rng: T.mixSeed(S.seed, 7919 + +L.p.id.slice(1)), k: 0, n: 0, tk: 0, heard: [], got: [0, 0, 0, 0] };
   const H = T.houseOf(cfg, S.layout), on = [];
   for (const line in H) {
     if (!T.lineOpen(cfg, S.built, line)) continue;
@@ -395,26 +397,62 @@ export function timesOf(lab, cfg, p) {
   }
   return m;
 }
-function add(S, w, i, n) { S.lab[pq(w.q)].x[i] += n; w.got[i] += n; }
-/* a perfect pour by you, with a drink in the works: a point where you aimed, so many a night */
-export function pour(S, ctx) {
-  const w = S.lw, p = S.lab.p; w.pp = w.pp || 0; if (w.pp >= ctx.cfg.originals.pours || !canWork(ctx.cfg, p)) return;
-  w.pp++; const i = STATS.indexOf(p.a); add(S, w, i, 1); T.fx(S, 'ppoint', S.player.x, S.player.y, p.a, { stat: p.a, v: 1 });
-}
-function idea(S, ctx, w) {
-  const cfg = ctx.cfg, p = S.lab[pq(w.q)], all = team(S, cfg), g = all[w.k % all.length], K = IDEA, aim = STATS.indexOf(p.a), of = (k) => (typeof g.r[k] === 'number' ? g.r[k] : K.you);
+function add(S, w, i, n) { S.lab.p.x[i] += n; w.got[i] += n; }
+/* the next idea there is: whose, for what and how much */
+function think(S, cfg, w, p, times) {
+  const all = team(S, cfg), g = all[w.k % all.length], K = IDEA, aim = STATS.indexOf(p.a), of = (k) => (typeof g.r[k] === 'number' ? g.r[k] : K.you);
   let r = T.rngNext(w), i = 0; for (; i < 3; i++) { const q = 0.2 + (i === aim ? K.aim : 0); if (r < q) break; r -= q; }
-  const rate = [of('skill'), (of('skill') + of('charm')) / 2, of('speed'), of('charm')][i];
-  const late = S.patrons.filter(q => q.state === 'want' && q.pat < q.patMax * 0.5).length > T.handsOf(cfg, S.hires);
-  const n = Math.max(1, Math.round((K.base + K.per * rate) * timesOf(S.lab, cfg, p)[i] * (g.tr ? K.trained : 1) * (late ? K.rushed : g.you && S.streak >= K.streak ? K.flow : 1)));
-  add(S, w, i, n); w.k++;
-  const V = S.staff.find(o => o.role === g.who), at = V ? [V.x, V.y] : g.you ? [S.player.x, S.player.y] : [ctx.map.stations.pass.x, ctx.map.stations.pass.y];
-  T.fx(S, 'idea', at[0], at[1], STATS[i], { v: n, who: g.who, ...(w.q === 'q' ? { q: 1 } : {}) });
-  /* INSPIRED: on dice of its own, once a night a drink */
-  const B = cfg.originals.burst; if (!B || w.hot) return;
-  if (!w.r2) w.r2 = T.mixSeed(w.rng, 6007); const g2 = { rng: w.r2 }, C = T.careerOf(S, cfg, g.who), roll = T.rngNext(g2), more = B.n[0] + Math.floor(T.rngNext(g2) * (B.n[1] - B.n[0] + 1)); w.r2 = g2.rng;
-  if (roll < (B.base + B.per * of('skill')) * (C ? C.spark : 1)) { w.hot = 1; add(S, w, i, n * more); T.fx(S, 'inspired', at[0], at[1], STATS[i], { who: g.who, stat: STATS[i], v: n * more, run: more, ...(w.q === 'q' ? { q: 1 } : {}) }); }
+  const rate = [of('skill'), (of('skill') + of('charm')) / 2, of('speed'), of('charm')][i]; w.k++;
+  return { g, i, skill: of('skill'), v: Math.max(1, Math.round((K.base + K.per * rate) * timesOf(S.lab, cfg, p)[i] * (g.tr ? K.trained : 1) * times(g))) };
 }
+/* rules 5 to 8: one at a time, all through the night */
+function idea(S, ctx, w) {
+  const cfg = ctx.cfg, K = IDEA, late = S.patrons.filter(q => q.state === 'want' && q.pat < q.patMax * 0.5).length > T.handsOf(cfg, S.hires), { g, i, v } = think(S, cfg, w, S.lab.p, (g) => (late ? K.rushed : g.you && S.streak >= K.streak ? K.flow : 1));
+  add(S, w, i, v); const V = S.staff.find(o => o.role === g.who), at = V ? [V.x, V.y] : g.you ? [S.player.x, S.player.y] : [ctx.map.stations.pass.x, ctx.map.stations.pass.y];
+  T.fx(S, 'idea', at[0], at[1], STATS[i], { v, who: g.who });
+}
+
+/* THE SESSION (rules 9. WHY.md): a drink is worked on while the shop is open, never in a night. `S.lw` is all of it, for the page to play */
+export const craftNot = (S, cfg, q) => {
+  const p = S.lab && S.lab[pq(q)]; if (!(S.rules > 8) || !T.shopNow(S)) return 'shut'; if (!p) return 'none'; if (S.lw && S.lw.ask) return 'ask';
+  return !canWork(cfg, p) ? 'parts' : p.n >= nightsOf(cfg, p) ? 'ready' : p.s === S.no ? 'done' : '';
+};
+const named = (x) => Object.fromEntries(STATS.map((k, i) => [k, x[i]])), beingMade = (L, id) => [L.p, L.q].find(p => p && p.id === id);
+function session(S, ctx, q, auto) {
+  const cfg = ctx.cfg, O = cfg.originals, L = S.lab, p = L[pq(q)], of = nightsOf(cfg, p), n = p.n + 1, pours = Math.min(O.pours, S.pours | 0), two = [L.p, L.q].every(o => o && canWork(cfg, o) && o.n < nightsOf(cfg, o));
+  const w = S.lw = { id: p.id, n, of, last: n === of ? 1 : 0, aim: p.a, pours, beats: [], from: named(p.x), to: null, ...(auto ? { auto: 1 } : {}), rng: T.mixSeed(S.seed, 7919 + +p.id.slice(1)), k: 0, tk: 0, ideas: Math.round(ideasFor(cfg, team(S, cfg).length - 1) * (two ? O.split : 1)) };
+  p.s = S.no; p.x[STATS.indexOf(p.a)] += pours; S.pours = 0; if (L.ws !== S.no) { L.ws = S.no; L.wk = (L.wk | 0) + 1; }
+  if (n > 1 && !p.d[n - 2]) { w.ask = n - 1; beats(S, cfg, w, p, Math.ceil(w.ideas / 2)); w.to = named(p.x); if (!auto) return; }
+  wrap(S, ctx, null);
+}
+function beats(S, cfg, w, p, till) {
+  const B = cfg.originals.burst, sips = cfg.originals.tasters;
+  while (w.k < till) {
+    const { g, i, v, skill } = think(S, cfg, w, p, () => 1), b = { who: g.who, stat: STATS[i], v }; if (!w.r2) w.r2 = T.mixSeed(w.rng, 6007);
+    /* INSPIRED, on dice of its own, once a session. And the times it nearly was */
+    const g2 = { rng: w.r2 }, C = T.careerOf(S, cfg, g.who), roll = T.rngNext(g2) / ((B.base + B.per * skill) * (C ? C.spark : 1)), more = B.n[0] + Math.floor(T.rngNext(g2) * (B.n[1] - B.n[0] + 1)), had = w.beats.some(o => o.run); w.r2 = g2.rng;
+    if (roll < 1 && !had) { b.run = more; b.v += v * more; } else if (!had && roll < B.near && w.beats.filter(o => o.hush).length < 2) b.hush = 1; else if (!(w.low < roll)) { w.low = roll; w.lowAt = w.beats.length; }
+    p.x[i] += b.v; w.beats.push(b);
+    /* somebody has a taste of it as it comes together */
+    if (w.k > w.ideas - sips && w.tk < sips) { const all = team(S, cfg), k = Math.floor(T.rngNext(w) * 4), who = all[(w.k + w.tk) % all.length].who; w.tk++; p.x[k] += IDEA.taste; w.beats.push({ who, stat: STATS[k], v: IDEA.taste, sip: 1 }); }
+  }
+}
+/* the rest of it, with an answer or with none */
+function wrap(S, ctx, a) {
+  const w = S.lw, L = S.lab, p = beingMade(L, w.id); if (w.ask) { w.asked = { q: w.ask, a, at: w.beats.length }; if (a) p.d[w.ask - 1] = a; delete w.ask; }
+  beats(S, ctx.cfg, w, p, w.ideas); if (!w.beats.some(b => b.run || b.hush)) w.beats[w.lowAt].hush = 1; w.to = named(p.x); p.n++;
+}
+/* you walked away from a question: no answer is a fine answer */
+export function settle(S, ctx) { if (S.rules > 8 && S.lw && S.lw.ask) wrap(S, ctx, null); }
+/* THE SIGN GOES ROUND: whatever is still due today is done without you */
+export function opening(S, ctx) {
+  if (!(S.rules > 8)) return; settle(S, ctx);
+  for (const q of ['p', 'q']) if (!craftNot(S, ctx.cfg, q)) { session(S, ctx, q, 1); const { id, n, of, last } = S.lw, r = { id, n, of, last }; (S.auto || (S.auto = [])).push(r); T.fx(S, 'worked', S.player.x, S.player.y, last ? 'It\'s finished. Name it after close.' : 'The crew worked on it without you.', r); }
+}
+/* the line to beat: the most points any drink in the book has */
+export function bestSoFar(lab) { const l = (lab && lab.d || []).map(d => d.x).filter(x => Array.isArray(x) && x.length === 4 && x.every(v => v >= 0)); return l.length ? { ...named(STATS.map((_, i) => Math.max(...l.map(x => x[i])))), total: Math.max(...l.map(x => x.reduce((a, b) => a + b, 0))) } : null; }
+/* how full to draw a glass */
+export const fillOf = (v) => (v > 0 ? v / (v + JUDGE.curve[1]) : 0);
 /* (WHY.md) */
 function thimble(S, ctx, w) {
   const says = (q) => TASTER[q.kind] || 0, all = S.patrons.filter(q => !q.who && !q.cast && !q.cut && /^(drink|rest|settle|want|play)$/.test(q.state)), others = all.filter(q => !w.heard.includes(says(q))), from = others.length ? others : all;
@@ -423,14 +461,10 @@ function thimble(S, ctx, w) {
 }
 /* (WHY.md) */
 export function tick(S, ctx) {
-  for (const w of works(S)) {
-    const O = ctx.cfg.originals; count(S, ctx, w);
-    if (w.k < w.n && S.t >= S.serviceS * (w.k + 0.5) / w.n) idea(S, ctx, w); else if (w.tk < O.tasters && S.t >= S.serviceS * (w.tk + 0.7) / O.tasters) thimble(S, ctx, w);
-  }
+  const w = S.lw, O = ctx.cfg.originals; count(S, ctx, w);
+  if (w.k < w.n && S.t >= S.serviceS * (w.k + 0.5) / w.n) idea(S, ctx, w); else if (w.tk < O.tasters && S.t >= S.serviceS * (w.tk + 0.7) / O.tasters) thimble(S, ctx, w);
 }
-/* what is in the works tonight, one or two. Two share the time there is */
-const works = (S) => [S.lw, S.lw2].filter(Boolean);
-function count(S, ctx, w) { if (!w.n) w.n = Math.round(ideasFor(ctx.cfg, team(S, ctx.cfg).length - 1) * (S.lw && S.lw2 ? ctx.cfg.originals.split : 1)); }
+function count(S, ctx, w) { if (!w.n) w.n = ideasFor(ctx.cfg, team(S, ctx.cfg).length - 1); }
 /* one of them is in a guest's hand */
 export function served(S, c) { const d = S.lab && S.lab.d.find(o => o.id === c.d); if (!d) return; d.sold = (d.sold | 0) + 1; if (c.pf) d.pf = (d.pf | 0) + 1; if (S.lc && S.lc.id === c.d && S.lc.cups.length < 4) S.lc.cups.push(c.pf ? 1 : c.short ? -1 : 0); }
 
@@ -466,7 +500,8 @@ export function awards(S, cfg, take) {
 /* LAST CALL FOR IT (WHY.md) */
 export function close(S, ctx) {
   const L = S.lab, out = {};
-  for (const w of works(S)) { const p = L[pq(w.q)]; count(S, ctx, w); while (w.k < w.n) idea(S, ctx, w); while (w.tk < ctx.cfg.originals.tasters) thimble(S, ctx, w); p.n++; out[w.q === 'q' ? 'work2' : 'work'] = { id: p.id, n: p.n, got: w.got.slice(), x: p.x.slice() }; }
+  if (S.rules > 8) { delete L.wk; if (S.auto) out.auto = S.auto; }
+  else if (S.lw) { const w = S.lw, p = L.p; count(S, ctx, w); while (w.k < w.n) idea(S, ctx, w); while (w.tk < ctx.cfg.originals.tasters) thimble(S, ctx, w); p.n++; out.work = { id: p.id, n: p.n, got: w.got.slice(), x: p.x.slice() }; }
   if (S.lc) { const nine = S.rules > 8, was = nine && flat(openOf(ctx.cfg, S)), d = L.d.find(o => o.id === S.lc.id), j = judge(ctx.cfg, L, d, S.lc, S.layout.board.marks[d.id] || 0); d.c = j.c; d.at = S.no; S.lc.y = j.y; S.lc.st = j.st; out.cards = { id: d.id, c: j.c }; if (nine) { const o = newly(S, was, ctx.cfg, [S.player.x, S.player.y]); if (o.length) out.open = o; } }
   if (S.rules > 5) { const up = climb(S, ctx.cfg); if (up.length) out.fame = up; }
   if (S.bc && S.bc.log.length) out.choice = S.bc.log.slice();

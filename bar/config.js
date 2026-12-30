@@ -189,7 +189,7 @@ export const CONFIG = Object.freeze({
   },
   /* ORIGINALS (WHY.md) */
   originals: {
-    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [5, 2, 14], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
+    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 15], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
     before: { menu: 1, fame: null },   // a night on rules 4 or 5
     /* how much a price over the listed one puts off those who ask by name (WHY.md) */
     priceCools: 1,
@@ -206,7 +206,7 @@ export const CONFIG = Object.freeze({
     awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magpie\'s', 'The Damp Fiddle', 'Sal\'s Second Try', 'The Brass Turnip', 'Old Nick\'s Porch', 'The Velvet Badger', 'Twelve Steps Down'] },
     /* A NEW PUB on an account with others: how many of their drinks it starts with, the best ones */
     carry: 100,
-    burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5] }, pours: 10,
+    burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5], near: 3 }, pours: 10,
     /* what a pairing is worth to each critic (WHY.md) */
     pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },
     levels: { at: [0, 1, 3, 6, 10], give: [[0, 1], [26, 2], [31, 3]], add: 0.015 },

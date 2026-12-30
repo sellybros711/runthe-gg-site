@@ -28,7 +28,7 @@ function play(bar, at) { const ctx = makeCtx(bar, CONFIG), S = startNight(bar, C
 const P = (over) => ({ id: 'h1', k: 'c', b: 'whiskey', t: 'bright', i: ['lime', 'soda'], g: 'tall', r: 'cherry', a: 'taste', n: 0, x: [0, 0, 0, 0], d: [null, null], paid: 200, ...over });
 const CREATE = ['create', 'c', 'whiskey', 'bright', 'lime+soda', 'tall:lime:taste'];
 /* a whole night, then these commands after hours, then tomorrow. Each says whether it was taken */
-function go(bar, cmds = [], at) { const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(), took = []; while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); if (at) at(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); for (const c of cmds) took.push(did(S, ctx, ...c)); cmd(S, ctx, 'end'); assert.ok(S.done); return { S, ctx, took, bar: endNight(S, ctx, bar).bar }; }
+function go(bar, cmds = [], at, first = []) { const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(), took = []; for (const c of first) assert.ok(did(S, ctx, ...c), 'refused before opening: ' + c); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); if (at) at(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); for (const c of cmds) took.push(did(S, ctx, ...c)); cmd(S, ctx, 'end'); assert.ok(S.done); return { S, ctx, took, bar: endNight(S, ctx, bar).bar }; }
 const db = (bar) => { const row = { bar: copy(bar), nights_filed: bar.night - 1, claimed: false }; return { row, open: async () => copy(row), file: async (u, n) => { row.bar = copy(n.bar); row.nights_filed++; return { filed: true }; } }; };
 const file = (d, bar, S, v = CONFIG.version) => handle({ method: 'POST', sub: 'night', query: {}, body: { no: bar.night, v, checksum: S.result.checksum, log: copy(S.log) }, uid: 'u' }, d, CONFIG);
 
@@ -209,11 +209,11 @@ test('CREATE: what it takes, what it costs, and every way it is refused', () => 
   for (const x of [a, c, e]) assert.equal(replay(x === e ? a.bar : pub(one), copy(x.S.log), CONFIG).result.checksum, x.S.result.checksum);
 });
 
-test('THREE NIGHTS OF WORK, the two questions, a name, launch night and the four cards, and the server plays every one of them the same', async () => {
-  let bar = pub({}, 21); const d = db(bar), step_ = async (cmds) => { const r = go(bar, cmds), f = await file(d, bar, r.S); assert.equal(f.status, 200); assert.ok(f.json.match, 'night ' + bar.night + ': the server disagreed'); assert.deepEqual(copy(f.json.bar), copy(r.bar)); assert.deepEqual(r.took, cmds.map(() => true), 'night ' + bar.night); bar = r.bar; return r; };
-  await step_([CREATE]); const one = await step_([['advise', 1, 'push']]); assert.equal(one.S.result.lab.work.n, 1); assert.equal(bar.lab.p.n, 1); assert.ok(bar.lab.p.x.every(v => v >= 0) && bar.lab.p.x[0] > 10);
-  const n = one.S.log.length; assert.ok(n > 5); const got = one.S.lw.got.reduce((a, b) => a + b); assert.equal(got, bar.lab.p.x.reduce((a, b) => a + b));
-  await step_([['advise', 2, 'dress']]); await step_([['launch', 'Low Embers', 'ck1'], ['launch', 'First Light', 'ck1'], ['mark', 'h1', 2], ['star', 'h1']]);
+test('THREE SESSIONS, the two questions, a name, launch night and the four cards, and the server plays every one of them the same', async () => {
+  let bar = pub({}, 21); const d = db(bar), step_ = async (cmds, first) => { const r = go(bar, cmds, null, first), f = await file(d, bar, r.S); assert.equal(f.status, 200); assert.ok(f.json.match, 'night ' + bar.night + ': the server disagreed'); assert.deepEqual(copy(f.json.bar), copy(r.bar)); assert.deepEqual(r.took, cmds.map(() => true), 'night ' + bar.night); bar = r.bar; return r; };
+  const first = await step_([CREATE, ['craft']]); assert.equal(bar.lab.p.n, 1); assert.ok(bar.lab.p.x[0] > 10); assert.equal(first.S.lw.beats.reduce((n, b) => n + b.v, first.S.lw.pours), bar.lab.p.x.reduce((a, b) => a + b));
+  await step_([], [['craft'], ['advise', 1, 'push']]); assert.equal(bar.lab.p.n, 2);
+  await step_([['launch', 'Low Embers', 'ck1'], ['launch', 'First Light', 'ck1'], ['mark', 'h1', 2], ['star', 'h1']], [['craft'], ['advise', 2, 'dress']]);
   assert.deepEqual(bar.layout.house, { ck1: 'h1' }); assert.ok(!bar.lab.p); assert.equal(bar.lab.n, 1); assert.equal(bar.lab.d[0].nm, 'First Light'); assert.deepEqual(bar.lab.d[0].i, [['whiskey', 4], ['lime', 1], ['soda', 3]]); assert.equal(bar.lab.d[0].z, 1);
   assert.equal(makeCtx(bar, CONFIG).cfg.drinks.h1.price, 12);
   const L = await step_([]); assert.equal(L.S.result.lab.cards.c.length, 4); assert.ok(L.S.lc.cups.length > 0, 'nobody poured one on launch night'); assert.deepEqual(bar.lab.d[0].c, L.S.result.lab.cards.c); assert.equal(bar.lab.d[0].at, bar.night - 1); assert.ok(bar.lab.d[0].sold > 0);
@@ -229,14 +229,12 @@ test('a night with work in it comes back the same from every phase, and so does 
 });
 
 test('THE NIGHT\'S OWN DICE ARE NEVER TOUCHED BY THE WORK: guests, orders and money are the same with a project as without', () => {
-  const a = go(pub()), b = go(pub({ lab: { n: 0, d: [], p: P() } })); assert.ok(b.S.result.lab.work); for (const k of ['take', 'tips', 'served', 'guests', 'stars', 'turned', 'ticks']) assert.equal(a.S.result[k], b.S.result[k], k); assert.equal(a.S.rng, b.S.rng);
+  const a = go(pub()), b = go(pub({ lab: { n: 0, d: [], p: P() } })); assert.equal(b.S.result.lab.auto.length, 1); for (const k of ['take', 'tips', 'served', 'guests', 'stars', 'turned', 'ticks']) assert.equal(a.S.result[k], b.S.result[k], k); assert.equal(a.S.rng, b.S.rng);
 });
 
-test('IDEAS: as many as there are hands, spread through service, none lost, bigger from better people, and the answers count from then on', () => {
-  const C = CONFIG.originals; assert.deepEqual([0, 1, 3, 5, 9].map(h => LAB.ideasFor(CONFIG, h)), [5, 7, 11, 14, 14]);
-  const at = [], r = go(pub({ lab: { n: 0, d: [], p: P() } }), [], (S) => { for (const f of S.fx) if (/^(idea|thimble|inspired|ppoint)$/.test(f.k) && !at.some(q => q.n === f.n)) at.push({ ...f, t: S.t, ph: S.phase, len: S.serviceS }); });
-  const ideas = at.filter(f => f.k === 'idea'); assert.equal(ideas.length, C.ideas[0] + C.ideas[1]); assert.deepEqual([...new Set(ideas.map(f => f.who))].sort(), ['server', 'you']); assert.equal(at.filter(f => f.k === 'thimble').length, C.tasters); assert.equal(at.reduce((n, f) => n + f.v, 0), r.S.lw.got.reduce((a, b) => a + b));
-  for (let i = 1; i < ideas.length; i++) assert.ok(Math.abs(ideas[i].t - ideas[i - 1].t - ideas[0].len / ideas.length) < 1.1, 'the ideas come in a lump');
+test('IDEAS: as many as there are hands, none lost, bigger from better people, and the answers count from then on', () => {
+  const C = CONFIG.originals; assert.deepEqual([0, 1, 3, 5, 9].map(h => LAB.ideasFor(CONFIG, h)), [6, 8, 12, 15, 15]);
+  const r = go(pub({ lab: { n: 0, d: [], p: P() } }), [], null, [['craft']]), B = r.S.lw.beats, ideas = B.filter(b => !b.sip); assert.equal(ideas.length, C.ideas[0] + C.ideas[1]); assert.deepEqual([...new Set(ideas.map(b => b.who))].sort(), ['server', 'you']); assert.equal(B.length - ideas.length, C.tasters);
   const crew = (n) => ({ hires: { server: 1, bartender: 1 }, crew: Object.fromEntries(['server', 'bartender'].map(k => [k, { name: 'A', look: 1, wage: 20, st: { speed: n, skill: n, charm: n } }])) }), sum = (o) => go(pub({ lab: { n: 0, d: [], p: P() }, ...o })).bar.lab.p.x.reduce((a, b) => a + b);
   assert.ok(sum(crew(9)) > sum(crew(2)) * 1.3);
   const T_ = (d) => LAB.timesOf({ d: [] }, CONFIG, P({ d })), base = T_([null, null]); assert.deepEqual(T_(['leave', null]), base); assert.ok(T_(['push', null])[2] > base[2] && T_(['push', null])[0] < base[0]); assert.ok(T_(['smooth', null])[0] > base[0]); assert.ok(T_([null, 'dress'])[1] > base[1]); assert.ok(T_([null, 'odd'])[3] > base[3]);
@@ -322,14 +320,14 @@ test('A NIGHT ON RULES 4 (the few days between the ground and the drinks): one p
 });
 
 test('lab.js is behind the loading screen for a pub that has one, so it stays small: with it the biggest pub still starts inside its limit', () => {
-  const kb = gzipSync(fs.readFileSync(new URL('../lab.js', import.meta.url))).length / 1024; assert.ok(kb < 15.5, 'lab.js is ' + kb.toFixed(1) + ' KB');
+  const kb = gzipSync(fs.readFileSync(new URL('../lab.js', import.meta.url))).length / 1024; assert.ok(kb < 16.5, 'lab.js is ' + kb.toFixed(1) + ' KB');
 });
 
 test('YOUR LOOK CHANGED IN THE MIDDLE OF A NIGHT with an Original pouring and another being worked on: it replays, it resumes, and the server plays the same night', async () => {
   const W = CONFIG.wardrobe.shirt, bar = own([H('h1', { x: [90, 60, 60, 60], c: undefined })]); bar.lab.p = P({ id: 'h2', n: 1 }); const now = bar.layout.me && bar.layout.me.shirt, mine = Object.keys(W).filter(id => id !== now && !W[id].cost && !W[id].unlock && !W[id].gift), dear = Object.keys(W).find(id => W[id].cost && !W[id].gift);
   bar.layout.owned = bar.layout.owned.concat('me:shirt:' + dear); const put = mine[0] || dear, ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); let at = 0, mid = null;
   while (!S.done) { if (S.phase === 'service' && S.t > 60 && !at) { at = S.tick; command(S, 'wear', 'shirt', put); } bot(S, ctx); step(S, ctx); if (at && S.tick === at + 200) mid = { tick: S.tick, n: S.log.length, all: JSON.stringify({ ...S, queue: [] }) }; }
-  assert.ok(S.log.some(c => c[0] === at && c[1] === 'wear' && c[3] === put), 'it was not taken in the middle of the night'); assert.equal(S.layout.me.shirt, put); assert.ok(S.result.lab.work && S.result.lab.cards);
+  assert.ok(S.log.some(c => c[0] === at && c[1] === 'wear' && c[3] === put), 'it was not taken in the middle of the night'); assert.equal(S.layout.me.shirt, put); assert.ok(S.result.lab.auto.length === 1 && S.result.lab.cards);
   const r = replay(copy(bar), copy(S.log), CONFIG); assert.equal(r.result.checksum, S.result.checksum); const m = resume(copy(bar), copy(S.log.slice(0, mid.n)), mid.tick, CONFIG); assert.equal(JSON.stringify({ ...m.S, queue: [] }), mid.all);
   const f = await file(db(bar), bar, S); assert.equal(f.status, 200); assert.ok(f.json.match); const next = endNight(S, ctx, bar).bar; assert.deepEqual(copy(f.json.bar), copy(next)); assert.equal(next.layout.me.shirt, put); assert.deepEqual(next.lab.d[0].c, S.result.lab.cards.c); assert.equal(next.lab.p.n, 2);
 });

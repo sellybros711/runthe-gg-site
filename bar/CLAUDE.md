@@ -776,7 +776,9 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - WHAT A HIRE DOES GOES THROUGH `statsOf` AND WHAT THEY COST THROUGH `payOf` (careers, `CONFIG.careers`). `claimable` caps levels, classics and careers by the nights a pub has.
 - THE COMMANDS are `testmix`, `promote`, `choice`, `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
 - THE WORK HAS ITS OWN DICE (`S.lw`), from the pub, the night and the drink. A night with a project is the same night to the dollar. Only the call rate rolls the night's dice.
-- THREE NIGHTS, two small questions, and no answer is a fine answer. No idea is ever lost: what is left at last call lands then.
+- THE WORK IS A SESSION AND NEVER HAPPENS IN A NIGHT (the owner, 2026-12-29: "a way for this to not interrupt the daily gameplay"). `craft` runs it while the shop is open, one for each drink a night number, 2 or 3 to a
+  drink. All of it is `S.lw`, worked out at once, for the page to play. The question waits inside it, and no answer is a fine answer. One nobody ran runs by itself at the sign (`opening`), so nobody loses one.
+  Rules 5 to 8 still work through the night.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.
 - THE FOUR CRITICS judge the first four glasses of it handed over on launch night (stage 4 brings them in). A low line is about the glass, never about the player. Every score says why.
 - UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Originals, never twice, and the rest are in the recipe book. It is
