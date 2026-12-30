@@ -3,7 +3,7 @@
  * in leather. Its own file because nobody reads it in the first seconds: it comes with the Staff page. `lent` is the night (never kept) and the page's helpers.
  *
  * It sends commands and draws what they did, no more. Every rule about a price is in sim.js, every number in config.js. */
-import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow, played } from './sim.js?v=136';
+import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow, played } from './sim.js?v=137';
 
 /* ---------------------------------------------------------------- the chalk hand: every letter is a few strokes, so it can be written again before your eyes.
    Ten units is a capital. [width, path] */
@@ -401,7 +401,7 @@ export function createMenu(lent) {
   function mine() {
     const L = lent.ours(), O = on(); if (!L) return ''; const all = Object.keys(D).filter(d => ours(d) && d !== 'h0'), ids = all.filter(d => d in O).sort((a, b) => b.slice(1) - a.slice(1)), U = CONFIG.economy.upgrades.mixers; if (!L.can() && (U.chapter || 1) > lent.S.chapter + 1) return '';
     if (all.length) L.warm();
-    return '<section class="mSec" data-sec="ours"><header><span class="ttl">' + T('Originals', 'fat') + '</span></header>' + ids.map(d => lineOf(d, 'on', LINE[O[d]])).join('')
+    return '<section class="mSec" data-sec="ours"><header><span class="ttl">' + T('Your drinks', 'fat') + '</span></header>' + ids.map(d => lineOf(d, 'on', LINE[O[d]])).join('')
       + (all.length ? '<button class="mSoon" data-book><span class="ex">' + T('Open your recipe book') + '</span><span class="ex">' + T(all.length === 1 ? 'One drink in it.' : all.length + ' drinks in it.', 'thin') + '</span></button>' : '')
       + '<button class="mSoon" data-ours><span class="ex">' + T(L.line() || 'Create your own drink') + '</span>' + (L.can() ? L.waits() ? '<span class="ex">' + T('It needs you!', 'thin') + '</span>' : '' : '<span class="ex">' + T('Needs the ' + U.name.toLowerCase() + '.', 'thin') + '</span>') + '</button></section>';
   }
