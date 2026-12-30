@@ -44,7 +44,10 @@ const CSS = String.raw`
 .rbM{overflow-x:auto;margin:0 -4px}.rbM table{border-collapse:collapse;font-size:15px;width:100%}.rbM th{font-weight:800;text-align:left;padding:3px 6px 3px 2px;white-space:nowrap}.rbM thead th{writing-mode:vertical-rl;rotate:180deg;padding:4px 2px;text-align:left}.rbM td{text-align:center;width:30px;height:28px;border:1px solid rgba(80,50,20,.22);font-weight:900}.rbM td.u{color:#23803f}.rbM td.d{color:#c0341e}.rbM td.q{opacity:.35}
 @media (orientation:landscape) and (max-height:520px){.og .rbk{padding-top:7px}.rbT{padding-bottom:6px}.rbT b{font-size:20px}.rbk.one .rbS{display:none}.rbP{padding-top:11px;gap:10px}.rbH .rbPic{width:66px;height:66px}.rbH .rbPic svg{width:48px;height:48px}.rbH b{font-size:21px}}
 @media (min-width:1100px) and (min-height:700px){.rbG{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.rcd b{font-size:17px}.og .rbk .rcd small,.rcd em,.og .rbk .rbA small,.rbC span,.rbK span,.rbF u{font-size:15px}.rbP{padding:20px 22px 24px}.rbT b{font-size:28px}.rbH b{font-size:31px}.rbM table{font-size:16px}.og .rbk button{cursor:pointer}.og .rbk .rcd:hover{translate:0 -2px}}
-@media (prefers-reduced-motion:reduce){.rbP.turn{animation:none}.og .rbk .rcd:hover{translate:none}}
+/* on a phone held upright the sheet is taller while the book is open: up to the plaques, so four cards show at once */
+@media (orientation:portrait) and (max-width:699px){#deco.mn{transition:transform .3s cubic-bezier(.2,.9,.3,1.05),height .3s cubic-bezier(.3,.8,.3,1),visibility .3s}#deco.mn.tall{height:calc(100% - var(--sb) - var(--dock,0px) - var(--st) - 66px)}
+  .og .rbk{padding-top:7px}.rbT{padding-bottom:1px}.rbP{padding-top:8px;gap:6px}.rbF{gap:4px 6px}.rbG{gap:10px}.og .rbk .rcd{min-height:140px;padding:10px 7px 8px;background-position:0 -2px,0 0}.rcd b{margin-top:11px}}
+@media (prefers-reduced-motion:reduce){#deco.mn.tall,#deco.mn{transition:none}.rbP.turn{animation:none}.og .rbk .rcd:hover{translate:none}}
 `;
 
 export function createRecipes(lent) {
@@ -95,6 +98,12 @@ export function createRecipes(lent) {
       + '<div class="rbG">' + list().map(d => { const k = R.rungOf(d), T = R.totalOf(d), on = !!lineOfIt(d); return '<button class="rcd" data-rb="' + d.id + '" aria-label="' + esc(d.nm) + ', ' + what(d) + (T ? ', ' + T + ' of 40' : '') + (k ? ', ' + RUNGS[k].name : '') + (on ? ', on the menu' : '') + '">' + (k ? '<i class="m">' + RUNGS[k].art + '</i>' : '') + (on ? '<i class="rbOn">' + TICK + '</i>' : '') + pic(d) + '<b>' + esc(d.nm) + '</b><small>' + what(d) + '</small><em>' + (T ? T + ' of 40' : 'No score yet') + '</em></button>'; }).join('') + '</div>'
       + (all.some(lineOfIt) ? '<p>A red ribbon means it\'s on the menu.</p>' : '');
   }
+  /* WHAT THE CREW'S ADVICE DID TO THE PARTS, worked out from the drink as it was kept: `z` is a push or a smooth, `cut` is what keeping it simple left out. One that does not say is not guessed at */
+  function advice(d) {
+    const out = [], base = R.recipeOf({ b: d.b, i: d.i.slice(1).map(p => p[0]), d: [] }), more = d.i.find(([id, n], i) => i && n > base.find(p => p[0] === id)[1]);
+    if (d.z === 1 && d.i[0][1] > base[0][1]) out.push('Your crew pushed the ' + low(d.b) + ' up.'); if (d.z === -1 && more) out.push('Your crew smoothed it out with more ' + low(more[0]) + '.');
+    if (R.PARTNERS[d.cut]) out.push('Your crew kept it simple and left out the ' + low(d.cut) + '.'); return out.length ? '<p class="rbAd">' + out.join(' ') + '</p>' : '';
+  }
   const parts = (n) => (n === 0.5 ? 'Half a part' : n + (n === 1 ? ' part ' : ' parts ')).trim();
   function one(d) {
     const all = list(), i = all.indexOf(d), T = R.totalOf(d), k = R.rungOf(d), on = !!lineOfIt(d), go = (o, t, a) => '<button aria-label="' + a + '"' + (o ? ' data-rb="' + o.id + '"' : ' aria-disabled="true"') + '>' + t + '</button>';
@@ -102,7 +111,7 @@ export function createRecipes(lent) {
       + '<div class="rbH" data-entry="' + d.id + '">' + pic(d) + '<span><b>' + esc(d.nm) + '</b><small>' + what(d) + '</small></span></div>'
       + (k ? '<ul class="rbW" aria-label="Awards">' + RUNGS.slice(1, k + 1).map(g => '<li>' + g.art + g.name + '</li>').join('') + '</ul>' : '')
       + '<div class="rbA">' + deal(d) + '</div>'
-      + '<h5>The recipe</h5><ul class="rbR">' + d.i.map(([id, n]) => '<li><i class="rbPic">' + lent.ingArt(CONFIG, id) + '</i><span>' + parts(n) + ' ' + low(id) + '</span></li>').join('') + '</ul><p>Goes in ' + GL[d.l === 'rail' ? 'tall' : d.g] + (TR[d.r] ? ' with ' + TR[d.r] : '') + '.</p>'
+      + '<h5>The recipe</h5><ul class="rbR">' + d.i.map(([id, n]) => '<li><i class="rbPic">' + lent.ingArt(CONFIG, id) + '</i><span>' + parts(n) + ' ' + low(id) + '</span></li>').join('') + '</ul><p>Goes in ' + GL[d.l === 'rail' ? 'tall' : d.g] + (TR[d.r] ? ' with ' + TR[d.r] : '') + '.</p>' + advice(d)
       + '<h5>The critics</h5>' + (T ? '<div class="rbC">' + d.c.map((n, j) => { const C = CRITICS[R.CRITICS[j][0]]; return '<div><svg viewBox="0 0 48 48" aria-hidden="true">' + C.art + '</svg><b>' + n + '</b><span>' + C.name.split(' ')[0] + '</span></div>'; }).join('') + '</div><span class="rbSt">' + T + ' of 40</span>' : '<p>' + (on ? 'They try it ' + lent.next() + '.' : 'They try it the first night it\'s on the menu.') + '</p>')
       + '<h5>So far</h5><div class="rbK">' + [[d.sold | 0, 'sold'], [d.pf | 0, 'perfect pours by you'], [d.on | 0, (d.on | 0) === 1 ? 'night on the menu' : 'nights on the menu']].map(([n, t]) => '<div><b>' + n + '</b><span>' + t + '</span></div>').join('') + '</div>'
       + '<h5>Awards</h5>' + lent.stands(d);

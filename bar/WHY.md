@@ -3547,6 +3547,9 @@ looked for when the old one lies on something, and four times a second, but a pl
 Of two lines the older keeps its place, and the ground between a line and its guest (`L.way`) is closed to a newer one, or the tail would point into somebody else's words. The tail ends at the guest's own chip,
 which is over their head already, and stops short of anybody else's. A line said by somebody off the screen is not shown, and one whose guest goes off it fades early: at the edge it would have nobody to point at.
 
+Two at once is the most (`SAY_MOST`). With three up the last had to go below its guest or far off to a side, on a long thin tail. The third waits in one place (`sayNext`), not a queue: a line is about something that just happened,
+so after `SAY_WAIT` it is dropped. The faces of the guests near by are counted too: a tail that would cross one, or a long one from below, costs a place 60 dots.
+
 ### `hangs` (`lab.js`)
 
 For the clipping, the plaque and its ribbon: -1 not won, 0 won tonight and never before, 1 up already. A drink climbs one award a night, so one at the second award had the first on an earlier night. It is worked out from

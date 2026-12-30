@@ -109,7 +109,7 @@ body.pov .edgechip,body.after .edgechip{display:none!important}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8a7d70);flex:none}
 .tag em{font-style:normal;text-transform:uppercase;letter-spacing:.04em;font-size:10px;color:var(--c)}
 .float{position:absolute;left:0;top:0;pointer-events:none;font:850 14px/1.2 system-ui,sans-serif;color:#fff;white-space:nowrap;padding:4px 10px;border-radius:999px;background:rgba(24,14,10,.86);border:1px solid rgba(255,230,190,.14);box-shadow:0 4px 14px rgba(0,0,0,.4);animation:rise 1.6s cubic-bezier(.2,.8,.3,1) forwards}
-.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;border-color:transparent;border-radius:12px;padding:5px 9px;width:max-content;max-width:calc(100vw - 12px);box-sizing:border-box;white-space:normal;z-index:13;box-shadow:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));animation:said 2.4s linear forwards}.float.say{will-change:transform}.float.say i{position:absolute;z-index:-1;left:-1px;top:-1px;width:20px;height:100px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:scale(0)}@keyframes hush{to{opacity:0}}@keyframes said{0%,100%{opacity:0}5%,90%{opacity:1}}   /* over every chip, name and coin in the room, and it goes where its guest goes (stepSays in play.js). It only ever fades. The tail is under its words and has its colour, so the two are one shape with one shadow */
+.float.say{font-size:13px;font-weight:800;background:#fff3df;color:#2a1a12;border-color:transparent;border-radius:12px;padding:5px 9px;width:max-content;max-width:calc(100vw - 12px);box-sizing:border-box;white-space:normal;z-index:13;box-shadow:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));animation:said 2.4s linear forwards}.float.say{will-change:transform}@media (max-width:699px),(max-height:520px){.float.say{max-width:min(182px,calc(50vw - 11px));text-wrap:balance}}.float.say i{position:absolute;z-index:-1;left:-1px;top:-1px;width:20px;height:100px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transform:scale(0)}@keyframes hush{to{opacity:0}}@keyframes said{0%,100%{opacity:0}5%,90%{opacity:1}}   /* over every chip, name and coin in the room, and it goes where its guest goes (stepSays in play.js). It only ever fades. The tail is under its words and has its colour, so the two are one shape with one shadow */
 .float.cash{color:#7cf0a8;font-size:16px}
 .float.good{color:var(--amber2)}
 .float.bad{color:var(--bad)}
@@ -803,7 +803,7 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   .plq small{font-size:9px}
   .plq b{font-size:15px}
   #dial{font-size:24px}#goalBar{width:17px;height:25px}.star{width:18px;height:18px;font-size:11px}
-  #menuBtn{width:38px;height:38px}
+  #menuBtn{width:44px;height:44px;margin:-3px 0}
   #chips{top:calc(var(--st) + 56px)}#eventChip,#hhChip,#lineChip,#wxChip{padding:5px 10px;font-size:11px}
   body #tray,body:not(.quiet):not(.stations) #tray{left:max(10px,env(safe-area-inset-left));bottom:calc(var(--sb) + 10px);max-width:42vw;gap:11px;--ts:30px}
   body.pov #tray,body.after #tray{bottom:calc(var(--sb) + 10px)}
@@ -838,7 +838,7 @@ body.resting #troubleCard,body.resting #fight,body.resting #goal{visibility:hidd
   /* Decorate is a panel on the right, as on a computer, so the room stays in view beside it */
   /* it reaches the top of the screen, so after hours the stars hang beside the cash, and it leaves the three of them room */
   body.shop{--sheet:max(260px,min(46vw,420px,100vw - var(--side) - max(8px,env(safe-area-inset-left,0px)) - 312px))}
-  #takePill{flex:0 1 auto}#starPlq{margin-left:0}#menuBtn{margin-left:auto}
+  #takePill{flex:0 1 auto}#starPlq{margin-left:0}#menuBtn{margin-left:auto;margin-right:-3px}
   #deco{left:auto;right:calc(var(--side,0px) + 6px);bottom:6px;top:calc(var(--st) + 6px);width:var(--sheet,min(46vw,420px));height:auto;border-radius:20px;transform:translateX(135%)}
   #deco.on{transform:none}
   #deco.min{transform:translateX(135%)}

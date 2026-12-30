@@ -108,7 +108,8 @@ const CSS = String.raw`
 #mkS{display:flex;gap:6px;flex:none}#mkS button{flex:1 1 auto;min-height:44px;min-width:46px;border:0;border-radius:12px;background:rgba(255,243,223,.09);font-weight:800;font-size:13px;padding:5px 2px;color:#f3dfc0;white-space:nowrap}#mkS button.on{background:rgba(255,200,110,.24);box-shadow:inset 0 0 0 1.5px #e0b060;color:#ffe2b0}#mkS button.done::after{content:" ✓";color:#8ee6a8}
 #mkB{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start;padding:2px}
 #mkB>p{grid-column:1/-1;margin:2px 2px 0;font-weight:700;font-size:15px;color:#f3dfc0}#mkB>h5{grid-column:1/-1;margin:4px 2px 0;font:900 15px Figtree,system-ui,sans-serif;color:#ffd98f}
-#mkB button{min-height:66px;min-width:0;border:0;border-radius:13px;background:rgba(255,243,223,.08);box-shadow:inset 0 0 0 1.5px rgba(255,243,223,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px;font-weight:800;font-size:13px;line-height:1.1;position:relative}
+#mkB.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),rgba(0,0,0,.12));mask-image:linear-gradient(#000 calc(100% - 44px),rgba(0,0,0,.12))}
+#mkB button{min-height:var(--rh,66px);min-width:0;border:0;border-radius:13px;background:rgba(255,243,223,.08);box-shadow:inset 0 0 0 1.5px rgba(255,243,223,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 3px;font-weight:800;font-size:13px;line-height:1.1;position:relative}
 #mkB button svg{width:30px;height:30px}#mkB button.on{background:rgba(255,190,90,.25);box-shadow:inset 0 0 0 2px #ffb43d}#mkB button[aria-disabled]{opacity:.45}#mkB button kbd{display:none}
 #mkB .mark{position:absolute;right:5px;top:3px;font-weight:900;font-size:15px}.mark.u{color:#8ee6a8}.mark.d{color:#ff9d8a}
 #mkB .warn{color:#ffcf7a}
@@ -118,7 +119,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
   #mkP{left:auto;top:0;height:auto;width:min(56vw,620px);border-radius:22px 0 0 22px;border-top:0;padding:10px calc(12px + env(safe-area-inset-right,0px)) calc(var(--sb,0px) + 10px) 12px}
   #mkT{right:min(56vw,620px);padding:12px 14px 14px 66px}#mkX{right:auto;left:calc(10px + env(safe-area-inset-left,0px))}
 }
-@media (orientation:landscape) and (max-height:520px){#mkS button{min-height:44px;font-size:13px}#mkP{gap:6px}#mkB button{min-height:60px}#mkF .go{min-height:46px}#mkT b{font-size:18px}#mkT span{font-size:13px}}
+@media (orientation:landscape) and (max-height:520px){#mkS button{min-height:44px;font-size:13px}#mkP{gap:6px}#mkB button{min-height:var(--rh,60px)}#mkF .go{min-height:46px}#mkT b{font-size:18px}#mkT span{font-size:13px}}
 @media (min-width:1100px) and (min-height:700px){#mkP{width:min(46vw,680px);padding:26px 26px 26px;gap:16px;justify-content:center}#mkB{flex:0 1 auto;max-height:62vh;gap:11px}#mkB button{min-height:96px;font-size:16px}#mkB button svg{width:42px;height:42px}#mkB button kbd{display:block;position:absolute;left:7px;top:5px;font:800 15px Figtree,system-ui;color:#e9c98f;border:0;background:none}
   #mkS button{font-size:16px;min-height:52px}#mkT{right:min(46vw,680px);padding:44px 90px 24px}#mkT b{font-size:32px}#mkT span{font-size:18px}#mkF span{font-size:17px}#mkB>p,#mkB>h5{font-size:17px}#mkX{left:24px;top:24px}
   .stats em,.stats div,.og button small{font-size:16px}#deco .og{font-size:16px}}
@@ -188,7 +189,7 @@ export function createLabpage(lent) {
   }
   const houses = () => { const H = S().layout.house || {}; return Object.keys(H).filter(l => L().d.some(d => d.id === H[l]) && lineOpen(CONFIG, S().built, l)).slice(0, O.menu); };
   /* how many it can sell at once, and when that grows */
-  const cap = () => R.capOf(S(), CONFIG), many = (n) => (n === 1 ? 'one original' : n + ' originals');
+  const cap = () => R.capOf(S(), CONFIG), many = (n) => (n === 1 ? 'one' : n) + ' of your own drinks';
   const capSays = () => { const n = cap(), k = O.menuBy.findIndex((m, i) => i >= S().chapter && Math.min(m, O.menu) > n); return 'You can sell ' + many(n) + ' at a time' + (k < 0 ? '.' : ' until Chapter ' + (k + 1) + '.'); };
   /* WHERE IT STANDS: the four medals, and what the next one asks, from the very numbers the rules ask */
   const ladder = (k) => '<div class="rungs" role="img" aria-label="' + (k ? RUNGS[k].name + '. Award ' + k + ' of 4' : 'No awards yet') + '">' + [1, 2, 3, 4].map(i => (i > 1 ? '<u class="' + (i <= k ? 'got' : '') + '"></u>' : '') + '<i class="' + (i <= k ? 'got' : '') + '">' + RUNGS[i].art + '</i>').join('') + '</div>';
@@ -236,11 +237,11 @@ export function createLabpage(lent) {
   }
   /* THE RECIPE BOOK (recipes.js): every drink the pub finished, for good. Asked for with the first look at this page, so it is here before it is tapped */
   let RB = null, rbComing = null;
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=1').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=2').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
-    warm(); el.innerHTML = view === 'book' && RB ? RB.html() : home();
+    warm(); const book = view === 'book' && !!RB; $('deco').classList.toggle('tall', book); el.innerHTML = book ? RB.html() : home();
     const q = el.querySelector('#ogName'); if (q && had) { q.focus({ preventScroll: true }); try { q.setSelectionRange(at, at); } catch (e) {} }
   }
   /* a name we will not put up says so in one line, before it is sent. The rules ask again */
@@ -298,11 +299,18 @@ export function createLabpage(lent) {
       const M = menuOf(CONFIG, S().layout), rack = glassFor(CONFIG, { kind: 'cocktail', glass: D.g }), sh = lines.filter(l => CONFIG.menu.lines[l] === (c ? 'shaker' : 'rail') && lineOpen(CONFIG, S().built, l)).map(l => CONFIG.drinks[M[l]]).filter(d => d && !d.own && glassFor(CONFIG, d) === rack);
       h = (c ? '<h5>The glass</h5>' + R.GLASSES.map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g)).join('') : '<p>Rail drinks come in a tall glass.</p>') + ((D.gl || !c) && sh.length ? '<p class="warn">Shares ' + rackSize(CONFIG, S().built, rack, S().glassBuy) + ' glasses with the ' + sh.map(d => d.name).join(' and the ') + '.</p>' : '') + '<h5>The garnish</h5>' + Object.keys(R.GARNISH).map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g)).join('');
     } else h = '<p>Pick one. Your crew will push it the most.</p>' + R.STATS.map(a => pick('data-a="' + a + '" style="--c:' + STAT[a][1] + '"', '<span style="color:' + STAT[a][1] + '">' + STAT[a][2] + '</span>', STAT[a][0], D.a === a)).join('') + '<p>Hettie wants comfort. Barnaby wants his money\'s worth. Odette wants beauty. Iggy wants a surprise.</p>';
-    const top = $('mkB').scrollTop, same = $('mkB').dataset.s === String(step); $('mkB').innerHTML = h; $('mkB').dataset.s = step; $('mkB').scrollTop = same ? top : 0;
+    const top = $('mkB').scrollTop, same = $('mkB').dataset.s === String(step); $('mkB').innerHTML = h; $('mkB').dataset.s = step; fitRows(); $('mkB').scrollTop = same ? top : 0; fades();
     const w = why(), last = !w || w === 'cash', go = $('mkF').querySelector('button');
     $('mkF').querySelector('span').innerHTML = crewSays() + (cl ? 'That\'s just ' + an(CONFIG.drinks[cl].name) + '.' : last ? w === 'cash' ? 'You\'re ' + money(cost - cashNow(S())) + ' short.' : O.nights + ' nights to make.' : SAY[w] || '');
     go.textContent = last ? 'Make it · ' + money(cost) : 'Next'; go.dataset.do = last ? 'start' : 'next'; if (w === 'cash') go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
   }
+  /* THERE IS MORE BELOW: a list that is longer than its place fades out at the bottom, until it is at its end. The mix-ins are always cut half way down a row, so it is plain that they go on */
+  const fades = () => { const b = $('mkB'); b.classList.toggle('more', b.scrollTop + b.clientHeight < b.scrollHeight - 4); };
+  function fitRows() {
+    const b = $('mkB'), one = b.querySelector('button'); b.style.removeProperty('--rh'); if (step !== 1 || !one || b.scrollHeight <= b.clientHeight + 4) return;
+    const room = b.clientHeight - (one.offsetTop - b.offsetTop), h = one.offsetHeight + 7, n = Math.max(1, Math.floor(room / h - 0.35)); b.style.setProperty('--rh', Math.max(44, room / (n + 0.5) - 7).toFixed(1) + 'px');
+  }
+  $('mkB').addEventListener('scroll', fades, { passive: true }); addEventListener('resize', () => { if (making) { fitRows(); fades(); } });
   mk.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.getAttribute('aria-disabled') || !making) return; const q = b.dataset;
     if (b.id === 'mkX') { shut(false); return; }

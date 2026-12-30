@@ -68,7 +68,7 @@ const lateIn = (b, ms) => !hasLate(b) || newModels(true) ? Promise.resolve() : a
 /* WHAT A NIGHT NEEDS (`play.js`): the HUD, the chips, the cards, the shop, and its half of the styles (`playstyle.js`). (WHY.md) */
 let play = null, playComing = null, setOutNow = false;
 const needPlay = () => {
-  if (!playComing) { for (const f of ['./guide.js?v=22', './icons.js?v=34', './playstyle.js?v=29', './juice.js?v=1', './bot.js?v=133', './tomorrow.js?v=79', './living.js?v=40', './cast.js?v=38', './touch.js?v=33'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=62', './piece.js?v=62', './menu.js?v=28'] : [])) late(f); playComing = late('./play.js?v=44').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
+  if (!playComing) { for (const f of ['./guide.js?v=22', './icons.js?v=34', './playstyle.js?v=30', './juice.js?v=1', './bot.js?v=133', './tomorrow.js?v=79', './living.js?v=40', './cast.js?v=38', './touch.js?v=33'].concat(S && /^(after|closed)$/.test(S.phase) ? ['./staff.js?v=62', './piece.js?v=62', './menu.js?v=29'] : [])) late(f); playComing = late('./play.js?v=45').then((P) => { play = P.createPlay(hub); }); }   // side by side: play.js waits for the rest, and a pub that is shut opens on the shop
   return playComing;
 };
 const hub = {
