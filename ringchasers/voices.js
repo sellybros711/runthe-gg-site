@@ -182,12 +182,14 @@ on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.f
    Two buttons. What each one does is written on it, and it is done here and nowhere else. A promise goes in V.owe and keep() watches it: he brings it up again, kept or not.
    glad is how he feels about your word. It moves one thing: what he asks for when his deal is up (SIM.GLAD a step, in dealsUp). */
 const glad = (m, d) => { if (m) m.glad = clamp((m.glad || 0) + d, -3, 3); }, legs = (m, d) => { m.en = clamp(m.en + d, 10, 100); }, tens = v => Math.max(10, Math.round(v / 10) * 10);
+/* what your word is worth: one step of glad, either way */
+const stake = () => `Keep your word and his next deal costs ${Math.round(X.GLAD * 100)}% less. Break it: ${Math.round(X.GLAD * 100)}% more`;
 const ASKS = GO.ASKS = {
-  mate: { a: ['I\'ll get you help', d => `Add an OVR ${d.need} man by the deadline`], b: ['This is our group', () => 'You promise nothing'], doA: (S, V, m, d) => owe(S, V, m, 'mate', d) },
-  legs: { a: ['Take a few nights', d => `His energy +${d.rest}. Fans -${num(d.fans)}`], b: ['I need you now', () => 'He plays tired'], doA: (S, V, m, d) => { legs(m, d.rest); S.fans -= d.fans; V.wait = { k: 'legs.good', by: m.i, t: T_(S), en: d.en }; }, doB: (S, V, m, d) => { V.wait = { k: 'legs.bad', by: m.i, t: T_(S), en: d.en }; } },
-  deal: { a: ['You\'re staying', d => `He asks ${d.pct}% less. Keep him this summer`], b: ['We\'ll see', () => 'You promise nothing'], doA: (S, V, m, d) => { glad(m, 1); owe(S, V, m, 'deal', d); } },
-  kid: { a: ['He gets a start', d => `Start him within ${d.by}`], b: ['Not yet', () => 'You promise nothing'], doA: (S, V, m, d) => owe(S, V, m, 'kid', d) },
-  tix: { a: ['Open the doors', d => `Costs ${usd(d.pay)}. Fans +${num(d.fans)}`], b: ['Not this year', () => 'Nothing changes'], doA: (S, V, m, d) => { S.cash -= d.pay; S.fans += d.fans; glad(m, 1); V.due.push({ k: 'tix.owner', d: { cost: usd(d.pay) } }); } },
+  mate: { a: ['I\'ll get you help', d => `Add a man OVR ${d.need} or better before trades close. ${stake()}`], b: ['This is our group', () => 'You promise nothing'], doA: (S, V, m, d) => owe(S, V, m, 'mate', d) },
+  legs: { a: ['Take a few nights', d => `His energy +${d.rest}. Fans -${num(d.fans)}`], b: ['I need you now', d => `He stays at ${d.en} energy`], doA: (S, V, m, d) => { legs(m, d.rest); S.fans -= d.fans; V.wait = { k: 'legs.good', by: m.i, t: T_(S), en: d.en }; }, doB: (S, V, m, d) => { V.wait = { k: 'legs.bad', by: m.i, t: T_(S), en: d.en }; } },
+  deal: { a: ['You\'re staying', d => `His next deal costs ${d.pct}% less. Then you must keep him this summer`], b: ['We\'ll see', () => 'You promise nothing'], doA: (S, V, m, d) => { glad(m, 1); owe(S, V, m, 'deal', d); } },
+  kid: { a: ['He gets a start', d => `Start ${d.kid} within ${d.by}. ${stake()}`], b: ['Not yet', () => 'You promise nothing'], doA: (S, V, m, d) => owe(S, V, m, 'kid', d) },
+  tix: { a: ['Open the doors', d => `Costs ${usd(d.pay)}. Fans +${num(d.fans)}. His next deal costs ${Math.round(X.GLAD * 100)}% less`], b: ['Not this year', () => 'Nothing changes'], doA: (S, V, m, d) => { S.cash -= d.pay; S.fans += d.fans; glad(m, 1); V.due.push({ k: 'tix.owner', d: { cost: usd(d.pay) } }); } },
   loss: { a: ['Go see the fans', d => `Fans +${num(d.fans)}. His energy -${d.sign}`], b: ['Get some sleep', d => `His energy +${d.sleep}`], doA: (S, V, m, d) => { S.fans += d.fans; legs(m, -d.sign); }, doB: (S, V, m, d) => legs(m, d.sleep) }
 };
 const owe = (S, V, m, k, d) => { V.owe = { k, by: m.i, man: name(m), n: S.n, st: S.stretch, need: d.need, kid: d.kid, kidn: d.kidn, st0: d.st0, had: k === 'mate' ? S.roster.map(q => q.i) : null }; };
@@ -235,7 +237,7 @@ function look(S, where) {
 /* ---------- WHO SPEAKS ---------- */
 const poolOf = (S, id) => { const L = LINES[id]; return Array.isArray(L) ? [L, 0] : [[...(L[owner(S).t] || []), ...(L.all || [])], (L[owner(S).t] || []).length]; };
 /* {slot} to what it holds. One that starts a sentence gets a capital */
-const fillIn = (t, d) => t.replace(/\{(\w+)\}/g, (_, k, at) => { if (d[k] == null) { console.error('voices: nothing for ' + k + ' in ' + t); return '?'; } const v = String(d[k]); return /(^|[.!?]["']?\s)["']?$/.test(t.slice(0, at)) ? cap(v) : v; });
+const fillIn = (t, d) => t.replace(/\{(\w+)\}/g, (_, k, at) => { if (d[k] == null) { console.error('voices: nothing for ' + k + ' in ' + t); return '?'; } const v = String(d[k]); return /(^|[.!?]["']?\s)["']?$/.test(t.slice(0, at)) ? cap(v) : v; }).replace(/\b(Jr|Sr)\.\.(?!\.)/g, '$1.');
 const ruler = document.createElement('canvas').getContext('2d'), wide = s => { ruler.font = '700 14px Archivo, sans-serif'; return ruler.measureText(s).width; };
 /* a line he has not used this season. An owner's own come first. tick: it has to fit on one line */
 function words(c, id, d, tick, r) {
@@ -312,7 +314,7 @@ const queue = []; function ticker(p, l) { queue.length = 0; queue.push(...l.filt
 
 /* ---------- THE LOG ---------- */
 const WHENS = e => e.st > 3 ? 'After the season' : X.WHEN[e.st], entry = (e, S, w) => { const P = person(e), A = w ? '<em>He wants an answer</em>' : e.ans && e.ans !== '-' ? `<em>You said: ${e.ans}.</em>` : e.ans ? '<em>You let it go.</em>' : '', t = w ? 'button' : 'div'; return `<${t} class="vx-row${w ? ' vx-wait' : ''}"${w ? ' data-ans' : ''}><span class="pp">${U.pic(head(e, 54), 54)}</span><span class="tx"><b>${P.name}</b><small>${P.role}</small><span>${e.text}</span>${A}</span></${t}>`; };
-const OWED = { mate: o => `Add a man OVR ${o.need} or better by the deadline.`, deal: () => 'Keep him this summer.', kid: (o, S) => { const k = X.man(S, o.kidn); return `Start ${k ? name(k) : 'the kid'} by the end of this ${S.stretch - o.st >= EFFECT.kidBy - 1 ? 'stretch' : 'stretch or the next'}.`; } };
+const OWED = { mate: o => `Add a man OVR ${o.need} or better before trades close.`, deal: () => 'Keep him this summer.', kid: (o, S) => { const k = X.man(S, o.kidn); return `Start ${k ? name(k) : 'the kid'} by the end of this ${S.stretch - o.st >= EFFECT.kidBy - 1 ? 'stretch' : 'stretch or the next'}.`; } };
 function log() { const S = U.S, V = mem(S), L = V.log.slice().reverse(), W = waiting(V); V.seen = V.seq; let at = ''; const rows = L.filter(e => e !== W).map(e => { const k = e.n + '.' + e.st, h = k === at ? '' : `<div class="lab">${WHENS(e)}${e.n !== S.n ? ' <span>Last season</span>' : ''}</div>`; at = k; return h + entry(e, S); }).join(''); U.open(`<h2 class="vx-h">What they said</h2><div class="scroll vx-log">${W ? entry(W, S, 1) : ''}${V.owe ? `<div class="vx-owe"><small>You gave ${V.owe.man} your word</small><b>${OWED[V.owe.k](V.owe, S)}</b></div>` : ''}${rows || '<p class="mut">Nobody has said a word yet.</p>'}</div>`, s => U.on('[data-ans]', () => { U.shut(); V.now.wait = 0; message(W, back => { ticker(U.page, [back]); badge(); }); }, s), badge, 'dark tall'); badge(); }
 /* the way to the log, beside the button on the club page. The count: what went by without anybody saying it to you */
 let box = null; function badge() { if (!box || !U.S) return; const V = mem(U.S), n = V.log.filter(e => e.q > V.seen && !e.w).length, w = waiting(V); box.innerHTML = PARTS.ic('talk', 1.6) + (w || n ? `<b class="badge">${w ? '!' : n}</b>` : ''); box.setAttribute('aria-label', w ? 'Messages. Somebody wants an answer' : n ? `Messages, ${n} new` : 'Messages'); }
