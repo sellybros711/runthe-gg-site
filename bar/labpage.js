@@ -9,7 +9,7 @@ const R = await late('./lab.js?v=16');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
-const STAT = {
+export const STAT = {
   taste: ['Taste', '#ff7a6b', SV('<circle cx="8" cy="16.500" r="4.200"/><circle cx="16" cy="17.500" r="3.600"/><path d="M8 12.300C9 8 12 5 16.500 3.500M16 14c0-4 0-7 .500-10.500"/>')],
   looks: ['Looks', '#6fc3ff', SV('<path d="M2.500 12C6 6.500 18 6.500 21.500 12 18 17.500 6 17.500 2.500 12z"/><circle cx="12" cy="12" r="3"/>')],
   kick: ['Kick', '#ffa53d', SV('<path d="M12 21c4 0 6.500-2.600 6.500-6.200 0-4.300-4-5.800-4.500-11.300-3 1.500-4 4.500-3.500 7C8.500 10 8 8.500 8 7.500 6 9.500 5.500 12 5.500 14.800 5.500 18.400 8 21 12 21z"/>')],
@@ -154,6 +154,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
   late('./lantern.js?v=8');   // here before a win can need it
+  let show = null; late('./making.js?v=1').then((M) => { show = M.createMaking(lent, { part: (k, i) => k === 'flavors' ? [WAY[i] + ' flavor', WAY_ART[i]] : k === 'glasses' ? GLASS[i] : k === 'garnish' && TRIM[i] ? [TRIM[i][0], trimArt(i)] : null }); });   // the making of it, watched
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -315,7 +316,7 @@ export function createLabpage(lent) {
   });
   addEventListener('keydown', (e) => { if (!making || !up) return; if (e.key === 'Escape') { shut(false); return; } if (/^[1-9]$/.test(e.key)) { const b = [...$('mkB').querySelectorAll('button')][+e.key - 1]; if (b) b.click(); } });
   /* asked every frame, before the room is drawn: the draft in the glass, and the jar in the room */
-  function ui(dt) {
+  function ui(dt, all) {
     const shown = renderer.povShown(), p = L().p, out = {}; if (going && !shown) going = 0;
     const on = making && shown; if (on !== up) { up = on; mk.classList.toggle('on', on); document.body.classList.toggle('making', on); if (on) frame(); } else if (on) frame();
     if (making || going) {
@@ -328,7 +329,7 @@ export function createLabpage(lent) {
     /* THE NIGHT IT WINS: what hangs for it waits for the night card to go, then drops onto its hook. The lantern lights, and the room says it once */
     const won = L().d.find(d => R.rungOf(d) === 4 && d.fa === S().no);
     if (won || R.hangs(L(), S().no).includes(0)) { const k = S().seed + ':' + S().no; if (hungFor !== k && S().phase === 'after' && !(S().card && S().picked === null) && lent.clear()) { hungFor = k; if (won) { setTimeout(() => { sound.goal(); sound.cheer(); }, 1100); setTimeout(() => lent.banner('It\'s lit! And it stays lit.', 3200), 3400); } else setTimeout(() => sound.knock(2), 380); } /* the words after the light: they would cover it */ out.lamp = hungFor === k ? 1 : 0; }
-    return out;
+    if (show) show.ui(dt, Object.assign(all, out)); return out;
   }
   let hungFor = null;
   let jarC = null, jarInk = null;
@@ -337,6 +338,7 @@ export function createLabpage(lent) {
   /* ---------------------------------------------------------------- the night: a token hops to the jar */
   let flying = 0;
   function token(f, at) {
+    if (show) return show.token(f, at);
     const k = STAT[f.text], to = lent.jarAt(); if (!k || flying > 2 || !to) return; flying++;
     const t = document.createElement('i'); t.className = 'tok'; t.setAttribute('aria-hidden', 'true'); t.style.setProperty('--c', k[1]); t.innerHTML = k[2] + '+' + f.v + ' ' + k[0];
     const calm = lent.calm(), from = calm ? to : at, dx = to.x - from.x, dy = to.y - from.y; t.style.left = Math.round(from.x) + 'px'; t.style.top = Math.round(from.y) + 'px'; over.appendChild(t);
@@ -364,7 +366,7 @@ export function createLabpage(lent) {
     box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !b.classList.contains('up')) return; const a = b.querySelector('.q'), w = b.querySelector('.y'); w.hidden = !w.hidden; a.hidden = !w.hidden; });
     return box;
   }
-  return { el, render, ui, warm, book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; if (RB) RB.open(); },
+  return { el, render, ui, fx: (f, pov) => !!show && show.fx(f, pov), closing: (then) => !!show && show.closing(then), show: () => show, warm, book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; if (RB) RB.open(); },
     cap, capSays, fame: (id) => { const d = L().d.find(o => o.id === id); return d ? RUNGS[R.rungOf(d)] : null; },
     total: (id) => { const d = L().d.find(o => o.id === id); return d ? R.totalOf(d) : 0; }, houses, draft: () => D };
 }

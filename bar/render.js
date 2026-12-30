@@ -629,7 +629,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   const inkOf = (d) => { if (d && d.isColor) return d; const D = cfg.drinks[d]; return D && D.own ? D.ink = D.ink || new THREE.Color(D.color) : DRINK_COL[d] || DRINK_COL.lager; };
   const lookOf = (d) => { const D = cfg.drinks[d]; return D && D.own ? D.color + D.glass + D.how + D.trim : ''; };
   const EMPTY = 'empties'; DRINK_COL[EMPTY] = new THREE.Color(0xd9cdb8);
-  let troupe = null;   // the cast, and every way to stand past the everyday ones (living.js, lent by the page before a night can be seen)
+  let troupe = null, making = null;   // the cast, and every way to stand past the everyday ones (living.js, lent by the page before a night can be seen)
   let ng = 0, nt = 0, nb = 0, nc = 0, meYaw = Math.PI / 2;
   const BILLS = [new THREE.Color(0x2fa552), new THREE.Color(0x23893f), new THREE.Color(0x3fbf66)], bq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
   /* (WHY.md) */
@@ -912,11 +912,11 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* THE STREET OUTSIDE (WHY.md) */
     weather = weatherOf(cfg, S.no, S.seed);
     /* (WHY.md) */
-    { const fr = !!(ui && ui.movie && ui.movie.front), cutNow = !!(ui && ui.movie && ui.movie.cut), kd = cutNow || !ui || !ui.movie ? 1 : Math.min(1, frameDt * 3);
-      dusk += ((fr ? 1 : 0) - dusk) * kd; if (Math.abs((fr ? 1 : 0) - dusk) < 0.002) dusk = fr ? 1 : 0;
+    { const fr = !!(ui && ui.movie && ui.movie.front), cutNow = !!(ui && ui.movie && ui.movie.cut), dk = fr && !ui.movie.night ? 1 : 0, kd = cutNow || !ui || !ui.movie ? 1 : Math.min(1, frameDt * 3);
+      dusk += (dk - dusk) * kd; if (Math.abs(dk - dusk) < 0.002) dusk = dk;
       sun.intensity = 2.6 * dusk * (weather === 'clear' ? 1 : 0.45); skyFill.intensity = 2.5 * dusk; sky.visible = dusk > 0.01;
       if (sky.visible) { sky.position.copy(camera.position); skyU.uTime.value = time; skyU.uWet.value = weather === 'clear' ? 0 : 1; }
-      if (ui && ui.movie) { hour = NIGHT; sun.color.copy(HOME_SUN); skyFill.color.copy(HOME_FILL); STREET_LIGHT.sun.value.set(0, 0, 0); STREET_LIGHT.windows.value = 1; sunlight.off(); setStreetHour(fr ? 'dusk' : 'night', kd); }
+      if (ui && ui.movie) { hour = NIGHT; sun.color.copy(HOME_SUN); skyFill.color.copy(HOME_FILL); STREET_LIGHT.sun.value.set(0, 0, 0); STREET_LIGHT.windows.value = 1; sunlight.off(); setStreetHour(dk ? 'dusk' : 'night', kd); }
       else { hour = lightAt(cfg, minuteOf(S, cfg)); lightRoom(hour, time); }
       sunlight.show(!ui || !ui.movie);
       if (room && room.nameG) { const g = room.nameG, o = room.openG; if (!g.userData.home) { g.userData.home = g.position.clone(); o.userData.home = o.position.clone(); }
@@ -940,7 +940,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
       if (street) { street.update(time); street.lampsAt(hour.lamps); } }
     const P = S.player;
-    ng = 0; nt = 0; nb = 0; nc = 0; ns = 0; people.near(!!(ui && ui.movie && !ui.movie.front)); people.begin(); if (troupe) troupe.begin(); const body = troupe ? troupe.posed : putFigure; sunlight.begin();   // the Look panel and the opening stand close to people
+    ng = 0; nt = 0; nb = 0; nc = 0; ns = 0; people.near(!!(ui && ui.movie && !ui.movie.front)); people.begin(); if (troupe) troupe.begin(); const put = troupe ? troupe.posed : putFigure, body = making ? (...a) => making.body(put, ...a) : put; if (making && making.begin(S, ctx, time, frameDt, ui)) lit = true; sunlight.begin();   // the Look panel and the opening stand close to people
     if (ui && ui.jar && S.built.mixers) putGlass(W(JAR[0]), 1.05, Zof(JAR[1]), ui.jar.ink, ui.jar.fill, 0, 0, 1.6);
     /* THE OPENING (WHY.md) */
     const mv = ui && ui.movie;
@@ -1259,7 +1259,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     /* (WHY.md) */
     frontOn: () => !!(facade && facade.group.visible), dusk: () => dusk, frontOpt: () => frontOpt,
     /* the share of the screen the pour panel leaves free, [x0, y0, x1, y1] from 0 to 1 */
-    ink: (c) => new THREE.Color(c), jarAt: JAR, povFrame: (f) => tell('frame', f), loadPov, povIn: () => !!pov, lamp: () => lamp, lend: (L) => { troupe = L.createTroupe(world, putFigure); }, ppm: () => pxPerM, lit: () => !!touch && touch.lit() && !shown, lendTouch: (T) => (touch = T.createGlow(world, { R: axR, U: axU, C: axC, K, ppm: () => pxPerM, bottles: () => stocked, parts: () => [room.group, decor, settled, ...Object.values(ups).filter(u => u.piv.visible).map(u => u.piv)] })), cast: () => (troupe ? troupe.calls() : 0), show: () => show, loadShow: () => (show ? Promise.resolve() : loadShow()),
+    ink: (c) => new THREE.Color(c), jarAt: JAR, povFrame: (f) => tell('frame', f), loadPov, povIn: () => !!pov, lamp: () => lamp, stage: (f) => { making = f({ world, put: putFigure, glass: putGlass, camera, street: () => street }); }, lend: (L) => { troupe = L.createTroupe(world, putFigure); }, ppm: () => pxPerM, lit: () => !!touch && touch.lit() && !shown, lendTouch: (T) => (touch = T.createGlow(world, { R: axR, U: axU, C: axC, K, ppm: () => pxPerM, bottles: () => stocked, parts: () => [room.group, decor, settled, ...Object.values(ups).filter(u => u.piv.visible).map(u => u.piv)] })), cast: () => (troupe ? troupe.calls() : 0), show: () => show, loadShow: () => (show ? Promise.resolve() : loadShow()),
     /* A PHONE THAT CANNOT KEEP UP (WHY.md) */
     lite() { sunlight.lite(); halos.lite(); bareWant = true; loadPrep(); renderer.setPixelRatio(Math.min(1.25, sharp)); resize(); },
     /* (WHY.md) */

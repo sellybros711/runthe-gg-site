@@ -2551,8 +2551,8 @@
       "sha": "1891cdfef9c19253"
     },
     "main.js": {
-      "v": "215",
-      "sha": "e8fadd419fd62d94"
+      "v": "216",
+      "sha": "0d83d102433b39d4"
     }
   },
   "baseball/how-to-play.html": {
@@ -4057,8 +4057,8 @@
       "sha": "15ccc5250b008763"
     },
     "render.js": {
-      "v": "188",
-      "sha": "c79ce201a787a110"
+      "v": "189",
+      "sha": "ce0720d1cf2ed39f"
     },
     "room.js": {
       "v": "132",
@@ -4081,12 +4081,12 @@
       "sha": "b8c6bad187616e58"
     },
     "play.js": {
-      "v": "44",
-      "sha": "354c782f632b63db"
+      "v": "45",
+      "sha": "b5d2c44a3e09a202"
     },
     "snap.js": {
-      "v": "162",
-      "sha": "006241751bebbb10"
+      "v": "163",
+      "sha": "fd20eb5b0b4f379e"
     },
     "gift.js": {
       "v": "62",
@@ -4397,8 +4397,8 @@
       "sha": "99eed44a1f3ddffc"
     },
     "render.js": {
-      "v": "188",
-      "sha": "c79ce201a787a110"
+      "v": "189",
+      "sha": "ce0720d1cf2ed39f"
     },
     "people.js": {
       "v": "58",
@@ -4457,8 +4457,8 @@
       "sha": "afcf1f89d1bc2948"
     },
     "labpage.js": {
-      "v": "17",
-      "sha": "2070dcad211a7ae6"
+      "v": "18",
+      "sha": "e75d3b863e5bacce"
     },
     "staff.js": {
       "v": "62",
@@ -4495,8 +4495,8 @@
       "sha": "fdef495f1ea255b9"
     },
     "render.js": {
-      "v": "188",
-      "sha": "c79ce201a787a110"
+      "v": "189",
+      "sha": "ce0720d1cf2ed39f"
     },
     "map.js": {
       "v": "61",
@@ -5020,6 +5020,10 @@
       "v": "8",
       "sha": "b8c6bad187616e58"
     },
+    "making.js": {
+      "v": "1",
+      "sha": "9a9e68ceab5a808c"
+    },
     "recipes.js": {
       "v": "1",
       "sha": "277b7741c47e8045"
@@ -5339,6 +5343,40 @@
       "sha": "a1e3eab1747bc838"
     }
   },
+  "bar/making.js": {
+    "three.min.js": {
+      "v": "1",
+      "sha": "ab9031f961fb31c5"
+    },
+    "room.js": {
+      "v": "132",
+      "sha": "10e637ff23a5a662"
+    },
+    "figure.js": {
+      "v": "16",
+      "sha": "0fb3ea235770d51d"
+    },
+    "render.js": {
+      "v": "189",
+      "sha": "ce0720d1cf2ed39f"
+    },
+    "late.js": {
+      "v": "3",
+      "sha": "6e1e6777969fa769"
+    },
+    "tally.js": {
+      "v": "1",
+      "sha": "955cd8c0eb9c06e8"
+    },
+    "labpage.js": {
+      "v": "18",
+      "sha": "e75d3b863e5bacce"
+    },
+    "awardsnight.js": {
+      "v": "1",
+      "sha": "aa7584da87462fbd"
+    }
+  },
   "bar/recipes.js": {
     "sim.js": {
       "v": "130",
@@ -5437,6 +5475,28 @@
     "clubs.js": {
       "v": "9",
       "sha": "ecf3c0f4284435d3"
+    }
+  },
+  "bar/awardsnight.js": {
+    "three.min.js": {
+      "v": "1",
+      "sha": "ab9031f961fb31c5"
+    },
+    "room.js": {
+      "v": "132",
+      "sha": "10e637ff23a5a662"
+    },
+    "figure.js": {
+      "v": "16",
+      "sha": "0fb3ea235770d51d"
+    },
+    "late.js": {
+      "v": "3",
+      "sha": "6e1e6777969fa769"
+    },
+    "tally.js": {
+      "v": "1",
+      "sha": "955cd8c0eb9c06e8"
     }
   }
 }
