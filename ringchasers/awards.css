@@ -11,7 +11,7 @@
 /* the seven on one page */
 .awl .cur{position:absolute;inset:0;overflow:hidden}.awl .cur::after{content:"";position:absolute;inset:0;background:rgba(14,12,24,.5)}.awl .scroll{position:relative}.awl h1{text-align:center;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .aw7{display:grid;gap:6px}.aw7>div{display:flex;align-items:center;gap:12px;min-height:51px;padding:5px 13px 5px 11px;border-radius:12px;background:var(--mat);box-shadow:0 0 0 2px var(--ink)}.aw7 canvas{flex:none}.aw7 span{flex:1;min-width:0}.aw7 small{display:block;color:var(--mute);line-height:1.25}.aw7 b{display:block;font:800 16px/1.15 var(--t)}.aw7 .r{flex:none;text-align:right}.aw7 .us{background:var(--gold);color:var(--ink)}.aw7 .us small{color:var(--ink)}
-.fan7{margin-top:10px;text-align:center;font:700 14.5px/1.35 var(--t)}
+.fan7{padding-top:12px;text-align:center;font:700 14.5px/1.35 var(--t)}
 @media(max-height:740px){.awl .scroll{padding-top:7px}.awl h1{font-size:21px;margin-bottom:5px}.aw7{gap:4px}.aw7>div{min-height:43px;padding-top:2px;padding-bottom:2px}}
 /* a record that fell. In the papers it is on paper */
 .fell1{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 13px;border-radius:12px;background:var(--gold);color:var(--ink);box-shadow:var(--edge);animation:pop .42s .1s both}.fell1 p{font:600 14px/1.32 var(--t)}.fell1 b{font-weight:800}
