@@ -37,7 +37,7 @@ const HONORS = {
 const LINE_YEAR = 1979, ZONE_YEAR = 2001;
 const ERA = { brk: [[1974, 1.24], [1990, 1], [2005, 1.05]], half: [[1974, 1]], pnr: [[1974, .75], [1985, .85], [1994, .95], [2005, 1.03]], post: [[1974, 1.15], [1995, 1.1], [2005, .95], [2015, .85]], three: [[1974, .45], [LINE_YEAR, .6], [1987, .75], [1995, .9], [2005, 1], [2014, 1.04]], man: [[1974, 1.08], [ZONE_YEAR, 1]], zone: [[1974, .4], [ZONE_YEAR, .97]], press: [[1974, 1.18], [1990, 1]], reb: [[1974, 1.1], [2005, .95]], clu: [[1974, 1]], deep: [[1974, 1]] };
 const era = (s, y) => { let v = 1; for (const [a, b] of ERA[s]) if (y >= a) v = b; return v; };
-const FAM = { shoot: ['Shooting', '#c8500f'], ball: ['Handling', '#1d7f4a'], post: ['Inside', '#8a5d08'], def: ['Defense', '#2460ab'], tran: ['Speed', '#0d7c80'], cond: ['Legs', '#a5331f'], film: ['Film and talk', '#5b3f92'], spec: ['Late game', '#a62a72'] };
+const FAM = { shoot: ['Shooting', '#c8500f'], ball: ['Handling', '#1d7f4a'], post: ['Inside', '#8a5d08'], def: ['Defense', '#2460ab'], tran: ['Speed', '#0d7c80'], cond: ['Legs', '#a5331f'], film: ['Talk it over', '#5b3f92'], spec: ['Late game', '#a62a72'] };
 const WHO = { all: 'Everybody', five: 'The starters', kids: 'The kids', guards: 'Guards', wings: 'Wings', bigs: 'Big men', bench: 'The bench' };
 
 /* THE DRILLS. id: [name, family, { a way to play: how much }, the skill the men work, who, legs 0 to 3, how you get it, what it looks like, one line, its picture, extras]
@@ -105,12 +105,12 @@ const L = {
   pool: ['Pool day', 'cond', { deep: .5 }, null, 'all', 0, 'trainer:1', 'talk', 'Heavy legs float.', '~4,10 ~4,16 ~4,22 o14,7', { rest: 12 }],
   stret: ['Stretching', 'cond', { deep: .35 }, null, 'all', 0, 'combo', 'talk', 'Boring. That is why it works.', 'o8,10 l8,13,20,20 l20,20,25,20 l8,18,20,20', { rest: 6, safe: .4 }],
   bands: ['Core and bands', 'cond', { man: .4, reb: .3, deep: .5 }, 'D', 'all', 0, 'gym:2', 'slide', 'Small rubber. Big pain.', 'o14,8 l5,16,23,16 l5,18,23,18 a11,17>5,17 a17,17>23,17', { rest: 3 }],
-  /* film and talk */
-  tape: ['Opponent film', 'film', { clu: .25 }, null, 'all', 0, 'scouts:1', 'talk', 'Know them before they get off the bus.', 't3,5,22,16 x9,11 x18,11 a9,14>17,17 l10,24,18,24', { eye: 1 }],
+  /* talk it over. The key is still film, and has nothing to do with Game film (film.js) */
+  tape: ['Scout the opponent', 'film', { clu: .25 }, null, 'all', 0, 'scouts:1', 'talk', 'Know them before they get off the bus.', 't3,5,22,16 x9,11 x18,11 a9,14>17,17 l10,24,18,24', { eye: 1 }],
   scoutt: ['Scout team', 'film', { man: .5, zone: .5, deep: .45 }, 'D', 'bench', 1, 'scouts:2', 'scrim', 'The bench runs their stuff at you.', 'o5,8 o14,6 o23,8 x5,20 x14,22 x23,20 a14,10>14,17', { eye: 1 }],
-  selff: ['Watch your own tape', 'film', {}, null, 'all', 0, 'combo', 'talk', 'Nobody likes this part.', 't3,5,22,16 e14,13 l10,24,18,24', { lift: .22 }],
+  selff: ['Go over our mistakes', 'film', {}, null, 'all', 0, 'combo', 'talk', 'Nobody likes this part.', 't3,5,22,16 e14,13 l10,24,18,24', { lift: .22 }],
   chalk: ['Chalk talk', 'film', { half: .8, clu: .3 }, null, 'five', 0, 'head:Ruth Amsel:1', 'talk', 'Draw it. Say it back to me.', 'k3,4,22,18 o8,9 x18,9 a9,12>17,17'],
-  study: ['Study the greats', 'film', { clu: .3 }, null, 'kids', 0, 'asst', 'talk', 'Look at his feet. Look again.', 't3,5,22,16 h14,13 l10,24,18,24', { kids: 2 }],
+  study: ['Learn from the greats', 'film', { clu: .3 }, null, 'kids', 0, 'asst', 'talk', 'Look at his feet. Look again.', 't3,5,22,16 h14,13 l10,24,18,24', { kids: 2 }],
   mind: ['See it first', 'film', { clu: .95 }, null, 'five', 0, 'head:Walt Okoro:1', 'talk', 'Eyes shut. Ball in. Do it again.', 'e14,10 b14,20 l5,16,9,16 l19,16,23,16'],
   quiet: ['The veterans talk', 'film', { clu: .7 }, null, 'all', 0, 'vet', 'talk', 'Phones off. Listen to him.', 'o14,8 o5,19 o11,22 o17,22 o23,19 h20,7', { rest: 2 }],
   dinner: ['Team dinner', 'film', { clu: .4, deep: .5 }, null, 'all', 0, 'mile:made', 'talk', 'Everybody eats together.', 'r5,10,18,8 o5,6 o14,6 o23,6 o5,23 o14,23 o23,23', { rest: 6 }],

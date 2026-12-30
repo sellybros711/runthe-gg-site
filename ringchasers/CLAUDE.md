@@ -58,7 +58,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   Two people a run, out of ten. No real broadcaster, no real catchphrase. A line stays up long enough to read, and at higher speed there are fewer lines, not faster ones.
 - **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
-- **All training is drills.** `work()` feeds the one growth model. No second way to train a man.
+- **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
 - **Practice has no timed input.** Watch it, speed it up or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
 - **Before every drill the team huddles with the coach** (`huddle.js`, the owner's ask). The whistle, everybody in, he says what is next, hands in, and they run to where the drill starts, with no cut. A rest has a short one
   (they sit down) and the last one ends the day. How long is in that file and nowhere else: a drill is `DAY`, a huddle `TALK` by how many slots the day has (3.9 seconds for three, 3.1 for six), so a full day of six stays under a minute and a half.
@@ -68,6 +68,16 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **Nobody gives a clue about a combo** (the owner's call). Not the book, not the preview, not the coach, not a near miss. They are found by trying drills together. The book shows the
   ones found and a count of the rest. Enough of them are pairs a fan would try (the last lists of `C1`): run `node tools/combos.js` after a change.
 - **What carries between runs:** combos found, known clashes, and a name that went into the walls (`rtr_combos`). Drills are learned again.
+- **Every man has one role** (`roles.js`): eight basic ones, twenty a club has to find. He learns it by minutes, by drills of its category and by Game film. A level is only ever won at a practice or in the work sheet, where somebody can see it (`minutes` waits in `m.rw`, `train` counts it).
+  - **Nobody gives a clue about a role that is not found.** Same rule as combos. A blank place and a count, nowhere a name, a word or a condition. `ROLES.need` is only asked for a found one, clubs you play only ever have basic roles, and the booth names a role only when one of your men has it. What was found stays known on this phone (`rtr_roles`).
+  - **What a role does is a rule on the floor.** Its words are `do`, its rule is `e`, both in `roles.js`, and `game.js` asks for it (`kit`, `cover`, `odds`, `sum`, `show`). After a change run `SOLVE=1 node tools/roles.js`, then `EVEN=1 node tools/roles.js 3000`, then `node tools/games.js`. Clubs you play have roles too, so the year still scores like the year.
+  - **The five need five things covered** (`WANTS`), and a role says which. That is what "how they fit" is made of (`chem`), and it is why five of one role is a bad five. Roles that go with an identity let the five take it further (`lift`, inside `caps`).
+  - A role that needs a man's skill, height or age asks the game's own ratings. Never say more about a real man than that.
+- **Game film is the second thing to spend** (`film.js`). Earned, never bought, never sold, and spent on men only. `FILM.earn(S, reason, amount)` is the only way in and `EARN` is the one table of reasons. Half of what is left goes every summer. Late money cannot buy it: what staff and gym bring tops out (`steady`).
+  - **It is always called Game film, or film for short.** The drill family with the key `film` is called Talk it over and its drills never say film, tape or study, or a player would think they cost it. "Work" is what you do with a man and film.
+  - Its picture is `film` in `parts.js` and the larger one in `roles-page.js`: a strip of film with a ball in the frame. It stands on every price and every key that spends film, and the count is in the top bar beside the money.
+  - The range on a key runs from the worst session of the least he could be to the best session of the most he could be, so the truth is always inside it, and it tells nothing the card does not.
+- **The staff grows too** (`retire`, `staff`): a man who retires with a role mastered may come back as an assistant and teach it, in his own look and a suit. An assistant with you long enough may ask for the head coach's chair.
 - **There is always something left to earn** (`HONORS`): they count seasons, not stretches, and `strike()` gives them out once a year.
 - **The practice screen stays compact** (approved as it is): small slots, one line of eight marks, one line from the coach, drill rows two to a row, small lockers (one row a kind on All, the last one
   says how many more). At least four drills can be seen at 375x667 before a thumb moves, on day one too.
@@ -126,7 +136,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
 - **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
-  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Roles, what they do and how they open: `roles.js`. Game film: `film.js`. Every page and sheet for both: `roles-page.js` and `roles.css`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -171,6 +181,10 @@ The owner's rule, after day one said "No name yet" and he read it as the club ha
 | **the promise** | one a season, to the town. Kept or broken | goal, pledge |
 | **Decade Score, season score** | the number after ten seasons, and what each season adds to it | the score, strike the score |
 | **start over** | delete this club and begin again | new run, restart |
+| **role** | what a man does on the court: Shooter, Stopper. He has one, and may learn a second | job, position, fit |
+| **advanced role** | a role nobody has at the start. It is found, never hinted at | secret role, hidden role, class |
+| **New to it, Knows it, Good at it, Mastered** | how well a man knows his role | level, rank, stars |
+| **Game film** (film where space is tight) | what you spend on one man to make him better. Earned, never bought | tape, video, points. And never a drill |
 
 ## How it looks: raised means tap, sunk means read
 
@@ -219,6 +233,9 @@ node tools/street.mjs <url>    everyone on the street: steady under resizes, hid
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
 node tools/perks.js            what each step of each name is worth in 1974, 1995 and 2019. SOLVE=1 sizes them. FEEL=1 counts what you would see
+node tools/roles.js            what each role is worth when mastered, by year. SOLVE=1 sizes them, EVEN=1 keeps the year's points where they were, FEEL=1 counts what one man does before and after
+node tools/role-book.js        how often each role is found and when, by an ordinary hand and one who chases them, who is made for what, and that no page names one nobody has found
+node tools/clues.mjs <url>     does anything in the game name a role nobody has found: every page, sheet, line and call of the booth, over whole seasons
 node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)

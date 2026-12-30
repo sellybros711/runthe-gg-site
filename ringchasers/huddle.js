@@ -65,7 +65,7 @@ drill: {
   bands: L('Those little bands. Don\'t let them snap back.|Small steps. It should burn by the end.|Middle tight. Slow all the way through.'),
   tape: L('Sit where you can see. This is them.|Watch their feet, not the ball.|Lights down. Phones off. Learn something.'),
   scoutt: L('Bench, you\'re them today. Do it properly.|Run their stuff at us. Don\'t be polite.|If you can stop it here, you\'ve seen it once.'),
-  selff: L('That\'s you on the screen. Don\'t look away.|We\'re watching us. Bring a thick skin.|I\'ll stop the tape. You tell me what\'s wrong.'),
+  selff: L('That\'s you on the screen. Don\'t look away.|We\'re watching us. Bring a thick skin.|I\'ll stop it here and there. You tell me what\'s wrong.'),
   chalk: L('I\'ll draw it. You tell me what I drew.|Eyes on the board. There\'ll be questions.|Lines and circles. You\'re one of the circles.'),
   study: L('Old tape. Good feet. Watch his feet.|Kids, sit down front. This man knew things.|Don\'t copy the shoes. Copy the footwork.'),
   mind: L('Close your eyes. See it go in.|Quiet. Picture the last minute. Now play it.|Run it in your head till it\'s dull.'),
