@@ -218,6 +218,14 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 - **Motion is short and optional:** a press, a count (`PARTS.count`), a small pop on something won. Reduced motion turns all of it off. The orange key and the rooms never move when a page changes.
 - What you can tap is 44px either way, if need be by a wider hold (`::after`) than it looks.
 - **A first look is one tap, yes is the orange key.** The first draft, the rookie draft, a signing, a hire, a trade and a deal all work so: tap to look, and the key says who and what it costs.
+- **What matters and cannot be taken back is asked once** (`UI.sure` in `ui.js`, the owner's ask). It takes the place of what is in the sheet, never a second sheet. `Go back`, a tap outside or Escape puts back the same page or sheet, choices and all.
+  A tap in its first half second does nothing, so a double tap never goes through. The run is saved right after, so a reload does not take it back.
+  - `UI.sure({ ask, rows, yes, fn })`. `ask`: the question, naming the thing ("Release Sikma?"). `rows`: `[label, big words, small words, picture]`, what you get, what you give or pay, what is left after. Every number from the engine. `UI.face(kit, color)` is the picture of a man.
+    `yes`: the action itself, never Yes or OK. `fn`: do it, and it closes the sheet itself (`shut()`). `bad: 1`: a good loss (fire, release, leave, delete), so the key is red. `undo`: the last line, if "You cannot undo this." is not enough. `say`: a line under the question.
+  - **It has it:** a trade, a release, a hire, a firing, a signing, the deals that end (once, for all of them), the arena, the gym, a second role (the largest price in film there is, and he can never have another), a new name and colors, letting the office pick the rest of the first draft, a new club over a saved one, starting over.
+  - **It does not, and should not:** anything cheap, frequent or that can be changed back (starters, drills, ticket price, the arena's name), what a big night is (tip off, the choice before it, a timeout), a draft pick (tap a man, then the key says who and what he costs. Nothing is picked before a tap), an answer to your star
+    (pick one, read what it does, tell him), and a session of film with a player (pick it, then the key says what it costs and what you keep. A quick second tap there buys nothing: `U.still(ms)`). Changing a role is free and can be changed back. A question on everything is a question nobody reads.
+  - A new one goes in `tools/sure.mjs`, and the tools that play the game tap `#sheet [data-sure]`.
 - **A trade is two sides**: who comes and who goes, both overalls after it, and what each side gains by category (`team8`, the men's own ratings through `SIM.suitedTo`, before and after).
 - **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night (the show, then the seven on one page), what the season was worth, the Decade Score as a front page, who picks when, the draft, one man a page for the deals, the summer man by man, and then on one page.
 - **A place is painted once** (`places.js`): the posters, the league's office, your office, the town hall, the awards stage. Men are put in front of it by the page.
@@ -226,6 +234,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 
 ```
 node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go, `club=City/Name/Arena` to play it with a long name)
+node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
