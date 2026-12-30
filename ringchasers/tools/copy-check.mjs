@@ -95,4 +95,5 @@ const vs = src('voices.js'); for (const [id, q] of Object.entries(globalThis.VOI
 /* a perk line is said of us and of them, so it may not say you, your, we or us */
 for (const k in B.SYS) for (const p of B.SYS[k].perks) for (const t of [p[0]].flat()) if (/\b(you|your|we|us|our|they)\b/i.test(t)) bad.push(`drills.js  ${B.SYS[k].n}: "${t}" is read on our page and on a rival's. It may not say you, we or they`);
 if (process.argv.includes('--glossary')) for (const [w, is, no] of GLOSSARY) console.log(`${w}: ${is}. Not: ${no}`);
+try { (await import('child_process')).execFileSync(process.execPath, [join(HOME, 'tools/stamp.mjs'), '--check']); } catch (e) { bad.push('index.html  an old stamp. Run: node tools/stamp.mjs'); }
 console.log(`${L.length} pieces of text in ${FILES.length} files, ${GLOSSARY.length} terms, ${BANNED.length} kinds of word that may not come back`); console.log(bad.length ? `${bad.length} to fix\n  ` + bad.join('\n  ') : 'Nothing a new player could misread, as far as words go'); process.exit(bad.length ? 1 : 0);

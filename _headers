@@ -149,11 +149,3 @@
   X-Robots-Tag: noindex
 /data/*
   X-Robots-Tag: noindex
-
-# RING CHASERS. Its files have no version in their names and change most days,
-# so a phone asks each time whether its copy is still good. Without this it held
-# old ones for four hours, or played a mix of old and new.
-/ringchasers/*.js
-  Cache-Control: no-cache
-/ringchasers/*.css
-  Cache-Control: no-cache
