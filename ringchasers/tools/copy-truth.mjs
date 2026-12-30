@@ -2,7 +2,7 @@
    Plays seasons without the page (12 from each of 1976, 1995 and 2019, unless told otherwise) and holds what the game says beside what it did: who a team is and what its steps do, what comes next, the ticket price, how long a man is out,
    the calendar, the counts, the papers. And it sits through every big night and every deciding night with the booth, and works each claim out again from the score: a pass, straight points, a lead, a tie, who is a rookie,
    whose building it is, whose identity it is. voices.mjs does the same for the people of the club, on the real pages */
-import { createRequire } from 'module'; const require = createRequire(import.meta.url); globalThis.window = globalThis; for (const f of ['data', 'drills', 'looks-data', 'looks', 'game', 'sim', 'booth']) require(`../${f}.js`);
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); globalThis.window = globalThis; for (const f of ['data', 'drills', 'looks-data', 'looks', 'game', 'sim', 'promises', 'booth']) require(`../${f}.js`);
 const X = globalThis.SIM, B_ = globalThis.BOOK, BO = globalThis.BOOTH, [,, N = '12', years = '1976,1995,2019'] = process.argv, bad = {}, seen = {}, tally = k => { seen[k] = (seen[k] || 0) + 1; }, fail = (k, x) => { const l = bad[k] = bad[k] || []; l.push(x); }, ok = (k, v, x) => { tally(k); if (!v) fail(k, x); }, text = (k, t) => { tally('whole'); if (typeof t !== 'string' || !t || /undefined|NaN|null|\[object|\{\w*\}|\b0th\b| {2}|\.\.| ,|\b1 (wins|losses|games|points)\b/.test(t)) fail('whole', `${k}: ${t}`); }, clean = l => [l].flat();
 let nights = 0, lines = 0; const heard = new Set();
 /* THE BOOTH, with no floor under it: what night.js would tell it, in the same order */

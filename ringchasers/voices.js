@@ -93,9 +93,15 @@ on('o.after', 'owner', 2, 90, 'r', 'P', 'nod', c => c.opening && c.S.decade && {
 on('o.said', 'owner', 2, 64, 'y', 'P', 'nod', c => c.said && { promise: c.S.promise.t, fans: num(c.S.fans), _hot: 1 });
 on('o.track.up', 'owner', 2, 55, 'y', 'PGB', 'nod', c => c.track && c.track[0] >= 1 && c.track[0] < c.track[1] && c.track[0] / c.track[1] >= c.S.stretch / 4 && { at: c.track[0], need: c.track[1] });
 on('o.track.down', 'owner', 2, 69, 'y', 'PGB', 'shrug', c => c.track && c.track[0] / c.track[1] < c.S.stretch / 4 - .1 && { at: c.track[0], need: c.track[1] });
-on('o.reached', 'owner', 2, 86, 'y', 'P', 'fist', c => c.S.stretch && c.pat && !c.S.promise.done && c.pat[0] >= c.pat[1] && { promise: c.S.promise.t });
-on('o.kept', 'owner', 2, 88, 'y', 'A', 'fist', c => c.S.promise && c.S.promise.kept && { promise: c.S.promise.t, prize: low(U.prize(c.S.promise)), _must: 1 });
+on('o.reached', 'owner', 2, 86, 'y', 'P', 'fist', c => c.S.stretch && c.pat && !c.S.promise.done && X.promiseAt(c.S) && PROMISES.state(c.S).ok && c.pat[0] >= c.pat[1] && { promise: c.S.promise.t });
+on('o.kept', 'owner', 2, 88, 'y', 'A', 'fist', c => c.S.promise && c.S.promise.kept && !c.S.promise.mid && { promise: c.S.promise.t, prize: low(U.prize(c.S.promise)), _must: 1 });
 on('o.broke', 'owner', 2, 91, 'y', 'A', 'down', c => c.S.promise && c.S.promise.done && !c.S.promise.kept && { promise: c.S.promise.t, lost: num(c.S.promise.lost), _must: 1 });
+on('o.dead', 'owner', 2, 70, 'y', 'P', 'down', c => c.S.stretch && c.S.promise && !c.S.promise.done && PROMISES.state(c.S).dead && { promise: c.S.promise.t });
+on('o.vow.on', 'owner', 2, 87, 'y', 'A', 'nod', c => { const v = c.S.promise && c.S.promise.mid ? { t: c.S.promise.t, k: 1 } : c.vow && c.vow.mid ? c.vow : null; return v && { promise: v.t, k: WORD[v.k], left: some(3 - v.k, 'season'), _must: 1 }; });
+on('o.vow.kept', 'owner', 2, 95, 'y', 'A', 'cheer', c => c.vow && !c.vow.mid && c.vow.kept && { promise: c.vow.t, prize: PROMISES.prize(c.vow), _must: 1 });
+on('o.vow.broke', 'owner', 2, 92, 'y', 'A', 'down', c => c.vow && !c.vow.mid && !c.vow.kept && { promise: c.vow.t, lost: num(c.vow.lost), _must: 1 });
+on('o.held', 'owner', 2, 76, 'y', 'P', 'shrug', c => c.fall && c.S.vow && c.S.vow.held > 0 && { held: usd(c.S.vow.held) });
+on('c.vow', 'coach', 2, 63, 'y', 'P', 'nod', c => c.said && /play|build/.test(c.S.promise.kind) && !c.S.promise.years && { promise: c.S.promise.t, _hot: 1 });
 const books = c => ({ gate: usd(c.h.gate), bills: usd(c.h.wages), net: usd(Math.abs(c.h.gate - c.h.wages)), _must: 1 });
 on('o.up', 'owner', 2, 71, 0, 'PO', 'nod', c => c.h && !c.h.topup && c.h.gate >= c.h.wages && books(c));
 on('o.down', 'owner', 2, 77, 0, 'PO', 'down', c => c.h && !c.h.topup && c.h.gate < c.h.wages && books(c));
@@ -121,7 +127,7 @@ on('o.hire', 'owner', 1, 52, 0, 'P', 'nod', c => c.hired && { man: c.hired.n, pa
 on('o.sign', 'owner', 2, 70, 0, 'P', 'shrug', c => { const m = c.in.slice().sort((a, b) => b.pay - a.pay)[0]; return m && m.pay >= X.lineOf(c.S) * .13 && { man: name(m), pay: usd(m.pay), _k: m.i, _hot: 1 }; });
 /* what came to the club on awards night (awards.js) */ const won7 = (c, k) => (c.S.hall ? c.S.hall.trophies : []).find(q => q.k === k && q.y === c.S.year);
 const mood = k => c => { if (c.S.stretch < 2 || !c.S.hist.length) return; const T = X.standings(c.S), r = T.findIndex(x => x.me) + 1, C = X.cut(c.S), give = { patient: 5, hasty: 1, tight: 3, stars: 3 }[c.boss.t] + (c.S.n === 1 ? 3 : 0) + Math.min(3, (c.S.hall && c.S.hall.won) || 0), m = r <= C * (c.S.n === 1 ? .9 : .6) ? 'up' : r > C + give ? 'down' : 'ok'; return m === k && { rank: ord(r), clubs: T.length, w: c.S.W, l: c.S.L }; };
-on('o.mood.up', 'owner', 2, 67, 'y', 'PGB', 'fist', mood('up')); on('o.mood.ok', 'owner', 2, 52, 'y', 'PGB', 'shrug', mood('ok')); on('o.mood.down', 'owner', 2, 72, 'y', 'PGB', 'down', mood('down'));
+on('o.mood.up', 'owner', 2, 67, 'y', 'PGB', 'fist', mood('up')); on('o.mood.ok', 'owner', 2, 52, 'y', 'PGB', 'shrug', mood('ok')); on('o.mood.down', 'owner', 2, 72, 'y', 'PGB', 'down', c => !X.perk(c.S, 'quiet') && mood('down')(c));
 on('o.streak', 'owner', 2, 60, 2, 'PGB', 'fist', c => c.S.streak > 1 && { n: WORD[c.S.streak] || c.S.streak, pct: 5 * Math.min(4, c.S.streak) });
 const line = k => c => { if (c.S.po || c.S.post) return; const T = X.standings(c.S), C = X.cut(c.S), up = T.filter(x => !x.me && x.W > c.S.W).length, tie = T.filter(x => !x.me && x.W === c.S.W).length, m = up >= C ? 'out' : up + tie < C ? 'in' : 'edge'; return m === k && { w: c.S.W, l: c.S.L, cut: C, _must: 1 }; };
 on('o.in', 'owner', 2, 93, 'y', 'O', 'fist', line('in')); on('o.out', 'owner', 2, 92, 'y', 'O', 'down', line('out')); on('o.edge', 'owner', 2, 94, 'y', 'O', 'shrug', line('edge'));
@@ -230,7 +236,7 @@ function look(S, where) {
   if (old && !fresh && S.hist.length > old.h) c.h = S.hist[S.hist.length - 1];
   if (old && !fresh) { const now = new Set(S.roster.map(m => m.i)); c.in = S.roster.filter(m => !old.men[m.i] && !(S.rookies || []).includes(m.i)); c.out = Object.keys(old.men).filter(i => !now.has(i)); for (const k in S.staff) { const w = S.staff[k]; if (w && old.staff[k] !== w.n) c.hired = w; } }
   if (old && X.count(S) > old.lib) c.got = S.got.filter(q => S.lib[q.id] && S.fresh[q.id]);
-  c.said = where === 'P' && S.stretch === 0 && S.promise && old && !fresh && !old.said; c.pat = S.promise && X.promiseAt(S); c.track = where !== 'O' && S.stretch > 1 && S.promise && /win|kids|big/.test(S.promise.k) ? c.pat : null;
+  c.said = where === 'P' && S.stretch === 0 && S.promise && old && !fresh && !old.said; c.pat = S.promise && X.promiseAt(S); c.track = where !== 'O' && S.stretch > 1 && S.promise && S.promise.c ? c.pat : null; c.vow = S.vow && S.vow.said;   // promises.js says what counts up, and how a vow from another year stands
   if (where === 'G' && U.P) { c.P = U.P; c.prac = c.first; const g = {}; c.ups = []; for (const s of c.P.steps) for (const q of s.men) { const k = q.i + q.sk; if (q.n) (g[k] = g[k] || { m: X.man(S, q.i), sk: q.sk, n: 0 }).n += q.n; if (q.up) { const m = X.man(S, q.i); if (m && !c.ups.includes(m)) c.ups.push(m); } } c.gains = Object.values(g).filter(q => q.m); }
   if (where === 'B' && U.N) { c.N = U.N; c.road = c.first; c.rn = c.N.list.length; c.rw = c.N.list.filter(g => g.w).length; }
   /* hurt and healed, and how many games that is */
