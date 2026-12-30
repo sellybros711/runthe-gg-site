@@ -159,6 +159,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 
 The owner's rule, after day one said "No name yet" and he read it as the club having no name: "We can't have any misleading text like what we just fixed."
 
+**Never wordy (the owner's call).** A card about a man is numbers: his stats a game (`29.8 PTS`) and his club's record (`53-29`). No sentence where a number, an icon or two words will do, and never a sentence that has to be read twice.
+
 - **No text a new player could misread.** Read a line where it stands, as somebody who watches a game now and then and has read nothing. If it can mean something else there, it is wrong.
 - **One word for one thing**, and never one word for two. The words are the glossary below (`GLOSSARY` in `tools/copy-check.mjs`, print it with `--glossary`). A new thing gets a row there first.
 - **A button says what it does and what it costs.** One that is not to be had now says why. One that cannot be undone says so.

@@ -32,7 +32,7 @@ function mark(S, k, v, who, i) {
   if (old && !same && !REC[k].quiet && H.said[k] !== S.n) { H.said[k] = S.n; H.fell.push(k); if (!REC[k].lg && root.FILM) root.FILM.earn(S, 'record'); }
 }
 /* the season so far, out of the stretches in the book */
-function season(S) { const o = { box: {}, g: 0, pf: 0, pa: 0, hw: 0, rw: 0 }; for (const h of S.hist) { if (h.ev) { o.g += h.ev.g; for (const k of ['pf', 'pa', 'hw', 'rw']) o[k] += h.ev[k]; } const b = h.at && h.at.box || {}; for (const i in b) { const a = o.box[i] || (o.box[i] = [0, 0, 0, 0]); for (let k = 0; k < 3; k++) a[k] += b[i][k]; a[3] = Math.max(a[3], b[i][3]); } } return o; }
+function season(S) { const o = { box: {}, g: 0, pf: 0, pa: 0, hw: 0, rw: 0 }; for (const h of S.hist) { if (h.ev) { o.g += h.ev.g; for (const k of ['pf', 'pa', 'hw', 'rw']) o[k] += h.ev[k]; } const b = h.at && h.at.box || {}; for (const i in b) { const a = o.box[i] || (o.box[i] = [0, 0, 0, 0, 0, 0, 0]); for (const k of [0, 1, 2, 4, 5, 6]) a[k] += b[i][k] || 0; a[3] = Math.max(a[3], b[i][3]); } } return o; }
 /* one night you watched, in the book: the most by one man, and how far back you came. d: the furthest behind you were, from where you sat down */
 const behind = B => Math.max(0, B.start[1] - B.start[0], ...B.beats.map(b => b.s ? b.s[1] - b.s[0] : 0));
 function sat(S, B) { const t = B.G.T[0].P.slice().sort((a, b) => b.pts - a.pts)[0]; mark(S, 'wpts', t.pts, t.m.n, t.m.i); mark(S, 'night', t.pts, t.m.n, t.m.i); if (B.s[0] > B.s[1]) mark(S, 'back', behind(B)); }
@@ -42,7 +42,7 @@ const door = (k, f) => { const real = X[k]; X[k] = (...a) => f(real, ...a); };
 /* a verdict carries the facts of its stretch, and they go in the book when the stretch is closed */
 door('verdict', (real, S, P, N, B) => {
   const V = real(S, P, N, B), all = [...N.list.map(g => ({ w: g.w, home: g.home, s: g.s })), { w: B.s[0] > B.s[1], home: true, s: B.s }], ev = V.ev = { g: all.length, pf: 0, pa: 0, hw: 0, rw: 0, top: 0, seq: all.map(g => g.w ? 'W' : 'L').join('') }, box = V.at.box = Object.fromEntries(Object.entries(N.at.box || {}).map(([i, b]) => [i, b.slice()]));
-  for (const g of all) { ev.pf += g.s[0]; ev.pa += g.s[1]; if (g.w) { ev[g.home ? 'hw' : 'rw']++; ev.top = Math.max(ev.top, g.s[0] - g.s[1]); } } for (const p of B.G.T[0].P) { const b = box[p.m.i] || (box[p.m.i] = [0, 0, 0, 0]); b[0]++; b[1] += p.pts; b[2] += p.reb; b[3] = Math.max(b[3], p.pts); } V.sat = B; return V;
+  for (const g of all) { ev.pf += g.s[0]; ev.pa += g.s[1]; if (g.w) { ev[g.home ? 'hw' : 'rw']++; ev.top = Math.max(ev.top, g.s[0] - g.s[1]); } } for (const p of B.G.T[0].P) { const b = box[p.m.i] || (box[p.m.i] = [0, 0, 0, 0, 0, 0, 0]); X.tally(b, p); } V.sat = B; return V;
 });
 door('closeStretch', (real, S, P, V) => {
   const B = V.sat; delete V.sat; hall(S).fell = []; real(S, P, V); const H = hall(S), ev = V.ev; if (!ev) return; if (S.hist.length === 1) { H.run = 0; mark(S, 'start', S.W); }
