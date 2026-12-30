@@ -26,11 +26,23 @@ function size(kit) {
 /* the people we make up may look like anyone */
 const HAIRS = ['bald', 'buzz', 'short', 'short', 'fade', 'fade', 'flat', 'afro', 'bigafro', 'curly', 'long', 'braids', 'locs', 'mohawk', 'bun', 'receding'], BEARDS = ['none', 'none', 'none', 'stubble', 'mustache', 'goatee', 'full', 'big'], GEAR = ['headband', 'goggles', 'sleeve', 'mask', 'sweatbands', 'kneepads', 'highsocks', 'glasses', 'tights'];
 function madeUp(seed, p) { const r = rnd(seed + 77), q = l => l[Math.floor(r() * l.length)], b = { PG: 74, SG: 77, SF: 79, PF: 81, C: 83 }[p] || 78, h = Math.round(b + (r() - .5) * 5); return { num: null, h, w: Math.round(190 * Math.pow(h / 74, 2.4) * (.9 + r() * .25)), tone: Math.floor(r() * 5), hair: q(HAIRS), hairColor: q(['black', 'black', 'black', 'brown', 'brown', 'blond', 'red']), beard: q(BEARDS), gear: [...(r() < .35 ? [q(['headband', 'sleeve', 'sweatbands', 'kneepads', 'highsocks'])] : []), ...(r() < .16 ? ['tights'] : [])] }; }
+/* A HAIRCUT FOR A REAL MAN NOBODY HAS SET ONE FOR: one his era wore, the same one every time you meet him. It stands in for what we do not know, so it is never put in looks-data.js as his, and his skin is never guessed: that stays the neutral one */
+const cuts = o => Object.entries(o).flatMap(([k, n]) => Array(n).fill(k)), ERA = [
+  [1980, cuts({ afro: 8, bigafro: 2, short: 7, curly: 1, receding: 2 }), cuts({ none: 9, mustache: 7, full: 3, stubble: 1 })],
+  [1989, cuts({ short: 9, afro: 3, fade: 3, flat: 2, receding: 2, curly: 1 }), cuts({ none: 9, mustache: 8, goatee: 1, full: 2 })],
+  [2000, cuts({ short: 6, fade: 5, buzz: 4, flat: 2, bald: 3 }), cuts({ none: 10, mustache: 4, goatee: 5, full: 1 })],
+  [2010, cuts({ buzz: 6, short: 5, fade: 3, braids: 3, bald: 2, afro: 1 }), cuts({ none: 8, goatee: 7, stubble: 2, full: 2, mustache: 1 })],
+  [2019, cuts({ fade: 6, short: 6, buzz: 3, curly: 2, locs: 1, mohawk: 1, bald: 1 }), cuts({ none: 6, full: 6, goatee: 4, stubble: 3, big: 1 })],
+  [9999, cuts({ fade: 6, short: 4, curly: 3, locs: 3, afro: 2, braids: 2 }), cuts({ none: 6, full: 5, goatee: 4, stubble: 5 })]], FAIR = { afro: 'curly', bigafro: 'long', fade: 'short', flat: 'short', braids: 'short', locs: 'curly', mohawk: 'buzz' };
+function standIn(l, id, season) {
+  if (!l || l.hair) return l; let h = 7; for (const c of id) h = h * 31 + c.charCodeAt(0) | 0; const r = rnd(Math.abs(h) % 99991 + 5), E = ERA.find(e => (season || 2025) < e[0]), a = r(), b = r(), cut = E[1][Math.floor(a * E[1].length)], fair = l.tone != null && l.tone < 2;
+  return { ...l, hair: fair ? FAIR[cut] || cut : cut, hairColor: l.hairColor || (fair ? 'brown' : 'black'), beard: l.beard || E[2][Math.floor(b * E[2].length)] };
+}
 /* a man in the game to his look. looks.js brings look(id, season); a man with nothing known gets null, which is the neutral figure */
 const known = new Map();
 function lookOf(m, season) {
   const k = m.i + '/' + season; if (known.has(k)) return known.get(k); let l = null; const id = String(m.i);
-  if (id[0] !== 'n') l = typeof window.look === 'function' ? window.look(m.i, season) || null : PPL.sample ? PPL.sample(m, season) : null;
+  if (id[0] !== 'n') l = typeof window.look === 'function' ? standIn(window.look(m.i, season), id, season) || null : PPL.sample ? PPL.sample(m, season) : null;
   else { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) | 0; l = madeUp(Math.abs(h) % 99991, m.p); }
   known.set(k, l); return l;
 }

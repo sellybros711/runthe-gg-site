@@ -11,8 +11,10 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   fonts, characters or text.
 - **Real players: facts only.** Name, position, seasons, ratings, jersey number, height and weight
   are data. Skin tone, hair, facial hair and gear are set by hand in `tools/looks-hand.txt`. The
-  face is one generic face for everyone. No photos, no team or league logos. A look that is not
-  known stays null and draws the neutral part. Never guess one for a real man.
+  face is one generic face for everyone. No photos, no team or league logos. What is not
+  known stays null in the data. On the floor he then gets a haircut and a beard his era wore
+  (`standIn` in `rig.js`), so nobody is bald for want of a look. Skin tone is never guessed.
+  Add a look in `tools/looks-hand.txt`, then `node tools/hand-looks.mjs`.
 - **The Decade Score is struck after season 10 and never changes after.** Play goes on without
   limit. After the last real season, invented rookies arrive.
 - **Nothing opens by itself.** Every guide is behind a button. One sheet at a time. The one exception is a person with news
