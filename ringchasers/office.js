@@ -13,7 +13,7 @@ function office(how) {
     ${door('data-of="phone"', call && !shut_ ? bust(away(call, call.t), 'hips', 4, 210) : K.ic('office', 3.4), 'Trade calls', over ? 'Closed until next season' : left < 1 ? `You made all ${X.TRADES} trades` : shut_ ? 'Closed until next season' : `${calls} ${calls === 1 ? 'club is' : 'clubs are'} calling`, shut_, U.calls())}
     ${door('data-of="agents"', big && !over ? bust(U.wear(big, { c: '#6a6b78', t: '#e9e4da', n: '#fff6e2' }), 'idle', 3, 210) : K.ic('roster', 3.4), 'Free agents', over ? 'A new list next season' : big ? `${big.n}, OVR ${big.o}` : 'Nobody left', over)}
     ${door('data-of="staff"', bust(boss(S.staff.head.n), 'idle', 4, 210), 'Your staff', S.hired ? `${staff} of ${jobs.length} jobs filled` : 'You can hire one person')}
-    ${door('data-of="arena"', pic(HOME.thumb(S.club, { arena: S.arena, gym: S.gym, scout: S.scout }, 'arena'), 330), 'The arena', `${num(X.SEATS[S.arena])} seats`)}</div></div>${foot(N)}`, how); onward(p, N);
+    ${door('data-of="arena"', pic(HOME.thumb(S.club, { arena: S.arena, gym: S.gym, scout: S.scout }, 'arena'), 330), 'The arena', `${num(X.SEATS[S.arena])} seats`)}</div>${RECORDS.door()}</div>${foot(N)}`, how); onward(p, N);
   on('[data-of]', d => { if (d.of === 'phone') U.rung(); ({ phone, agents, staff: staffPage, arena, gm })[d.of]('push'); });
 }
 const toOffice = how => office(how);

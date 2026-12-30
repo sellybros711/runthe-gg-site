@@ -135,7 +135,21 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
-- **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+- **Awards night is watched, never forced** (`awards.js`, the owner's ask). All seven are given every year, also in years when some did not exist in real life. A choice.
+  - **The vote is the season.** `SCORE`, `office()` and `bench()` score everybody from ratings, points, wins and how much better he got. The best three are finalists, and `VOTERS` voters with an eye of their own (`EYE`) pick. Nobody wins who hardly played.
+    It is decided once, in `give()`, when the season is closed. The show only tells it, so a skip, a tap or a reload changes nothing (`S.hall.now.at` is where the night stands).
+  - **Executive of the Year can be yours, and is never a gift for a title.** Careless hands about never, sensible rarely, skilled 1 to 3 in ten years. The page says why, or who beat you. After a change to a weight run `node tools/awards.js`.
+  - **The commissioner is made up** (`LEADER`, `HALL.boss`): bald, white, glasses, a suit, the same man all run, and older as it goes on. Never a real one's name, words or manner. The hall, the trophies and every line are ours. A line of his has no digit.
+  - **Other clubs' coaches and executives are made up too.** The coach is the man on their sideline.
+  - **What is won is small:** fans, a dearer next deal (`PRIZE` in `sim.js`), a more patient owner, a word from your people.
+  - **The hall gets there by itself** (`hall.js`). The page says who sits and who won, and the chairs change in the dark. Never set a man down in the light.
+- **A record is a row in `REC`** (`records.js`), counted from games that were played. It is news only when a mark from an earlier season is passed, once a season, in the paper or on the page after the show. What cannot be counted is not in the book.
+- **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `nextSeason`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
+- **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
+- **The break** (after the second stretch) is one page: your men among the best `PICKS`. They lose `TOLL` energy, everybody else gets `REST`.
+- **What comes out one at a time has one pace** (`PACE` in `reveals.js`): the three writers, the show, the summer man by man, the order of the draft, the break. The biggest is last and is held a breath. A tap goes on, the key skips, Speed
+  and reduced motion count. Nothing is decided by watching. The draft goes by record, worst first. There is no lottery.
+- **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall and trophies: `hall.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal, the summer man by man and the draft order: `reveals.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Roles, what they do and how they open: `roles.js`. Game film: `film.js`. Every page and sheet for both: `roles-page.js` and `roles.css`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
@@ -205,7 +219,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 - What you can tap is 44px either way, if need be by a wider hold (`::after`) than it looks.
 - **A first look is one tap, yes is the orange key.** The first draft, the rookie draft, a signing, a hire, a trade and a deal all work so: tap to look, and the key says who and what it costs.
 - **A trade is two sides**: who comes and who goes, both overalls after it, and what each side gains by category (`team8`, the men's own ratings through `SIM.suitedTo`, before and after).
-- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night, what the season was worth, the Decade Score as a front page, the draft, one man a page for the deals, the summer.
+- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night (the show, then the seven on one page), what the season was worth, the Decade Score as a front page, who picks when, the draft, one man a page for the deals, the summer man by man, and then on one page.
 - **A place is painted once** (`places.js`): the posters, the league's office, your office, the town hall, the awards stage. Men are put in front of it by the page.
 
 ## Checks (run from `ringchasers/`)
@@ -218,7 +232,7 @@ node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corner
 node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
 node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to
 node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
-node tools/film.mjs <out.webm> <seconds> court|playoff <url>   the last four minutes of a close night, or a game seven and a title
+node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
@@ -232,6 +246,8 @@ node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a w
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
+node tools/awards.js           whole runs by the bots: who wins each award, how often it is yours, how often the GM wins his own, records broken and numbers retired. TIMELINE=1 prints one run's records, WHY=1 why the GM won
+node tools/show.mjs <url>      the show: its length at 1x, jumps in the walk ups, taps and Skip at any moment, a reload in the middle, reduced motion, and what a frame costs on a slow phone
 node tools/perks.js            what each step of each name is worth in 1974, 1995 and 2019. SOLVE=1 sizes them. FEEL=1 counts what you would see
 node tools/roles.js            what each role is worth when mastered, by year. SOLVE=1 sizes them, EVEN=1 keeps the year's points where they were, FEEL=1 counts what one man does before and after
 node tools/role-book.js        how often each role is found and when, by an ordinary hand and one who chases them, who is made for what, and that no page names one nobody has found
