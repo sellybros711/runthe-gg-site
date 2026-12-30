@@ -186,6 +186,9 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 The owner's rule, after day one said "No name yet" and he read it as the club having no name: "We can't have any misleading text like what we just fixed."
 
 **Never wordy (the owner's call).** A card about a man is numbers: his stats a game (`29.8 PTS`) and his club's record (`53-29`). No sentence where a number, an icon or two words will do, and never a sentence that has to be read twice.
+`copy-check` holds every line to a limit in words and sentences (`KINDS`): a page 13 and 2, a promise 15 and 3, a voice 14 and 2, the huddle 12 and 2, the booth 11 and one.
+Only a line behind a details tap may explain (24 and 3). A line that is too long is cut. It does not go on `LONG` unless every word is a cost or a number he acts on.
+Cut what a title, a label, an icon or a number beside it says already. Never cut a cost, a loss or "you cannot undo this", and never make a line vaguer to make it fit.
 
 - **No text a new player could misread.** Read a line where it stands, as somebody who watches a game now and then and has read nothing. If it can mean something else there, it is wrong.
 - **One word for one thing**, and never one word for two. The words are the glossary below (`GLOSSARY` in `tools/copy-check.mjs`, print it with `--glossary`). A new thing gets a row there first.
