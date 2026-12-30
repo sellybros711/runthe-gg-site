@@ -35,8 +35,8 @@ const cuts = o => Object.entries(o).flatMap(([k, n]) => Array(n).fill(k)), ERA =
   [2019, cuts({ fade: 6, short: 6, buzz: 3, curly: 2, locs: 1, mohawk: 1, bald: 1 }), cuts({ none: 6, full: 6, goatee: 4, stubble: 3, big: 1 })],
   [9999, cuts({ fade: 6, short: 4, curly: 3, locs: 3, afro: 2, braids: 2 }), cuts({ none: 6, full: 5, goatee: 4, stubble: 5 })]], FAIR = { afro: 'curly', bigafro: 'long', fade: 'short', flat: 'short', braids: 'short', locs: 'curly', mohawk: 'buzz' };
 function standIn(l, id, season) {
-  if (!l || l.hair) return l; let h = 7; for (const c of id) h = h * 31 + c.charCodeAt(0) | 0; const r = rnd(Math.abs(h) % 99991 + 5), E = ERA.find(e => (season || 2025) < e[0]), a = r(), b = r(), cut = E[1][Math.floor(a * E[1].length)], fair = l.tone != null && l.tone < 2;
-  return { ...l, hair: fair ? FAIR[cut] || cut : cut, hairColor: l.hairColor || (fair ? 'brown' : 'black'), beard: l.beard || E[2][Math.floor(b * E[2].length)] };
+  if (!l || l.hair && l.beard) return l; let h = 7; for (const c of id) h = h * 31 + c.charCodeAt(0) | 0; const r = rnd(Math.abs(h) % 99991 + 5), E = ERA.find(e => (season || 2025) < e[0]), a = r(), b = r(), cut = E[1][Math.floor(a * E[1].length)], fair = l.tone != null && l.tone < 2;
+  return { ...l, hair: l.hair || (fair ? FAIR[cut] || cut : cut), hairColor: l.hairColor || (fair ? 'brown' : 'black'), beard: l.beard || E[2][Math.floor(b * E[2].length)] };
 }
 /* a man in the game to his look. looks.js brings look(id, season); a man with nothing known gets null, which is the neutral figure */
 const known = new Map();
