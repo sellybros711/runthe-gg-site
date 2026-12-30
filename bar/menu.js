@@ -3,7 +3,7 @@
  * in leather. Its own file because nobody reads it in the first seconds: it comes with the Staff page. `lent` is the night (never kept) and the page's helpers.
  *
  * It sends commands and draws what they did, no more. Every rule about a price is in sim.js, every number in config.js. */
-import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow, played } from './sim.js?v=137';
+import { menuOf, lineOpen, needsOf, unlockInfo, vibeProfile, markRange, markAll, famOf, platesOf, biteOf, nameOk, cleanName, command, cashNow, played } from './sim.js?v=138';
 
 /* ---------------------------------------------------------------- the chalk hand: every letter is a few strokes, so it can be written again before your eyes.
    Ten units is a capital. [width, path] */
@@ -403,7 +403,7 @@ export function createMenu(lent) {
     if (all.length) L.warm();
     return '<section class="mSec" data-sec="ours"><header><span class="ttl">' + T('Your drinks', 'fat') + '</span></header>' + ids.map(d => lineOf(d, 'on', LINE[O[d]])).join('')
       + (all.length ? '<button class="mSoon" data-book><span class="ex">' + T('Open your recipe book') + '</span><span class="ex">' + T(all.length === 1 ? 'One drink in it.' : all.length + ' drinks in it.', 'thin') + '</span></button>' : '')
-      + '<button class="mSoon" data-ours><span class="ex">' + T(L.line() || 'Create your own drink') + '</span>' + (L.can() ? L.waits() ? '<span class="ex">' + T('It needs you!', 'thin') + '</span>' : '' : '<span class="ex">' + T('Needs the ' + U.name.toLowerCase() + '.', 'thin') + '</span>') + '</button></section>';
+      + '<button class="mSoon" data-ours><span class="ex">' + T(L.line() || 'Create your own drink') + '</span>' + (L.can() ? L.waits() ? '<span class="ex">' + T('It needs you!', 'thin') + '</span>' : '' : '<span class="ex">' + T(lent.S.rules > 8 ? 'From night ' + CONFIG.originals.from + '.' : 'Needs the ' + U.name.toLowerCase() + '.', 'thin') + '</span>') + '</button></section>';
   }
   const clock = (m) => { const t = CONFIG.night.openMin + m, h = Math.floor(t / 60) % 24; return [(h + 11) % 12 + 1, h >= 12 ? ' PM' : ' AM']; };
   function pins() {

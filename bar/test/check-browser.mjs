@@ -39,7 +39,7 @@ import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
 import { serve } from './serve.mjs';
 import { viewSwitch } from './view-switch.mjs';
-import { originals } from './originals.mjs';
+import { originals, maker } from './originals.mjs';
 import { early } from './early-browser.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
@@ -1499,7 +1499,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 }
 /* the change from the room to the pour and back, on a slow phone (view-switch.mjs) */
 if (does('switch')) await viewSwitch({ browser, base, ok, notes });
-if (does('originals')) await originals({ browser, base, ok, notes });
+if (does('originals')) await originals({ browser, base, ok, notes }).then(() => maker({ browser, base, ok, notes }));
 if (does('early')) await early({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);

@@ -38,7 +38,8 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `craftbot.js` | a player who makes drinks: test mixes, new drinks, names, a No. 2, better jobs. For the headless script only (`--craft`) |
 | `lore.js` | the words of the craft: clues, classics and what the bartender's choice guests say. Loaded late |
 | `lab.js` | the rules of Originals, the drinks a pub makes up. Plugged into `sim.js` on the page and the server. Loaded late, and waited for by a pub that has one |
-| `labpage.js` | Originals on the page: the page they are made on, the close look, the questions, the name, the notebook, the critics' cards, the tokens. Loaded late |
+| `labpage.js` | Your drinks on the page: the one next thing, the work and its questions, the name, the critics' cards, the tokens. Loaded late |
+| `maker.js` | making a drink up close, step by step, the test mix, and the plain card for a classic found. Loaded late, on the first look at Your drinks |
 | `menu.js` | the menu as it hangs in the pub, a chalkboard or a card in leather: a price for each drink, the special, the house drink, what each line pours. Loaded late |
 | `piece.js`, `gift.js` | one piece's own page in the shop with the back wall's list, and what the gift panel shows. Loaded late too |
 | `wardrobe.js` | the wardrobe shop, on the home's Look panel and the shop's Look page. Loaded late |
