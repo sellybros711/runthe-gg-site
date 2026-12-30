@@ -80,8 +80,9 @@ const seg = (l, at, attr) => `<div class="seg" role="group">${l.map(([v, t]) => 
 const count = (el, to, say, ms) => { if (!el) return; const from = +el.dataset.at || 0; el.dataset.at = to; if (MOTION.calm || from === to) { el.textContent = say(to); return; } const t0 = performance.now(), f = () => { const u = Math.min(1, (performance.now() - t0) / ((ms || 700) / UI.base)); if (+el.dataset.at !== to) return; el.textContent = say(Math.round(from + (to - from) * (1 - Math.pow(1 - u, 3)))); if (u < 1 && el.isConnected) requestAnimationFrame(f); }; f(); };
 
 /* ---------- PICTURES OF THE CLUB ---------- */
-/* its animal, with nothing round it */
+/* its animal, with nothing round it. A club you made brings an emblem (club-maker.js) */
 function crest(cl) { const k = 'crest' + cl.mark; if (kept[k]) return kept[k]; const c = mk(16, 19), g = c.getContext('2d'), I = INK, R = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(x - 3, y - 2, w, h); };
+  if (cl.em) MAKER.grid(cl.em).forEach((r, y) => [...r].forEach((q, x) => { if (q !== '.') { g.fillStyle = { '#': '#fff', o: cl.t, x: I }[q]; g.fillRect(x + 1, y + 2, 1, 1); } }));
   if (cl.mark === 'heron') { R(9, 3, 4, 4, '#fff'); R(13, 5, 6, 1, cl.t); R(8, 3, 2, 1, cl.t); R(9, 7, 2, 5, '#fff'); R(6, 11, 8, 4, '#fff'); R(4, 12, 3, 2, '#fff'); R(9, 15, 1, 5, cl.t); R(12, 15, 1, 5, cl.t); R(11, 4, 1, 1, I); }
   if (cl.mark === 'fox') { R(4, 4, 3, 5, '#fff'); R(15, 4, 3, 5, '#fff'); R(5, 7, 12, 5, '#fff'); R(7, 12, 8, 3, '#fff'); R(9, 15, 4, 2, '#fff'); R(7, 9, 2, 2, I); R(13, 9, 2, 2, I); R(10, 15, 2, 2, I); }
   if (cl.mark === 'owl') { R(5, 4, 12, 13, '#fff'); R(4, 3, 3, 3, '#fff'); R(15, 3, 3, 3, '#fff'); R(6, 7, 4, 4, cl.t); R(12, 7, 4, 4, cl.t); R(7, 8, 2, 2, I); R(13, 8, 2, 2, I); R(10, 11, 2, 3, '#ff6a13'); R(7, 14, 8, 1, cl.d); }
@@ -99,7 +100,7 @@ function banner(cl, w, h, small) { const key = ['ban', cl.mark, w, h].join(); if
 function rays(w, h, a, b, cx, cy) { const c = mk(w, h), g = c.getContext('2d'); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = Math.atan2(y - h * cy, x - w * cx) / Math.PI * 9 + 40; if (t % 1 < .5) g.fillRect(x, y, 1, 1); } return c; }
 
 /* WHOSE ROOM IS THIS. Every panel, tab and rail is mixed from the player's own club. Orange, gold and cream never change, so a key means the same thing in every town */
-function wear(cl) { const r = document.documentElement.style, mat = mix(cl.d, INK, .5), set = (k, v) => r.setProperty('--' + k, v); set('club', cl.c); set('clubD', cl.d); set('trim', cl.t); set('mat', mat); set('mat2', mix(cl.d, INK, .28)); set('deep', mix(cl.d, INK, .74)); set('line', mix(cl.c, mat, .45)); set('mute', mix(cl.c, '#ffffff', .76)); }
+function wear(cl) { const r = document.documentElement.style, mat = mix(cl.d, INK, .5), set = (k, v) => r.setProperty('--' + k, v); set('shape', MAKER.SHAPE[cl.sh || 'shield'][1]); set('club', cl.c); set('clubD', cl.d); set('trim', cl.t); set('mat', mat); set('mat2', mix(cl.d, INK, .28)); set('deep', mix(cl.d, INK, .74)); set('line', mix(cl.c, mat, .45)); set('mute', mix(cl.c, '#ffffff', .76)); }
 
 window.PARTS = { INK, COL, PX, CK, mix, nameOf, glyph, chip, pill, pillYet, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, icon, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
 })();

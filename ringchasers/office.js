@@ -93,8 +93,9 @@ function gm(how) {
   const p = show('', `${bar('Your desk', `Season ${S.n}${S.n > X.YEARS ? '' : ' of ' + X.YEARS}`)}<div class="scroll"><div class="dsk flat">${deskArt()}</div>${pr ? `<section class="mat pro">${K.ic(pr.done ? pr.kept ? 'check' : 'x' : 'talk', 2)}<div><small>You promised the town</small><b>${pr.t}</b>${pr.done ? `<span class="${pr.kept ? 'up' : 'dn'}">${pr.kept ? 'Kept.' : 'Broken.'}</span>` : at[1] > 1 ? `<i class="tr big"><i style="width:${Math.min(100, at[0] / at[1] * 100)}%"></i></i>` : '<span class="mut">The spring will tell.</span>'}</div>${!pr.done && at[1] > 1 ? `<b class="r">${at[0]} of ${at[1]}</b>` : ''}</section>` : ''}
     <section class="mat dcd"><small>${D ? `Decade Score, ${D.from} to ${D.to + 1}. It is final.` : Y.length ? 'Toward your Decade Score' : 'Your Decade Score. It adds up over ten seasons'}</small><b>${num(D ? D.score : sum)}</b>${decadeBars(Y, from)}${D ? '<button class="k quiet wide" data-dec>See it again</button>' : ''}</section>
     <div class="tot"><div>Big nights won<b>${S.hist.filter(h => h.won).length} of ${S.hist.length}</b></div><div>Fans<b>${num(S.fans)}</b></div></div>
+    ${MAKER.door()}
     <div class="keys"><button class="k quiet" data-guide>How the game works</button><button class="k quiet" data-set>Settings</button></div></div>${foot(N)}`, how); back(); onward(p, N);
-  on('[data-guide]', guide); on('[data-dec]', () => FLOW.decade(true)); on('[data-set]', settings);
+  MAKER.doors(); on('[data-guide]', guide); on('[data-dec]', () => FLOW.decade(true)); on('[data-set]', settings);
 }
 function settings() {
   const S = U.S; open(`<div class="scroll"><h2>Settings</h2><div class="me2"><span class="pw">${bust(you(), 'hips', 4, 250)}</span><div><b>${S.club.city} ${S.club.name}</b><small>${season(S.year)}</small><button class="k" data-look>Change your face</button></div></div><button class="k quiet place" data-snd role="switch" aria-checked="${FXS.on}"><span>Sound</span><span class="sw ${FXS.on ? 'on' : ''}"></span></button><button class="k bad wide" data-new><span>Start over<small>This club is deleted. We ask first</small></span></button></div>`, s => {

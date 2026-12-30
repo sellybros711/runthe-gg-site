@@ -8,7 +8,7 @@
      KITS.house(code, city, year)     a host as the arena wants it: { city, name, c, t }, for a night that is not at your place
    Benches, coaches and the board read tonight() too, so everything on a floor agrees: tonight(host, guest, year).home.c is the host's shirt.
 
-   A club is its code in data.js, or a club object with a name (yours, or an invented one). */
+   A club is its code in data.js, or a club object with a name (yours, or an invented one). One you made yourself brings its own colors in kit (club-maker.js). */
 (function (root) {
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const lin = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }, light = c => { const [r, g, b] = rgb(c).map(lin); return .2126 * r + .7152 * g + .0722 * b; }, contrast = (a, b) => { const x = light(a), y = light(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
@@ -120,8 +120,8 @@ const SAFE = [uni('#2b2d38', '#e9e4d6'), uni('#8f2436', '#f3e2c4')];
 
 const made = {}, safes = {}, eraOf = (k, y) => { const l = CLUB[k]; let e = l[0]; for (const q of l) if (y >= q[0]) e = q; return e; };
 function of(club, year) {
-  const k = typeof club === 'string' ? club : club.name, e = CLUB[k] ? eraOf(k, year) : null, E = eraAt(year == null || isNaN(year) ? 1984 : +year), id = (e ? k + e[0] : k + (club.c || '') + (club.t || '')) + '~' + E; if (made[id]) return made[id];
-  let q = e ? e.slice(1) : OWN[k]; if (!q) { let h = 7; for (const x of String(k)) h = h * 31 + x.charCodeAt(0) >>> 0; const p = SPARE[h % SPARE.length]; q = [club.c || p[0], club.t || p[1], p[2], club.t || p[1]]; }
+  const k = typeof club === 'string' ? club : club.name, kit = club.kit, e = !kit && CLUB[k] ? eraOf(k, year) : null, E = eraAt(year == null || isNaN(year) ? 1984 : +year), id = (e ? k + e[0] : k + (kit || [club.c || '', club.t || '']).join('')) + '~' + E; if (made[id]) return made[id];
+  let q = e ? e.slice(1) : kit || OWN[k]; if (!q) { let h = 7; for (const x of String(k)) h = h * 31 + x.charCodeAt(0) >>> 0; const p = SPARE[h % SPARE.length]; q = [club.c || p[0], club.t || p[1], p[2], club.t || p[1]]; }
   const x = f => { const v = q.slice(4).find(s => s[0] === f); return v && v.slice(1); }, main = x('m') || q[0], h = x('h') || WHITE;
   /* home and away are one cut in two colors, as they are sewn. The alternate is another */
   const D = ERAS[E].d, i = seed(k + (e ? e[0] : 0) + ERAS[E].to) % D.length, j = (i + 1 + seed(k + 'alt' + E) % (D.length - 1)) % D.length;
