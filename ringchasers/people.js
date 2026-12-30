@@ -4,6 +4,15 @@
    2. The players are in rig.js: a posed figure whose look comes in with the call. */
 (function () {
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+/* A PHONE GIVES A PAGE ONLY SO MUCH ROOM FOR PICTURES, and one past that every new picture is blank. So nothing is kept without a limit:
+   shelf(n): pictures by name, n pixels of them at most. The one nobody has asked for longest goes first.
+   wipe(el): what was on a page that has gone, given back at once. A phone is slow to do it by itself.
+   tools/memory.mjs plays with a phone's screen and counts */
+const shelves = [], shelf = max => { const m = new Map(); let px = 0; const s = { get(k) { const c = m.get(k); if (c) { m.delete(k); m.set(k, c); } return c; }, set(k, c) { px += c.width * c.height; m.set(k, c); for (const [q, o] of m) { if (px <= max || q === k) break; m.delete(q); px -= o.width * o.height; } return c; }, clear() { m.clear(); px = 0; }, size: () => px }; shelves.push(s); return s; };
+const wipe = el => { for (const c of el.querySelectorAll('canvas')) c.width = c.height = 0; };
+/* and if a phone has run out all the same: a picture that will not take a color says so, and everything kept is let go and drawn again */
+const full = () => { const c = cv(8, 8), g = c.getContext('2d'); if (!g) return true; g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 8); const bad = !g.getImageData(4, 4, 1, 1).data[3]; c.width = c.height = 0; return bad; }, letGo = [() => shelves.forEach(s => s.clear())], room = () => { if (!full()) return true; letGo.forEach(f => f()); return false; };
+let ids = 0; const idOf = new WeakMap(), nameOf = o => { let i = idOf.get(o); if (!i) idOf.set(o, i = ++ids); return i; };
 /* THE ONE WAY A PIECE OF A PICTURE IS DRAWN. What is asked for is first cut down to what the picture holds: browsers do not agree on what lies past the edge */
 function blit(g, im, sx, sy, w, h, x, y, dw, dh) {
   if (!im || !(w > 0 && h > 0) || !isFinite(sx + sy + x + y)) return; if (dw == null) dw = w; if (dh == null) dh = h; const a = Math.max(0, sx), b = Math.max(0, sy), c = Math.min(im.width, sx + w), d = Math.min(im.height, sy + h); if (c <= a || d <= b) return;
@@ -50,15 +59,16 @@ function paint(src, sx, sy, w, h, W, A) {
   g.putImageData(im, 0, 0); c.pix = im; return c;
 }
 /* THE SAME PICTURE, k TIMES FINER, with its stairs cut to the grain the players are drawn in (each corner takes the color of the two sides that meet there). Made once, kept with him */
-function finer(c, k) { const m = c.fines || (c.fines = {}); if (m[k]) return m[k]; const w = c.width, h = c.height, a = new Uint32Array(c.pix.data.buffer), r = cv(w * k, h * k), g = r.getContext('2d'), im = g.createImageData(w * k, h * k), o = new Uint32Array(im.data.buffer), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : a[y * w + x];
+const fines = shelf(4e6), folks = shelf(5e6);
+function finer(c, k) { const id = nameOf(c) + '/' + k, had = fines.get(id); if (had) return had; const w = c.width, h = c.height, a = new Uint32Array(c.pix.data.buffer), r = cv(w * k, h * k), g = r.getContext('2d'), im = g.createImageData(w * k, h * k), o = new Uint32Array(im.data.buffer), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : a[y * w + x];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = at(x, y), U = at(x, y - 1), D = at(x, y + 1), L = at(x - 1, y), R = at(x + 1, y), q = U !== D && L !== R; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { let v = e; if (q) { const l = i === 0, rr = i === k - 1, u = j === 0, d = j === k - 1; if (u && l && U === L) v = L; else if (u && rr && U === R) v = R; else if (d && l && D === L) v = L; else if (d && rr && D === R) v = R; } o[(y * k + j) * w * k + x * k + i] = v; } }
-  g.putImageData(im, 0, 0); return m[k] = r; }
+  g.putImageData(im, 0, 0); return fines.set(id, r); }
 /* one of them on a stage, his picture's corner at x, y. The stage says how fine it is, as it does for a player */
 function person(g, A, fr, f, x, y) { const c = folk(A, fr, f), k = Math.min(4, g.fine || 1); g.drawImage(k > 1 && c.pix ? finer(c, k) : c, x, y, 56, 72); }
 /* frame: 0 to 7 walk, 8 stand, 9 sit, 10 arm out, 12 holding, 13 to 20 holding and walking, 21 to 23 waving. face: 0 away, 2 right, 4 to you, 6 left */
-function folk(A, frame, face) { frame = frame >= 0 && frame < 24 ? Math.floor(frame) : 8; face = ((Math.round(face) || 0) % 8 + 8) % 8; const m = A.fr || (A.fr = {}), k = frame * 8 + face; if (m[k]) return m[k]; const s = sheets[A.sheet]; return s ? m[k] = paint(s.d, frame * 56, face * 72, 56, 72, s.w, A) : cv(56, 72); }
+function folk(A, frame, face) { frame = frame >= 0 && frame < 24 ? Math.floor(frame) : 8; face = ((Math.round(face) || 0) % 8 + 8) % 8; const k = nameOf(A) + '/' + (frame * 8 + face), had = folks.get(k); if (had) return had; const s = sheets[A.sheet]; return s ? folks.set(k, paint(s.d, frame * 56, face * 72, 56, 72, s.w, A)) : cv(56, 72); }
 /* mood: 0 smile, 1 grin, 2 sad, 3 straight */
-function portrait(A, mood) { const k = 'p' + mood, m = A.fr || (A.fr = {}); if (m[k]) return m[k]; const s = ports[A.sheet]; return m[k] = paint(s.d, mood * 112 + 20, 16, 72, 74, s.w, A); }
+function portrait(A, mood) { const k = nameOf(A) + '/p' + mood, had = folks.get(k); if (had) return had; const s = ports[A.sheet]; return folks.set(k, paint(s.d, mood * 112 + 20, 16, 72, 74, s.w, A)); }
 function rnd(seed) { let a = seed * 2654435761 >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const LOOKS = {};
 function someone(seed, over) {
@@ -68,11 +78,11 @@ function someone(seed, over) {
   return LOOKS[key] = { seed, fem, sheet, bald, skin: p(SKINS), hair: HAIRS[old ? 6 + Math.floor(r() * 2) : Math.floor(r() * 6)], beard: fem ? 'none' : p(['none', 'none', 'none', 'full', 'tache', 'goatee']), specs: r() < .2 ? p(['dark', 'gold']) : null, hat: p(['#e5483b', '#2f6fd0', '#f2c230', '#2c3540', '#f4f1e6']), shirt: p(TOPS), top: p(['plain', 'plain', 'stripe', 'collar', 'vest']), topC: p(['#fdfbf4', ...TOPS]), pants: p(PANTS), shorts: r() < .25, shoe: p(['#fdfbf4', '#2c2f36', '#6b4a2f']), ...over };
 }
 function load() {
-  const get = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = cv(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); ok({ w: im.width, h: im.height, d: g.getImageData(0, 0, im.width, im.height).data, c }); }; im.onerror = no; im.src = (window.INLINE && INLINE[src]) || src; });
+  const get = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = cv(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, im.width, im.height).data; /* only the props are drawn from as a picture */ if (!/props/.test(src)) c.width = c.height = 0; ok({ w: im.width, h: im.height, d, c }); }; im.onerror = no; im.src = (window.INLINE && INLINE[src]) || src; });
   return Promise.all([...SHEETS.map(s => get('assets/' + s + '.png').then(d => sheets[s] = d)), ...SHEETS.map(s => get('assets/' + s + '_p.png').then(d => ports[s] = d)), get('assets/props.png').then(d => PPL.props = d)]);
 }
 
 const FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001010010', 8: '111101111101111', 9: '111101111001111' };
 const url = c => c.url || (c.url = c.toDataURL());
-window.PPL = { cv, blit, rgb, hex, mix, lum, ramp, load, folk, person, portrait, someone, url, rnd, FONT, props: null };
+window.PPL = { cv, shelf, shelves, wipe, letGo, room, blit, rgb, hex, mix, lum, ramp, load, folk, person, portrait, someone, url, rnd, FONT, props: null };
 })();

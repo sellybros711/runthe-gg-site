@@ -75,6 +75,7 @@ function town(club, up, banners) {
 }
 const W = 430, H = 760, OX = 215, OY = 372, kept = {};
 /* the picture for this club, this big, at this hour (kept, so coming home costs nothing) */
+PPL.letGo.push(() => { kept.k = null; });
 function scene(club, up, banners, hour) {
   const k = [club.mark, club.arena, up.arena, up.gym, up.scout, banners].join(), t = kept.k === k ? kept.t : (kept.k = k, kept.b = {}, kept.t = town(club, up, banners)); GLOW.on = hour !== 'morning';
   return kept.b[hour] || (kept.b[hour] = { ...R3.bake(t.L, t.P, t.lamps, hour, W, H, OX, OY), town: t });
