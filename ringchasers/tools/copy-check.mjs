@@ -96,7 +96,7 @@ const vs = src('voices.js'); for (const [id, q] of Object.entries(globalThis.VOI
 const PAGE = /^(index\.html|start|ui|board|office|flow|yearend|parts|places|home|court|night|refs|sim|game|voices|film|roles-page|records|reveals|hall|club-maker|teams|awards)(\.js)?$/, KINDS = [['a promise (all of what it takes)', 15, 3, /^promises\.js$/], ['a page', 13, 2, PAGE], ['a drill, a perk or a role', 12, 2, /^(drills|roles)\.js$/], ['the coach in the huddle', 12, 2, /^huddle\.js$/], ['the commissioner', 13, 2, /^awards-lines\.js$/], ['a voice', 14, 2, /^voices-lines\.js$/], ['the booth', 11, 1, /^booth\.js$/]], TAP = [24, 3];
 /* what stands behind a tap: How the game works, How practice works, What the numbers mean, and how a role was found */
 const tapped = new Set([['office.js', 'function guide()'], ['board.js', 'function guide()'], ['ui.js', 'What the numbers mean']].flatMap(([f, w]) => readFileSync(join(HOME, f), 'utf8').split('\n').flatMap((l, i) => l.includes(w) ? [f + ':' + (i + 1)] : [])));
-const LONG = [
+const LONG = [['Alabama:', 'the states and towns of a picker, a list and not a line'], 
   ['Ring Chasers. {} {}, {} to {}.', 'the text he shares: the whole decade in one line'], ['{}-{} this stretch.', 'numbers: the record, the score and the top scorer'], ['{} {} {} energy.', 'numbers: who is tired, who rested, new fans'],
   ['Nobody is working on {}.', 'what he loses and when'], ['Both. He is a free agent.', 'three things to do, and each one can break it'],
   ['One hand. Close in.', 'a drill called out in beats'], ['High hand. Good target.', 'the same'], ['Feel him. Seal him.', 'the same'], ['Eyes shut. Ball in.', 'the same'],
