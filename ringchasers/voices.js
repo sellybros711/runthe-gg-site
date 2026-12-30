@@ -36,6 +36,9 @@ const TABLE = GO.TABLE = {}, on = (id, who, w, pri, again, where, move, test) =>
 on('c.hello', 'coach', 2, 95, 'r', 'PG', 'talk', c => c.S.n === 1 && c.V.met && { me: c.S.coach, a: aW(B.HEADS[c.S.coach][0]), b: aW(B.HEADS[c.S.coach][1]) });
 on('c.open', 'coach', 2, 60, 'y', 'PG', 'shrug', c => c.fall && c.S.forgot > .05 && { pct: Math.round(c.S.forgot * 100) });
 on('c.combo', 'coach', 2, 92, 0, 'G', 'fist', c => c.prac && c.P.found.length && { combo: B.combos[c.P.found[0]].n, of: and(B.combos[c.P.found[0]].of.map(d => B.D[d].n)), _k: c.P.found[0], _must: 1 });
+on('c.role', 'coach', 2, 95, 0, 'G', 'fist', c => { const e = c.prac && (c.P.roles || []).find(e => e.k === 'open' && e.first), m = e && X.man(c.S, e.i); return m && { man: name(m), role: ROLES.R[e.r].a, does: ROLES.R[e.r].do, _k: e.r, _must: 1 }; });
+on('c.master', 'coach', 2, 56, 1, 'G', 'nod', c => { const e = c.prac && (c.P.roles || []).find(e => e.k === 'master'), m = e && X.man(c.S, e.i); return m && { man: name(m), role: ROLES.R[e.r].a, does: ROLES.R[e.r].do, _k: m.i }; });
+on('c.film', 'coach', 1, 62, 'r', 'PG', 'nod', c => c.S.filmGot > 0 && {});
 on('c.again', 'coach', 1, 30, 2, 'G', 'nod', c => { const k = c.prac && c.P.combos.find(q => !c.P.found.includes(q)); return k && { combo: B.combos[k].n }; });
 on('c.drill', 'coach', 1, 46, 1, 'PG', 'nod', c => c.got.length && c.got[c.got.length - 1].why && { drill: B.D[c.got[c.got.length - 1].id].n });
 on('c.hot', 'coach', 1, 40, 2, 'G', 'nod', c => { const s = c.prac && c.P.steps.find(q => q.hot), m = s && X.man(c.S, s.hot); return m && { man: name(m) }; });

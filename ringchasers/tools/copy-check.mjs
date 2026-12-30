@@ -32,6 +32,10 @@ export const GLOSSARY = [
   ['the promise', 'one a season, to the town. Kept or broken', 'goal, pledge'],
   ['Decade Score, season score', 'the number after ten seasons, and what each season adds to it', 'the score, strike the score'],
   ['start over', 'delete this club and begin again', 'new run, restart'],
+  ['role', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second', 'job, position, fit'],
+  ['advanced role', 'a role nobody has at the start. It is found, never hinted at', 'secret role, hidden role, class'],
+  ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his role', 'level, rank, stars'],
+  ['Game film', 'what you spend on one man to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
 ];
 /* [what, why, where not to look]. A voice (voices-lines.js, booth.js) talks. A page tells. So a few are for pages only */
 const V = /^(voices-lines|booth)\.js$/, BANNED = [
@@ -40,6 +44,7 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/known for it|not formed yet, |\bname steps?\b/i, 'the step is Well known'],
   [/team shape/i, 'reads as fitness. Say team strengths'],
   [/^(Thin|Fine|Thinner)\.?$|\bthin at\b/, 'say Weak, OK or Strong'],
+  [/^Running$|\bhigh Running\b|with Running|Running \d|Ball skills/, "a man's skill is Playmaking (assists and steals), the fast break is Speed", null, 'running'],
   [/^(Plays|Glass|Legs)$|\bthe glass\b|\bGlass\b(?! eaters)/, 'the categories are Playmaking, Rebounds and Stamina', null, 'glass'],
   [/\bCould be\b|\bcould be \{|\bPOT\b|\bpotential\b|He is what he is|Near the end|^near the end$/, 'say could reach, at his best, or may retire soon'],
   [/\bYear \{|\bin year one\b|\byear \d+\b/i, 'Year 14 could be his contract. Say 14th season'],
@@ -66,6 +71,7 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/\b(let him walk|walks away|let .* go)$/i, 'reads as harmless. Say release, leave or fire'],
   [/\bput (you|us) out\b|for real\?|dapped|\bdropp?(s|ed)? \{|drops \{/i, 'slang that hides what happened'],
   [/\bYMCA\b/, 'a real organization'],
+  [/\b(game tape|own tape|the tape|opponent film|film and talk|film session)\b/i, 'film is what you spend on a man, and a drill never costs it. Say Game film, or what the drill does'],
   [/play like \{\}\.|\{\} lower\.?$|\{\} better\b|\{\} over$/, 'a number with nothing to say of what. OVR, dollars, energy', V, 'num'],
 ];
 /* what is left on purpose, and why. The first list is pages other people are building right now: they take the words above when they land */
@@ -79,7 +85,7 @@ const DASH = new RegExp('[' + String.fromCharCode(8210, 8211, 8212, 8213) + ']')
 for (const l of L) { if (left(l.text) || /^[a-z]+:/.test(l.text)) continue; for (const [re, why, skip] of BANNED) if (!(skip && skip.test(l.file)) && re.test(said(l.text))) say(l, why); if (/undefined|\bNaN\b|\[object/.test(l.text)) say(l, 'a hole'); if (DASH.test(l.text)) say(l, 'a dash'); }
 /* a page may not start with he or it when nobody was named. These were read where they stand, and somebody is there */
 const THERE = /^(He got here|He just got here|He needs|He gets a lot|He is hurt|He is out|He can|He saves|He fits|He wears|He wants an answer|He stays|He asks|He held|He was|He steadies|He gets a start|He gets better|He learned|He started|It is tied|It was \{|It takes|It also takes|It opens|It has|It made|It won|It was your first|It was never boring|It stays|It is final|It costs you nothing|It clicked|It happens|That is your best|That is all of them|That is a reach|That is \{|They (serve|shoot two|can have a two|have seen|will be|will name|beat|gain|sign|are still|cover)|This (season|page|is our group|club is deleted)|This what|It becomes)/;
-for (const l of L) if (/^(ui|board|office|flow|yearend|start|promises|awards|records|club-maker)\.js$/.test(l.file) && /^(He|She|They|It|This|That|Them|These|Those)\b/.test(l.text) && !THERE.test(l.text) && !/^(These (starters|clash|rookies)|Those drills|This season)/.test(l.text) && !left(l.text)) say(l, 'who? Nobody is named before it. Name him, or add it to THERE once you have read it on its screen');
+for (const l of L) if (/^(ui|board|office|flow|yearend|start|roles-page|promises|awards|records|club-maker)\.js$/.test(l.file) && /^(He|She|They|It|This|That|Them|These|Those)\b/.test(l.text) && !THERE.test(l.text) && !/^(These (starters|clash|rookies)|Those drills|This season)/.test(l.text) && !left(l.text)) say(l, 'who? Nobody is named before it. Name him, or add it to THERE once you have read it on its screen');
 /* the eight and the words for them come from one place */
 globalThis.window = globalThis; for (const f of ['data', 'drills', 'looks-data', 'looks', 'game', 'sim']) require(`../${f}.js`); require('../booth.js'); require('../voices-lines.js');
 const B = globalThis.BOOK, eight = Object.values(B.CATS).map(c => c.n), first = GLOSSARY.find(g => g[0].startsWith('Shooting'))[0].split(', '); if (eight.join() !== first.join()) bad.push('drills.js  the eight are not the ones in the glossary: ' + eight.join(', ')); if (B.STEPS.slice(1).join(', ') !== GLOSSARY.find(g => g[0].startsWith('Forming'))[0]) bad.push('drills.js  the steps are not the ones in the glossary: ' + B.STEPS.join(', '));
