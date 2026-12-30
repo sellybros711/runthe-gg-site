@@ -197,11 +197,11 @@ on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.f
    glad is how he feels about your word. It moves one thing: what he asks for when his deal is up (SIM.GLAD a step, in dealsUp). */
 const glad = (m, d) => { if (m) m.glad = clamp((m.glad || 0) + d, -3, 3); }, legs = (m, d) => { m.en = clamp(m.en + d, 10, 100); }, tens = v => Math.max(10, Math.round(v / 10) * 10);
 /* what your word is worth: one step of glad, either way */
-const stake = () => `Keep your word and his next deal costs ${Math.round(X.GLAD * 100)}% less. Break it: ${Math.round(X.GLAD * 100)}% more`;
+const stake = () => `Kept: his next deal costs ${Math.round(X.GLAD * 100)}% less. Broken: ${Math.round(X.GLAD * 100)}% more`;
 const ASKS = GO.ASKS = {
   mate: { a: ['I\'ll get you help', d => `Add a man OVR ${d.need} or better before trades close. ${stake()}`], b: ['This is our group', () => 'You promise nothing'], doA: (S, V, m, d) => owe(S, V, m, 'mate', d) },
   legs: { a: ['Take a few nights', d => `His energy +${d.rest}. Fans -${num(d.fans)}`], b: ['I need you now', d => `He stays at ${d.en} energy`], doA: (S, V, m, d) => { legs(m, d.rest); S.fans -= d.fans; V.wait = { k: 'legs.good', by: m.i, t: T_(S), en: d.en }; }, doB: (S, V, m, d) => { V.wait = { k: 'legs.bad', by: m.i, t: T_(S), en: d.en }; } },
-  deal: { a: ['You\'re staying', d => `His next deal costs ${d.pct}% less. Then you must keep him this summer`], b: ['We\'ll see', () => 'You promise nothing'], doA: (S, V, m, d) => { glad(m, 1); owe(S, V, m, 'deal', d); } },
+  deal: { a: ['You\'re staying', d => `His next deal costs ${d.pct}% less. You must keep him this summer`], b: ['We\'ll see', () => 'You promise nothing'], doA: (S, V, m, d) => { glad(m, 1); owe(S, V, m, 'deal', d); } },
   kid: { a: ['He gets a start', d => `Start ${d.kid} within ${d.by}. ${stake()}`], b: ['Not yet', () => 'You promise nothing'], doA: (S, V, m, d) => owe(S, V, m, 'kid', d) },
   tix: { a: ['Open the doors', d => `Costs ${usd(d.pay)}. Fans +${num(d.fans)}. His next deal costs ${Math.round(X.GLAD * 100)}% less`], b: ['Not this year', () => 'Nothing changes'], doA: (S, V, m, d) => { S.cash -= d.pay; S.fans += d.fans; glad(m, 1); V.due.push({ k: 'tix.owner', d: { cost: usd(d.pay) } }); } },
   loss: { a: ['Go see the fans', d => `Fans +${num(d.fans)}. His energy -${d.sign}`], b: ['Get some sleep', d => `His energy +${d.sleep}`], doA: (S, V, m, d) => { S.fans += d.fans; legs(m, -d.sign); }, doB: (S, V, m, d) => legs(m, d.sleep) }
