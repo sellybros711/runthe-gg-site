@@ -61,10 +61,13 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
-- **Practice has no timed input.** Watch it, speed it up or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
+- **Practice has no timed input, and one speed** (the owner's call). Watch it or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
 - **Before every drill the team huddles with the coach** (`huddle.js`, the owner's ask). The whistle, everybody in, he says what is next, hands in, and they run to where the drill starts, with no cut. A rest has a short one
-  (they sit down) and the last one ends the day. How long is in that file and nowhere else: a drill is `DAY`, a huddle `TALK` by how many slots the day has (3.9 seconds for three, 3.1 for six), so a full day of six stays under a minute and a half.
+  (they sit down) and the last one ends the day. How long is in that file and nowhere else: a drill is `DAY`, a huddle `TALK` by how many slots the day has (3.2 seconds for three, 2.6 for six), so four drills with no combo take about 40 seconds and six about a minute.
   A tap on the floor ends a huddle. It only shows: what practice does is settled before the first whistle.
+- **A new combo comes up in its box the moment its last drill ends** (the owner's ask), before the huddle, one at a time. `BOARD.comboBox` draws it there and on the report, and nothing else does. One he knew is only called out.
+  - **It sets a man on fire** in the next drill that trains a skill (`litDay` in `sim.js`, `q.lit`, one for every drill that finished one). When no such drill is left, he burns in the first one of the day, and nothing on the screen ever says why.
+  - **The report leads with how many**, then every new combo at one size and every new drill by name. Only a combo he ran again is a short row. Run `node tools/new-combo.mjs` after a change.
 - **What the coach says in a huddle is true** (`LINES`, `plan`): who leads, who is tired, how the last drill went, who comes next, who we are. No digit in a line. A combo he names was found before that day, and no line holds a combo's name by accident.
   Every drill has lines of its own: a new drill needs two or more. `S.hud` is what he has said, so he says what he has not said for longest. Run `node tools/huddle.mjs` after a change.
 - **Nobody gives a clue about a combo** (the owner's call). Not the book, not the preview, not the coach, not a near miss. They are found by trying drills together. The book shows the
@@ -257,8 +260,9 @@ node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last f
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
-node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 slots, gains the same as before, how often a line comes back, and every line held to the run
-node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine). `4 46 1984 practice` does it for a practice
+node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 drills, one speed, gains the same as before, how often a line comes back, and every line held to the run
+node tools/new-combo.mjs <url> [folder]   a new combo in the gym: the box when it is found and never else, watched, skipped and run again the same, the man it lights, no name too soon, and the report with 1, 2 and 3
+node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine). `4 44 1984 practice` does it for a practice
 node tools/refs-sheet.mjs <url> <out.png>   the officials: each crew, the jump, the handoff, a free throw, every signal, and the coach's wardrobe
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
 node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, straps wide, and loose shirts that look loose beside today's

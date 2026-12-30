@@ -126,7 +126,7 @@ closeFoe: L('Good. {city} is out there somewhere. Rest up.|Hands in. We\'ve got 
 const WHAT = { shoot: 'shooting', inside: 'work inside', plays: 'playmaking', run: 'speed', def: 'defense', glass: 'rebounding', legs: 'leg work', clutch: 'late game work' }, NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'], TIRED = 60;
 
 /* ---------- HOW LONG. A drill, and a huddle by how many slots the day has: six of them must not feel like a meeting ---------- */
-const DAY = 8.6, TALK = [3.9, 3.9, 3.9, 3.9, 3.7, 3.4, 3.1], REST = 3.8, CLOSE = 2.6, BREAK = 1.05;
+const DAY = 6.8, TALK = [3.2, 3.2, 3.2, 3.2, 2.8, 2.7, 2.6], REST = 3.1, CLOSE = 1.9, BREAK = 1.05;
 /* what has to be known before the day is worked out: who came in tired, what was run last time, what had been run at all */
 const snap = S => ({ en: Object.fromEntries(S.roster.map(m => [m.i, m.en])), last: S.lastP.slice(), reps: { ...S.reps } });
 /* the whole day, huddle by huddle: [{ kind: drill, rest or close, k, id, say, why, secs }]. He remembers what he said (S.hud) and says what he has not said for longest */
