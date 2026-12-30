@@ -7,7 +7,7 @@
 import { CONFIG } from './config.js?v=113';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=61';
 import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes, shopNow, played } from './sim.js?v=130';
-import { wearOpts } from './render.js?v=190';
+import { wearOpts } from './render.js?v=191';
 import { seasonWear } from './people.js?v=58';
 import { seasonOf } from './street.js?v=116';
 import { loadNew } from './room.js?v=132';
@@ -1376,7 +1376,7 @@ function christen() {
 }
 /* ORIGINALS (labpage.js): the drinks the pub makes up. Here before the first look inside for a pub that has one, and with the shop for the rest */
 let labp = null, labpComing = null;
-const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=19')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
+const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=20')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
   banner, clear: () => !hub.paused && !rest && !(vis && /in|talk|say/.test(vis.phase)) && !deco.open && !document.querySelector('#results.on,#restCard.on,#chapCard.on,#scrim.on'), closeShop: () => deco.close(), openShop: () => { if (shopOn()) deco.show('originals'); }, jarAt() { const [x, y] = renderer.jarAt; renderer.project(x, y, 1.1, jarPt); jarPt.x = Math.max(24, Math.min(innerWidth - 24, jarPt.x)); jarPt.y = Math.max(80, Math.min(innerHeight - 40, jarPt.y)); return jarPt; } }); if (deco.open) deco.render(); }));
 const jarPt = { x: 0, y: 0 };
 const deco = (() => {

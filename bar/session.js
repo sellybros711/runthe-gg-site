@@ -60,7 +60,7 @@ const JOBS = { shake: [[0.06, 0.16, 0.26, 0.36, 0.46, 0.56], 7, 'shake'], stir: 
 const CSS = `
 .mwSkip{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:calc(10px + var(--st,0px));min-width:64px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(24,11,5,.62);box-shadow:inset 0 0 0 1.5px rgba(255,220,160,.35);color:#fff3df;font:800 15px Figtree,system-ui,sans-serif;pointer-events:auto;cursor:pointer}
 .mwFast{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(10px + var(--st,0px));line-height:44px;color:#fff3df;font:800 14px/44px Figtree,system-ui,sans-serif;text-shadow:0 1px 3px #000}
-.mwHush{position:absolute;left:-2600px;top:-2600px;width:5200px;height:5200px;opacity:0;background:radial-gradient(circle,rgba(8,3,1,0) 150px,rgba(8,3,1,.74) 480px)}#mwScene.ses .mwTitle{text-align:center}
+.mwHush{position:absolute;left:-2600px;top:-2600px;width:5200px;height:5200px;opacity:0;background:radial-gradient(circle,rgba(8,3,1,0) 150px,rgba(8,3,1,.74) 480px)}#mwScene.ses .mwTitle{text-align:center}body.mwQ .mwDot{opacity:0}
 .mwRack.ses{--w:58px;--h:70px;gap:12px;padding:12px 18px 9px}.mwRack.ses .mwCell{min-width:64px}.mwRack.ses span{font-size:21px;line-height:24px}
 .mwAsk{position:absolute;left:50%;bottom:calc(14px + var(--sb,0px));width:min(362px,calc(100% - 20px));box-sizing:border-box;border-radius:18px;padding:12px 14px 14px;color:#fff3df;text-align:center;pointer-events:auto;font-family:Figtree,system-ui,sans-serif}
 .mwAsk b{display:block;font:900 22px/1.15 Fraunces,Georgia,serif}.mwAsk p{margin:2px 0 9px;font-weight:650;font-size:15px;line-height:1.35;color:#f1dcbd}.mwAsk div{display:flex;flex-direction:column;gap:7px}
@@ -93,7 +93,7 @@ export function createSession(api) {
     const react = (p, kind, len, wait = 0) => { p.re = { kind, len, t: -wait }; };
 
     /* ------------------------------------------------ THE FRAME: every head there is, the counter in front of them, over the four glasses. The same for the work and the tasting */
-    let rack = null, foot = 0, view = null, low = null, lowK = 0; const dim = [], hid = []; let unfold = null;
+    let rack = null, foot = 0, view = null, low = null, lowK = 0; const dim = [], hid = [], eye = api.stage3.camera, near0 = eye.near, lens = (n) => { eye.near = n; eye.updateProjectionMatrix(); }; let unfold = null;
     const place = (bottom) => { const W = innerWidth, H = innerHeight; return fit({ a: -0.22, tilt: tall ? 0.4 : flat ? 0.24 : 0.28, fov: 30, W, H, min: 3.4, rect: [tall ? 18 : 24, tall ? 100 : flat ? (n > 4 ? 58 : 46) : 96, W - (tall ? 18 : 24), bottom], pts: P.flatMap(p => [[p.x, p.y, p.lift + HEAD, 0.43], ...(p.row ? [] : [[2.2, p.y, 1.08, 0]])]) }); };
     const spot = { x: 1, y: 6.6, h: 1.5 }; let hush = null, hushK = 0, tense = 0;
     const cam = (t) => {
@@ -107,14 +107,14 @@ export function createSession(api) {
 
     /* ------------------------------------------------ WHAT IS SAID. The front ones speak on the counter under them, whoever stands behind over everybody's heads. Nothing sits on a face */
     const tags = [];
-    const says = (p, text, stat, len = 1.35) => { for (const g of tags) if (g.p === p) g.end = Math.min(g.end, g.t + 0.1); const e = div('mwTag' + (p.row ? '' : ' dn'), stage, (stat ? api.STAT[stat][2] : '') + '<b></b>'); if (stat) e.style.setProperty('--c', api.STAT[stat][1]); else e.style.paddingLeft = '12px'; e.lastChild.textContent = text; e.style.display = 'flex'; tags.push({ p, e, t: 0, end: len, w: e.offsetWidth, h: e.offsetHeight }); };
+    const says = (p, text, stat, len = 1.35, up = !!p.row) => { for (const g of tags) if (g.p === p) g.end = Math.min(g.end, g.t + 0.1); const e = div('mwTag' + (up ? '' : ' dn'), stage, (stat ? api.STAT[stat][2] : '') + '<b></b>'); if (stat) e.style.setProperty('--c', api.STAT[stat][1]); else e.style.paddingLeft = '12px'; e.lastChild.textContent = text; e.style.display = 'flex'; tags.push({ p, up, e, t: 0, end: len, w: e.offsetWidth, h: e.offsetHeight }); };
     const hushed = () => { for (const g of tags) g.end = Math.min(g.end, g.t + 0.12); };
     const stepTags = (dt) => {
       const F = P.map(p => api.faceOf(p.key)), over = Math.min(...F.filter(Boolean).map(f => f[1] - f[2])), under = Math.max(...P.map((p, i) => (F[i] && !p.row ? F[i][1] + F[i][2] : 0)));
       for (const g of tags) { g.t += dt; const f = F[g.p.i]; g.x = clamp((f ? f[0] : innerWidth / 2) - g.w / 2, 8, innerWidth - g.w - 8); g.tip = clamp((f ? f[0] : 0) - g.x, 16, g.w - 16); }
       tags.forEach((g, i) => {
-        for (let j = i + 1; j < tags.length; j++) { const u = tags[j]; if (!!u.p.row === !!g.p.row && g.x < u.x + u.w + 6 && u.x < g.x + g.w + 6) g.end = Math.min(g.end, g.t + 0.1); }
-        const k = calm() ? 1 : back(Math.min(1, g.t / 0.22), 1.6), y = g.p.row ? Math.max(6, over - g.h - 12) : Math.max(under + 9, Math.min(screen(2.3, g.p.y, 1.08)[1] + 6, foot - g.h - 9)); g.e.style.setProperty('--tip', g.tip.toFixed(1) + 'px'); css(g.e, 'opacity', String(ease((g.end - g.t) / 0.16).toFixed(3))); css(g.e, 'transform', 'translate(' + g.x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, k).toFixed(3) + ')');
+        for (let j = i + 1; j < tags.length; j++) { const u = tags[j]; if (u.up === g.up && g.x < u.x + u.w + 6 && u.x < g.x + g.w + 6) g.end = Math.min(g.end, g.t + 0.1); }
+        const k = calm() ? 1 : back(Math.min(1, g.t / 0.22), 1.6), y = g.up ? Math.max(6, over - g.h - 12) : Math.max(under + 9, Math.min(screen(2.3, g.p.y, 1.08)[1] + 6, foot - g.h - 9)); g.e.style.setProperty('--tip', g.tip.toFixed(1) + 'px'); css(g.e, 'opacity', String(ease((g.end - g.t) / 0.16).toFixed(3))); css(g.e, 'transform', 'translate(' + g.x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, k).toFixed(3) + ')');
       });
       for (let i = tags.length; i--;) if (tags[i].t >= tags[i].end) { tags[i].e.remove(); tags.splice(i, 1); }
     };
@@ -127,7 +127,8 @@ export function createSession(api) {
     const statOf = (b) => Math.max(0, STATS.indexOf(b.stat));
     const idea = (b, i, room_) => { const p = by(b.who), s = statOf(b); if (!b.sip) react(p, 'idea', 0.95); give(p, s, b.v); if (b.sip) says(p, pick(SAYS[b.stat], 'sip', i), b.stat, 1.5); else if (room_ > 0.72 && dice('talk', i) < 0.62) due(c + 0.4, () => { if (!hush) says(p, pick(IDEAS[b.stat], 'say', i), b.stat); }); for (const q of P) if (q !== p && !q.re && !hands.includes(q) && dice('see', i, q.i) < 0.3) react(q, 'nod', 0.9, 0.25); };
     /* NOTHING IN HERE MAY LOOK AT WHICH IT IS */
-    const hold = (who, i, len) => { const p = by(who); hush = { p, t: 0, len }; hushed(); react(p, 'hold', 60); for (const q of P) if (q !== p) q.re = null; noise.breath(len); says(p, pick(WAIT, 'wait', i), null, len); };
+    const hold = (who, i, len) => { const p = by(who); hush = { p, t: 0, len }; hushed(); STATS.forEach((_, i) => { if (flags[i] < 8) { flags[i] = 9; rack.flag(i, ''); } }); react(p, 'hold', 60); for (const q of P) if (q !== p) q.re = null; noise.breath(len); says(p, pick(WAIT, 'wait', i), null, len, !tall || !!p.row);   // from this near the counter is gone from a wide screen: over their heads instead
+    };
     const won = (b) => { const p = by(b.who), s = statOf(b); hush = null; hushed(); react(p, 'eureka', 1.7); x[s] += b.v; tally.set(x); api.inspire(p.key, s, b.v, b.run, tally, () => hop(p)); P.forEach((q, j) => { if (q !== p) react(q, dice('joy', c, j) < 0.55 ? 'cheer' : 'clap', 1.15 + dice('joy2', j) * 0.5, 0.12 + dice('joy3', j) * 0.25); }); };
     const lost = (b, i) => { const p = by(b.who); hush = null; hushed(); react(p, 'shrug', 1.9); noise.lost(i); says(p, pick(LOST, 'lost', i), null, 1.7); due(c + 0.55, () => give(p, statOf(b), b.v)); P.forEach((q, j) => { if (q !== p && dice('laugh', i, j) < 0.8) react(q, 'laugh', 1.2 + dice('l2', j) * 0.4, 0.45 + dice('l3', j) * 0.3); }); };
     const sipIt = (b) => { const p = by(b.who); react(p, 'sip', 1.5); noise.sip(1); };
@@ -141,11 +142,11 @@ export function createSession(api) {
     let card = null, askT = 0;
     function ask() {
       const k = lw.ask, [h, line, opts] = (o.ask || PLAIN_ASK)(k); st = 'ask'; todo = []; hushed(); askT = 0; css(skip, 'display', 'none'); css(quick, 'display', 'none'); noise.hop();
-      card = div('mwAsk wood', stage, '<b></b><p></p><div>' + opts.map(q => '<button data-a="' + q[0] + '">' + q[1] + '<small>' + q[2] + '</small></button>').join('') + '</div>'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', h + '. ' + line); card.querySelector('b').textContent = h; card.querySelector('p').textContent = line; low = place(card.offsetTop - (flat ? 8 : 16));
+      document.body.classList.add('mwQ'); card = div('mwAsk wood', stage, '<b></b><p></p><div>' + opts.map(q => '<button data-a="' + q[0] + '">' + q[1] + '<small>' + q[2] + '</small></button>').join('') + '</div>'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', h + '. ' + line); card.querySelector('b').textContent = h; card.querySelector('p').textContent = line; low = place(card.offsetTop - (flat ? 8 : 16));
       for (const p of P) p.want = p.row || !hands.includes(p) ? pick(['chin', 'peer', 'lean', 'cross'], 'ask', p.i) : p.want; react(me, 'sip', 1.6);
       card.addEventListener('click', async (e) => {
         e.stopPropagation(); const b = e.target.closest('button'); if (!b || st !== 'ask') return; st = 'told'; const q = opts.find(q => q[0] === b.dataset.a), was = lw.beats.length; let got = null; try { got = o.advise && await o.advise(k, q[0]); } catch (_) {}
-        if (got && got.beats) lw = got; else lw = { ...lw, ask: 0 }; card.remove(); card = null; st = 'work'; css(skip, 'display', 'block'); css(quick, 'display', 'block'); noise.point(1, 1); says(me, q[1] + '.', null, 1.5); for (const p of P) if (p !== me) react(p, 'nod', 1, 0.15 + dice('n', p.i) * 0.3); run(Math.min(was, lw.beats.length), 0.5, 1.1);
+        if (got && got.beats) lw = got; else lw = { ...lw, ask: 0 }; card.remove(); card = null; document.body.classList.remove('mwQ'); st = 'work'; css(skip, 'display', 'block'); css(quick, 'display', 'block'); noise.point(1, 1); says(me, q[1] + '.', null, 1.5); for (const p of P) if (p !== me) react(p, 'nod', 1, 0.15 + dice('n', p.i) * 0.3); run(Math.min(was, lw.beats.length), 0.5, 1.1);
       });
       const first = card.querySelector('button'); if (first) first.focus({ preventScroll: true });
     }
@@ -190,6 +191,7 @@ export function createSession(api) {
         rack.step(1, true, from, true); foot = rack.el.offsetTop; view = place(foot - (flat ? 6 : tall ? 46 : 30)); room.ink(ink.getHex ? ink.getHex() : ink);
         /* the pink wall everything shiny reflects (look.js `studio`) lies right across the counter from this near: the counter shines less while this is up. And the lamps hang in front of them */
         const met = new Set(); api.stage3.world.traverse(q => { if (q.userData.piece === 'lamps' && q.visible) { q.visible = false; hid.push(q); } for (const m of [].concat(q.material || [])) if (m.isMeshPhysicalMaterial && !m.transparent && m.metalness < 0.5 && !met.has(m)) { met.add(m); dim.push([m, m.envMapIntensity]); m.envMapIntensity *= 0.1; } });
+        lens(0.2);   // a shaker held up close to it is not cut open
         unfold = room.fold([2.0, 2.3, 7.12, 7.42, 1.17]);   // the soda gun stands right where a chin is
         head(lw.last ? 'Last round.' : lw.of ? 'Round ' + lw.n + ' of ' + lw.of : 'After hours', 1.6); let lead = SESSION.open;
         if (lw.pours) { const s = Math.max(0, STATS.indexOf(lw.aim)); due(1.7, () => { head(lw.pours === 1 ? 'Your perfect pour goes in.' : 'Your ' + lw.pours + ' perfect pours go in.', 1.9); react(me, 'cheer', 1.3); give(me, s, lw.pours, Math.min(5, lw.pours)); }); lead += SESSION.pours; }
@@ -206,10 +208,10 @@ export function createSession(api) {
         if (st === 'work') direct(Math.floor(c / 3.6)); rack.step(dt, st !== 'ask' && st !== 'told', vals, calm()); titleT += dt; css(title, 'opacity', String(swell(titleT, titleN, 0.2, 0.3).toFixed(3)));
         for (const p of P) { p.t += dt * (hush ? 1 - ease(hushK) * 0.97 : 1); if (p.want !== p.kind) { p.k = Math.max(0, p.k - dt / 0.2); if (!p.k) { p.kind = p.want; p.t = JOBS[p.kind] ? 0 : dice('t', p.i, c) * 4; } } else p.k = Math.min(1, p.k + dt / 0.34); if (p.re) { p.re.t += dt; if (p.re.t >= p.re.len) p.re = null; } }
         const lead = P.find(p => p.kind === way && p.k > 0.9 && p.kit >= 0); if (lead && !hush && st === 'work') { const [marks, len, name] = JOBS[way], u = (lead.t % len) / len; for (const a of marks) if (a <= u && a > u - dt / len) noise[name](); }
-        stepTags(dt); room.stack(P.filter(p => p.lift > 0.1).map(p => [p.x, p.y, p.lift])); const cs = cam(t);
+        css(quick, 'opacity', String(ease((5 - c) / 0.4).toFixed(2))); stepTags(dt); room.stack(P.filter(p => p.lift > 0.1).map(p => [p.x, p.y, p.lift])); const cs = cam(t);
         return { cam: cs, lit: true, cut: true, cast: P.map(p => { const to = Math.atan2(cs.at[0] - p.x, -(cs.at[1] - p.y)), sip = p.re && p.re.kind === 'sip' && p.re.t > 0, g = p.kind === 'glass' || sip; return { key: p.key, x: p.x, y: p.y, yaw: mix(PI / 2, to, 0.8), mode: 'stand', look: p.c.look, lift: p.lift, wear: { ...p.c.wear, act: pose(p), ...(g ? { carry: [ink], fill: p.kind === 'glass' && c - sipAt > p.sip + 0.45 ? 0.55 : 0.95, big: 1.25 } : {}) } }; }) };
       },
-      stop() { api.ground(); room.stack([]); rack = null; for (const [m, k] of dim) m.envMapIntensity = k; for (const q of hid) q.visible = true; if (unfold) unfold(); },
+      stop() { document.body.classList.remove('mwQ'); lens(near0); api.ground(); room.stack([]); rack = null; for (const [m, k] of dim) m.envMapIntensity = k; for (const q of hid) q.visible = true; if (unfold) unfold(); },
     }, then);
   }
   return { play };

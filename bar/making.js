@@ -12,10 +12,10 @@
 import * as THREE from './three.min.js?v=1';
 import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=132';
 import { U } from './figure.js?v=16';
-import { wearOpts } from './render.js?v=190';
+import { wearOpts } from './render.js?v=191';
 import { late } from './late.js?v=3';
 const { STATS, clamp, ease, easeOut, back, mix, swell, fillOf, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
-const { STAT } = await late('./labpage.js?v=19');
+const { STAT } = await late('./labpage.js?v=20');
 
 const PI = Math.PI, TAU = PI * 2;
 const INK = 0x2a1c18, CREAM = 0xf6efdc, STEEL = 0xb4c2d2, DARK = 0x66748a, GOLD = 0xf2bd45, BRASS = 0xe0a83a;
@@ -393,7 +393,7 @@ export function createMaking(lent, more = {}) {
   let burst = null;
   function inspire(who, i, v, many, tally, from) {
     const vs = split(v, clamp(many || 4, 1, 6)); room.light(who); noise.inspired(); burst = { t: 0, who, up: false }; say.style.setProperty('--c', STAT[STATS[i]][1]); const at = from(); burst.up = !at[2];
-    vs.forEach((v, n) => { const u = vs.length > 1 ? n / (vs.length - 1) - 0.5 : 0; launch({ i, v, tally, x0: at[0], y0: at[1], hop: at[2] ? 14 : at[1] < 90 ? 6 : 48 + (1 - Math.abs(u) * 2) * 30, lean: u * 150, wait: 0.32 + n * 0.1, len: 1.3, mute: n > 0 }); });
+    vs.forEach((v, n) => { const u = vs.length > 1 ? n / (vs.length - 1) - 0.5 : 0; launch({ i, v, tally, x0: at[0], y0: at[1], hop: at[2] ? 14 : at[1] < 90 ? 6 : 48 + (1 - Math.abs(u) * 2) * 30, lean: clamp(at[0], 98, innerWidth - 106) - at[0] + u * 150, wait: 0.32 + n * 0.1, len: 1.3, mute: n > 0 }); });
   }
   const letters = [...say.children];
   function stepBurst(dt) {
@@ -471,7 +471,7 @@ export function createMaking(lent, more = {}) {
     /* every point still in the air is down, as if it had landed */
     ground() { for (const p of pts) if (!p.done) { p.done = true; p.sung = false; p.to = null; css(p.el, 'display', 'none'); } },
     /* THE SESSION, watched. `o`: { lw, way, best, ask?, advise? }, or 'q' or nothing for the one the rules have just run. See session.js. `then` always runs, once */
-    session(o, then) { const w = o && o.lw ? o : sessionOf(o); if (!w.lw) { if (then) then(); return false; } loadSession().then(() => ses.play(w, then), () => { if (then) then(); }); return true; },
+    session(o, then) { const w = o && o.lw ? o : sessionOf(o); if (!w || !w.lw) return false; loadSession().then(() => ses.play(w, then), () => { if (then) then(); }); return true; },
     /* shown somewhere else already, as `result.lab.open` has them: [{ kind, id }]. No card for these */
     told(list) { for (const e of list || []) told.add(keyOf(e.kind === 'classic' ? e : { of: e.kind, id: e.id })); }, faces: () => (scene && scene.s.who ? scene.s.who() : []).map(k => [k, faceOf(k)]), tags: () => [...stage.querySelectorAll('.mwTag,.anTag,.mwTitle,.mwAsk'), say].filter(e => e.style.display && e.style.display !== 'none' && +(e.style.opacity || 1) > 0.05).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }), dots: () => pts.filter(p => !p.done && p.t >= 0 && p.el.style.display !== 'none' && p.el.style.visibility !== 'hidden').map(p => { const b = p.el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }),
     note, cards: (list, done) => openCard(list, done), awards: (a, then) => loadNight().then(() => night.play(a, then), () => { if (then) then(); }), loadNight, look(o) { look = o; },
