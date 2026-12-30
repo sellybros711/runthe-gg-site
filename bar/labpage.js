@@ -154,7 +154,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
   late('./lantern.js?v=8');   // here before a win can need it
-  let show = null; late('./making.js?v=1').then((M) => { show = M.createMaking(lent, { part: (k, i) => k === 'flavors' ? [WAY[i] + ' flavor', WAY_ART[i]] : k === 'glasses' ? GLASS[i] : k === 'garnish' && TRIM[i] ? [TRIM[i][0], trimArt(i)] : null }); });   // the making of it, watched
+  let show = null; late('./making.js?v=1').then((M) => { show = M.createMaking(lent, { part: (k, i) => k === 'flavors' ? [WAY[i] + ' flavor', WAY_ART[i]] : k === 'glasses' ? GLASS[i] : k === 'garnish' && TRIM[i] ? [TRIM[i][0], trimArt(i)] : null, best: (lab) => R.bestSoFar ? R.bestSoFar(lab) : null, drink: inWorks }); });   // the making of it, watched
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -182,9 +182,16 @@ export function createLabpage(lent) {
   const stats = (x) => '<div class="stats">' + R.STATS.map((k, i) => '<div style="--c:' + STAT[k][1] + '">' + STAT[k][2] + '<span>' + STAT[k][0] + '</span><u><s style="width:' + Math.round(Math.min(100, 103 * x[i] / (x[i] + 50))) + '%"></s></u><em>' + x[i] + '</em></div>').join('') + '</div>';
   const recipeLine = (i) => i.map(([id, n]) => nm(id) + ' ' + n).join(', ');
   const called = (d) => { const r = R.rateOf(CONFIG, d, nextNo()); return r > 0.055 ? 'Famous' : r > 0.029 ? 'Popular' : r > 0.012 ? 'Known' : 'Quiet'; };
+  /* the words of question `k` on a drink: [head, line, [[answer, label, what it does]]]. The session asks it too (session.js) */
+  function asked(k, p = L().p) {
+    const four = R.recipeOf(p).length === 4, Q = k === 1 ? ['First taste', 'You try a spoonful. What does it need?', [['push', 'Push the kick', 'More Kick, a little less Taste. One more part of ' + low(p.b) + '.'], ['smooth', 'Smooth it out', 'More Taste, less Kick. One more part of its biggest mix-in.'], ['leave', 'Leave it', 'It\'s good as it is.']]]
+      : ['Last touch', 'One more round. How does it end?', [['dress', 'Dress it up', 'Much more Looks.'], ['odd', 'Try something odd', 'Much more Twist, a little less Taste.'], ['simple', 'Keep it simple', 'A little more Taste.' + (four ? ' The smallest pour goes.' : '')]]];
+    return Q;
+  }
+  /* what a session needs to know of the drink it is on */
+  const inWorks = (id) => { const l = L(), q = l.q && l.q.id === id ? 'q' : '', p = q ? l.q : l.p; return !p ? {} : { ink: known(p) ? renderer.ink(tint(R.recipeOf(p))) : null, ask: (k) => asked(k, p), advise: (k, a) => { command(lent.S, 'advise', k, a); later(); return lent.S.lw; } }; };
   function question(k) {
-    const p = L().p, four = R.recipeOf(p).length === 4, Q = k === 1 ? ['First taste', 'You try a spoonful. What does it need?', [['push', 'Push the kick', 'More Kick, a little less Taste. One more part of ' + low(p.b) + '.'], ['smooth', 'Smooth it out', 'More Taste, less Kick. One more part of its biggest mix-in.'], ['leave', 'Leave it', 'It\'s good as it is.']]]
-      : ['Last touch', 'One more night. How does it end?', [['dress', 'Dress it up', 'Much more Looks.'], ['odd', 'Try something odd', 'Much more Twist, a little less Taste.'], ['simple', 'Keep it simple', 'A little more Taste.' + (four ? ' The smallest pour goes.' : '')]]];
+    const Q = asked(k);
     return '<div class="box" data-q="' + k + '"><b class="t">' + Q[0] + '</b><p>' + Q[1] + '</p>' + Q[2].map(([id, t, s]) => '<button data-advise="' + k + ':' + id + '">' + t + '<small>' + s + '</small></button>').join('') + '<p>You can skip this one. It\'ll stay as it is.</p></div>';
   }
   const houses = () => { const H = S().layout.house || {}; return Object.keys(H).filter(l => L().d.some(d => d.id === H[l]) && lineOpen(CONFIG, S().built, l)).slice(0, O.menu); };
@@ -338,7 +345,6 @@ export function createLabpage(lent) {
   /* ---------------------------------------------------------------- the night: a token hops to the jar */
   let flying = 0;
   function token(f, at) {
-    if (show) return show.token(f, at);
     const k = STAT[f.text], to = lent.jarAt(); if (!k || flying > 2 || !to) return; flying++;
     const t = document.createElement('i'); t.className = 'tok'; t.setAttribute('aria-hidden', 'true'); t.style.setProperty('--c', k[1]); t.innerHTML = k[2] + '+' + f.v + ' ' + k[0];
     const calm = lent.calm(), from = calm ? to : at, dx = to.x - from.x, dy = to.y - from.y; t.style.left = Math.round(from.x) + 'px'; t.style.top = Math.round(from.y) + 'px'; over.appendChild(t);
@@ -366,7 +372,7 @@ export function createLabpage(lent) {
     box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !b.classList.contains('up')) return; const a = b.querySelector('.q'), w = b.querySelector('.y'); w.hidden = !w.hidden; a.hidden = !w.hidden; });
     return box;
   }
-  return { el, render, ui, fx: (f, pov) => !!show && show.fx(f, pov), closing: (then) => !!show && show.closing(then), show: () => show, warm, book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; if (RB) RB.open(); },
+  return { el, render, ui, /* the session just run, watched: `then` runs at its end */ session: (then) => !!show && show.session(null, then), fx: (f) => !!show && show.fx(f), closing: (then) => !!show && show.closing(then), show: () => show, warm, book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => making || !!going, up: () => up, close() { if (making || going) { making = false; going = 0; up = false; mk.classList.remove('on'); document.body.classList.remove('making'); } D = null; typed = null; refused = ''; lineSel = null; view = 'home'; if (RB) RB.open(); },
     cap, capSays, fame: (id) => { const d = L().d.find(o => o.id === id); return d ? RUNGS[R.rungOf(d)] : null; },
     total: (id) => { const d = L().d.find(o => o.id === id); return d ? R.totalOf(d) : 0; }, houses, draft: () => D };
 }

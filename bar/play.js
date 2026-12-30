@@ -7,7 +7,7 @@
 import { CONFIG } from './config.js?v=113';
 import { canPlace, canHang, canSpot, placeOf } from './map.js?v=61';
 import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes, shopNow, played } from './sim.js?v=130';
-import { wearOpts } from './render.js?v=189';
+import { wearOpts } from './render.js?v=190';
 import { seasonWear } from './people.js?v=58';
 import { seasonOf } from './street.js?v=116';
 import { loadNew } from './room.js?v=132';
@@ -344,7 +344,7 @@ function floatAt(x, y, h, text, cls, id) {
 /* A LINE SOMEBODY SAYS STAYS OVER THEM FOR AS LONG AS IT IS UP, as they walk and as the view moves (the owner: "It should always remain over the person who said it"). It can be read, all of it: it is
    on the screen, drawn over every chip and name, and clear of the other lines, their own chip, their face and what is fixed to the screen. It takes no tap. `stepSays` places it each frame,
    after the room is drawn, so it is never a frame behind. It moves with their face to the dot. Only its place beside them eases, when the old one is no good any more. (WHY.md) */
-const SAY_FIXED = '#top,#chips,.mwRack,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on', SAY_GAP = 9, SAY_EDGE = 6, SAY_HEAD = 1.55, SAY_LOOK = 250, SAY_STAY = 40, TAIL = 8;
+const SAY_FIXED = '#top,#chips,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on', SAY_GAP = 9, SAY_EDGE = 6, SAY_HEAD = 1.55, SAY_LOOK = 250, SAY_STAY = 40, TAIL = 8;
 const says = [], sayCam = {}, sayWas = {}, sayP = {}; let sayRects = [], sayAt = 0, sayT = 0;
 const sayFit = (v, size, most) => Math.max(SAY_EDGE, Math.min(most - SAY_EDGE - size, v));
 function speak(el, x, y, h, id) {
@@ -625,7 +625,7 @@ function drawOverlays() {
     if (sfx && !late) sound[sfx]();
     /* a regular's new heart, or a coaster won: a small card up top, over the room or the pour alike */
     if (f.k === 'coaster') { if (hub.S.phase !== 'closed') toast(coasterArt(CONFIG, coasterOf(f.text)), 'A new coaster', coasterName(coasterOf(f.text)), 'cst'); continue; }
-    if (labp && labp.fx(f, !!pov)) continue;
+    if (labp && labp.fx(f)) continue;
     if (f.k === 'idea' || f.k === 'thimble') { if (pov) { if (f.k === 'idea' && fxLater.length < 8) fxLater.push(f); } else if (labp) { const q = f.id ? hub.S.patrons.find(p => p.id === f.id) : null; renderer.project(q ? q.x : f.x, q ? q.y : f.y, 1.9, pt); if (f.k === 'thimble' && q) floatAt(q.x + 0.3, q.y, 3.0, labp.sip(f), 'say', q.id); if (!offScreen(pt)) labp.token(f, { x: pt.x, y: pt.y }); } continue; }
     if (f.k === 'gigoff') { toast(ICON.cash(), 'Money back', f.text, 'he'); continue; }
     if (f.k === 'heart' && f.up) toast(heartArt(true), CONFIG.regulars.list[f.who].name + ' · ' + f.up + (f.up === 1 ? ' heart' : ' hearts'), gives(f.who, f.up), 'he');
@@ -1376,7 +1376,7 @@ function christen() {
 }
 /* ORIGINALS (labpage.js): the drinks the pub makes up. Here before the first look inside for a pub that has one, and with the shop for the rest */
 let labp = null, labpComing = null;
-const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=18')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
+const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=19')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
   banner, clear: () => !hub.paused && !rest && !(vis && /in|talk|say/.test(vis.phase)) && !deco.open && !document.querySelector('#results.on,#restCard.on,#chapCard.on,#scrim.on'), closeShop: () => deco.close(), openShop: () => { if (shopOn()) deco.show('originals'); }, jarAt() { const [x, y] = renderer.jarAt; renderer.project(x, y, 1.1, jarPt); jarPt.x = Math.max(24, Math.min(innerWidth - 24, jarPt.x)); jarPt.y = Math.max(80, Math.min(innerHeight - 40, jarPt.y)); return jarPt; } }); if (deco.open) deco.render(); }));
 const jarPt = { x: 0, y: 0 };
 const deco = (() => {

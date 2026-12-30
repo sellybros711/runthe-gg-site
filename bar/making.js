@@ -1,22 +1,23 @@
-/* Run The Pub: THE MAKING OF A DRINK, watched (the owner: "I want it to be a very fun process to watch"). Somebody at work with real tools, points that
- * hop off them and fly to a rack of four little glasses, a burst of inspiration, the tasting after close, and the card that says what you found.
+/* Run The Pub: THE MAKING OF A DRINK, watched (the owner: "I want it to be a very fun process to watch"). What the session after hours (session.js) and Awards Night (awardsnight.js)
+ * stand on: the tools and what hands do with them, points that hop off somebody and fly into a glass, the way a scene is put up, and the card that says what you found.
  *
- * It loads late. Drawing only: the rules never read a thing here, and nothing here waits on them. `scene-api` in the knowledge base has the hooks.
- *   createMaking(lent)   one of them, for the page. `lent` is what labpage.js is lent
- *   .ui(dt, ui)          once a frame, before the room is drawn: moves everything, and puts a scene's camera and people on `ui.movie`
- *   .fx(f, pov)          something the rules said ('idea', 'inspired', 'ppoint', 'unlock', 'classic'). True when it is taken care of
- *   .closing(then)       after close, before the night's card: the tasting, then the awards. True when it plays, and `then` runs at its end
+ * NOTHING OF IT IS SEEN WHILE THE PUB IS SERVING. It loads late. Drawing only: the rules never read a thing here, and nothing here waits on them.
+ *   createMaking(lent)      one of them, for the page. `lent` is what labpage.js is lent
+ *   .ui(dt, ui)             once a frame, before the room is drawn: moves everything, and puts a scene's camera and people on `ui.movie`
+ *   .session(o, then)       the session just run (`S.lw`), watched up close. session.js says what `o` is
+ *   .fx(f)                  something the rules said ('unlock', 'classic'). True when it is taken care of
+ *   .closing(then)          after close, before the night's card: Awards Night when there is one. True when it plays, and `then` runs at its end
  *
- * EVERYTHING MOVES BY `dt`, never by a clock of its own, so it stands still while the night does and a film of it can be stepped. */
+ * EVERYTHING MOVES BY `dt`, never by a clock of its own, so it stands still while the page does and a film of it can be stepped. */
 import * as THREE from './three.min.js?v=1';
 import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=132';
 import { U } from './figure.js?v=16';
-import { wearOpts } from './render.js?v=189';
+import { wearOpts } from './render.js?v=190';
 import { late } from './late.js?v=3';
-const { STATS, clamp, ease, easeOut, back, mix, swell, fillOf, split, createTally, flight, HOP, REST, stackOf, wayOf } = await late('./tally.js?v=1');
-const { STAT } = await late('./labpage.js?v=18');
+const { STATS, clamp, ease, easeOut, back, mix, swell, fillOf, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
+const { STAT } = await late('./labpage.js?v=19');
 
-const PI = Math.PI, TAU = PI * 2, SPOT = [1.25, 7.0];   // where a drink in the works is made: at the bar, in front of its jar
+const PI = Math.PI, TAU = PI * 2;
 const INK = 0x2a1c18, CREAM = 0xf6efdc, STEEL = 0xb4c2d2, DARK = 0x66748a, GOLD = 0xf2bd45, BRASS = 0xe0a83a;
 const wave = (t, hz) => Math.sin(t * hz * TAU);
 
@@ -25,11 +26,15 @@ const TOOLS = {
   /* a two piece tin: steel, a brass waist, a cap */
   tin: (B) => B.lathe([[3.1, -7.4, DARK], [3.5, -7.2], [4.5, 1.6], [4.7, 1.7, GOLD], [4.7, 3, GOLD], [4.4, 3.1], [4.1, 5.4], [2.7, 7.7], [2.3, 7.8, DARK], [2.3, 8.3, DARK], [2.5, 8.4], [2.4, 10.6], [1.5, 11.3], [0, 11.5]], 14, STEEL),
   /* a bar spoon stood on its tip: a bowl, a twisted stem, a red bead on top */
-  spoon: (B) => { B.push(0, 1.1, 0, 0, 0, 0, 1, 1.5, 0.45).ball(0, 0, 0, 1.25, STEEL, 9, 6).pop(); for (let k = 0; k < 10; k++) B.rod([Math.sin(k) * 0.12, 2.4 + k * 1.75, 0], [Math.sin(k + 1) * 0.12, 4.2 + k * 1.75, 0], 0.5, k % 2 ? 0xf2f6fa : DARK, 5); B.ball(0, 20.6, 0, 1.3, 0xd8352e, 8, 5); },
+  spoon: (B) => { B.push(0, 1.1, 0, 0, 0, 0, 1, 1.5, 0.45).ball(0, 0, 0, 1.25, STEEL, 9, 6).pop(); for (let k = 0; k < 7; k++) B.rod([Math.sin(k) * 0.12, 2.4 + k * 1.75, 0], [Math.sin(k + 1) * 0.12, 4.2 + k * 1.75, 0], 0.5, k % 2 ? 0xf2f6fa : DARK, 5); B.ball(0, 15.3, 0, 1.2, 0xd8352e, 8, 5); },
   /* a muddler: turned maple with a dark foot */
   muddler: (B) => B.lathe([[1.7, 0, INK], [2, 0.4, INK], [1.9, 3.2, 0x6a3a1c], [1.45, 5], [1.25, 10], [1.6, 12], [2.3, 14.6], [2.1, 16.6], [1.1, 17.6], [0, 17.8]], 11, 0xd99a58),
   /* a coin of orange peel, and the match held to it */
   peel: (B) => { B.push(0, 0, 0, 0.5, 0, 0.3).lathe([[0, 0.1, CREAM], [2.6, 0.3, CREAM], [3.2, 0.9, 0xffa02e], [2.7, 1.1, 0xff8a1c], [0, 1.2, 0xff8a1c]], 12, 0xff8a1c).pop(); B.rod([1.2, -3.4, 0], [4.8, 1.6, 0.6], 0.34, 0xe8c890, 5); B.ball(4.8, 1.7, 0.6, 0.55, 0xc0302a, 6, 4); },
+  /* a cloth, a pad and a pencil, for whoever is not on the drink itself */
+  cloth: (B) => { B.push(0, 0, 0, 0.3, 0, 0, 1, 0.55, 1).ball(0, 0, 0, 3, 0xf4efe4, 9, 6).pop(); B.push(1.8, -1.9, 0.5, 0, 0, 0.5, 0.9, 1.4, 0.5).ball(0, 0, 0, 1.7, 0xe4ddd0, 7, 5).pop(); B.push(-1.6, -1.7, 0.2, 0, 0, -0.4, 0.8, 1.5, 0.5).ball(0, 0, 0, 1.6, 0xd8e6f0, 7, 5).pop(); },
+  pad: (B) => { B.bx(-3.3, 3.3, -4.2, 4.2, -0.5, 0.2, 0x8a2f26, { r: 0.3 }); B.bx(-2.9, 2.9, -3.9, 3.7, 0.2, 0.5, CREAM, { r: 0.1 }); B.bx(-3.3, 3.3, 3.6, 4.5, -0.6, 0.7, GOLD, { r: 0.2 }); for (let i = 0; i < 4; i++) B.bx(-2.2, 2.2 - i % 2 * 1.4, 2 - i * 1.5, 2.3 - i * 1.5, 0.5, 0.56, 0x6a7a8a, { r: 0 }); },
+  pencil: (B) => { B.rod([0, 0, 0], [0, 1.1, 0], 0.18, INK, 5); B.rod([0, 1, 0], [0, 7.5, 0], 0.5, 0xf0b429, 6); B.rod([0, 7.5, 0], [0, 8.6, 0], 0.55, 0xe07a7a, 6); },
   /* what goes in first: a bottle with a cream label and a spout. Its mouth is at the origin, so it pours from there */
   bottle: (B) => B.lathe([[0, -17.5, 0x6a2c12], [3, -17.5], [3.3, -17], [3.3, -13.6], [3.4, -13.5, CREAM], [3.4, -9.2, CREAM], [3.3, -9.1], [3.2, -7.6], [1.5, -5], [1.3, -2.4], [1.7, -2.3, GOLD], [1.6, -1.3, GOLD], [0.6, -1.2, STEEL], [0.5, 0, STEEL], [0, 0, STEEL]], 12, 0xb4531e),
 };
@@ -45,22 +50,22 @@ const HAPPY = { eyes: 3, mouth: 1, lift: 1 }, WORKING = { eyes: 0, mouth: 1, lif
 const nod = (R, k, x, y = 0, z = 0) => { R.neck.rotation.x += (x - R.neck.rotation.x) * k; R.head.rotation.x += (x * 0.4 - R.head.rotation.x) * k; R.head.rotation.y += (y - R.head.rotation.y) * k; R.head.rotation.z += z * k; };
 const LOOP = 7;
 const WORK = {
-  /* shaker up beside the ear, the other hand on a hip. Then it goes up in the air, over, and is caught */
+  /* shaker beside the shoulder and never over a face, the other hand on a hip. Then it goes up in the air, over, and is caught */
   shake(R, k, t, H) {
     const c = (t % LOOP) / LOOP, on = ease(c / 0.06) * ease((0.7 - c) / 0.06), s = wave(t, 4.2) * on, toss = c > 0.78 && c < 0.92 ? (c - 0.78) / 0.14 : -1, dip = toss >= 0 ? Math.sin(toss * PI) : 0;
     R.hips.position.x += wave(t, 1.05) * 0.018 * k; R.spine.rotation.z += (0.07 + s * 0.02) * k; R.spine.rotation.y += -0.16 * k; R.chest.scale.y += s * 0.006 * k;
     R.reach(R.Rt, R.hips, 12.5, 6, 4, k);
-    R.reach(R.L, R.chest, mix(-19.5, -17, dip) + s * 0.8, 27 + s * 5 - dip * 7, 5 - s * 2 + dip * 5, k);
+    R.reach(R.L, R.chest, mix(-20, -17, dip) + s * 0.8, 18.5 + s * 4 - dip * 5, 9 - s * 2 + dip * 3, k);
     nod(R, k, toss >= 0 ? -0.34 * Math.sin(Math.min(1, toss * 1.15) * PI) : -0.05 + s * 0.025, -0.24, 0.05);
-    if (toss < 0) H.hold('tin', R.L, k, 0, 1.2, 0.4, -0.5 + s * 0.1, 0, 0.34); else H.free('tin', R.L, k, 30 * 4 * toss * (1 - toss), toss * TAU, 0.34);
+    if (toss < 0) H.hold('tin', R.L, k, 0, 1.2, 0.4, -0.5 + s * 0.1, 0, 0.34); else H.free('tin', R.L, k, 17 * 4 * toss * (1 - toss), toss * TAU, 0.34);
     H.frost = on * k; return c > 0.92 || toss > 0.6 ? HAPPY : toss >= 0 ? WIDE : { eyes: Math.abs(s) > 0.2 && on > 0.9 && c > 0.42 ? 3 : 0, mouth: 1, lift: 0.6 };
   },
   /* round and round with the long spoon, eyes on the glass. Then a taste off the end of it */
   stir(R, k, t, H) {
-    const c = (t % LOOP) / LOOP, taste = ease((c - 0.68) / 0.09) * ease((0.95 - c) / 0.07), a = t * 1.35 * TAU, r = 2 * (1 - taste), g = [3, 3.4, 18];
+    const c = (t % LOOP) / LOOP, taste = ease((c - 0.68) / 0.09) * ease((0.95 - c) / 0.07), a = t * 1.35 * TAU, r = 2 * (1 - taste), g = [3, 0, 18];
     R.spine.rotation.x += 0.03 * k * (1 - taste); R.spine.rotation.z += wave(t, 0.675) * 0.018 * k;
     R.reach(R.Rt, R.chest, g[0] + 2.4, g[1] + 3, g[2] - 1, k); H.stand('glass', R.chest, k, ...g);
-    const top = [mix(g[0] - 3 + Math.cos(a) * r * 1.6, -5, taste), mix(29, 27.5, taste), mix(g[2] - 1 + Math.sin(a) * r * 1.6, 17.4, taste)];
+    const top = [mix(g[0] - 3 + Math.cos(a) * r * 1.6, -5, taste), mix(23.5, 27.5, taste), mix(g[2] - 1 + Math.sin(a) * r * 1.6, 17.4, taste)];
     R.reach(R.L, R.chest, top[0] - 1.6, top[1] - 5 * (1 - taste) - 3, top[2] - 1, k);
     H.between('spoon', R.chest, k, [mix(g[0] - Math.cos(a) * r * 0.9, 0.4, taste), mix(g[1] + 2.4, 30.6, taste), mix(g[2] - Math.sin(a) * r * 0.9, 15.4, taste)], top);
     nod(R, k, mix(0.02, -0.1, taste) + (c > 0.82 ? wave(t, 1.6) * 0.08 * taste : 0), mix(-0.1, -0.12, taste), 0.04); H.swirl = 1 - taste;
@@ -68,10 +73,10 @@ const WORK = {
   },
   /* down on it, and a half turn, five times. Then a good sniff of what comes up */
   muddle(R, k, t, H) {
-    const c = (t % LOOP) / LOOP, sniff = ease((c - 0.7) / 0.08) * ease((0.96 - c) / 0.07), q = (t * 1.45) % 1, down = q < 0.22 ? easeOut(q / 0.22) : 1 - ease((q - 0.34) / 0.66), p = down * (1 - sniff), g = [3, 2.4, 18];
+    const c = (t % LOOP) / LOOP, sniff = ease((c - 0.7) / 0.08) * ease((0.96 - c) / 0.07), q = (t * 1.45) % 1, down = q < 0.22 ? easeOut(q / 0.22) : 1 - ease((q - 0.34) / 0.66), p = down * (1 - sniff), g = [3, -0.6, 18];
     R.spine.rotation.x += (0.03 + p * 0.09) * k * (1 - sniff); R.hips.position.y -= p * 0.012 * k;
     const lift = sniff * 12; R.reach(R.Rt, R.chest, g[0] + 2.8, g[1] + 3 + lift, g[2] - 1, k); H.stand('glass', R.chest, k, g[0], g[1] + lift, g[2] - lift * 0.05);
-    const x = mix(g[0] - 0.6, -13, sniff), y = mix(27.5 - p * 7.5, 17, sniff), z = mix(g[2], 15, sniff);
+    const x = mix(g[0] - 0.6, -13, sniff), y = mix(23.5 - p * 7.5, 17, sniff), z = mix(g[2], 15, sniff);
     R.reach(R.L, R.chest, x, y - 2.4, z, k); H.hold('muddler', R.L, k, 0, mix(-11.6, -3, sniff), 0.4, 0.06, p * 1.2, mix(0.03, 0.5, sniff));
     nod(R, k, mix(-0.04 + p * 0.12, 0.1, sniff), 0, 0); if (q > 0.1 && q < 0.2 && sniff < 0.1) H.leaf = k; H.crush = p;
     return sniff > 0.5 ? { eyes: 2, mouth: 1, lift: 1 } : { eyes: p > 0.6 ? 3 : 0, mouth: 1, lift: 0.3 };
@@ -84,90 +89,99 @@ const WORK = {
     H.burn(k, R.L, 1.5, pinch); nod(R, k, 0.02 - pinch * 0.14, -0.2, 0); if (q > 0.52 && q < 0.62) H.spark = k;
     return pinch > 0.3 ? WIDE : { eyes: 0, mouth: q > 0.8 ? 1 : 0, lift: 0.5 };
   },
-  /* a long pour: the bottle goes up and up, the stream stays in the glass, and it is cut with a flick */
+  /* a long pour: the bottle goes up, as far as the chin, the stream stays in the glass, and it is cut with a flick */
   build(R, k, t, H) {
-    const c = (t % 4.6) / 4.6, up = ease((c - 0.14) / 0.3) * ease((0.86 - c) / 0.1), pour = clamp((c - 0.1) / 0.04) * clamp((0.74 - c) / 0.02), g = [3.4, 0, 18.5], y = mix(16, 34, up);
+    const c = (t % 4.6) / 4.6, up = ease((c - 0.14) / 0.3) * ease((0.86 - c) / 0.1), pour = clamp((c - 0.1) / 0.04) * clamp((0.74 - c) / 0.02), g = [3.4, -3.5, 18.5], y = mix(13, 19, up);
     R.spine.rotation.z += -0.05 * up * k; R.reach(R.Rt, R.chest, g[0] + 2.6, g[1] + 3, g[2] - 1, k); H.stand('glass', R.chest, k, ...g);
     const m = [g[0] + mix(-0.6, -0.2, up), y - 2, g[2]]; R.reach(R.L, R.chest, m[0] - 13.5, y + 2.4, 13.5, k); H.pour('bottle', R.chest, k, m, 1.1 + 0.75 * Math.max(pour, up)); H.stream(k * pour, R.chest, m, [m[0] + 0.2, g[1] + 6.6 * TILE, g[2]]);
     nod(R, k, 0.06 - up * 0.16, -0.1, -0.03); return up > 0.8 ? HAPPY : WORKING;
   },
 };
+/* and two jobs beside the drink: a glass dried and held to the light, and somebody who writes it all down */
+WORK.polish = (R, k, t, H) => {
+  const c = (t % 6) / 6, look = ease((c - 0.66) / 0.1) * ease((0.96 - c) / 0.08), a = t * 1.7 * TAU, g = [mix(3, 16, look), mix(1, 11, look), mix(17, 13, look)];
+  R.spine.rotation.z += wave(t, 0.42) * 0.02 * k; R.reach(R.Rt, R.chest, g[0] + 2.6, g[1] + 2, g[2] - 1, k); H.stand('glass', R.chest, k, ...g); const s = 1 - look; R.reach(R.L, R.chest, mix(-12, g[0] - 3 + Math.cos(a) * 2.2, s), mix(7, g[1] + 8 + Math.sin(a) * 2, s), mix(13, g[2] + 3, s), k); H.hold('cloth', R.L, k, 0.6, 0.4, 1.4, 0.4, a * 0.12 * s, 0);
+  nod(R, k, mix(0.05, -0.02, look), mix(0, 0.3, look), 0.05 * look); return look > 0.6 ? { eyes: c > 0.84 ? 3 : 0, mouth: 1, lift: 0.8 } : WORKING;
+};
+WORK.note = (R, k, t, H) => {
+  const c = (t % 5.2) / 5.2, up = ease((c - 0.6) / 0.08) * ease((0.98 - c) / 0.08), w = 1 - up, a = t * 5.5;
+  R.reach(R.Rt, R.chest, 5, 8, 15.5, k); H.hold('pad', R.Rt, k, -2.4, 1.6, 1.2, -0.75, 0, 0.08); R.reach(R.L, R.chest, mix(-9, -1.5 + Math.sin(a) * 0.9 + ((t * 0.9) % 1) * 2.4, w), mix(20, 12.5, w), mix(14, 18, w), k); H.hold('pencil', R.L, k, 0.6, -1.6 + up * 1.2, 1.2, -0.5, 0, mix(-0.5, 0.45, w));
+  nod(R, k, mix(-0.08, 0.17, w), up * 0.12, 0.05 * up); return up > 0.5 ? { eyes: 0, mouth: 0, lift: 0.9 } : { eyes: 0, mouth: 1, lift: 0.2 };
+};
 /* EUREKA: a hop with a finger up, and it lands with a bounce. Over whatever they had in hand */
-function eureka(R, k, t) {
+function eureka(R, k, t, low) {
   const h = t < 0.1 ? 0 : Math.max(0, Math.sin((t - 0.1) / 0.36 * PI)) * (t < 0.46 ? 0.2 : 0) + (t > 0.5 && t < 0.74 ? Math.sin((t - 0.5) / 0.24 * PI) * 0.055 : 0), sq = t < 0.1 ? ease(t / 0.1) : t < 0.46 ? 0 : swell(t - 0.44, 0.2, 0.05, 0.14);
-  R.root.position.y += h * k; R.hips.position.y -= sq * 0.05 * k; for (const S of [R.L, R.Rt]) { S.knee.rotation.x += (sq * 0.5 + h * 2) * k; S.thigh.rotation.x -= (sq * 0.28 + h) * k; }
-  R.spine.rotation.x += (-0.06 - R.spine.rotation.x) * k; R.reach(R.L, R.chest, -17, 42 + wave(t, 2.2) * 1.2, 4, k); R.reach(R.Rt, R.chest, 17, 15 + wave(t, 2.2) * 1.5, 9, k);
+  R.root.position.y += h * k * (low ? 0.35 : 1); R.hips.position.y -= sq * 0.05 * k; for (const S of [R.L, R.Rt]) { S.knee.rotation.x += (sq * 0.5 + h * 2) * k; S.thigh.rotation.x -= (sq * 0.28 + h) * k; }
+  R.spine.rotation.x += (-0.06 - R.spine.rotation.x) * k; R.reach(R.L, R.chest, low ? -20 : -17, (low ? 24 : 42) + wave(t, 2.2) * 1.2, low ? 9 : 4, k);   /* `low`: there is a face behind them */ R.reach(R.Rt, R.chest, 17, 15 + wave(t, 2.2) * 1.5, 9, k);
   nod(R, k, -0.2, -0.12, 0.06 * wave(t, 1.1)); return { eyes: t > 0.5 ? 3 : 0, mouth: 2, lift: 1, holdL: 0, holdR: 2 };
 }
 
 /* ================================================================ IN THE ROOM. render.js `stage` gives it the room's own group and its way to draw a person */
-const rayTex = () => canvasTex(128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.translate(64, 64); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = i % 2 ? 0.1 : 0.15, r = i % 2 ? 52 : 63, G = g.createRadialGradient(0, 0, 6, 0, 0, r); G.addColorStop(0, 'rgba(255,255,255,.95)'); G.addColorStop(0.45, 'rgba(255,255,255,.4)'); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a - q, a + q); g.fill(); } });
+const rayTex = () => canvasTex(128, 128, (g, w) => { g.clearRect(0, 0, w, w); g.translate(64, 64); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = i % 2 ? 0.1 : 0.15, r = i % 2 ? 52 : 63, G = g.createRadialGradient(0, 0, 6, 0, 0, r); G.addColorStop(0, 'rgba(255,255,255,.95)'); G.addColorStop(0.45, 'rgba(255,255,255,.4)'); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, a - q, a + q); g.fill(); } }), softRays = () => { const t = rayTex(); t.magFilter = 1006;   /* three's LinearFilter, which three.min.js does not name */ t.needsUpdate = true; return t; };
 function createWork(world, put, say) {
   const mat = painted({ roughness: 0.38, metalness: 0.12 }), lit = glowing(), T = {}, root = new THREE.Group(); root.name = 'cast:making'; world.add(root); let fresh = true;
-  const add = (name, make, m = mat) => { const B = new Prop(400); B.as(PLAIN); make(B); const o = B.mesh(m); o.matrixAutoUpdate = false; o.frustumCulled = false; o.visible = false; if (T[name]) { root.remove(T[name]); T[name].geometry.dispose(); } root.add(o); return (T[name] = o); };
+  const lay = (name, o) => { o.matrixAutoUpdate = false; o.frustumCulled = false; o.visible = false; root.add(o); return (T[name] = o); };
+  const add = (name, make, m = mat) => { const B = new Prop(400); B.as(PLAIN); make(B); const o = B.mesh(m); if (T[name]) { root.remove(T[name]); T[name].geometry.dispose(); } for (const n of [1, 2]) if (T[name + n]) T[name + n].geometry = o.geometry; return lay(name, o); };
   for (const n in TOOLS) add(n, TOOLS[n]); add('glass', (B) => drinkGlass(B, 0xd8862e));
   add('fire', (B) => { B.lathe([[0, -0.6, 0xffb02e], [1.2, 0.5, 0xff7a10], [1.4, 1.5, 0xff8f18], [0.95, 3.4, 0xffa61e], [0, 6, 0xffb83a]], 8, 0xffb02e); }, lit); add('jet', (B) => B.lathe([[0.5, 0], [0.42, -1]], 6, 0xffffff), lit);
+  /* beer crates, for whoever stands behind: sixteen of them, one draw call */
+  const IDENT = new THREE.Matrix4(); const crates = new THREE.InstancedMesh(add('crate', (B) => { B.as(WOOD); for (const y of [0, 5.6, 11.2]) { for (const z of [-11, 11]) B.bx(-14, 14, y, y + 4.6, z - 0.7, z + 0.7, y === 5.6 ? 0xb9773c : 0xa5652f, { r: 0.2 }); for (const x of [-14, 14]) B.bx(x - 0.7, x + 0.7, y, y + 4.6, -11, 11, 0x96582a, { r: 0.2 }); } B.bx(-14, 14, 14.4, 16.2, -11.6, 11.6, 0xb9773c, { r: 0.2 }); }).geometry, mat, 16); root.remove(T.crate); delete T.crate; crates.visible = false; crates.frustumCulled = false; crates.count = 0; root.add(crates);
   /* specks: frost off the tin, leaf out of the glass, sparks off the peel. One draw call for all */
   const N = 40, bits = new THREE.InstancedMesh(add('bit', (B) => B.ball(0, 0, 0, 0.5, 0xffffff, 5, 3), lit).geometry, lit, N); root.remove(T.bit); delete T.bit; bits.setColorAt(0, new THREE.Color(1, 1, 1)); bits.frustumCulled = false; bits.visible = false; root.add(bits); const B = Array.from({ length: N }, () => ({ t: 9, n: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), c: new THREE.Color(), s: 1, g: 0 })); let bi = 0;
-  const flare = glow(0xff9a3a, 0.9, 0), halo = glow(0xffc86a, 3.2, 0), rays = new THREE.Sprite(new THREE.SpriteMaterial({ map: rayTex(), color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); rays.visible = halo.visible = flare.visible = false; root.add(flare, halo, rays);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), yawM = new THREE.Matrix4(), mouth = new THREE.Vector3(), rim = new THREE.Vector3(), hand = new THREE.Vector3();
+  const flare = glow(0xff9a3a, 0.9, 0), halo = glow(0xffc86a, 3.2, 0), rays = new THREE.Sprite(new THREE.SpriteMaterial({ map: softRays(), color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); rays.visible = halo.visible = flare.visible = false; root.add(flare, halo, rays);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), yawM = new THREE.Matrix4();
   const at = (n, x, y, z, o) => o.localToWorld(n.set(x * U, y * U, z * U));
-  let R = null, seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const show = (name, k, p) => { const o = T[name], z = U * TILE * ease(k * 1.6); o.visible = z > 0.0005; o.matrix.compose(p, q, s.set(z, z, z)); o.matrixWorldNeedsUpdate = true; };
-  const facing = () => q.setFromRotationMatrix(yawM.makeRotationY(R.root.rotation.y));
+  let seed = 1, now = 0, ink = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const speck = (from, vx, vy, vz, col, n, z, g) => { const o = B[bi = (bi + 1) % N]; o.p.copy(from); o.v.set(vx, vy, vz); o.c.setHex(col); o.t = 0; o.n = n; o.s = z; o.g = g; };
-  const kit = {
-    /* in a hand, turned its own way, a little off the palm */
-    hold(name, S, k, x, y, z, rx, ry, rz) { R.root.updateMatrixWorld(true); S.hand.getWorldPosition(a); facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(rx, ry, rz, 'ZXY'))); b.set(x, y, z).multiplyScalar(U * TILE).applyQuaternion(q); show(name, k, a.add(b)); if (name === 'tin') hand.copy(a); },
-    /* let go of: up over the hand, turning */
-    free(name, S, k, up, turn, rz) { R.root.updateMatrixWorld(true); S.hand.getWorldPosition(a); a.y += up * U; facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(-0.5 + turn, 0, rz, 'ZXY'))); show(name, k, a); },
-    stand(name, node, k, x, y, z) { R.root.updateMatrixWorld(true); at(a, x, y, z, node); facing(); rim.copy(a); rim.y += GLASS_H * U * TILE; show(name, k, a); },
-    between(name, node, k, from, to) { R.root.updateMatrixWorld(true); at(a, ...from, node); at(b, ...to, node); q.setFromUnitVectors(Y, d.subVectors(b, a).normalize()); show(name, k, a); },
-    /* its mouth at a spot, tipped over sideways */
-    pour(name, node, k, p, tip) { R.root.updateMatrixWorld(true); at(a, ...p, node); mouth.copy(a); facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(0.12, 0, -tip, 'ZXY'))); show(name, k, a); },
-    stream(k, node, from, to) { const o = T.jet; o.visible = k > 0.02; if (!o.visible) return; at(b, ...to, node); const h = Math.max(0.01, mouth.y - b.y), w = U * 2.8 * k * (1 + 0.12 * Math.sin(now * 40)); q.identity(); o.matrix.compose(mouth, q, s.set(w, h, w)); o.matrixWorldNeedsUpdate = true; },
-    burn(k, S, small, big) { S.hand.getWorldPosition(a); facing(); b.set(9.4, 6, 3).multiplyScalar(U).applyQuaternion(q); a.add(b); const o = T.fire, f = 1 + 0.16 * Math.sin(now * 31) + 0.1 * Math.sin(now * 47), w = U * k * (small + big * 2.1) * f; q.setFromEuler(e.set(0, 0, 0.12 * Math.sin(now * 23))); o.visible = w > 0.001; o.matrix.compose(a, q, s.set(w, w * (1.5 + big * 0.5), w)); o.matrixWorldNeedsUpdate = true; hand.copy(a); flare.visible = true; flare.position.copy(a); flare.scale.setScalar(0.5 + big * 1.5); flare.material.opacity = k * (0.16 + big * 0.26); },
+  /* A SET OF TOOLS for one pair of hands. Three of them: the same shapes, each in its own place. `n` is which */
+  const kitOf = (n) => {
+    const own = (name) => T[n ? name + n : name] || lay(name + n, new THREE.Mesh(T[name].geometry, T[name].material)), hand = new THREE.Vector3(), rim = new THREE.Vector3(), mouth = new THREE.Vector3(); let R = null, pop = 0;
+    const show = (name, k, p) => { const o = own(name), z = U * TILE * ease(k * 1.6); o.visible = z > 0.0005; o.matrix.compose(p, q, s.set(z, z, z)); o.matrixWorldNeedsUpdate = true; }, facing = () => q.setFromRotationMatrix(yawM.makeRotationY(R.root.rotation.y));
+    const kit = {
+      frost: 0, leaf: 0, spark: 0,
+      /* in a hand, turned its own way, a little off the palm */
+      hold(name, S, k, x, y, z, rx, ry, rz) { R.root.updateMatrixWorld(true); S.hand.getWorldPosition(a); facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(rx, ry, rz, 'ZXY'))); b.set(x, y, z).multiplyScalar(U * TILE).applyQuaternion(q); show(name, k, a.add(b)); if (name === 'tin') hand.copy(a); },
+      /* let go of: up over the hand, turning */
+      free(name, S, k, up, turn, rz) { R.root.updateMatrixWorld(true); S.hand.getWorldPosition(a); a.y += up * U; facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(-0.5 + turn, 0, rz, 'ZXY'))); show(name, k, a); },
+      stand(name, node, k, x, y, z) { R.root.updateMatrixWorld(true); at(a, x, y, z, node); facing(); rim.copy(a); rim.y += GLASS_H * U * TILE; show(name, k, a); },
+      between(name, node, k, from, to) { R.root.updateMatrixWorld(true); at(a, ...from, node); at(b, ...to, node); q.setFromUnitVectors(Y, d.subVectors(b, a).normalize()); show(name, k, a); },
+      /* its mouth at a spot, tipped over sideways */
+      pour(name, node, k, p, tip) { R.root.updateMatrixWorld(true); at(a, ...p, node); mouth.copy(a); facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(0.12, 0, -tip, 'ZXY'))); show(name, k, a); },
+      stream(k, node, from, to) { const o = own('jet'); o.visible = k > 0.02; if (!o.visible) return; at(b, ...to, node); const h = Math.max(0.01, mouth.y - b.y), w = U * 2.8 * k * (1 + 0.12 * Math.sin(now * 40)); q.identity(); o.matrix.compose(mouth, q, s.set(w, h, w)); o.matrixWorldNeedsUpdate = true; },
+      burn(k, S, small, big) { S.hand.getWorldPosition(a); facing(); b.set(9.4, 6, 3).multiplyScalar(U).applyQuaternion(q); a.add(b); const o = own('fire'), f = 1 + 0.16 * Math.sin(now * 31) + 0.1 * Math.sin(now * 47), w = U * k * (small + big * 0.9) * f; q.setFromEuler(e.set(0, 0, 0.12 * Math.sin(now * 23))); o.visible = w > 0.001; o.matrix.compose(a, q, s.set(w, w * (1.5 + big * 0.5), w)); o.matrixWorldNeedsUpdate = true; hand.copy(a); flare.visible = true; flare.position.copy(a); flare.scale.setScalar(0.5 + big * 1.5); flare.material.opacity = k * (0.16 + big * 0.26); },
+      /* somebody at one of the jobs: the pose, the tools, and what comes off them */
+      work(kind, rig, k, t, dt) {
+        R = rig; kit.frost = kit.leaf = kit.spark = 0; const f = { holdL: 1, holdR: kind === 'shake' ? 0 : 1, ...WORK[kind](rig, k, t, kit) }; pop += dt; if (say.calm()) return f;
+        if (kit.frost > 0.5 && pop > 0.09) { pop = 0; speck(hand, (rnd() - 0.5) * 0.7, 0.3 + rnd() * 0.5, (rnd() - 0.2) * 0.7, rnd() > 0.5 ? 0xffffff : 0xbfe4ff, 0.45, 1.5, 2.4); }
+        if (kit.leaf && pop > 0.25) { pop = 0; for (let i = 0; i < 5; i++) speck(rim, (rnd() - 0.5) * 0.7, 0.75 + rnd() * 0.5, (rnd() - 0.5) * 0.7, [0x5fce4a, 0x8fe06a, 0xffe07a][i % 3], 0.55, 2.1, 3.4); }
+        if (kit.spark && pop > 0.05) { pop = 0; for (let i = 0; i < 2; i++) speck(hand, (rnd() - 0.5) * 1.2, rnd() * 1.1, (rnd() - 0.5) * 1.2, rnd() > 0.5 ? 0xffd24a : 0xff8a2a, 0.4, 1.5, 1.8); }
+        return f;
+      },
+    }; return kit;
   };
-  let now = 0, pop = 0, ink = 0;
-  const people = new Map();   // who -> { kind, k, t, on, lit }: what each one is in the middle of
+  const kits = [0, 1, 2].map(kitOf); let shine = null;   // `shine`: whose light is on, and for how long
+  for (const n of ['cloth', 'pad', 'pencil', 'glass', 'bottle', 'jet', 'tin', 'spoon', 'muddler', 'peel']) for (const i of [1, 2]) lay(n + i, new THREE.Mesh(T[n].geometry, T[n].material));
   return {
-    heads: new Map(), root,
+    heads: new Map(), root, kits, eureka,
     /* a new drink is in the glass */
-    ink(c) { if (c === ink) return; ink = c; add('glass', (B2) => drinkGlass(B2, c)); T.jet.geometry.dispose(); add('jet', (B2) => B2.lathe([[0.5, 0], [0.42, -1]], 6, new THREE.Color(c).multiplyScalar(0.85).getHex()), lit); },
+    ink(c) { if (c === ink) return; ink = c; add('glass', (B2) => drinkGlass(B2, c)); add('jet', (B2) => B2.lathe([[0.5, 0], [0.42, -1]], 6, new THREE.Color(c).multiplyScalar(0.85).getHex()), lit); },
     /* once a frame, before anybody is drawn. True once, when there is something new for the card to be told of */
     begin(dt, time) {
-      now = time; for (const n in T) T[n].visible = false; flare.visible = false; kit.frost = kit.leaf = kit.spark = 0; pop += dt;
-      for (const [w, p] of people) { p.k = clamp(p.k + (p.on ? dt / 0.32 : -dt / 0.2)); p.t += dt; if (p.lit != null) { p.lit += dt; if (p.lit > 1.5) p.lit = null; } if (!p.k && !p.on && p.lit == null) people.delete(w); }
+      now = time; for (const n in T) T[n].visible = false; flare.visible = false;
       let n = 0; for (const o of B) { o.t += dt; if (o.t >= o.n) continue; o.v.y -= o.g * dt; o.p.addScaledVector(o.v, dt); const z = U * o.s * Math.sin(Math.min(1, (1 - o.t / o.n) * 1.6) * PI / 2); m.compose(o.p, q.identity(), s.set(z, z, z)); bits.setMatrixAt(n, m); bits.setColorAt(n++, o.c); }
       bits.count = n; bits.visible = n > 0; if (n) { bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; }
-      let H = 0, who = null; for (const [w, p] of people) if (p.lit != null) { H = swell(p.lit, 1.5, 0.16, 0.5); who = w; } const h = who && this.heads.get(who);
-      halo.visible = rays.visible = !!h && H > 0.01; if (h) { halo.position.set(h.x, h.y - 0.35, h.z); halo.material.opacity = 0.42 * H; halo.scale.setScalar(2.4 + 1.1 * H); rays.position.set(h.x - 0.5, h.y - 0.42, h.z - 0.5); const z = 3.1 * back(Math.min(1, (people.get(who).lit || 0) / 0.3), 1.8); rays.scale.set(z, z, 1); rays.material.rotation = say.calm() ? 0 : time * 0.5; rays.material.opacity = 0.62 * H; }
+      if (shine && (shine.t += dt) > 1.5) shine = null; const H = shine ? swell(shine.t, 1.5, 0.16, 0.5) : 0, h = shine && this.heads.get(shine.who);
+      halo.visible = rays.visible = !!h && H > 0.01; if (h) { halo.position.set(h.x - 0.5, h.y - 0.1, h.z); halo.material.opacity = 0.42 * H; halo.scale.setScalar(2.4 + 1.1 * H); rays.position.set(h.x - 0.6, h.y - 0.05, h.z - 0.2); const z = 3.1 * back(Math.min(1, shine.t / 0.3), 1.8); rays.scale.set(z, z, 1); rays.material.rotation = say.calm() ? 0 : time * 0.5; rays.material.opacity = 0.62 * H; }
       const f = fresh; fresh = false; return f;
     },
-    /* who is at it, and at what. Nobody named is let go of in the time it takes to put a glass down */
-    at(who, kind) { for (const [w, p] of people) p.on = w === who && p.kind === kind; if (!who) return; const p = people.get(who); if (p && p.kind === kind) p.on = true; else if (!p || !p.k) people.set(who, { kind, k: 0, t: 0, on: true, lit: p ? p.lit : null }); },
-    light(who) { const p = people.get(who); if (p) p.lit = 0; else people.set(who, { kind: null, k: 0, t: 0, on: false, lit: 0 }); },
-    busy: (who) => people.has(who),
-    /* everybody of yours is drawn through here. `free` is their hands: with a glass or a tray in them there is nothing to hold a tool with */
-    body(draw, who, x, y, yaw, mode, t, sway, look, o, free) {
-      const p = people.get(who);
-      if (p && (p.k > 0 || p.lit != null)) {
-        const calm = say.calm(); o = { ...o, act: (rig, tt) => {
-          R = rig; let f = null; const L = p.lit != null ? swell(p.lit, 1.5, 0.12, 0.3) : 0, k = ease(p.k) * (1 - L);
-          if (p.kind && k > 0.01) { f = WORK[p.kind](rig, k, calm ? 1 : p.t, kit); f = { holdL: 1, holdR: 1, ...f }; if (p.kind === 'shake') f.holdR = 0; if (k < 0.5) f = { holdL: f.holdL, holdR: f.holdR }; if (!calm) this.specks(p); }
-          if (L > 0.01 && free !== false) f = calm ? { ...HAPPY } : eureka(rig, L, p.lit); else if (L > 0.01) f = WIDE; return f;
-        } };
-      }
-      const r = draw(who, x, y, yaw, mode, t, sway, look, o); if (r) { let h = this.heads.get(who); if (!h) this.heads.set(who, h = new THREE.Vector3()); h.copy(r.head); } return r;
+    light(who) { shine = { who, t: 0 }; },
+    /* what stands on the counter in a box ([x0, x1, y0, y1, height]) is folded away into the bar, and the function given back unfolds it: it is one mesh with everything around it, so there is nothing to hide */
+    fold([x0, x1, y0, y1, h]) {
+      const was = [], a0 = W(x0), a1 = W(x1), b0 = Zof(y1), b1 = Zof(y0); root.parent.traverse(o => { const g = o.isMesh && !o.isInstancedMesh && o.visible && !o.matrixWorld.equals(IDENT) && o.position.lengthSq() < 1e-9 && o.geometry, p = g && g.attributes.position; if (!p || p.isInterleavedBufferAttribute) return; if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox; if (q.max.x < a0 || q.min.x > a1 || q.max.z < b0 || q.min.z > b1 || q.max.y < h || q.min.y > h + 1) return; const A = p.array, old = []; for (let i = 0; i < A.length; i += 3) if (A[i + 1] > h && A[i + 1] < h + 0.6 && A[i] > a0 && A[i] < a1 && A[i + 2] > b0 && A[i + 2] < b1) { old.push(i + 1, A[i + 1]); A[i + 1] = 0.6; } if (old.length) { p.needsUpdate = true; was.push([p, old]); } });
+      return () => { for (const [p, old] of was) { for (let i = 0; i < old.length; i += 2) p.array[old[i]] = old[i + 1]; p.needsUpdate = true; } };
     },
-    specks(p) {
-      if (kit.frost > 0.5 && pop > 0.09) { pop = 0; speck(hand, (rnd() - 0.5) * 0.7, 0.3 + rnd() * 0.5, (rnd() - 0.2) * 0.7, rnd() > 0.5 ? 0xffffff : 0xbfe4ff, 0.45, 1.5, 2.4); }
-      if (kit.leaf && pop > 0.25) { pop = 0; for (let i = 0; i < 5; i++) speck(rim, (rnd() - 0.5) * 0.7, 0.75 + rnd() * 0.5, (rnd() - 0.5) * 0.7, [0x5fce4a, 0x8fe06a, 0xffe07a][i % 3], 0.55, 2.1, 3.4); }
-      if (kit.spark && pop > 0.05) { pop = 0; for (let i = 0; i < 2; i++) speck(hand, (rnd() - 0.5) * 1.2, rnd() * 1.1, (rnd() - 0.5) * 1.2, rnd() > 0.5 ? 0xffd24a : 0xff8a2a, 0.4, 1.5, 1.8); }
-      if (kit.swirl && p.kind === 'stir') kit.swirl = 0;
-    },
-    /* the figure on its own, for a scene that brings its own people (`c.wear.act`) */
-    pose: (kind) => (rig, t) => { R = rig; return { holdL: 1, holdR: 1, ...WORK[kind](rig, 1, t, kit) }; }, eureka,
+    /* crates under whoever stands behind: [x, y, lift] of each */
+    stack(list) { let n = 0; for (const [x, y, l] of list) for (let i = 0; i < Math.round(l / 0.33) && n < 16; i++) { m.compose(a.set(W(x), i * 0.33, Zof(y)), q.setFromEuler(e.set(0, PI / 2 + ((n * 7) % 5 - 2) * 0.05, 0)), s.set(U * 1.02, U * 1.02, U * 1.02)); crates.setMatrixAt(n++, m); } crates.count = n; crates.visible = n > 0; crates.instanceMatrix.needsUpdate = true; },
     spray(p, n, cols, up = 2.2, wide = 1.6) { for (let i = 0; i < n; i++) speck(p, (rnd() - 0.5) * wide, up * (0.5 + rnd() * 0.6), (rnd() - 0.5) * wide, cols[i % cols.length], 1.1 + rnd() * 0.6, 2.6, 2.2); },
   };
 }
@@ -234,6 +248,14 @@ export function createNoises(sound) {
     /* a breath in, and the light goes on */
     inspired: () => on((t, tone, burst) => { burst(t, 0.3, 2600, 0.035, 'bandpass'); [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => { tone(f, t + 0.1 + i * 0.062, 0.6, 'triangle', 0.075); tone(f * 2, t + 0.1 + i * 0.062, 0.35, 'sine', 0.022); }); for (const f of [523.3, 784, 1318.5, 2093]) tone(f, t + 0.45, 1.1, 'sine', 0.03); for (let i = 0; i < 6; i++) tone(2637 + i * 350, t + 0.5 + i * 0.05, 0.16, 'sine', 0.012); }),
     sip: (n) => on((t, tone, burst) => { burst(t, 0.16, 1900 + n * 160, 0.05, 'bandpass'); tone(2350 + n * 120, t + 0.3, 0.14, 'sine', 0.03); }),
+    /* a held breath: a heart, twice and twice again, a little quicker each time, and then nothing */
+    breath: (len) => on((t, tone, burst) => { burst(t, 0.5, 520, 0.05, 'lowpass'); for (let a = 0.15, g = 0.72; a < len - 0.3; a += g, g *= 0.86) { tone(62, t + a, 0.13, 'sine', 0.26); tone(54, t + a + 0.17, 0.12, 'sine', 0.17); } }),
+    /* and it is gone: two notes down, and somebody laughs */
+    lost: (n = 0) => on((t, tone, burst) => { tone(392, t, 0.2, 'triangle', 0.085); tone(294, t + 0.2, 0.42, 'triangle', 0.085); for (let i = 0; i < 5; i++) { const f = (n % 2 ? 250 : 330) * (1 - i * 0.055); tone(f, t + 0.62 + i * 0.13, 0.085, 'triangle', 0.05); burst(t + 0.62 + i * 0.13, 0.07, f * 4, 0.03, 'bandpass'); } }),
+    /* closer to the best one yet: a glass rubbed on its rim, higher the nearer it gets */
+    near: (k) => on((t, tone) => { const f = 880 + 620 * k; tone(f, t, 0.5, 'sine', 0.018 + 0.026 * k); tone(f * 1.5, t + 0.04, 0.4, 'sine', 0.01); }),
+    /* past it: a bell, and the room says so */
+    best: () => on((t, tone, burst) => { [1046.5, 1318.5, 1568].forEach((f, i) => { tone(f, t + i * 0.07, 0.7, 'triangle', 0.07); tone(f * 2, t + i * 0.07, 0.3, 'sine', 0.02); }); for (let i = 0; i < 14; i++) burst(t + 0.14 + i * 0.055, 0.03, 1300 + (i * 317 % 900), 0.045, 'bandpass'); }),
     found: () => on((t, tone) => { [587.3, 740, 880, 1174.7].forEach((f, i) => { tone(f, t + i * 0.1, 0.8, 'triangle', 0.1); tone(f * 1.5, t + i * 0.1, 0.4, 'sine', 0.025); }); }),
     drumroll: (len) => { roll(Math.round(len * 21), len, 0.17); },
     /* the cymbal, the drum under it and a short fanfare in the major */
@@ -249,11 +271,11 @@ const CSS = `
 #mw,#mwScene{font-family:Figtree,system-ui,sans-serif}
 #mw{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}body.home #mw,body.home #mwScene,body.home #mwCard{visibility:hidden}body.mwOn>*:not(#view):not(#mw):not(#mwScene):not(#mwDip):not(#mwCard){visibility:hidden}
 .mwRack{position:absolute;display:flex;gap:2px;padding:4px 7px 4px;border-radius:9px;transform-origin:50% 0;visibility:hidden;--w:21px;--h:23px}
-.mwRack.top{right:calc(10px + env(safe-area-inset-right,0px));top:calc(var(--st,0px) + 68px)}
-.mwRack.top::before,.mwRack.top::after{content:"";position:absolute;bottom:calc(100% - 1px);width:2px;height:calc(9px + var(--dy,0px));border-radius:1px;background:linear-gradient(90deg,#f4d594,#9c6c2a)}.mwRack.top::before{left:16px}.mwRack.top::after{right:16px}
 .mwCell{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:29px;transform-origin:50% 100%}
 .mwGl{position:relative;width:var(--w);height:var(--h);overflow:hidden;border-radius:2px 2px 6px 6px;background:rgba(10,6,4,.5);box-shadow:inset 0 0 0 1.5px rgba(255,248,232,.72),inset 0 3px 0 rgba(255,255,255,.1);clip-path:polygon(0 0,100% 0,90% 100%,10% 100%)}
 .mwGl s{position:absolute;left:-30%;right:-30%;top:0;height:140%;background:linear-gradient(180deg,rgba(255,255,255,.62) 0 1.5px,rgba(255,255,255,.12) 1.5px 5px,transparent 12px),var(--c);transform:translateY(80%)}
+.mwGl u{position:absolute;left:0;right:0;height:0;border-top:2px dashed #fff3df;display:none;z-index:1;filter:drop-shadow(0 1px 0 rgba(30,12,4,.8))}.mwCell.past .mwGl u{border-top:2px solid #ffd35a}
+.mwFlag{position:absolute;left:50%;bottom:calc(100% + 5px);display:none;white-space:nowrap;padding:2px 8px 3px;border-radius:10px;background:var(--c);color:#2a1408;font:900 15px/18px Figtree,system-ui,sans-serif;box-shadow:0 0 0 2px #2a1408;transform-origin:50% 100%}.mwFlag.gold{background:#ffd35a}
 .mwGl::after{content:"";position:absolute;left:18%;top:14%;width:2px;height:58%;border-radius:2px;background:rgba(255,255,255,.55)}
 .mwCell span{display:flex;align-items:center;gap:1px;font:850 12px/14px Figtree,system-ui,sans-serif;color:#fff3df;font-variant-numeric:tabular-nums}.mwCell svg{width:12px;height:12px;color:var(--c);stroke-width:2.500}
 .mwPt{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;display:none;align-items:center;justify-content:center;color:#2a1408;background:radial-gradient(circle at 34% 28%,#fff 0 9%,rgba(255,255,255,.5) 16%,transparent 40%),var(--c);box-shadow:0 0 0 2px rgba(34,16,8,.85),0 0 15px 1px var(--c);will-change:transform}
@@ -263,9 +285,10 @@ const CSS = `
 #mwScene{position:fixed;inset:0;z-index:32;display:none}#mwScene.on{display:block}#mwTap{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #mwTap span{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + var(--st,0px));min-width:44px;min-height:44px;padding:0 16px;border-radius:22px;display:flex;align-items:center;font:800 14px Figtree,system-ui,sans-serif;color:#fff3df}
 #mwStage{position:absolute;inset:0;pointer-events:none}#mwDip{position:fixed;inset:0;z-index:33;pointer-events:none;opacity:0;display:none;background:radial-gradient(ellipse at 50% 45%,#2a160c,#120906 75%)}
+#mwScene.ses #mwStage{z-index:1}#mwScene.ses #mwTap span{display:none}
 .mwRack.big{--w:40px;--h:46px;gap:8px;padding:10px 16px 8px;border-radius:13px;left:50%;bottom:calc(26px + var(--sb,0px))}.mwRack.big .mwCell{min-width:56px;gap:3px}.mwRack.big .mwGl{border-radius:3px 3px 10px 10px}.mwRack.big span{font-size:19px;line-height:21px;gap:3px}.mwRack.big svg{width:18px;height:18px}
 .mwTitle{position:absolute;left:0;right:0;text-align:center;font:900 25px/1.15 Fraunces,Georgia,serif;color:#fff3df;text-shadow:0 2px 0 #3a1a08,0 3px 14px rgba(0,0,0,.7);padding:0 20px}
-.mwTag{position:absolute;left:0;top:0;display:none;align-items:center;gap:5px;white-space:nowrap;padding:6px 12px 6px 8px;border-radius:14px;background:#fff6e4;color:#33190c;font:850 15px/18px Figtree,system-ui,sans-serif;box-shadow:0 0 0 2px #33190c,0 5px 12px rgba(0,0,0,.45);transform-origin:50% 100%}.mwTag svg{width:19px;height:19px;border-radius:50%;background:var(--c);padding:2px}.mwTag::after{content:"";position:absolute;left:50%;bottom:-6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:#fff6e4;box-shadow:2px 2px 0 #33190c}
+.mwTag{position:absolute;left:0;top:0;display:none;align-items:center;gap:5px;white-space:nowrap;padding:6px 12px 6px 8px;border-radius:14px;background:#fff6e4;color:#33190c;font:850 15px/18px Figtree,system-ui,sans-serif;box-shadow:0 0 0 2px #33190c,0 5px 12px rgba(0,0,0,.45);transform-origin:50% 100%}.mwTag svg{width:19px;height:19px;border-radius:50%;background:var(--c);padding:2px}.mwTag.dn{transform-origin:50% 0}.mwTag.dn::after{bottom:auto!important;top:-6px;box-shadow:-2px -2px 0 #33190c!important}.mwTag::after{content:"";position:absolute;left:var(--tip,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:#fff6e4;box-shadow:2px 2px 0 #33190c}
 #mwCard{position:fixed;inset:0;z-index:34;display:none;align-items:center;justify-content:center;border:0;background:radial-gradient(ellipse at 50% 45%,rgba(40,20,8,.72),rgba(8,4,2,.86));cursor:pointer;padding:16px;font-family:Figtree,system-ui,sans-serif}
 #mwCard .in{position:relative;width:min(340px,100%);max-height:calc(100% - 8px);overflow:hidden auto;border-radius:20px;padding:16px 18px 16px;text-align:center;color:#fff3df;display:flex;flex-direction:column;align-items:center}
 #mwCard .art{position:relative;width:190px;height:178px;display:flex;align-items:center;justify-content:center;gap:0;margin:-4px 0 2px}#mwCard .art>i{position:absolute;inset:-30px;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,120,.3) 0 9deg,transparent 9deg 22.500deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 66%);mask:radial-gradient(circle,#000 18%,transparent 66%)}
@@ -273,9 +296,9 @@ const CSS = `
 #mwCard small{font:850 12px/16px Figtree,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffcf86}#mwCard h2{margin:2px 0 4px;font:900 27px/1.1 Fraunces,Georgia,serif;color:#fff3df;text-wrap:balance}#mwCard p{margin:0 0 10px;font-weight:650;font-size:15px;line-height:1.4;color:#f1dcbd;text-wrap:pretty}
 #mwCard .news{width:100%;box-sizing:border-box;border-radius:13px;background:rgba(20,10,5,.42);box-shadow:inset 0 0 0 1px rgba(255,214,140,.22);padding:10px 8px 11px;margin-bottom:12px}#mwCard .news b{display:block;font:800 16px/1.3 Figtree,system-ui,sans-serif;text-wrap:balance}#mwCard .news div{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:7px}#mwCard .news i{color:#5a2c10;width:48px;height:48px;border-radius:12px;background:#fff1d6;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(120,70,20,.22),0 2px 5px rgba(0,0,0,.35)}#mwCard .news.alone i{width:74px;height:74px;border-radius:17px}#mwCard .news i svg{width:76%;height:76%}
 #mwCard .ok{min-width:150px;min-height:48px;border:0;border-radius:24px;font:850 17px Figtree,system-ui,sans-serif;color:#3a1c08;background:linear-gradient(180deg,#ffd27a,#f0a53a);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 0 #9a5a18,0 8px 16px rgba(0,0,0,.4);cursor:pointer}
-@media (orientation:landscape) and (max-height:520px){.mwRack.top{right:calc(66px + env(safe-area-inset-right,0px));top:calc(var(--st,0px) + 9px)}.mwRack.top::before,.mwRack.top::after{height:6px}.mwRack.big{--w:30px;--h:32px;padding:7px 12px 5px;bottom:calc(10px + var(--sb,0px))}.mwTitle{font-size:21px}
+@media (orientation:landscape) and (max-height:520px){.mwRack.big{--w:30px;--h:32px;padding:7px 12px 5px;bottom:calc(10px + var(--sb,0px))}.mwTitle{font-size:21px}
  #mwScene .mwTitle{text-align:left}#mwCard .in{width:min(560px,100%);display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:14px 18px;justify-items:center}#mwCard .art{grid-row:1/span 6;align-self:center}#mwCard .in.plain{display:flex}#mwCard .news{margin-bottom:9px}#mwCard h2{font-size:23px}}
-@media (min-width:900px) and (min-height:521px){.mwRack.top{--w:30px;--h:32px;right:16px;top:calc(var(--st,0px) + 92px);padding:7px 10px 5px;gap:5px}.mwRack.top .mwCell{min-width:42px}.mwRack.top span{font-size:16px;line-height:18px}.mwRack.top svg{width:15px;height:15px}.mwSay{font-size:38px}.mwTitle{font-size:38px}.mwTag{font-size:18px;line-height:22px}
+@media (min-width:900px) and (min-height:521px){.mwSay{font-size:38px}.mwTitle{font-size:38px}.mwTag{font-size:18px;line-height:22px}
  .mwRack.big{--w:52px;--h:60px}.mwRack.big .mwCell{min-width:76px}.mwRack.big span{font-size:23px;line-height:26px}#mwTap span{font-size:16px}#mwCard .in{width:400px;padding:22px 26px}#mwCard h2{font-size:32px}#mwCard p{font-size:16px}#mwCard small{font-size:15px;line-height:20px}#mwCard .news b{font-size:17px}}`;
 const div = (cls, on, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; if (on) on.appendChild(e); return e; };
 const css = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; el.style[k] = v; } };
@@ -283,19 +306,23 @@ const css = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; el.style[k
 /* THE RACK: four little glasses that fill, each with its picture and its number. Used small under the plaques and big at the tasting */
 function createRack(on, cls) {
   const el = div('mwRack wood ' + cls, on); el.setAttribute('aria-hidden', 'true');
-  const C = STATS.map(k => { const c = div('mwCell', el, '<div class="mwGl"><s></s></div><span>' + STAT[k][2] + '<b>0</b></span>'); c.style.setProperty('--c', STAT[k][1]); return { el: c, gl: c.firstChild, s: c.querySelector('s'), n: c.querySelector('b'), lv: 0, v: 0, tilt: 0, tv: 0, hit: 9, num: null }; });
+  const C = STATS.map(k => { const c = div('mwCell', el, '<div class="mwGl"><s></s><u></u></div><span>' + STAT[k][2] + '<b>0</b></span>'); c.style.setProperty('--c', STAT[k][1]); return { el: c, gl: c.firstChild, s: c.querySelector('s'), n: c.querySelector('b'), u: c.querySelector('u'), line: -1, lv: 0, v: 0, tilt: 0, tv: 0, hit: 9, num: null }; });
   let k = 0, dy = 0, dyTo = 0;
   return { el, get open() { return k; }, down(px) { dyTo = px; },
     /* the middle of a glass's mouth, on the screen */
     mouth(i) { const r = C[i].gl.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + 3] : [innerWidth - 40, 80]; },
     hit(i, v) { const c = C[i]; c.hit = 0; c.v += 0.9 + Math.min(1.4, v * 0.12); c.tv += (i % 2 ? 1 : -1) * (150 + Math.min(150, v * 16)); },
+    /* THE LINE TO BEAT, a scratch round each glass at the best one so far. `near` 0 to 1 lights it. Under 0: it has been passed, and it is gold */
+    line(i, x, near) { const c = C[i]; if (x !== c.line) { c.line = x; css(c.u, 'display', x > 0 ? 'block' : 'none'); css(c.u, 'top', ((1 - 0.924 * fillOf(x)) * 100).toFixed(2) + '%'); } c.el.classList.toggle('past', near < 0); css(c.u, 'opacity', (near < 0 ? 1 : 0.5 + near * 0.5).toFixed(2)); css(c.gl, 'boxShadow', near > 0.02 ? 'inset 0 0 0 1.5px rgba(255,248,232,.72),0 0 ' + (4 + near * 16).toFixed(1) + 'px ' + (near * 3).toFixed(1) + 'px ' + STAT[STATS[i]][1] : ''); },
+    /* a word that hangs over a glass: what it got, or that it is the best yet */
+    flag(i, text, gold) { const c = C[i]; if (!c.f) c.f = div('mwFlag', c.el); c.f.textContent = text; c.f.classList.toggle('gold', !!gold); c.ft = 0; css(c.f, 'display', text ? 'block' : 'none'); },
     snap(vals) { C.forEach((c, i) => { c.lv = fillOf(vals[i]); c.v = 0; }); },
     step(dt, want, vals, calm) {
       const was = k; k = clamp(k + (want ? dt / 0.42 : -dt / 0.3)); dy += (dyTo - dy) * Math.min(1, dt * 9); if (!k) { if (was) css(el, 'visibility', 'hidden'); return; } css(el, 'visibility', 'visible');
-      const big = cls === 'big', e = want ? back(k, 1.2) : ease(k); css(el, 'opacity', String(Math.min(1, k * 2.4).toFixed(3))); css(el, 'transform', (big ? 'translateX(-50%) translateY(' + ((1 - e) * 40).toFixed(2) + 'px)' : 'translateY(' + ((1 - e) * -14 + dy).toFixed(2) + 'px)') + (calm ? '' : ' scale(' + mix(0.9, 1, e).toFixed(4) + ',' + mix(0.55, 1, e).toFixed(4) + ')'));
+      const big = /big/.test(cls), e = want ? back(k, 1.2) : ease(k); css(el, 'opacity', String(Math.min(1, k * 2.4).toFixed(3))); css(el, 'transform', (big ? 'translateX(-50%) translateY(' + ((1 - e) * 40).toFixed(2) + 'px)' : 'translateY(' + ((1 - e) * -14 + dy).toFixed(2) + 'px)') + (calm ? '' : ' scale(' + mix(0.9, 1, e).toFixed(4) + ',' + mix(0.55, 1, e).toFixed(4) + ')'));
       C.forEach((c, i) => {
         const to = Math.max(vals[i] > 0 ? 0.07 : 0, fillOf(vals[i])); for (let h = dt; h > 0; h -= 0.012) { const q = Math.min(h, 0.012); c.v += ((to - c.lv) * 130 - c.v * 13) * q; c.lv += c.v * q; c.tv += (-c.tilt * 190 - c.tv * 6.5) * q; c.tilt += c.tv * q; } if (calm) { c.lv = to; c.tilt = 0; }
-        c.hit += dt; css(c.s, 'transform', 'translateY(' + (71.4 - clamp(c.lv, 0, 1.03) * 66).toFixed(2) + '%) rotate(' + clamp(c.tilt, -16, 16).toFixed(2) + 'deg)');
+        if (c.f && c.ft != null) { c.ft += dt; css(c.f, 'transform', 'translateX(-50%) scale(' + (calm ? 1 : Math.max(0.01, back(Math.min(1, c.ft / 0.3), 2.2))).toFixed(3) + ')'); } c.hit += dt; css(c.s, 'transform', 'translateY(' + (71.4 - clamp(c.lv, 0, 1.03) * 66).toFixed(2) + '%) rotate(' + clamp(c.tilt, -16, 16).toFixed(2) + 'deg)');
         const h = c.hit < 0.42 && !calm ? c.hit / 0.42 : 1, b = h < 1 ? Math.sin(h * PI * 2.2) * (1 - h) : 0; css(c.el, 'transform', 'scale(' + (1 + b * 0.14).toFixed(4) + ',' + (1 - b * 0.12).toFixed(4) + ')'); css(c.n, 'color', c.hit < 0.5 ? STAT[STATS[i]][1] : '');
         const n = Math.round(vals[i]); if (n !== c.num) { c.num = n; c.n.textContent = n; }
       });
@@ -304,17 +331,16 @@ function createRack(on, cls) {
 
 /* what a pub in the middle of a drink looks like, in plain words. The rules' own shapes are read HERE and nowhere else in the drawing */
 export const READ = {
-  /* the drinks in the works, first one first: [{ id, x: [4 points], way }] */
-  work: (S) => { const L = S.lab; return !L ? [] : [L.p, L.q].filter(Boolean).map(p => ({ id: p.id, x: p.x, way: wayOf(p) })); },
-  /* what was worked on tonight, for the tasting: { id, x, low } or null. `low`: a poor one so far */
-  taste: (S) => { const L = S.result && S.result.lab, w = L && (L.work || L.work2); return w ? { id: w.id, x: w.x, got: w.got } : null; },
-  /* tonight's awards, or null: see awardsnight.js for the shape */
-  award: (S) => (S.result && S.result.award) || null,
+  /* Awards Night, or null. The rules say { id, nm, c, rivals: [{ name, c }], won, pay, beat? }, or { none: 1 } with nothing to enter: no scene then */
+  award: (S, cfg) => {
+    const A = S.result && S.result.awards; if (!A || A.none || !A.rivals) return null; const d = (S.lab && S.lab.d || []).find(q => q.id === A.id) || {}, c = cfg && cfg.drinks[A.id];
+    return { won: READ.won(S), pay: A.pay, beat: A.beat, entries: [{ name: S.layout && S.layout.name || 'The Corner Tap', drink: A.nm, score: A.c, mine: 1, glass: d.g || (c && c.glass), ink: c && c.color ? parseInt(c.color.slice(1), 16) : undefined }, ...A.rivals.map(r => ({ name: r.name, score: r.c }))] };
+  },
+  /* the session just run, or null: nothing to watch. `q` is 'q' for the second drink. `best` is lab.js `bestSoFar` */
+  session: (S, best) => { const w = S.lw, L = S.lab; if (!w || !w.beats || w.auto || !L) return null; const p = [L.p, L.q].find(o => o && o.id === w.id); return { lw: w, way: wayOf(p), best: best ? best(L) : null }; },
   /* how many trophies stand in the pub */
-  won: (S) => (S.lab && S.lab.w) | 0,
+  won: (S) => (S.lab && S.lab.tr || []).length,
 };
-const SAYS = { taste: ['Mmm.', 'Oh, that\'s nice.'], looks: ['So pretty.', 'Look at that!'], kick: ['Whoa.', 'That one bites.'], twist: ['Huh. I like it.', 'Didn\'t see that coming.'] }, POOR = ['It\'s a start.', 'Needs something.', 'We\'ll get there.'];
-
 /* the five ways, as an ingredient's picture is drawn, and what a card calls them */
 const WAY_PIC = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
 const WAYS_ART = {
@@ -330,28 +356,28 @@ export function createMaking(lent, more = {}) {
   const { renderer, sound, over } = lent, noise = createNoises(sound), calm = () => !!lent.calm(), S = () => lent.S, read = { ...READ, ...(lent.read || {}) };
   document.head.appendChild(document.createElement('style')).textContent = CSS;
   const root = div('', document.body); root.id = 'mw'; root.dataset.play = ''; root.setAttribute('aria-hidden', 'true');
-  const rack = createRack(root, 'top'), say = div('mwSay', root, [...'Inspired!'].map(c => '<i>' + c + '</i>').join('')), pt = {};
+  const say = div('mwSay', root, [...'Inspired!'].map(c => '<i>' + c + '</i>').join('')), pt = {};
   const sc = div('', document.body, '<div id="mwStage"></div><button id="mwTap" aria-label="Skip"><span>Tap to skip</span></button>'); sc.id = 'mwScene'; const stage = sc.firstChild; const dip = div('', document.body); dip.id = 'mwDip';
-  let work = null, forced, pov = false, clock = 0, room = null, inkNow = 0xd8862e, look = null;
+  let pov = false, room = null, look = null, veil = [];   // `veil`: every face there is on the screen this frame, while a scene is up
 
   /* ---------------------------------------------------------------- points in the air */
-  const pts = [], dots = Array.from({ length: 28 }, () => ({ el: div('mwDot', root), t: 9, n: 1 })), held = []; let di = 0, run = 0, runT = 9;
-  const tallies = new Map(), tallyOf = (id) => { let t = tallies.get(id); if (!t) tallies.set(id, t = createTally()); return t; };
+  const pts = [], dots = Array.from({ length: 28 }, () => ({ el: div('mwDot', root), t: 9, n: 1 })); let di = 0, run = 0, runT = 9;
   const dot = (x, y, vx, vy, c, n, s, g = 520) => { const d = dots[di = (di + 1) % dots.length]; Object.assign(d, { x, y, vx, vy, t: 0, n, s, g }); d.el.style.setProperty('--c', c); d.el.style.display = 'block'; };
   function launch(o) {
     let p = pts.find(q => q.done); if (!p) { p = { el: div('mwPt', root) }; pts.push(p); } const k = STATS[o.i];
     if (p.i !== o.i || p.v !== o.v) p.el.innerHTML = STAT[k][2] + (o.v > 1 && !o.plain ? '<b>+' + o.v + '</b>' : ''); p.el.style.setProperty('--c', STAT[k][1]); p.el.classList.toggle('big', o.v > 3); Object.assign(p, { t: -(o.wait || 0), len: 1.12, hop: 46, lean: 0, done: false, trail: 0, follow: null, landed: null, mute: false, plain: false, ...o }); p.tally.fly(p.i, p.v);
   }
-  const into = (p) => p.tally.big ? bigRack : rack;
+  /* NOTHING FLIES OVER A FACE: a point on its way goes behind whoever is in between, and comes out on the other side */
+  const behind = (x, y, r = 15) => veil.some(f => Math.hypot(f[0] - x, f[1] - y) < f[2] + r);
   function stepPoints(dt) {
     runT += dt;
     for (const p of pts) {
-      if (p.done) continue; p.t += dt; if (p.t < 0) { css(p.el, 'display', 'none'); continue; } const R = into(p), quiet = calm();
+      if (p.done) continue; p.t += dt; if (p.t < 0) { css(p.el, 'display', 'none'); continue; } const R = bigRack, quiet = calm(); if (!R) { p.done = true; p.to = null; css(p.el, 'display', 'none'); continue; }
       if (!p.sung) { p.sung = true; if (!p.mute) noise.hop(); }
       const k = clamp(p.t / p.len); if (p.follow) { const h = p.follow(); if (h && k < REST) { p.x0 = h[0]; p.y0 = h[1]; } } if (k >= REST * 0.8 || !p.to) p.to = R.mouth(p.i);
-      const [x, y, s] = quiet ? (k < 0.5 ? [p.x0 + p.lean * 0.95, p.y0 - (p.lean ? 62 : 30), 1] : [p.to[0], p.to[1], 0.7]) : flight(k, p.x0, p.y0, p.to[0], p.to[1], p.hop, p.lean); css(p.el, 'display', 'flex'); css(p.el, 'opacity', quiet ? String(Math.min(1, Math.min(k % 0.5, 0.5 - k % 0.5) * 8).toFixed(2)) : k > 0.97 ? String(((1 - k) / 0.03).toFixed(2)) : '1');
+      const [x, y, s] = quiet ? (k < 0.5 ? [p.x0 + p.lean * 0.95, p.y0 - (p.lean ? 62 : 30), 1] : [p.to[0], p.to[1], 0.7]) : flight(k, p.x0, p.y0, p.to[0], p.to[1], p.hop, p.lean); const gone = behind(x, y, 26 * s); css(p.el, 'display', 'flex'); css(p.el, 'visibility', gone ? 'hidden' : 'visible'); css(p.el, 'opacity', quiet ? String(Math.min(1, Math.min(k % 0.5, 0.5 - k % 0.5) * 8).toFixed(2)) : k > 0.97 ? String(((1 - k) / 0.03).toFixed(2)) : '1');
       css(p.el, 'transform', 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, s).toFixed(3) + ')');
-      if (!quiet && k > 0.58) { p.trail += dt; if (p.trail > 0.028) { p.trail = 0; dot(x, y, 0, 0, STAT[STATS[p.i]][1], 0.3, 1.5 * s, 60); } }
+      if (!quiet && k > 0.58 && !gone) { p.trail += dt; if (p.trail > 0.028) { p.trail = 0; dot(x, y, 0, 0, STAT[STATS[p.i]][1], 0.3, 1.5 * s, 60); } }
       if (k >= 1) { p.done = true; p.sung = false; p.to = null; css(p.el, 'display', 'none'); p.tally.land(p.i, p.v); R.hit(p.i, p.v); run = runT < 0.5 ? run + 1 : 0; runT = 0; noise.point(p.i, run); if (!quiet) for (let i = 0; i < 5; i++) dot(x, y + 2, (i - 2) * 34, -95 - (i * 53 % 60), STAT[STATS[p.i]][1], 0.42, 0.9); if (p.landed) p.landed(); }
     }
     for (const d of dots) { if (d.t >= d.n) continue; d.t += dt; if (d.t >= d.n) { d.el.style.display = 'none'; continue; } d.vy += d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.el.style.transform = 'translate(' + d.x.toFixed(1) + 'px,' + d.y.toFixed(1) + 'px) scale(' + (d.s * (1 - d.t / d.n)).toFixed(3) + ')'; }
@@ -361,109 +387,44 @@ export function createMaking(lent, more = {}) {
   /* a scene brings its own people: where a head is comes from its pose */
   const seen = (who, rig) => { let h = room.heads.get(who); if (!h) room.heads.set(who, h = new THREE.Vector3()); rig.root.updateMatrixWorld(true); rig.head.getWorldPosition(h); };
   const headOf = (who, f, up = 0) => { const h = room && room.heads.get(who); return h && Math.abs(h.x) < 90 ? aim(h.x * 0.8 + 4, 7 - h.z * 0.8, h.y + 0.42 + up) : aim(f.x || 4, f.y || 7, 1.9); };
-  /* the middle of the glass in the pour, by the shape of the screen: it always stands in the same place there */
-  const pourAt = () => innerWidth < innerHeight ? [innerWidth * 0.44, innerHeight * 0.56] : innerHeight < 521 ? [innerWidth * 0.23, innerHeight * 0.56] : [innerWidth * 0.27, innerHeight * 0.66];
-
-  /* ---------------------------------------------------------------- INSPIRED */
+  /* somebody's face on the screen: its middle and how far it reaches, hair and chin. */
+  const faceOf = (who) => { const h = room && room.heads.get(who); if (!h || Math.abs(h.x) > 90) return null; const at = (y) => { renderer.project(h.x * 0.8 + 4, 7 - h.z * 0.8, y, pt); return [pt.x, pt.y]; }, [x, y] = at(h.y + 0.24), b = at(h.y - 0.16); return [x, y, Math.hypot(b[0] - x, b[1] - y)]; };
+  /* ---------------------------------------------------------------- INSPIRED: the word over everybody's heads, a light behind whoever it was, and all of it flies */
   let burst = null;
-  function inspire(f, tally) {
-    const who = nameOf(f.who), i = Math.max(0, STATS.indexOf(f.stat || f.text)), many = clamp(f.run || 4, 1, 6), vs = split(f.v || many, many); if (room) room.light(who); noise.inspired();
-    burst = { t: 0, who, f, y: null }; const at = headOf(who, f); say.style.setProperty('--c', STAT[STATS[i]][1]);
-    vs.forEach((v, n) => { const u = vs.length > 1 ? n / (vs.length - 1) - 0.5 : 0; launch({ i, v, tally, x0: at[0], y0: at[1], follow: () => headOf(who, f), hop: 62 + (1 - Math.abs(u) * 2) * 34, lean: u * 150, wait: 0.32 + n * 0.09, len: 1.32, mute: n > 0 }); });
+  function inspire(who, i, v, many, tally, from) {
+    const vs = split(v, clamp(many || 4, 1, 6)); room.light(who); noise.inspired(); burst = { t: 0, who, up: false }; say.style.setProperty('--c', STAT[STATS[i]][1]); const at = from(); burst.up = !at[2];
+    vs.forEach((v, n) => { const u = vs.length > 1 ? n / (vs.length - 1) - 0.5 : 0; launch({ i, v, tally, x0: at[0], y0: at[1], hop: at[2] ? 14 : at[1] < 90 ? 6 : 48 + (1 - Math.abs(u) * 2) * 30, lean: u * 150, wait: 0.32 + n * 0.1, len: 1.3, mute: n > 0 }); });
   }
   const letters = [...say.children];
   function stepBurst(dt) {
-    if (!burst) return; const b = burst; b.t += dt; const n = 1.55; if (b.t >= n) { burst = null; css(say, 'display', 'none'); return; }
-    const [x, y] = headOf(b.who, b.f), w = say.offsetWidth || 130, q = calm(), out = ease((b.t - n + 0.3) / 0.3); css(say, 'display', 'block'); css(say, 'opacity', String((1 - out).toFixed(3))); css(say, 'transform', 'translate(' + clamp(x - w / 2, 12, innerWidth - w - 12).toFixed(1) + 'px,' + (Math.max(150, y) - 34 - out * 16).toFixed(1) + 'px)');
+    if (!burst) return; const b = burst, n = 1.6; if (b.t >= n || !veil.length) { burst = null; css(say, 'display', 'none'); return; }
+    /* the camera is still on its way back from close up: the word waits until there is room for it over their heads */
+    css(say, 'display', 'block'); const f = faceOf(b.who), top = Math.min(...veil.map(f => f[1] - f[2])), w = say.offsetWidth || 130, h = say.offsetHeight || 30, tall = innerWidth < innerHeight, least = tall ? 60 : 4, y = tall && b.up && top - h - 84 > least ? top - h - 84 : top - h - 14; if (y >= least || b.t > 0) b.t += dt;
+    const q = calm(), out = ease((b.t - n + 0.3) / 0.3); css(say, 'opacity', b.t ? String((1 - out).toFixed(3)) : '0'); css(say, 'transform', 'translate(' + clamp((f ? f[0] : innerWidth / 2) - w / 2, 12, innerWidth - w - 12).toFixed(1) + 'px,' + (Math.max(least, y) - out * 4).toFixed(1) + 'px)');
     letters.forEach((c, i) => { const u = b.t - 0.1 - i * 0.035, k = q ? 1 : u <= 0 ? 0 : back(Math.min(1, u / 0.26), 2.6), wv = q || u < 0.3 ? 0 : Math.sin((u - 0.3) * 9 - i * 0.2) * 2.2; css(c, 'transform', 'translateY(' + (wv - (1 - Math.min(1, k)) * 14).toFixed(2) + 'px) scale(' + Math.max(0.001, k).toFixed(3) + ')'); });
   }
 
-  /* ---------------------------------------------------------------- the room: who is at it */
-  const nameOf = (w) => (w === 'you' || w == null ? 'me' : w), walks = new Map(), still = new Map(); let meIdle = 0, chosen = null, heardAt = 0;
-  const handsFree = (V) => !V.path.length && !V.walking && !V.pour && !V.pouring && !V.at && !(V.tray && V.tray.length) && !(V.dirty && V.dirty.length) && !(V.stun > 0) && !(V.plan && V.plan.length), inLane = (V) => V.x > 0.8 && V.x < 2.05 && V.y > 1.5;
-  const NOISE = { shake: [[0.06, 0.16, 0.26, 0.36, 0.46, 0.56], 7, () => noise.shake()], stir: [[0.02, 0.2, 0.38, 0.54], 7, () => noise.stir()], muddle: [[0.01, 0.31], 7, () => noise.muddle()], flame: [[0.5], 2.6, () => noise.flame()], build: [[0.12], 4.6, () => noise.pour()] };
-  const crewAt = new Map();
-  /* render.js `stage`: `R.world` is the room's own group, `R.put` draws a person */
+  /* ---------------------------------------------------------------- the room. render.js `stage`: `R.world` is its own group. `begin` is once a frame, before anybody is drawn */
   let R0 = null;
-  renderer.stage((R) => { R0 = R;
-    room = createWork(R.world, R.put, { calm });
-    return {
-      begin(s, ctx, time, dt, ui) {
-        const live = !!work && !!work.length && !(ui && (ui.movie || ui.held)) && (s.phase === 'service' || s.phase === 'last'), P = s.player; dt = Math.min(dt, 0.1); if (ui && ui.held) dt = 0;
-        meIdle = live && handsFree(P) && inLane(P) ? meIdle + dt : 0; let best = null, most = 0.7; crewAt.clear();
-        for (const V of s.staff || []) { crewAt.set(V.role, V); const q = live && handsFree(V) && inLane(V) && !(V.stun > 0) ? (still.get(V.role) || 0) + dt : 0; still.set(V.role, q); if (q > most) { most = q; best = V.role; } }
-        /* whoever is at it stays at it. Else a hire with nothing to do walks over, unless you are stood there yourself, and then it is you */
-        const near = Math.hypot(P.x - SPOT[0], P.y - SPOT[1]) < 1.2; if (chosen && chosen !== 'me' && !(still.get(chosen) > 0)) chosen = null; if (!chosen || chosen === 'me') chosen = !near && best || (meIdle > 0.45 ? 'me' : null);
-        const w = chosen && walks.get(chosen), there = chosen === 'me' || w && w.there; room.at(live && there ? chosen : null, live && there ? work[0].way : 'build');
-        if (live && there && !pov) { const [at, len, go] = NOISE[work[0].way], c = (time - heardAt) % len / len, b = c - dt / len; for (const a of at) if (a > b && a <= c) go(); } else heardAt = time;
-        room.ink(inkNow); return !!(+room.begin(dt, time) + +!!(look && look.begin && look.begin(s, dt, time, ui)));
-      },
-      body(put, who, x, y, yaw, mode, t, sway, looks, o) {
-        const V = who === 'me' ? null : crewAt.get(who); let T = walks.get(who);
-        /* a hire on the way over, there, or hurrying back the way the rules went while they were gone */
-        if (V) {
-          const go = chosen === who, dt = Math.min(0.1, clock - (T ? T.c : clock)); if (go && !T) walks.set(who, T = { x, y, q: [], lx: V.x, ly: V.y, yaw, there: false, c: clock });
-          if (T) {
-            if (V.x !== T.lx || V.y !== T.ly) T.q.push([V.x, V.y]); T.lx = V.x; T.ly = V.y; T.c = clock; let to = go ? SPOT : T.q[0] || [V.x, V.y], left = dt * (go ? 2.4 : 5 + T.q.length * 0.05), moved = false; if (go) T.q.length = 0; else T.there = false;
-            while (left > 0) { const d = Math.hypot(to[0] - T.x, to[1] - T.y), n = Math.min(d, left); if (d > 0.002) { T.yaw = Math.atan2(to[0] - T.x, T.y - to[1]); T.x += (to[0] - T.x) * n / d; T.y += (to[1] - T.y) * n / d; moved = true; } left -= n || 9; if (n < d) break; if (go) { T.there = true; break; } if (!T.q.length) { walks.delete(who); break; } T.q.shift(); to = T.q[0] || [V.x, V.y]; }
-            x = T.x; y = T.y; yaw = moved ? T.yaw : go ? 1.2 : yaw; mode = moved ? 'walk' : go ? 'stand' : mode; if (!go && walks.has(who)) mode = 'walk'; o = { ...o, glide: false };
-          }
-        } else if (who === 'me' && chosen === 'me') yaw = 1.2;
-        return room.body(put, who, x, y, yaw, mode, t, sway, looks, o, !(o.carry && o.carry.length) && mode !== 'pour' && mode !== 'head-down');
-      },
-    };
-  });
+  renderer.stage((R) => { R0 = R; room = createWork(R.world, R.put, { calm }); return { begin(s, ctx, time, dt, ui) { dt = ui && ui.held && !ui.movie ? 0 : Math.min(dt, 0.1); return !!(+room.begin(dt, time) + +!!(look && look.begin && look.begin(s, dt, time, ui))); } }; });
 
   /* ---------------------------------------------------------------- A SCENE: a dip to the dark, its camera and people, a dip back. One tap ends it */
-  let scene = null, dipK = 0, bigRack = null, lateNight = null, busyCard = false; const loadNight = () => (lateNight = lateNight || late('./awardsnight.js?v=1').then((M) => (night = M.createNight(api))).catch((e) => { lateNight = null; throw e; })); let night = null;
+  let scene = null, dipK = 0, bigRack = null, lateNight = null, busyCard = false; const loadNight = () => (lateNight = lateNight || late('./awardsnight.js?v=1').then((M) => (night = M.createNight(api))).catch((e) => { lateNight = null; throw e; })); let night = null, lateSes = null, ses = null; const loadSession = () => (lateSes = lateSes || late('./session.js?v=1').then((M) => (ses = M.createSession(api))).catch((e) => { lateSes = null; throw e; }));
   /* `s` is { len, start(), step(dt, t) -> ui.movie, stop() }. A `len` of 0 stays until `scene.over` is set */
-  function play(s, then) { scene = { s, next: then, t: 0, k: 0, st: 'in', over: false }; sc.classList.add('on'); css(dip, 'display', 'block'); }
-  function stepScene(dt, ui) {
+  function play(s, then) { scene = { s, next: then, t: 0, k: 0, st: 'in', over: false }; sc.classList.add('on'); sc.classList.toggle('ses', !!s.own); css(dip, 'display', 'block'); }
+  function stepScene(dt, ui, fast = 1) {
     if (scene) {
       const Q = scene;
       if (Q.st === 'in') { dipK = clamp(dipK + dt / 0.26); if (dipK >= 1) { if (++Q.k === 1) { document.body.classList.add('mwOn'); Q.s.start(); } if (Q.k > 4 && !(Q.s.wait && Q.s.wait())) { Q.st = 'on'; } } if (Q.k) ui.movie = Q.s.step(0, 0); }
-      else if (Q.st === 'on') { dipK = clamp(dipK - dt / 0.4); Q.t += dt; ui.movie = Q.s.step(dt, Q.t); if (Q.over || Q.s.len && Q.t >= Q.s.len) Q.st = 'out'; }
-      else { dipK = clamp(dipK + dt / 0.22); Q.t += dt; ui.movie = Q.s.step(dt, Q.t); if (dipK >= 1) { Q.s.stop(); stage.replaceChildren(); sc.classList.remove('on'); document.body.classList.remove('mwOn'); scene = null; const f = Q.next; if (f) f(); } }
+      else if (Q.st === 'on') { dipK = clamp(dipK - dt / 0.4); Q.t += dt * fast; ui.movie = Q.s.step(dt * fast, Q.t); if (Q.over || Q.s.len && Q.t >= Q.s.len) Q.st = 'out'; }
+      else { dipK = clamp(dipK + dt / 0.22); Q.t += dt; ui.movie = Q.s.step(dt, Q.t); if (dipK >= 1) { Q.s.stop(); bigRack = null; burst = null; css(say, 'display', 'none'); stage.replaceChildren(); sc.classList.remove('on'); document.body.classList.remove('mwOn'); scene = null; const f = Q.next; if (f) f(); } }
     } else if (dipK > 0) dipK = clamp(dipK - dt / 0.34);
     css(dip, 'opacity', String(ease(dipK).toFixed(3))); if (!dipK && !scene) css(dip, 'display', 'none');
   }
   sc.addEventListener('click', (e) => { e.stopPropagation(); if (!scene || scene.st === 'out') return; if (scene.s.tap && scene.s.tap(scene.t)) return; scene.over = true; if (scene.st === 'in') scene.st = 'on'; });
 
   /* who works here, as they are to look at: you first. The same clothes render.js gives the staff */
-  const crew = () => { const s = S(), out = [{ who: 'me', look: 4242, wear: wearOpts(lent.CONFIG, s.layout && s.layout.me) }]; for (const V of s.staff || []) { const bt = /^bartender/.test(V.role), sec = V.role === 'security', bb = V.role === 'barback'; if (sec && (s.staff || []).length > 4) continue; out.push({ who: V.role, look: V.look != null ? V.look : (bt ? 9142 : sec ? 9055 : bb ? 9117 : 9026) + (/2$/.test(V.role) ? 170 : 0), wear: { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec } }); } return out; };
-
-  /* ---------------------------------------------------------------- THE TASTING: everybody round the bar, a sip each, and the points settle */
-  function tasting(w, then) {
-    const all = (w.crew || crew()).slice(0, 5), n = all.length, each = n > 3 ? 0.62 : 0.8, len = Math.max(4.1, 1.25 + n * each + 1.55), order = STATS.map((k, i) => i).sort((a, b) => w.x[b] - w.x[a] || a - b), sum = w.x.reduce((a, b) => a + b, 0), poor = sum < 24, tall = innerWidth < innerHeight;
-    const tally = createTally(w.x); tally.big = true; const ink = w.ink || inkCol; let tags, title, did = 0, last = 0;
-    /* round the end of the bar, turned in to each other and to us */
-    const spots = (tall ? [[1.6, 6.7], [1.56, 5.88], [1.56, 7.52], [0.98, 6.28], [0.98, 7.14]] : [[1.5, 6.7], [1.44, 5.72], [1.44, 7.68], [1.36, 4.78], [1.36, 8.6]]).slice(0, n), ys = spots.map(s => s[1]), cy = (Math.min(...ys) + Math.max(...ys)) / 2, wide = Math.max(...ys) - Math.min(...ys) + (tall ? 1.1 : 1.25);
-    const A = innerWidth / innerHeight, fov = tall ? 40 : 30, dist = Math.max(3.4, wide / 2 / (Math.tan(fov * PI / 360) * A) * (tall ? 0.84 : n > 4 ? 1.08 : 0.97)), mid = cy - (tall ? 0 : n > 4 ? 0.5 : n > 1 ? 0.24 : 0);
-    const cam = (t) => { const e = ease(t / len), a = mix(-0.42, -0.2, e), d = dist * mix(1.08, 0.97, e); return { at: [1.7 + Math.cos(a) * d, mid + Math.sin(a) * d, 1.15 + d * (tall ? 0.5 : 0.36)], look: [1.7, mid, tall ? 0.72 : 1.0], fov }; };
-    const sipT = (i) => 0.75 + i * each, react = (i) => poor ? (i % 2 ? 'poor' : 'shrug') : ['yum', 'wow', 'kick', 'huh'][order[i % 4] === 2 ? 2 : order[i % 4] === 3 ? 3 : i % 2];
-    const pose = (i) => (rig, tt) => { const f = face(i, rig); seen('m-t' + i, rig); return f; }, face = (i, rig) => {
-      const t = scene ? scene.t : 0, u = t - sipT(i), up = ease(u / 0.24) * ease((0.74 - u) / 0.2), m = clamp((u - 0.68) / 0.2), r = react(i), q = u - 0.68, go = m > 0;
-      rig.reach(rig.Rt, rig.chest, 7, 15, 14, 1); const lowL = [-13, 5, 11]; rig.reach(rig.L, rig.chest, ...lowL, 0.7);
-      if (up > 0) { rig.spine.rotation.x += -0.05 * up; rig.head.rotation.x += -0.16 * up; rig.reach(rig.Rt, rig.head, 1, 2.4, 16.5, up); }
-      if (!go) return { eyes: up > 0.55 ? 3 : 0, mouth: up > 0.4 ? 0 : 1, lift: 0.4, holdR: 1 };
-      if (r === 'yum') { const b = Math.sin(q * 7) * Math.exp(-q * 1.1); rig.head.rotation.z += 0.12 * b; rig.hips.position.y += Math.abs(b) * 0.02; rig.reach(rig.L, rig.chest, -11, 22 + b * 1.5, 13, m); return { eyes: 3, mouth: 1, lift: 1, holdR: 1, holdL: 0 }; }
-      if (r === 'wow') { const h = q < 0.3 ? Math.sin(q / 0.3 * PI) * 0.1 : 0; rig.root.position.y += h; rig.neck.rotation.x -= 0.1 * m; rig.reach(rig.L, rig.chest, -20, 27, 7, m); return { eyes: 0, mouth: 2, lift: 1, holdR: 1, holdL: 2 }; }
-      if (r === 'kick') { const b = Math.exp(-q * 3) * m; rig.head.rotation.y += Math.sin(q * 38) * 0.22 * b; rig.chest.rotation.z += Math.sin(q * 38) * 0.05 * b; rig.L.sh.rotation.z -= 0.35 * b; rig.Rt.sh.rotation.z += 0.2 * b; return q < 0.62 ? { eyes: 3, mouth: 3, lift: 0.2, holdR: 1 } : { eyes: 0, mouth: 2, lift: 1, holdR: 1 }; }
-      if (r === 'huh') { rig.head.rotation.z += 0.24 * m; rig.head.rotation.x -= 0.05 * m; rig.reach(rig.L, rig.chest, -5, 24.5, 15, m); return { eyes: 0, mouth: q > 0.5 ? 1 : 0, lift: 1, holdR: 1, holdL: 0 }; }
-      rig.head.rotation.z += (r === 'poor' ? -0.16 : 0.16) * m; rig.neck.rotation.x += 0.08 * m; for (const Z of [rig.L]) rig.reach(Z, rig.chest, -19, 13, 10, m); return { eyes: 0, mouth: r === 'poor' ? 3 : 0, lift: 0.1, holdR: 1, holdL: 2 };
-    };
-    play({ len,
-      start() { bigRack = createRack(stage, 'big'); title = div('mwTitle', stage, 'A sip each.'); title.style.top = tall ? '13%' : '7%'; tags = all.map((c, i) => { const r = react(i), k = STATS[order[i % 4]]; const e = div('mwTag', stage, (poor ? '' : STAT[k][2]) + '<b></b>'); e.style.setProperty('--c', STAT[k][1]); e.lastChild.textContent = poor ? POOR[i % 3] : SAYS[k][(i >> 2) + (w.id ? +String(w.id).slice(1) || 0 : 0) & 1]; return e; }); STATS.forEach((k, i) => tally.fly(i, w.x[i])); },
-      step(dt, t) {
-        css(title, 'opacity', String(swell(t, 1.7, 0.3, 0.4).toFixed(3))); const cs = cam(t); const vals = tally.all(); bigRack.step(dt, t > 0.05 && t < len + 9, vals, calm());
-        /* as each glass comes down its share of the points hops into the rack */
-        while (did < n && t > sipT(did) + 0.7) { const i = did++, mine = STATS.map((k, j) => j).filter(j => n >= 4 ? j % n === i : j % n === i); noise.sip(i); for (const j of n > 4 && i === 4 ? [] : mine) { const v = w.x[j]; tally.land(j, v); if (v > 0) { const h = headOf('m-t' + i, {}, -0.62); launch({ i: j, v, tally, x0: h[0], y0: h[1], plain: true, hop: 26, len: 0.95, wait: 0.07 * j, lean: (j - 1.5) * 22 }); } } last = t; }
-        tags.forEach((e, i) => { const u = t - sipT(i) - 0.66, end = i === n - 1 ? 9 : tall || n > 4 ? 0.92 : Math.max(each * 1.6, 1.15); if (u < 0 || u > end) { css(e, 'display', 'none'); return; } css(e, 'display', 'flex'); const h = headOf('m-t' + i, {}, tall ? 0 : 0.16), wd = e.offsetWidth, k = calm() ? 1 : back(Math.min(1, u / 0.22), 2.2); css(e, 'opacity', String(ease((end - u) / 0.18).toFixed(3))); css(e, 'transform', 'translate(' + clamp(h[0] - wd / 2, 8, innerWidth - wd - 8).toFixed(1) + 'px,' + (h[1] - 40).toFixed(1) + 'px) scale(' + Math.max(0.01, k).toFixed(3) + ')'); });
-        return { cam: cs, lit: true, cut: true, cast: all.map((c, i) => { const [x, y] = spots[i], to = Math.atan2(cs.at[0] - x, -(cs.at[1] - y)), inward = (cy - y) * 0.07; return { key: 'm-t' + i, x, y, yaw: mix(PI / 2, to, 0.62) + inward, mode: 'stand', look: c.look, lift: tall && i > 2 ? 0.2 : 0, wear: { ...c.wear, act: pose(i), carry: [ink], fill: t > sipT(i) + 0.45 ? 0.55 : 0.95, big: 1.25 } }; }) };
-      },
-      stop() { for (const p of pts) if (p.tally === tally) { p.done = true; p.to = null; css(p.el, 'display', 'none'); } bigRack = null; },
-    }, then);
-  }
+  const crew = () => { const s = S(), out = [{ who: 'me', look: 4242, wear: wearOpts(lent.CONFIG, s.layout && s.layout.me) }]; for (const V of s.staff || []) { const bt = /^bartender/.test(V.role), sec = V.role === 'security', bb = V.role === 'barback'; out.push({ who: V.role, look: V.look != null ? V.look : (bt ? 9142 : sec ? 9055 : bb ? 9117 : 9026) + (/2$/.test(V.role) ? 170 : 0), wear: { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec } }); } return out; };
 
   /* ---------------------------------------------------------------- THE CARD */
   const waiting = []; let card = null, waitT = 0, cardBack = null; const cardEl = document.createElement('div'); cardEl.id = 'mwCard'; cardEl.setAttribute('role', 'dialog'); cardEl.setAttribute('aria-modal', 'true'); document.body.appendChild(cardEl);
@@ -489,42 +450,38 @@ export function createMaking(lent, more = {}) {
   }
 
   /* ---------------------------------------------------------------- each frame, and what the rules said */
-  let inkCol = null, chipT = 0, tasted = -1, gave = -1; const quietBox = () => { /* a long line of chalkboards may reach over here: the rack hangs under it then */
-    const r = rack.el.getBoundingClientRect(); if (!r.width) return; const base = r.top - (rack.dyNow || 0); let to = 0; for (const c of document.querySelectorAll('#chips>*')) { const b = c.getBoundingClientRect(); if (b.width && getComputedStyle(c).visibility !== 'hidden' && b.right > r.left - 4 && b.top < base + to + r.height + 4 && b.bottom > base + to - 4) to = b.bottom - base + 7; } rack.dyNow = to; rack.down(to); rack.el.style.setProperty('--dy', to + 'px'); };
-  const now = () => (forced !== undefined ? forced : read.work(S()));
-  function launchIdea(f, tally) { const who = nameOf(f.who), at = headOf(who, f), i = Math.max(0, STATS.indexOf(f.text || f.stat)); launch({ i, v: f.v || 1, tally, x0: at[0], y0: at[1], follow: () => headOf(who, f) }); }
-  const say1 = (f) => { const w = now() || [], d = f.q && w[1] || w.find(p => p.id === f.d) || w[0]; return tallyOf(d ? d.id : 'x'); };
+  let gave = -1;
+  const sessionOf = (o) => { const w = read.session(S(), more.best); return { ...w, ...(w && more.drink ? more.drink(w.lw.id) : null), ...(o || {}) }; };
   const api = {
     /* the classics' lines by id, { negroni: { lore } }: handed over by whoever loads them */
     lore: more.lore || {},
-    noise, createRack, play, crew, stage, headOf, aim, launch, lent, read, renderer, calm, css, div, root, get room() { return room; }, get stage3() { return R0; }, get scene() { return scene; }, STAT, over, spray: (...a) => room && room.spray(...a),
-    /* for the harness and the checks: put a drink in the works that the rules know nothing of. `undefined` gives it back to the rules */
-    force(w) { forced = w; }, busy: () => !!(scene || card || waiting.length), rack, points: () => pts.filter(p => !p.done).length, card: () => card,
-    /* a guest's word on it (labpage.js `token`): from where they are on the screen */
-    token(f, at) { const i = STATS.indexOf(f.text); if (i >= 0) launch({ i, v: f.v || 1, tally: say1(f), x0: at.x, y0: at.y }); }, seen,
-    fx(f, up) {
+    noise, createRack: (cls) => (bigRack = createRack(stage, cls)), points: () => pts.filter(p => !p.done).length, inspire, dot, play, crew, stage, headOf, aim, launch, lent, read, renderer, calm, css, div, root, get room() { return room; }, get stage3() { return R0; }, faceOf, fit, get scene() { return scene; }, STAT, over, spray: (...a) => room && room.spray(...a),
+    busy: () => !!(scene || card || waiting.length), card: () => card, seen,
+    fx(f) {
       if (f.k === 'unlock' || f.k === 'classic') { waiting.push({ kind: f.k, ...(f.k === 'unlock' ? { id: f.id || f.text, of: f.kind } : { id: f.id || f.text }), name: f.name, line: f.line || (api.lore[f.id] || {}).lore, color: f.color, art: f.art }); waitT = 0; return true; }
-      if (f.k === 'ppoint') { const at = pourAt(), i = Math.max(0, STATS.indexOf(f.stat || f.text)); launch({ i, v: f.v || 1, tally: say1(f), x0: at[0], y0: at[1], hop: 70, len: 1.2 }); return true; }
-      if (f.k !== 'idea' && f.k !== 'inspired') return false; const t = say1(f), i = Math.max(0, STATS.indexOf(f.stat || f.text));
-      /* had while you were pouring: it waits for the room to be back, and the rack does not count it before that */
-      if (up) { if (held.length < 8) { t.fly(i, f.v || 1); held.push([f, t, i]); } return true; }
-      if (f.k === 'inspired') inspire(f, t); else launchIdea(f, t); return true;
+      return false;
     },
     ui(dt, ui) {
-      dt = Math.min(dt, 0.25); if (ui.held && !scene && !card) dt = 0; clock += dt; pov = renderer.povShown(); work = now() || []; if (ui.jar && ui.jar.ink && ui.jar.ink !== inkCol) { inkCol = ui.jar.ink; inkNow = inkCol.getHex(); }
-      const s = S(), on = work.length > 0 && !scene && (s.phase === 'service' || s.phase === 'last'); for (const w of work) tallyOf(w.id).set(w.x); if (tallies.size > 6) for (const id of tallies.keys()) if (!work.some(w => w.id === id)) tallies.delete(id);
-      if (held.length && !pov && on) { const [f, t, i] = held.shift(); t.land(i, f.v || 1); if (f.k === 'inspired') inspire(f, t); else launchIdea(f, t); }
-      const flying = pts.find(p => !p.done && !p.tally.big), show = on ? (flying ? flying.tally : tallyOf(work[0].id)) : null; if (show) shown = show; chipT -= dt; if (chipT <= 0 && on) { chipT = 0.4; quietBox(); } if (rack.fresh !== shown) { rack.fresh = shown; if (shown) rack.snap(shown.all()); } rack.step(dt, on, shown ? shown.all() : [0, 0, 0, 0], calm());
-      stepPoints(dt); stepBurst(dt); stepScene(dt, ui); waitT += dt; if (waiting.length && !card && !scene && waitT > 0.12 && !pov && s.phase !== 'service' && s.phase !== 'last' && !ui.movie) openCard(waiting.splice(0)); stepCard(dt); root.style.zIndex = scene ? '33' : ''; if (night) night.stand(read.won(s), s); else if (read.won(s) > 0 && (nightT -= dt) <= 0) { nightT = 20; loadNight().catch(() => {}); } return ui;
+      dt = Math.min(dt, 0.25); if (ui.held && !scene && !card) dt = 0; pov = renderer.povShown(); const s = S(), fast = scene && scene.s.rate ? scene.s.rate() : 1;
+      veil = scene && scene.s.who && scene.st !== 'in' ? scene.s.who().map(faceOf).filter(Boolean) : []; stepPoints(dt * fast); stepBurst(dt * fast); stepScene(dt, ui, fast); waitT += dt;
+      if (waiting.length && !card && !scene && waitT > 0.12 && !pov && !gap && !['service', 'last', 'closing'].includes(s.phase) && !ui.movie && !document.querySelector('#results.on')) { const L = waiting.splice(0).filter(e => !told.has(keyOf(e))); for (const e of L) told.add(keyOf(e)); if (L.length) openCard(L); }
+      stepCard(dt); root.style.zIndex = scene ? '33' : ''; if (night) night.stand(read.won(s), s); else if (read.won(s) > 0 && (nightT -= dt) <= 0) { nightT = 20; loadNight().catch(() => {}); } return ui;
     },
-    note, cards: (list, done) => openCard(list, done), tasting, awards: (a, then) => loadNight().then(() => night.play(a, then), () => { if (then) then(); }), loadNight, look(o) { look = o; },
+    get rack() { return bigRack; }, loadSession,
+    /* every point still in the air is down, as if it had landed */
+    ground() { for (const p of pts) if (!p.done) { p.done = true; p.sung = false; p.to = null; css(p.el, 'display', 'none'); } },
+    /* THE SESSION, watched. `o`: { lw, way, best, ask?, advise? }, or 'q' or nothing for the one the rules have just run. See session.js. `then` always runs, once */
+    session(o, then) { const w = o && o.lw ? o : sessionOf(o); if (!w.lw) { if (then) then(); return false; } loadSession().then(() => ses.play(w, then), () => { if (then) then(); }); return true; },
+    /* shown somewhere else already, as `result.lab.open` has them: [{ kind, id }]. No card for these */
+    told(list) { for (const e of list || []) told.add(keyOf(e.kind === 'classic' ? e : { of: e.kind, id: e.id })); }, faces: () => (scene && scene.s.who ? scene.s.who() : []).map(k => [k, faceOf(k)]), tags: () => [...stage.querySelectorAll('.mwTag,.anTag,.mwTitle,.mwAsk'), say].filter(e => e.style.display && e.style.display !== 'none' && +(e.style.opacity || 1) > 0.05).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }), dots: () => pts.filter(p => !p.done && p.t >= 0 && p.el.style.display !== 'none' && p.el.style.visibility !== 'hidden').map(p => { const b = p.el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }),
+    note, cards: (list, done) => openCard(list, done), awards: (a, then) => loadNight().then(() => night.play(a, then), () => { if (then) then(); }), loadNight, look(o) { look = o; },
     /* after close, before the night's card. True when something plays */
     closing(then) {
-      const s = S(), t = tasted !== s.no && read.taste(s), a = gave !== s.no && read.award(s); tasted = gave = s.no; if (!t && !a) return false;
-      const last = a ? () => api.awards(a, then) : then; if (a) loadNight().catch(() => {}); if (t) tasting(t, last); else last(); return true;
+      const s = S(), a = gave !== s.no && read.award(s, lent.CONFIG); gave = s.no; if (!a) return false;
+      gap = true; api.awards(a, () => { gap = false; then(); }); return true;
     },
   };
-  let shown = null, nightT = 0;
+  let nightT = 0, gap = false; const told = new Set(), keyOf = (e) => s0() + (e.kind === 'classic' ? 'classic' : e.of) + ':' + e.id, s0 = () => S().seed + ' ';
   if (typeof location !== 'undefined' && /[?&]making\b/.test(location.search)) window.__making = api;
   return api;
 }

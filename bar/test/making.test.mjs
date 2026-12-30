@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { STATS, fillOf, split, createTally, flight, HOP, REST, stackOf, listOf, placesOf, ordinal, beats, NIGHT, wayOf, WAYS, back, ease, swell } from '../tally.js';
+import { STATS, fillOf, split, createTally, flight, HOP, REST, stackOf, listOf, placesOf, ordinal, beats, NIGHT, wayOf, WAYS, back, ease, swell, fit, placesFor, pace, SESSION, nearTo, diceOf } from '../tally.js';
 
 test('a glass on the meter fills as the drink page\'s bars do, never backward and never over', () => {
   assert.equal(fillOf(0), 0); let was = -1;
@@ -48,5 +48,35 @@ test('how it is made, when the rules do not say', () => {
 test('the easings start at nothing and end at one', () => { for (const f of [ease, back]) { assert.ok(Math.abs(f(0)) < 1e-9 && Math.abs(f(1) - 1) < 1e-9 && Math.abs(f(9) - 1) < 1e-9); } assert.equal(swell(0, 2, 0.3), 0); assert.equal(swell(1, 2, 0.3), 1); assert.equal(swell(2, 2, 0.3), 0); });
 test('the room\'s drawing is late, and only asked for from late files', () => {
   const dir = new URL('../', import.meta.url), of = (f) => fs.readFileSync(new URL(f, dir), 'utf8');
-  for (const f of ['tally', 'making', 'awardsnight']) for (const g of fs.readdirSync(dir).filter(n => /\.(js|html)$/.test(n))) { const s = of(g); assert.ok(!new RegExp("from '\\./" + f + "\\.js").test(s), g + ' imports ' + f); if (new RegExp('\\./' + f + '\\.js').test(s)) assert.ok(['labpage.js', 'making.js', 'awardsnight.js'].includes(g), g + ' asks for ' + f); }
+  for (const f of ['tally', 'making', 'awardsnight', 'session']) for (const g of fs.readdirSync(dir).filter(n => /\.(js|html)$/.test(n))) { const s = of(g); assert.ok(!new RegExp("from '\\./" + f + "\\.js").test(s), g + ' imports ' + f); if (new RegExp('\\./' + f + '\\.js').test(s)) assert.ok(['labpage.js', 'making.js', 'awardsnight.js', 'session.js'].includes(g), g + ' asks for ' + f); }
 });
+test('a glass never reads less than it has read, whatever order the points and the rules come in', () => {
+  const T = createTally([9, 0, 0, 0]); assert.equal(T.shown(0), 9); T.fly(0, 7); assert.equal(T.shown(0), 9, 'a point in the air that nobody has counted yet'); T.set([16, 0, 0, 0]); assert.equal(T.shown(0), 9); T.land(0, 7); assert.equal(T.shown(0), 16); T.set([12, 0, 0, 0]); assert.equal(T.shown(0), 16);
+});
+test('where they stand: one place each, the front row first, the ones behind higher, and nobody off the bar', () => {
+  for (const tall of [true, false]) for (let n = 1; n <= 7; n++) {
+    const P = placesFor(n, tall); assert.equal(P.length, n); assert.ok(P.every((p, i) => !i || p[3] >= P[i - 1][3]) && P[0][2] === 0);
+    for (let i = 0; i < n; i++) { const [x, y, l, k] = P[i]; assert.ok(x > 0.8 && x < 2.05 && y > 5 && y < 8.1); assert.ok(k ? l > 0.4 : l === 0); for (let j = 0; j < i; j++) if (P[j][3] === k) assert.ok(Math.abs(P[j][1] - y) > 0.6, 'two in one place'); }
+  }
+});
+test('the camera holds all it is given, as near as it can, on any screen', () => {
+  for (const [W, H, tall] of [[390, 844, true], [844, 390, false], [1440, 900, false]]) for (let n = 1; n <= 7; n++) {
+    const pts = placesFor(n, tall).map(([x, y, l]) => [x, y, l + 1.4, 0.43]), rect = [20, 60, W - 20, H - 120], v = fit({ a: -0.22, tilt: 0.3, fov: 30, W, H, pts, rect }); let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0;
+    for (const p of pts) { const [x, y, k] = v.px(...p); x0 = Math.min(x0, x - p[3] * k); x1 = Math.max(x1, x + p[3] * k); y0 = Math.min(y0, y - p[3] * k); y1 = Math.max(y1, y + p[3] * k); }
+    assert.ok(x0 > rect[0] - 2 && x1 < rect[2] + 2 && y0 > rect[1] - 2 && y1 < rect[3] + 2, W + ' ' + n); assert.ok(v.D === 3 || Math.max((x1 - x0) / (rect[2] - rect[0]), (y1 - y0) / (rect[3] - rect[1])) > 0.97, 'room to spare at ' + W + ' ' + n); assert.ok(v.at[2] > v.look[2] && v.at[0] > v.look[0]);
+  }
+});
+test('a session is fifteen to twenty five seconds, starts slow, and never says what a held breath is for', () => {
+  for (let s = 0; s < 3000; s++) {
+    const m = 5 + s % 10, b = Array.from({ length: m }, () => ({ v: 1 })).concat([{ v: 1, sip: 1 }, { v: 1, sip: 1 }]), at = [...new Set([s % m, (s * 7 + 3) % m, (s * 5 + 1) % m])].slice(0, 1 + s % 3); at.forEach((i, j) => { b[i] = j ? { v: 1, hush: 1 } : { v: 9, run: 4 }; });
+    const pours = s % 2 ? SESSION.pours : 0, P = pace(b, { seed: s, lead: SESSION.open + pours }), all = P.end + SESSION.close; assert.ok(all >= 15 && all <= 25, all + ' s'); P.at.forEach((e, i) => { assert.ok(e.pay >= e.t && (!i || e.t > P.at[i - 1].t)); if (b[i].run || b[i].hush) assert.ok(e.pay - e.t > 1.6 && e.pay - e.t < 3.4); });
+    const other = pace(b.map(q => (q.run ? { v: 1, hush: 1 } : q.hush ? { v: 9, run: 4 } : q)), { seed: s, lead: SESSION.open + pours }); assert.deepEqual(other, P, 'the pace gives it away');
+    const plain = P.at.map((e, i) => (b[i].run || b[i].hush || b[i].sip ? null : [i, (P.at[i + 1] || { t: P.end }).t - e.t])).filter(Boolean); if (plain.length > 1) assert.ok(plain[0][1] > plain[plain.length - 1][1], 'it does not pick up');
+  }
+});
+test('the held breath in session.js is the same words and the same light either way', () => {
+  const src = fs.readFileSync(new URL('../session.js', import.meta.url), 'utf8'), h = src.slice(src.indexOf('const hold = '), src.indexOf('const won = ')); assert.ok(h.length > 200); assert.ok(!/\brun\b|\.hush|\bb\b/.test(h), 'hold() looks at which it is');
+  assert.ok(/hold\(b\.who, a \+ k, pay - t\)/.test(src));
+});
+test('the line to beat is felt from a little way off, and not once it is passed', () => { assert.equal(nearTo(5, 0), 0); assert.equal(nearTo(30, 30), 0); assert.equal(nearTo(31, 30), 0); assert.equal(nearTo(10, 40), 0); assert.ok(nearTo(39, 40) > nearTo(36, 40) && nearTo(36, 40) > 0); });
+test('the drawing has its own dice: the same twice, and spread', () => { assert.equal(diceOf('h1', 2, 'a'), diceOf('h1', 2, 'a')); const n = [0, 0, 0, 0]; for (let i = 0; i < 4000; i++) n[Math.floor(diceOf('h1', i) * 4)]++; assert.ok(n.every(k => k > 850 && k < 1150), n); });

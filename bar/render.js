@@ -940,7 +940,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
       if (sk !== streetKey && map) { streetKey = sk; if (street) { world.remove(street.group); street.dispose(); } street = buildStreet(map, sn, roomMaxX, weather); world.add(street.group); lit = true; }
       if (street) { street.update(time); street.lampsAt(hour.lamps); } }
     const P = S.player;
-    ng = 0; nt = 0; nb = 0; nc = 0; ns = 0; people.near(!!(ui && ui.movie && !ui.movie.front)); people.begin(); if (troupe) troupe.begin(); const put = troupe ? troupe.posed : putFigure, body = making ? (...a) => making.body(put, ...a) : put; if (making && making.begin(S, ctx, time, frameDt, ui)) lit = true; sunlight.begin();   // the Look panel and the opening stand close to people
+    ng = 0; nt = 0; nb = 0; nc = 0; ns = 0; people.near(!!(ui && ui.movie && !ui.movie.front)); people.begin(); if (troupe) troupe.begin(); const body = troupe ? troupe.posed : putFigure; if (making && making.begin(S, ctx, time, frameDt, ui)) lit = true; sunlight.begin();   // the Look panel and the opening stand close to people
     if (ui && ui.jar && S.built.mixers) putGlass(W(JAR[0]), 1.05, Zof(JAR[1]), ui.jar.ink, ui.jar.fill, 0, 0, 1.6);
     /* THE OPENING (WHY.md) */
     const mv = ui && ui.movie;
