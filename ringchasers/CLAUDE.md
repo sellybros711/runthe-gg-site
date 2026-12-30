@@ -140,6 +140,19 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
+- **The promise to the town is all in `promises.js`**: the pool (`P`), the three that come up (`offers`), the chance, what it pays (`PAY`) and costs (`costFor`), what is counted (`tally`) and its pages. Every other file only calls it.
+  - **The words about the chance are true.** "Should be doable" is kept 65 to 85 times in 100, "Could go either way" 30 to 50, "A long shot" 10 to 25, by a hand that tries. A promise that lands in no band is not offered. The
+    numbers behind it are the `FIT` line, made by `node tools/promises.js fit` and `cal`, never by hand. After a change to the odds, the money, the fans or how men grow, run the check and make it again if it fails.
+  - **Three a season, each of another kind, none of them from last season.** One should be doable, one could go either way, one is about who you are. They are made once and saved (`S.vow.list`).
+  - **A card says all four things before you pick**: what you promise, how hard it looks, what it pays, what breaking it costs. The exact rule is on the card you tapped and in Details. A promise with two halves says "Both."
+  - **A prize is one thing, sized by how hard it is, and it never adds up for ever.** `CAP` is the most the town gives over any ten seasons. A first round pick is only for a long shot or a promise over three seasons, never before season
+    three, and only after a promise kept the year before. The draft has one round: the big pick is the 6th in it, the late one the 18th (`GIFT`, `LATE`).
+  - **What a kept promise turns on for a season is `S.perk`**, read with `perk(S, k)` in `sim.js` and written nowhere but in `promises.js`. What stays for good is `S.vow.got`, and it is for looking at, never for winning.
+  - **A broken word always costs some fans**, more for a bolder one, and the town brings it up next year. Three kept in a row and it forgives half of one.
+  - **A promise from an old save keeps its own prize** (`modern`).
+  - **It is asked once, through `UI.sure`**, like every decision you cannot take back. Never a second question of its own.
+  - **A promise pays in Game film only when film is its prize**, through `FILM.earn(S, 'promise', n)`. A kept promise on its own earns none.
+  - **A promise that waits for the summer** (he stays here) is answered in the summer, man by man (`reveals.js`), and on the page after it.
 - **Awards night is watched, never forced** (`awards.js`, the owner's ask). All seven are given every year, also in years when some did not exist in real life. A choice.
   - **The vote is the season.** `SCORE`, `office()` and `bench()` score everybody from ratings, points, wins and how much better he got. The best three are finalists, and `VOTERS` voters with an eye of their own (`EYE`) pick. Nobody wins who hardly played.
     It is decided once, in `give()`, when the season is closed. The show only tells it, so a skip, a tap or a reload changes nothing (`S.hall.now.at` is where the night stands).
@@ -157,7 +170,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **What comes out one at a time has one pace** (`PACE` in `reveals.js`): the three writers, the show, the summer man by man, the order of the draft, the break. The biggest is last and is held a breath. A tap goes on, the key skips, Speed
   and reduced motion count. Nothing is decided by watching. The draft goes by record, worst first. There is no lottery.
 - **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal, the summer man by man and the draft order: `reveals.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
-  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
+  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
 **Stamp before every commit:** `node tools/stamp.mjs`. A phone holds a file for four hours, and the stamp in `index.html` gives each release new addresses. After a merge, run it again. `copy-check` fails on an old one.
 
@@ -207,7 +220,7 @@ The owner's rule, after day one said "No name yet" and he read it as the club ha
 | **fans, crowd** | the people who follow the club, and the ones in the building tonight | the town for a number |
 | **club, team** | the business and its people, and the men on the floor | franchise, organization |
 | **play our game, stop their strength** | the one choice before a big night and in a series | take theirs away, homework |
-| **the promise** | one a season, to the town. Kept or broken | goal, pledge |
+| **the promise** | one a season, to the town. Kept or broken. One over three seasons is a long promise. How hard: Should be doable, Could go either way, A long shot | goal, pledge, vow, a stretch |
 | **Decade Score, season score** | the number after ten seasons, and what each season adds to it | the score, strike the score |
 | **start over** | delete this club and begin again | new run, restart |
 | **role** | what a man does on the court: Shooter, Stopper. He has one, and may learn a second | job, position, fit |
@@ -281,6 +294,7 @@ node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start 
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
 node tools/copy-list.mjs       every string a player can read, with file and line
+node tools/promises.js [runs] [table|bands|variety|offers|power]   the promises: is each word about the chance true, does anything come back too soon, real cards, and the same seeds with and without them. `fit` and then `cal` make the chances again
 node tools/combos.js           how fast combos are found with no clues, by an ordinary hand and by a hunter, and how long they last
 ```
 

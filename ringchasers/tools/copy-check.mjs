@@ -29,7 +29,7 @@ export const GLOSSARY = [
   ['fans, crowd', 'the people who follow the club, and the ones in the building tonight', 'the town for a number'],
   ['club, team', 'the business and its people, and the men on the floor', 'franchise, organization'],
   ['play our game, stop their strength', 'the one choice before a big night and in a series', 'take theirs away, homework'],
-  ['the promise', 'one a season, to the town. Kept or broken', 'goal, pledge'],
+  ['the promise', 'one a season, to the town. Kept or broken. One over three seasons is a long promise. How hard: Should be doable, Could go either way, A long shot', 'goal, pledge, vow, a stretch'],
   ['Decade Score, season score', 'the number after ten seasons, and what each season adds to it', 'the score, strike the score'],
   ['start over', 'delete this club and begin again', 'new run, restart'],
   ['role', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second', 'job, position, fit'],
