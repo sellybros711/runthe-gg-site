@@ -114,8 +114,19 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
     the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
   - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
+- **A club can be made** (`club-maker.js`, the owner's ask). The three in `sim.js` are quick starts. A made one is a record of the same kind in `S.club`, so nothing may ask which of three it is.
+  - **Nothing reads a name off the page or a save but `MAKER.read`.** It keeps letters, digits, spaces, dots, hyphens and an apostrophe, so a name can never be anything but words in a template.
+    A save's club goes through `MAKER.mend`. Test a key with `has`, never with `COLORS[k]`: a save can say `__proto__`.
+  - **Colors come from the palette, two of them, and `MAKER.dress` makes the rest**: home white, away the main, third the second, the trims, the paint and the panels. A shade that does not pass is moved to the nearest one that does and the page
+    says so. A color that cannot be is gray and says why. Never a free color. After a change to `COLORS` run `node tools/kits.mjs`.
+  - **`mark` changes with anything you can see**, because every picture is kept under it. The arena of one of the three is in the keys of `home.js` beside it.
+  - **A name that has to fit goes through `MAKER.fit`, `MAKER.sign`, `MAKER.board` or `MAKER.spoken`** (the strips of a court, the sign on the street, the scoreboard, the booth). On a page it may break (`club-maker.css`).
+  - **An emblem is ours**, 14 by 14 in `EMBLEM`, and looks like no club's mark. Its names in `Surprise me` go with it, and none is a real club's.
+  - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
+    Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
+  - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
 - **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
-  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+  before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. What they wear: `kits.js`. A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
@@ -186,7 +197,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 ## Checks (run from `ringchasers/`)
 
 ```
-node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go)
+node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go, `club=City/Name/Arena` to play it with a long name)
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
@@ -194,14 +205,15 @@ node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repea
 node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to
 node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
 node tools/film.mjs <out.webm> <seconds> court|playoff <url>   the last four minutes of a close night, or a game seven and a title
-node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair
+node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
+node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
 node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 slots, gains the same as before, how often a line comes back, and every line held to the run
 node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine). `4 46 1984 practice` does it for a practice
 node tools/refs-sheet.mjs <url> <out.png>   the officials: each crew, the jump, the handoff, a free throw, every signal, and the coach's wardrobe
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
 node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, straps wide, and loose shirts that look loose beside today's
-node tools/play.js             a scripted run by touch, ten seasons into season 11
+node tools/play.js             a scripted run by touch, ten seasons into season 11. The last word is the club: 0, 1, 2, or City/Name/Arena to make one
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position

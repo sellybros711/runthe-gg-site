@@ -112,6 +112,7 @@ on('o.room', 'owner', 2, 56, 'y', 'PGB', 'talk', c => X.room(c.S) > X.lineOf(c.S
 on('o.rich', 'owner', 2, 57, 'y', 'PGB', 'shrug', c => c.S.cash >= 700 * X.dear(c.S) && (c.S.gym < 2 || c.S.arena < 2) && { cash: usd(c.S.cash) });
 on('o.low', 'owner', 1, 51, 2, 'PG', 'down', c => c.S.cash < 160 && { cash: usd(c.S.cash) });
 on('o.gym', 'owner', 2, 82, 0, 'P', 'nod', c => c.old && !c.opening && c.S.gym > c.old.gym && { cost: usd(X.GYM$[c.S.gym - 1]), _k: c.S.gym, _hot: 1 });
+on('o.rebrand', 'owner', 2, 94, 'y', 'P', 'talk', c => c.S.rebrand && c.S.rebrand.n === c.S.n && { club: c.S.club.name, lost: num(c.S.rebrand.lost), _must: 1, _hot: 1 });
 on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.arena > c.old.arena && { cost: usd(X.SEAT$[c.S.arena - 1]), seats: num(X.SEATS[c.S.arena]), _k: c.S.arena, _hot: 1 });
 on('o.hire', 'owner', 1, 52, 0, 'P', 'nod', c => c.hired && { man: c.hired.n, pay: usd(c.hired.pay), _k: c.hired.n });
 on('o.sign', 'owner', 2, 70, 0, 'P', 'shrug', c => { const m = c.in.slice().sort((a, b) => b.pay - a.pay)[0]; return m && m.pay >= X.lineOf(c.S) * .13 && { man: name(m), pay: usd(m.pay), _k: m.i, _hot: 1 }; });
