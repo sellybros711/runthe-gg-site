@@ -18,6 +18,8 @@ export async function open(url, o = {}) {
 export const SCENE = {
   base: `(()=>{UI.S=SIM.autoDraft(SIM.newRun('m1',0,1984));UI.S.phase='plan';UI.setYear&&0;const S=UI.S;window.__S=S;document.documentElement.style.setProperty('--club',S.club.c);for(const i in BOOK.D)S.lib[i]=1})()`,
   practice: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);S.gym=2;FLOW.practice(['cone','lanes','feed','box','sprint'])})()`,
+  /* three drills and two rests */
+  rests: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);S.gym=2;S.stretch=1;FLOW.practice(['cone','spot','five0'])})()`,
   /* one drill, on a day of its own */
   drill: id => `(()=>{const S=UI.S;S.five=SIM.bestFive(S);S.stretch=0;FLOW.practice(['${id}'])})()`,
   toNight: `(()=>{const S=UI.S;S.five=SIM.bestFive(S);const P=UI.P=SIM.practice(S,['shell','five0','spot']);UI.N=SIM.nights(S,P);S.phase='big'})()`,
