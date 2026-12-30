@@ -87,7 +87,7 @@ function nameCard(at, big) { const S = U.S, l = X.did(at.log, at.n), I = at.id |
 
 /* ---------- THE OTHER TEAM, AND THE ONE THING YOU CAN CHANGE ---------- */
 /* THE MATCHUP: two numbers and what stands between them. mid: the middle of it */
-const matchup = (S, t, mid) => { const W = X.who(S, t), me = X.who(S, 'me'), O = X.overall(S, t), M = X.overall(S, 'me'), z = innerHeight < 740 ? 44 : 54, side = (o, c, n, w) => `<div class="side">${T_.ovp(o, z, c)}<span>${n}</span>${idp(w, 1)}</div>`; return `<div class="vs2">${side(M.o, '', S.club.city, me)}${mid}${side(O.o, RIVAL[t], city(t), W)}</div>`; };
+const matchup = (S, t, mid) => { const W = X.who(S, t), me = X.who(S, 'me'), O = X.overall(S, t), M = X.overall(S, 'me'), z = innerHeight < 740 ? 44 : 54, side = (o, c, n, w, id) => `<button class="side" data-tm="${id}">${T_.ovp(o, z, c)}<span>${n}</span>${idp(w, 1)}</button>`; return `<div class="vs2">${side(M.o, '', S.club.city, me, 'me')}${mid}${side(O.o, RIVAL[t], city(t), W, t)}</div>`; };
 /* two big men, face to face */
 const faceoff = (S, t, N, road) => { const a = X.five(S).slice().sort(X.byO)[0], b = X.clubMen(S, t).slice().sort(X.byO)[0], h = innerHeight < 740 ? 262 : 392; return `<span class="fo l">${U.bust(U.wear(a, road ? N.away : N.home), 'hold', 3, h)}</span><span class="fo rr">${U.bust(away(b, t, road ? N.home : N.away), 'hips', 5, h)}</span>`; };
 /* play our game, or take away theirs: what it does, what it costs, and how well it works now */
