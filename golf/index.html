@@ -62,10 +62,10 @@
 <!-- The release newsletter checkbox in the menu's Account section. See supabase/121_newsletter.sql. -->
 <script defer src="/assets/newsletter.js?v=2"></script>
 <!-- Putt Putt Tour. It draws nothing until puttOn() opens it. -->
-<script defer src="putt/putt.js?v=165"></script>
+<script defer src="putt/putt.js?v=169"></script>
 <script defer src="putt/land.js?v=37"></script>
 <script defer src="putt/hole3d.js?v=27"></script>
-<script defer src="putt/cam3d.js?v=5"></script>
+<script defer src="putt/cam3d.js?v=6"></script>
 <script defer src="putt/trip3d.js?v=22"></script>
 <script defer src="putt/gyms.js?v=4"></script>
 <script defer src="putt/gymkinds/push.js?v=3"></script>
@@ -18127,7 +18127,7 @@ function scrSetup(){
       :`<div class="shop-empty">You don't own any ${esc(catPlural(catLabel))} yet. Grab some in the Pro Shop.</div>`);
     wrap.appendChild(grid);
     if(cat==='putter' && !guest){
-      wrap.appendChild($(`<div class="small muted" style="margin-top:9px;line-height:1.5">Your putter is apart from your club set. Whichever you equip is the one you putt with in Run The Tour and in Putt Putt. In the Tour it adds its Putting boost. In Putt Putt the aim line is a power gauge. A better putter shows more of it. Pull putters from packs, or build the three Putt Putt putters from parts found on its trails.${puttOn()?` Win ${PUTTERS.filter(p=>p.kind==='earn').length} more on the Putt Putt tours.`:''}</div>`));
+      wrap.appendChild($(`<div class="small muted" style="margin-top:9px;line-height:1.5">Your putter is apart from your club set. Whichever you equip is the one you putt with in Run The Tour and in Putt Putt. In the Tour it adds its Putting boost. In Putt Putt the aim line shows how far your putt rolls on flat carpet. Slopes are yours to read. A better putter shows more of the line. Pull putters from packs, or build the three Putt Putt putters from parts found on its trails.${puttOn()?` Win ${PUTTERS.filter(p=>p.kind==='earn').length} more on the Putt Putt tours.`:''}</div>`));
       markCatSeen('putter');
     }
     if((cat==='plate'||cat==='cardbg') && !guest){
@@ -18478,8 +18478,8 @@ const PUTTERS=[
  {id:'copper',name:'Copper Tour Blade',rar:'epic',kind:'pack',b:{put:3},reach:2,shape:'putter',pal:{H:'#b5652a',F:'#e39a5c',S:'#ffd0a3',G:'#6a3410'},hist:'Soft copper inlay, a tour player\'s touch'},
  {id:'magicwand',name:'The Magic Wand',rar:'legendary',kind:'pack',b:{put:4},reach:3,shape:'wand',pal:null,hist:'It just goes in'},
  {id:'goldplated',name:'Gold Plated Putter',rar:'legendary',kind:'pack',b:{put:4,clu:1},reach:3,shape:'putter',pal:{H:'#c99a1a',F:'#ffe98a',S:'#fff6c4',G:'#7a5a08'},hist:'Twenty four karat, made for Sunday'},
- {id:'scope',name:'Scope Putter',rar:'epic',kind:'pp',b:{put:3},reach:2,perk:'scope',shape:'putter',pal:{H:'#1f8fd6',F:'#7fd0ff',S:'#e0f4ff',G:'#0a3a5a'},hist:'Putt Putt: the aim line shows the whole power gauge'},
- {id:'bank',name:'Bank Shot Putter',rar:'epic',kind:'pp',b:{put:3},reach:2,perk:'bank',shape:'putter',pal:{H:'#2e9e52',F:'#8fe0a8',S:'#e2ffe9',G:'#0e4a24'},hist:'Putt Putt: the aim line bends off the walls'},
+ {id:'scope',name:'Scope Putter',rar:'epic',kind:'pp',b:{put:3},reach:2,perk:'scope',shape:'putter',pal:{H:'#1f8fd6',F:'#7fd0ff',S:'#e0f4ff',G:'#0a3a5a'},hist:'Putt Putt: the aim line shows the whole roll, tip and all'},
+ {id:'bank',name:'Bank Shot Putter',rar:'epic',kind:'pp',b:{put:3},reach:2,perk:'bank',shape:'putter',pal:{H:'#2e9e52',F:'#8fe0a8',S:'#e2ffe9',G:'#0e4a24'},hist:'Putt Putt: the aim line comes off the walls'},
  {id:'buoy',name:'Lifeguard Putter',rar:'epic',kind:'pp',b:{put:3},reach:2,perk:'buoy',shape:'putter',pal:{H:'#e5483a',F:'#ffffff',S:'#ffd0cb',G:'#7a1a12'},hist:'Putt Putt: once a hole, water costs no stroke'}]
  // the Putt Putt reward putters (PP_REWARDS), won on its tours, never sold: +2 Putting and reach 2, and the
  // Diamond Putter (the secret holes' prize) +4 and reach 3, level with the best putters in the game. Each has its own
@@ -18489,15 +18489,15 @@ const PUTTERS=[
 // the Winter Classic's Stocking Putter: a pack putter, epic, +3 Putting like the other epics
 PUTTERS.push({id:'stockingputter',name:'Stocking Putter',rar:'epic',kind:'pack',b:{put:3},reach:2,shape:'putter',pal:{R:'#c8262e',W:'#f6f2ea',G:'#1f7a3a',H:'#c8262e',F:'#f6f2ea',S:'#ffffff'},hist:'Hung by the chimney with care.'});
 const PUTTERS_BY={}; PUTTERS.forEach(function(p){ PUTTERS_BY[p.id]=p; if(p.b && Object.keys(p.b).length) COS_BOOST['pu:'+p.id]=p.b; PXG_CLUBS['pu_'+p.id]=PXG_CLUBS[p.shape]; if(p.pal) PXG_CLUB_PAL['pu_'+p.id]=p.pal; else if(PXG_CLUB_PAL[p.shape]) PXG_CLUB_PAL['pu_'+p.id]=PXG_CLUB_PAL[p.shape]; });
-// how much of Putt Putt's power gauge this putter's aim line shows, from putt.js's own table (AIM_SHOWN). Nothing until it has loaded
-function putterAimTxt(p){ const R=window.RTT_PUTT; if(!R||!R.aimShare) return ''; const n=Math.round(100*R.aimShare(p.reach|0,p.perk||null)); return 'Putt Putt aim line shows '+(n>=100?'the whole power gauge':n+'% of the power gauge'); }
+// how much of a long putt this putter's aim line shows in Putt Putt, from putt.js's own table (aimSeen). Nothing until it has loaded
+function putterAimTxt(p){ const R=window.RTT_PUTT; if(!R||!R.aimSeen) return ''; const n=Math.round(100*R.aimSeen(p.reach|0,p.perk||null)); return 'Putt Putt aim line shows '+(n>=100?'the whole roll':n+'% of a long roll'); }
 // the equipped putter, only if it is owned (a synced choice this device has no record of falls back to Stock)
 function puttEquippedId(){ const id=(S.look&&S.look.putter)||'stock'; return (PUTTERS_BY[id]&&cosOwned('putter',id))?id:'stock'; }
 function puttGrant(id){ if(!PUTTERS_BY[id]||!sbSignedIn()) return false; const s=coinState(), k='pu:'+id; if(s.owned[k]) return false;
   s.owned[k]=1; coinSave(s); if(S.look && (!S.look.putter||S.look.putter==='stock')){ S.look.putter=id; saveLook(); } return true; }
 // what a putter does, in words, for a tile or a sheet
 function puttEffectTxt(p){ const bits=[]; if(p.b&&p.b.put) bits.push('+'+p.b.put+' Putting'); if(p.b&&p.b.clu) bits.push('+'+p.b.clu+' Clutch');
-  const aim=putterAimTxt(p); if(aim) bits.push(aim); if(p.perk==='bank') bits.push('bends off walls'); if(p.perk==='buoy') bits.push('one free splash a hole');
+  const aim=putterAimTxt(p); if(aim) bits.push(aim); if(p.perk==='scope') bits.push('brightest tip'); if(p.perk==='bank') bits.push('comes off walls'); if(p.perk==='buoy') bits.push('one free splash a hole');
   return bits.join(' · '); }
 // club SETS (owner): each item is an implied full matched set; its `tag` prefixes club names in the
 // TourTracer shot narration ('Wizard 7-iron from 168 yds') so your set shows on every shot.

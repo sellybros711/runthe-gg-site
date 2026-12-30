@@ -295,14 +295,20 @@ function poseB(V, q, s){ var W = q.W, H = q.H, port = H > W, f = port ? W * 0.95
    player chose (q.cv) is never turned at all. What stands between it and the ball is seen through, so a tight pen no longer
    throws it overhead. */
 var LIFT = [1, 1.1, 1.2], TURN_ROLL = 0.42, TURN_FREE = 0.3, TURN_LINE = 0.4, TURN_NEXT = 0.95;
-function frameB(V, q, s, yaw0, near){ var W = q.W, H = q.H, port = H > W, f = port ? W * 0.95 : Math.min(W * 0.62, H * 1.15), up = LIFT[q.view] || 1.1, yaw = s.yawT == null ? s.yaw : s.yawT, r, t = 0.8, cap = TURN_NEXT;
+/* WHERE IT STANDS (the owner, 2026-12-29: "The camera angle is too low"). h feet up and back feet behind the ball, looking down by pitch,
+   the ball at row of the way down the screen, through a lens of f. Each is [upright, on its side]: a wide screen is short, so there it
+   lifts less and sees wider, or the far end of the hole goes off the top. std is a higher stand than the one he had (low), so more of the
+   carpet ahead and the cup are in the picture. ?cam=low is that one and ?cam=high goes a step further, to compare. */
+var STANDS = { low:{ h:[5.72, 5.72], back:[8.4, 8.4], pitch:[0.58, 0.48], row:[0.72, 0.73], f:[1, 1] }, std:{ h:[7.2, 6.6], back:[8.8, 8.8], pitch:[0.68, 0.54], row:[0.73, 0.78], f:[1, 0.88] }, high:{ h:[8.8, 7.6], back:[9.2, 9.2], pitch:[0.78, 0.6], row:[0.74, 0.81], f:[1, 0.8] } };
+var STAND = STANDS[(typeof location !== 'undefined' && (/[?&]cam=(low|high)(&|$)/.exec(location.search || '') || [])[1]) || 'std'];
+function frameB(V, q, s, yaw0, near){ var W = q.W, H = q.H, port = H > W, T = STAND, o = port ? 0 : 1, f = (port ? W * 0.95 : Math.min(W * 0.62, H * 1.15)) * T.f[o], up = LIFT[q.view] || 1.1, yaw = s.yawT == null ? s.yaw : s.yawT, r, t = 0.8, cap = TURN_NEXT;
   if (yaw == null) yaw = q.aim;
   if (q.cv){ yaw = q.cv.yaw; t = q.look ? 0.08 : 0.6; cap = q.look ? 0 : 1.6; }
   else if (q.shot){ cap = TURN_ROLL; t = 0.9; var a = pathAt(q.shot, q.el - 0.4), b = pathAt(q.shot, q.el), c = pathAt(q.shot, Math.min(q.shot.t, q.el + 0.5)), d1 = Math.atan2(b[1] - a[1], b[0] - a[0]), d2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
     if (q.el > 0.5 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5 && Math.hypot(c[0] - b[0], c[1] - b[1]) > 0.5 && Math.abs(wrap(d2 - d1)) < 0.2){ r = wrap(d1 - s.yaw); if (Math.abs(r) < 1.9) yaw = s.yaw + r - clamp(r, -TURN_FREE, TURN_FREE); else yaw = s.yaw; } }
   else if (q.state === 'aim'){ if (q.held){ r = wrap(q.aim - s.yaw); yaw = s.yaw + (q.pow > 0 ? r - clamp(r, port ? -0.68 : -1, port ? 0.68 : 1) : 0); cap = TURN_LINE; t = 0.6; } else { yaw = q.aim; t = q.look ? 0.08 : 0.75; cap = q.look ? 0 : TURN_NEXT; } }
   s.yawT = yaw; s.cap = cap; s.tau = t;
-  var hh = 5.2 * up, back = 8.4, pitch = (port ? 0.46 : 0.36) + (up - 1) * 1.2, row = port ? 0.72 : 0.73, st = V.blocked(q.ball[0], q.ball[1], q.gz + 0.35, [q.ball[0] - Math.cos(yaw) * back, q.ball[1] - Math.sin(yaw) * back, q.gz + hh], 1) ? 1 : 0;
+  var hh = T.h[o] * up / 1.1, back = T.back[o], pitch = T.pitch[o] + (up - 1.1) * 1.2, row = T.row[o], st = V.blocked(q.ball[0], q.ball[1], q.gz + 0.35, [q.ball[0] - Math.cos(yaw) * back, q.ball[1] - Math.sin(yaw) * back, q.gz + hh], 1) ? 1 : 0;
   if (s.spot == null || s.spot > 1 || st > s.spot || q.now - s.spotAt > 900){ s.spot = st; s.spotAt = q.now; } else if (st === s.spot) s.spotAt = q.now;
   if (s.spot){ hh += 1.6; back -= 0.6; pitch += 0.12; }
   var n = clamp(1 - near / 7, 0, 1); back -= n * 1.2; hh += n * 0.3; pitch += n * 0.1; row -= n * 0.04; if (q.shot){ back += 0.7; hh += 0.6; pitch += 0.05; }
@@ -440,5 +446,5 @@ function cutOut(ctx, V, d0, d1){ var C = V.C, L = V.cuts; if (!L){ L = V.cuts = 
 // keep what follows on the course: each room as the camera sees it, cut where it passes behind the camera
 function clipTo(ctx, V){ ctx.beginPath(); (V.C.polys || [V.C.poly]).forEach(function(pl){ var P = (pl.pts || pl).map(function(p){ return [p[0], p[1], V.zAt(p[0], p[1])]; }), Q = []; for (var i = 0; i < P.length; i++){ var a = P[i], b = P[(i + 1) % P.length], da = V.dep(a[0], a[1], a[2]) - 0.35, db = V.dep(b[0], b[1], b[2]) - 0.35; if (da >= 0) Q.push(a); if ((da >= 0) !== (db >= 0)){ var t = da / (da - db); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
     if (Q.length < 3) return; Q = Q.map(function(p){ return V.pr(p[0], p[1], p[2]); }); var A = 0; Q.forEach(function(p, i){ var n = Q[(i + 1) % Q.length]; A += p[0] * n[1] - n[0] * p[1]; }); if (A < 0) Q.reverse(); Q.forEach(function(p, i){ i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip(); }
-window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, facing:facing, PAN:PAN, panMs:panMs, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
+window.RTT_PUTT_CAM = { canvas:function(){ return G ? G.cv : null; }, quality:function(q){ if (G) G.scale = Math.min(G.scale, q); }, cutOut:cutOut, clipTo:clipTo, API_VERSION:API, ok:ok, slices:slices, render:render, attach:attach, detach:detach, drive:drive, facing:facing, STANDS:STANDS, PAN:PAN, panMs:panMs, draw:draw, at:at, heading:heading, wrap:wrap, begin:begin, bar:bar, post:post, vane:vane, _gl:function(){ return G; } };
 })();

@@ -30,7 +30,7 @@ there are append-only: a changed decision is a new dated note that supersedes th
 node golf/putt/check-putt.mjs               physics, real greens, both tours replayed under par, dailies, the page
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
 node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
-node golf/check-putt-aim.mjs                the aim line: a gauge of the pull, straight and the same on every hole, faded, more of it for a better putter (serves itself)
+node golf/check-putt-aim.mjs                the aim line: the flat roll of the pull, straight, faded at its end, more of it for a better putter (serves itself)
 node golf/check-putt-power.mjs              the pull: which curve is live, every hole at its full pull, the Daily Hole's day, a made up thumb (serves itself)
 node golf/check-putt-slopes.mjs             every slope drawn smooth, every bridge down on its floor, the ball on both (serves itself, every hole, three minutes)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
@@ -147,13 +147,16 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   A pull never turns the camera on its own. Every other move it makes while a putt waits is a pan, timed by `PAN` in cam3d.js (the owner,
   2026-12-28: "much much faster"): half a circle in a third of a second, and a pull never waits for one.
   `golf/check-putt-camera.mjs` holds it.
-- **The aim line is a power gauge, never the answer** (the owner, 2026-12-29: "keep the putt putt line as a gauge, not the true
-  distance"). One solid arrow in the colour of the pull (`aimPaint`), never shorter than its floor and never faint. Its length comes from the
-  pull alone (`lineFt`), the same on every hole, and it is straight: it never asks `simulate` or `pullFt`. The putter shows its share, `AIM_SHOWN`, and every line of copy reads `aimShare`.
-  Only the Bank Shot Putter's comes off a wall (`bankLine`). `golf/check-putt-aim.mjs` holds it.
-- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. The curve is `POWER` (the owner,
-  2026-12-29: a much softer bottom, the same top, `MAX_FT`). `?power=a` is the old straight pull, to compare. The Daily Hole
-  takes the curve from the day `POWER.day`, whatever the address says, so no board is played on two.
+- **The aim line is how far the putt rolls on flat carpet** (the owner, 2026-12-29: "the exact distance of the putt disregarding the slope",
+  "with the fade at the end", "This is much better"). Dashes, straight, from the pull's own feet (`aimLevel`): it never runs `simulate` and
+  never reads a slope, sand or water, which are his to judge. A better putter sees more of it (`AIM_SHOWN`, `trueSeen`), nobody less than a
+  few feet, and only the Scope Putter's tip is whole. The Bank Shot Putter's comes off what stands still (`bankRoll`). Copy reads `aimSeen`.
+  `?line=gauge|old` compare, and never on the scored Daily Hole. `golf/check-putt-aim.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. `POWER.sets` is how it is pulled and `POWER.live` the
+  set players have (b). Every set has the same full pull, `MAX_FT`. `?power=a|b|c`, `?rel=0|1` and `?fine=0|1` compare. The Daily Hole takes
+  the live set from the day `POWER.day`, whatever the address says, so no board is played on two. A change of the live set after that day
+  has to come in at a day boundary of its own.
+- **Where the camera stands is `STANDS` in cam3d.js** (the owner, 2026-12-29: "The camera angle is too low"). `?cam=low|high` compare.
 - **A slope is drawn as a slope and a bridge lands on the floor** (the owner, 2026-12-29). What joins two heights (a ramp lane, a
   river down a level) is a piece with `z(x, y)` that `C.slopeAt` answers, never a room at a height between. A bridge's corners are read off
   the floor past each end (`deckZ`). The ball is drawn on what is drawn under it (`zAt`). `golf/check-putt-slopes.mjs` holds it.
