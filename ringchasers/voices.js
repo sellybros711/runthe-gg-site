@@ -119,7 +119,8 @@ on('o.rebrand', 'owner', 2, 94, 'y', 'P', 'talk', c => c.S.rebrand && c.S.rebran
 on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.arena > c.old.arena && { cost: usd(X.SEAT$[c.S.arena - 1]), seats: num(X.SEATS[c.S.arena]), _k: c.S.arena, _hot: 1 });
 on('o.hire', 'owner', 1, 52, 0, 'P', 'nod', c => c.hired && { man: c.hired.n, pay: usd(c.hired.pay), _k: c.hired.n });
 on('o.sign', 'owner', 2, 70, 0, 'P', 'shrug', c => { const m = c.in.slice().sort((a, b) => b.pay - a.pay)[0]; return m && m.pay >= X.lineOf(c.S) * .13 && { man: name(m), pay: usd(m.pay), _k: m.i, _hot: 1 }; });
-const mood = k => c => { if (c.S.stretch < 2 || !c.S.hist.length) return; const T = X.standings(c.S), r = T.findIndex(x => x.me) + 1, C = X.cut(c.S), give = { patient: 5, hasty: 1, tight: 3, stars: 3 }[c.boss.t] + (c.S.n === 1 ? 3 : 0), m = r <= C * (c.S.n === 1 ? .9 : .6) ? 'up' : r > C + give ? 'down' : 'ok'; return m === k && { rank: ord(r), clubs: T.length, w: c.S.W, l: c.S.L }; };
+/* what came to the club on awards night (awards.js) */ const won7 = (c, k) => (c.S.hall ? c.S.hall.trophies : []).find(q => q.k === k && q.y === c.S.year);
+const mood = k => c => { if (c.S.stretch < 2 || !c.S.hist.length) return; const T = X.standings(c.S), r = T.findIndex(x => x.me) + 1, C = X.cut(c.S), give = { patient: 5, hasty: 1, tight: 3, stars: 3 }[c.boss.t] + (c.S.n === 1 ? 3 : 0) + Math.min(3, (c.S.hall && c.S.hall.won) || 0), m = r <= C * (c.S.n === 1 ? .9 : .6) ? 'up' : r > C + give ? 'down' : 'ok'; return m === k && { rank: ord(r), clubs: T.length, w: c.S.W, l: c.S.L }; };
 on('o.mood.up', 'owner', 2, 67, 'y', 'PGB', 'fist', mood('up')); on('o.mood.ok', 'owner', 2, 52, 'y', 'PGB', 'shrug', mood('ok')); on('o.mood.down', 'owner', 2, 72, 'y', 'PGB', 'down', mood('down'));
 on('o.streak', 'owner', 2, 60, 2, 'PGB', 'fist', c => c.S.streak > 1 && { n: WORD[c.S.streak] || c.S.streak, pct: 5 * Math.min(4, c.S.streak) });
 const line = k => c => { if (c.S.po || c.S.post) return; const T = X.standings(c.S), C = X.cut(c.S), up = T.filter(x => !x.me && x.W > c.S.W).length, tie = T.filter(x => !x.me && x.W === c.S.W).length, m = up >= C ? 'out' : up + tie < C ? 'in' : 'edge'; return m === k && { w: c.S.W, l: c.S.L, cut: C, _must: 1 }; };
@@ -128,6 +129,9 @@ on('o.title', 'owner', 2, 100, 'y', 'A', 'cheer', c => c.S.po.champ.me && { w: c
 on('o.fell', 'owner', 2, 80, 'y', 'A', 'shrug', c => c.fell && c.fell.k > 0 && { rounds: some(c.fell.k, 'round'), city: c.fell.city, _must: 1 });
 on('o.early', 'owner', 2, 85, 'y', 'A', 'down', c => c.fell && !c.fell.k && { city: c.fell.city, _must: 1 });
 on('o.best', 'owner', 2, 90, 'y', 'A', 'fist', c => c.S.years.length > 2 && c.S.years.slice(0, -1).every(y => y.W < c.S.W) && { w: c.S.W, _must: 1 });
+on('o.exec', 'owner', 2, 95, 'y', 'A', 'fist', c => won7(c, 'eoy') && { club: c.S.club.name, _must: 1 });
+on('o.prize', 'owner', 2, 83, 'y', 'A', 'nod', c => { const q = won7(c, 'mvp') || won7(c, 'dpoy') || won7(c, 'roy') || won7(c, 'mip') || won7(c, 'six'); return q && { man: q.n, _must: 1 }; });
+on('c.prize', 'coach', 2, 84, 'y', 'A', 'nod', c => won7(c, 'coy') && { club: c.S.club.name, _must: 1 });
 on('o.decade', 'owner', 2, 97, 'r', 'A', 'talk', c => c.S.n === X.YEARS && c.S.decade && { of: X.YEARS });
 
 /* the star: your best man. What he asks is in ASKS */
