@@ -292,7 +292,7 @@ function capped(c, col) { const g = c.getContext('2d'), im = g.getImageData(0, 0
 const picture = (P, z) => { const c = PPL.card(P.kit, 'idle', 4, z); if (!P.hat) return c; const o = PPL.cv(c.width, c.height); o.mouth = c.mouth; o.z = z; o.getContext('2d', { willReadFrequently: true }).drawImage(c, 0, 0); return capped(o, P.hat); };
 /* just the head, for the log and the ticker */
 const topOf = q => { const c = PPL.cv(q.width, q.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(q, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let y = 0; while (y < c.height * .6 && !Array.from({ length: c.width }, (_, x) => d[(y * c.width + x) * 4 + 3]).some(Boolean)) y++; return y; };
-const heads = {}; function head(e, w) { const P = person(e), z = fine(w, 24), id = [PPL.dress(P.kit).key, P.hat, z].join(); if (heads[id]) return heads[id]; const c = picture(P, z), n = Math.round(24 * z), o = PPL.cv(n, n), x0 = Math.round(11 * z), y0 = Math.max(0, topOf(c) - Math.round(1.5 * z)); PPL.blit(o.getContext('2d'), c, x0, y0, n, n, 0, 0); if (c.mouth) { o.mouth = [c.mouth[0] - x0, c.mouth[1] - y0]; o.z = z; } return heads[id] = o; }
+const heads = PPL.shelf(2e6); function head(e, w) { const P = person(e), z = fine(w, 24), id = [PPL.dress(P.kit).key, P.hat, z].join(); const had = heads.get(id); if (had) return had; const c = picture(P, z), n = Math.round(24 * z), o = PPL.cv(n, n), x0 = Math.round(11 * z), y0 = Math.max(0, topOf(c) - Math.round(1.5 * z)); PPL.blit(o.getContext('2d'), c, x0, y0, n, n, 0, 0); if (c.mouth) { o.mouth = [c.mouth[0] - x0, c.mouth[1] - y0]; o.z = z; } return heads.set(id, o); }
 /* the same head on a canvas of its own, with a mouth that moves for as long as the line takes to say */
 function talker(e, w) { const h = head(e, w), c = PPL.cv(h.width, h.height), g = c.getContext('2d'), t0 = performance.now(), secs = Math.min(3.4, .4 + e.text.length / 21); let was = -1; const f = () => { const m = PPL.lips((performance.now() - t0) / 1000 - .25, secs); if (m !== was) { was = m; g.clearRect(0, 0, c.width, c.height); g.drawImage(h, 0, 0); PPL.talk(g, h, 0, 0, 1, m); } if (c.isConnected || performance.now() - t0 < 100) requestAnimationFrame(f); }; f(); return c; }
 
@@ -307,13 +307,13 @@ function message(e, then) {
   /* a tap anywhere goes on. The first fifth of a second does not count: that tap was meant for the page */
   b.onclick = ev => { ev.stopPropagation(); if (performance.now() - t0 < 200 / U.base) return; const k = ev.target.closest('[data-vx]'); if (A && !k && ev.target.closest('.vx-ans,.vx-card')) return; FXS.fx('tap'); A && !k ? later_() : answer(A && k ? k.dataset.vx : null); };
 }
-function shutNow() { if (!open) return; open.b.remove(); open = null; }
+function shutNow() { if (!open) return; open.b.remove(); PPL.wipe(open.b); open = null; }
 /* you tapped past a question. He goes, and he waits: the log says so, and the key on the club page. Nobody asks twice in one stretch */
-function later_() { const o = open, V = mem(U.S); if (!o) return; o.b.classList.add('vx-off'); o.b.onclick = ev => ev.stopPropagation(); open = null; setTimeout(() => o.b.remove(), 320); if (V.now) V.now.wait = 1; U.save(); badge(); o.then(null); }
+function later_() { const o = open, V = mem(U.S); if (!o) return; o.b.classList.add('vx-off'); o.b.onclick = ev => ev.stopPropagation(); open = null; setTimeout(() => { o.b.remove(); PPL.wipe(o.b); }, 320); if (V.now) V.now.wait = 1; U.save(); badge(); o.then(null); }
 const waiting = V => V.now && V.now.wait && V.log.find(e => e.q === V.now.e.q && e.ask && !e.ans), lapse = V => { const e = waiting(V); if (e) e.ans = '-'; };
 /* he fades at once, and what is left of him takes the second half of a double tap, which would have opened a tab */
 function answer(k) {
-  const o = open, S = U.S, e = o && o.e; if (!o) return; o.b.classList.add('vx-off'); o.b.onclick = ev => ev.stopPropagation(); open = null; setTimeout(() => o.b.remove(), 320); const V = mem(S); V.now = null; let back = null;
+  const o = open, S = U.S, e = o && o.e; if (!o) return; o.b.classList.add('vx-off'); o.b.onclick = ev => ev.stopPropagation(); open = null; setTimeout(() => { o.b.remove(); PPL.wipe(o.b); }, 320); const V = mem(S); V.now = null; let back = null;
   if (e.ask && !e.ans) { const live = V.log.find(q => q.q === e.q) || e, m = X.man(S, e.m.i); live.ans = k ? ASKS[e.ask][k][0] : '-'; if (k && m) { const f = ASKS[e.ask][k === 'a' ? 'doA' : 'doB']; if (f) f(S, V, m, e.d); if (GO.answered) GO.answered(live, k, m); V.snap = snapOf(S); const r = X.rng(S.tag + ':back' + e.q), got = words({ S, V }, `s.${e.ask}.${k}`, { ...e.d, fans: e.d.fans && num(e.d.fans) }, true, r); if (got) { back = { q: ++V.seq, id: `s.${e.ask}.${k}`, who: 'star', n: e.n, st: e.st, w: 1, move: 'nod', m: e.m, l: got.i, text: got.s }; V.log.push(back); if (GO.heard) GO.heard(back, e.d, { S, V, star: m }); } U.top(); } }
   U.save(); o.then(back);
 }
