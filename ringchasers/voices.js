@@ -101,9 +101,9 @@ on('o.vow.kept', 'owner', 2, 95, 'y', 'A', 'cheer', c => c.vow && !c.vow.mid && 
 on('o.vow.broke', 'owner', 2, 92, 'y', 'A', 'down', c => c.vow && !c.vow.mid && !c.vow.kept && { promise: c.vow.t, lost: num(c.vow.lost), _must: 1 });
 on('o.held', 'owner', 2, 76, 'y', 'P', 'shrug', c => c.fall && c.S.vow && c.S.vow.held > 0 && { held: usd(c.S.vow.held) });
 on('c.vow', 'coach', 2, 63, 'y', 'P', 'nod', c => c.said && /play|build/.test(c.S.promise.kind) && !c.S.promise.years && { promise: c.S.promise.t, _hot: 1 });
-const books = c => ({ gate: usd(c.h.gate), bills: usd(c.h.wages), net: usd(Math.abs(c.h.gate - c.h.wages)), _must: 1 });
-on('o.up', 'owner', 2, 71, 0, 'PO', 'nod', c => c.h && !c.h.topup && c.h.gate >= c.h.wages && books(c));
-on('o.down', 'owner', 2, 77, 0, 'PO', 'down', c => c.h && !c.h.topup && c.h.gate < c.h.wages && books(c));
+const books = c => ({ in: usd(c.h.gate + (c.h.tv || 0)), gate: usd(c.h.gate), bills: usd(c.h.wages), net: usd(Math.abs(X.netOf(c.h))), _must: 1 });
+on('o.up', 'owner', 2, 71, 0, 'PO', 'nod', c => c.h && !c.h.topup && X.netOf(c.h) >= 0 && books(c));
+on('o.down', 'owner', 2, 77, 0, 'PO', 'down', c => c.h && !c.h.topup && X.netOf(c.h) < 0 && books(c));
 on('o.topup', 'owner', 2, 89, 0, 'PO', 'down', c => c.h && c.h.topup && { loan: usd(c.h.topup), _must: 1 });
 on('o.debt', 'owner', 2, 61, 'y', 'PG', 'down', c => c.fall && c.S.paidBack > 0 && { paid: usd(c.S.paidBack) });
 const was = c => c.h && c.S.hist.length > 1 && c.S.hist[c.S.hist.length - 2].gate;
