@@ -137,7 +137,7 @@ function plan(S, P, B4) {
   /* not again if he said it in the last few practices */
   const lately = (g, n) => g && g.old && M.n - g.old < n ? null : g;
   P.steps.forEach((q, k) => {
-    const d = D[q.id], p = P.steps[k - 1], men = PLAYS.worked(S, q.id, 'H', p ? p.snag : null).filter(m => X.inGroup(S, m, d.who)), top = d.sk && men.slice().sort((a, b) => b[d.sk] - a[d.sk])[0], beat = men.filter(m => B4.en[m.i] != null && B4.en[m.i] < TIRED).sort((a, b) => B4.en[a.i] - B4.en[b.i])[0], rose = p && p.men.slice().sort((a, b) => b.up - a.up || b.n - a.n)[0], F = [], hers = (w, chance, v) => { if (!used.has(w) && LINES[w]) F.push([w, chance, v || {}]); };
+    const d = D[q.id], p = P.steps[k - 1], men = PLAYS.worked(S, q.id, 'H', p ? p.snag : null, q.on).filter(m => X.inGroup(S, m, d.who)), top = d.sk && men.slice().sort((a, b) => b[d.sk] - a[d.sk])[0], beat = men.filter(m => B4.en[m.i] != null && B4.en[m.i] < TIRED).sort((a, b) => B4.en[a.i] - B4.en[b.i])[0], rose = p && p.men.slice().sort((a, b) => b.up - a.up || b.n - a.n)[0], F = [], hers = (w, chance, v) => { if (!used.has(w) && LINES[w]) F.push([w, chance, v || {}]); };
     const old = q.combos.find(c => !c.first), was = p && p.combos.find(c => !c.first);
     if (old) hers('combo', .95, { combo: BOOK.combos[old.id].n }); if (p && p.snag) hers('snag', .9, { man: nm(p.snag) }); if (was) hers('clicked', .5, { combo: BOOK.combos[was.id].n }); if (p && p.hot) hers('hot', .55, { man: nm(p.hot) });
     if (beat) hers('tired', .3, { man: X.nm(beat) }); if (foe && ans.some(a => d.sys[a] >= .5)) hers('foe', .4, { city: foe }); if (!B4.reps[q.id]) hers('fresh', .3); if (mine && ways.some(a => d.sys[a] >= .4)) hers('us', .28, { is: BOOK.SYS[mine].is });
@@ -169,7 +169,7 @@ function boss(A) {
 }
 
 /* ---------- WHERE THEY STAND. Round him and open toward you, so nobody hides him: x and depth from where he is ---------- */
-const RING = [[-43, -.03], [43, -.03], [-62, .12], [62, .12], [-33, .23], [33, .23], [0, -.13]], SEATS = [[-84, .5], [84, .5], [-44, .74], [44, .74], [0, .6], [-88, .86], [88, .86]], START = [[-92, .72], [94, .64], [-58, .9], [60, .9], [0, .8]], MOST = RING.length;
+const RING = [[-43, -.03], [43, -.03], [-62, .12], [62, .12], [-33, .23], [33, .23], [0, -.13], [-78, -.06], [78, -.06], [-94, .2], [94, .2]].slice(0, 10), SEATS = [[-84, .5], [84, .5], [-44, .74], [44, .74], [0, .6], [-88, .86], [88, .86], [0, .92], [-116, .68], [116, .68]], START = [[-92, .72], [94, .64], [-58, .9], [60, .9], [0, .8], [-104, .5], [106, .46], [-26, .97], [26, .97], [-112, .9], [112, .9], [-34, .7], [34, .7], [-70, .56], [72, .54]], MOST = RING.length;
 /* who is in it: the men of the next drill, the ones of the last, and then whoever else works today, as many as there is room for */
 const inIt = (next, last, all) => [...new Set([...next, ...last, ...all])].slice(0, MOST);
 /* the script of one huddle. E is what the gym lends (plays.js). H is the huddle: its clock t is run by flow.js, so a day that goes faster goes faster here too */
