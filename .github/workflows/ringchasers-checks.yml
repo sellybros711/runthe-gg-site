@@ -7,7 +7,7 @@ name: Ring Chasers checks
 #   truth     every claim a page or the booth makes, held beside whole seasons
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   screens   every page and sheet, on two phone sizes
-#   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it
+#   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
 #
 # No secrets, no deploy.
@@ -111,6 +111,8 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
+      - name: The arena's pieces, old saves, and a crowd that waits for the ball
+        run: node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
 
   season:
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
    It walks the source of every file that puts words on a screen, takes out each string and each piece of a page between two tags, and leaves out what is only code (a class, a selector, a key, a color).
    A {} is a slot the game fills. copy-check.mjs reads the same list. It would rather list a little too much than miss a line */
 import { readFileSync } from 'fs'; import { fileURLToPath } from 'url'; import { dirname, join } from 'path';
-export const HOME = join(dirname(fileURLToPath(import.meta.url)), '..'), FILES = ['index.html', 'start.js', 'ui.js', 'board.js', 'office.js', 'flow.js', 'yearend.js', 'parts.js', 'places.js', 'home.js', 'court.js', 'night.js', 'refs.js', 'drills.js', 'sim.js', 'game.js', 'voices.js', 'huddle.js', 'roles.js', 'film.js', 'roles-page.js', 'voices-lines.js', 'booth.js', 'promises.js', 'awards.js', 'awards-lines.js', 'records.js', 'reveals.js', 'hall.js', 'club-maker.js', 'teams.js', 'scout.js'];
+export const HOME = join(dirname(fileURLToPath(import.meta.url)), '..'), FILES = ['index.html', 'start.js', 'ui.js', 'board.js', 'office.js', 'flow.js', 'yearend.js', 'parts.js', 'places.js', 'home.js', 'court.js', 'arena.js', 'arena-page.js', 'stands.js', 'crowd.js', 'night.js', 'refs.js', 'drills.js', 'sim.js', 'game.js', 'voices.js', 'huddle.js', 'roles.js', 'film.js', 'roles-page.js', 'voices-lines.js', 'booth.js', 'promises.js', 'awards.js', 'awards-lines.js', 'records.js', 'reveals.js', 'hall.js', 'club-maker.js', 'teams.js', 'scout.js'];
 const slash = p => !p || /[=(,:;!&|?{}\[+\-*%<>~^]|return|=>/.test(p);
 /* every string literal of a script: [line, text]. A template gives its own words with {} for each slot, and what is inside a slot is read on its own */
 export function strings(src) {
