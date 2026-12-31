@@ -90,7 +90,7 @@ const sweep = S => { const W = world(S.seed); for (const i in S.lg) if (!S.lg[i]
 function dollars(S) {
   S.usd = 1; const { pay, cash } = PY.was(S.year, S.n), c = v => r5((+v || 0) * cash), p = v => { const s = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v * pay))) - 2); return Math.max(1, Math.floor(v * pay / s) * s); }, all = o => { for (const k in o || {}) if (typeof o[k] === 'number') o[k] = c(o[k]); };
   for (const m of [...S.roster || [], S.rookie]) if (m && m.pay) m.pay = p(m.pay); for (const m of S.offers || []) if (m.ask) m.ask = m.ask.map(p); for (const k in S.staff) if (S.staff[k]) S.staff[k].pay = c(S.staff[k].pay);
-  for (const k of ['cash', 'debt', 'tickets', 'paidBack']) if (S[k]) S[k] = c(S[k]); for (const h of S.hist || []) for (const k of ['gate', 'food', 'tv', 'wages', 'topup']) if (h[k]) h[k] = c(h[k]); delete S.led; if (S.perk && S.perk.build) S.perk.build = c(S.perk.build); if (PR()) PR().dollars(S, c, p);
+  for (const k of ['cash', 'debt', 'tickets', 'paidBack']) if (S[k]) S[k] = c(S[k]); for (const h of S.hist || []) for (const k of ['gate', 'food', 'tv', 'wages', 'topup']) if (h[k]) h[k] = c(h[k]); const L = S.led, g = v => Math.round((+v || 0) * cash); if (L && L.y === S.year && L.sum) { for (const k in L.sum) L.sum[k] = g(L.sum[k]); L.t = (L.t || []).map(g); L.c = (L.c || []).map(g); for (const q of L.log || []) q.v = g(q.v); L.at0 = S.cash - Object.values(L.sum).reduce((a, b) => a + b, 0); } else delete S.led; if (S.perk && S.perk.build) S.perk.build = c(S.perk.build); if (PR()) PR().dollars(S, c, p);
 }
 function load(S) {
   if (!S.usd) dollars(S);
