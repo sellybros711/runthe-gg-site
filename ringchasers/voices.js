@@ -56,10 +56,10 @@ on('c.heavy', 'coach', 1, 44, 2, 'G', 'down', c => c.prac && c.P.heavy && {});
 on('c.legs2', 'coach', 2, 68, 2, 'PG', 'down', c => c.worn.length > 1 && { a: name(c.worn[0]), b: name(c.worn[1]), en: Math.round(c.worn[0].en) });
 on('c.legs1', 'coach', 1, 50, 1, 'PG', 'down', c => c.worn.length && { man: name(c.worn[0]), en: Math.round(c.worn[0].en), _k: c.worn[0].i });
 on('c.fresh', 'coach', 1, 22, 'y', 'PG', 'nod', c => { const f = c.five; return c.S.stretch > 1 && f.every(m => m.en >= 80) && { en: Math.round(f.reduce((a, m) => a + m.en, 0) / 5) }; });
-on('c.next', 'coach', 2, 53, 1, 'P', 'talk', c => { const W = X.who(c.S, c.S.now.big); return !c.S.now.old && { city: city(c.S.now.big), team: W.n, perk: W.now, ans: W.ans[0].n, _k: c.S.n + '.' + c.S.stretch }; });
+on('c.next', 'coach', 2, 53, 1, 'P', 'talk', c => { const W = X.who(c.S, c.S.now.big); return !X.lastMet(c.S) && { city: city(c.S.now.big), team: W.n, perk: W.now, ans: W.ans[0].n, _k: c.S.n + '.' + c.S.stretch }; });
 on('c.foe', 'coach', 2, 74, 'y', 'P', 'fist', c => c.S.stretch === 0 && c.S.now.foe && { city: city(c.S.now.big) });
-on('c.old.lost', 'coach', 2, 70, 'y', 'PB', 'fist', c => { const o = c.S.now.old; return o && !o.won && !c.S.now.foe && { city: city(c.S.now.big), by: last(o.by) }; });
-on('c.old.won', 'coach', 2, 58, 'y', 'PB', 'talk', c => { const o = c.S.now.old; return o && o.won && !c.S.now.foe && { city: city(c.S.now.big) }; });
+on('c.old.lost', 'coach', 2, 70, 'y', 'PB', 'fist', c => { const o = X.lastMet(c.S); return o && !o.won && { city: city(c.S.now.big), by: last(o.by) }; });
+on('c.old.won', 'coach', 2, 58, 'y', 'PB', 'talk', c => { const o = X.lastMet(c.S); return o && o.won && { city: city(c.S.now.big) }; });
 on('c.deadline', 'coach', 2, 79, 'y', 'P', 'talk', c => c.S.stretch === X.DEADLINE - 1 && X.tradeOpen(c.S) && { left: some(X.TRADES - (c.S.moves || 0), 'trade') + ' left', _must: 1 });
 on('c.new', 'coach', 2, 73, 0, 'P', 'nod', c => { const m = c.in.find(m => c.S.five.includes(m.i)); return m && { man: name(m), pos: SPOTW[c.S.five.indexOf(m.i)], o: m.o, _k: m.i, _hot: 1 }; });
 on('c.depth', 'coach', 1, 42, 0, 'P', 'nod', c => { const m = c.in.find(m => !c.S.five.includes(m.i)); return m && { man: name(m), o: m.o, _k: m.i }; });
@@ -188,7 +188,7 @@ on('w.core', 'mina', 1, 45, 'y', 'PB', 'nod', c => { const n = c.five.filter(m =
 on('w.kid', 'mina', 1, 42, 'y', 'PB', 'talk', c => { const m = c.five.filter(m => X.isKid(m) && m !== c.star).sort(X.byO)[0]; return c.S.stretch > 0 && m && { kid: name(m), _k: m.i }; });
 on('w.good', 'gus', 1, 44, 2, 'PO', 'nod', c => c.h && c.h.avg >= 7.5 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
 on('w.bad', 'dot', 1, 44, 2, 'PO', 'down', c => c.h && c.h.avg <= 4 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
-on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.find(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name }; });
+on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.find(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name, us: g.s[0], them: g.s[1] }; });   // the score goes with it: he may have met the same club on a big night, and the line has to be about this game
 on('w.table', 'dot', 1, 37, 'y', 'P', 'talk', c => { if (c.S.stretch < 1) return; const T = X.standings(UI.now(c.S)), r = T.findIndex(x => x.me) + 1; return r <= X.cut(c.S) / 2 && { rank: ord(r), clubs: T.length, club: c.S.club.name }; });
 on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.find(g => g.kind === 'star'), m = g && X.man(c.S, g.who), n = g && /(\d+)/.exec(g.say); return m && n && { man: name(m), pts: +n[1], city: city(g.t) }; });
 

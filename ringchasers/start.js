@@ -9,13 +9,13 @@ const chosen = () => X.CLUBS[club] || MAKER.mine();
 const logo = `<img src="assets/logo.png" width="1104" height="216" alt="Ring Chasers. Basketball GM Game">`;   // the owner's own logo, the wide one: the tall one hid the arena
 /* nobody real: a man for each club, to show you its shirt */
 const FACE = [{ p: 'SF', no: 7 }, { p: 'SG', no: 12 }, { p: 'PF', no: 24 }], model = (c, k) => ({ ...FACE[k], ...KITS.of(c, U.year).home, look: PPL.madeUp([41, 8, 23][k], FACE[k].p) });
-const crest = (cl, w) => `<span class="cr" style="--c:${cl.c};--tt:${cl.t}">${pic(K.crest(cl), w || 26)}</span>`;
+const crest = cl => `<span class="cr">${pic(K.crest(cl, short() ? 50 : 58), short() ? 50 : 58)}</span>`;
 function title(how, picking) {
   /* half: a club whose first draft is not done. It comes first, and the club you had is one tap away. picking: 1, pick a club. 'old': the club you had */
   const kept = U.saved(), half = picking === 'old' ? null : KEEP.half(), run = half || kept, back = run && picking !== true; if (half) half.club = MAKER.mend(half.club); U.free(); U.S = null; flow(true); if (back) { club = X.CLUBS.findIndex(c => c.mark === run.club.mark); if (club < 0) { club = 3; if (!MAKER.mine()) MAKER.mine(run.club); } } const own = MAKER.mine(), now = () => back ? run.club : chosen(); K.wear(now());
   const cards = () => X.CLUBS.map((c, k) => { const on_ = k === club; return `<button class="k clb" data-c="${k}" aria-pressed="${on_}"><span class="pw" style="background:${c.c}">${bust(model(c, k), on_ ? 'cheerA' : 'hips', 4, short() ? 150 : 186)}</span>${crest(c)}<span>${c.city}<b>${c.name}</b></span></button>`; }).join('');
   /* and under them the one you made last, or the way to make one */
-  const yours = () => own ? `<button class="k mkc" data-c="3" aria-pressed="${club === 3}">${MAKER.badge(own, 38)}<span>${own.city}<b>${own.name}</b></span></button><button class="k" data-make>Change<small>or a new one</small></button>` : `<button class="k mkc" data-make>${K.ic('plus', 1.6)}<span>Make your own club<small>Name, colors, arena</small></span></button>`;
+  const yours = () => own ? `<button class="k mkc" data-c="3" aria-pressed="${club === 3}">${MAKER.badge(own, 38)}<span>${own.city}<b>${own.name}</b></span></button><button class="k" data-make>Change<small>or a new one</small></button>` : `<button class="k mkc" data-make>${K.ic('plus', 1.6)}<span>Make your own club<small>Name, colors, logo</small></span></button>`;
   /* the run you left: who it is, and how it stands */
   const mine = () => { if (half) return `<div class="mat need run half"><h2>${run.club.city} ${run.club.name}</h2><p>${season(run.year)} · First draft</p><p>${run.xp.k} of ${X.START} men picked</p></div>`; const S = run, q = U.rec(S), O = X.overall(S, 'me'), W = X.who(S, 'me'), m = S.roster.slice().sort(X.byO)[0], k = { p: m.p, no: m.no, ...KITS.of(S.club, S.year).home, look: PPL.lookOf(m, S.year) }; return `<div class="mat need run"><span class="fig">${bust(k, 'hold', 3, 238)}</span><h2>${S.club.city} ${S.club.name}</h2><p>${season(S.year)} · Season ${S.n} · ${q.W}-${q.L}</p><div class="opp">${K.ovp(O.o, 30)}${K.idp(W)}</div></div>`; };
   const p = show('title', `<div class="st"></div><div class="lg2">${logo}</div><div class="choose">${back ? mine() : `<p>${U.broke === 2 ? 'Your saved club is broken. It cannot be opened.' : U.lost ? 'The rules changed too much for your club. You keep your combos.' : 'Pick your club.'}</p><div class="clubs">${cards()}</div><div class="mkr">${yours()}</div>`}<div class="foot">${back ? `<button class="k" ${half && kept ? 'data-old' : 'data-other'}>${half && kept ? 'Your old club' : 'New club'}</button>${K.go('Keep going', '', 'ball', 'data-go data-cont')}` : `${run ? '<button class="k" data-same>Go back</button>' : ''}${K.go('Take the job', '', '', 'data-go')}`}</div></div>`, how);
@@ -23,7 +23,7 @@ function title(how, picking) {
   const pick = () => { on('[data-c]', d => { if (+d.c === club) return; club = +d.c; K.wear(now()); $('.clubs').innerHTML = cards(); $('.mkr').innerHTML = yours(); fill(); pick(); }); on('[data-make]', () => MAKER.begin({ from: own, back: () => title('pop', true), done: cl => { MAKER.mine(cl); club = 3; eras('push'); } })); }; pick();
   on('[data-other]', () => { title('none', true); }); on('[data-same]', () => title('none')); on('[data-old]', () => title('none', 'old'));
   on('[data-go]', () => { if (!back) return eras('push'); if (half) { U.S = half; X.load(half); U.seed = half.seed; return half.xp.k < X.START ? FL.expansion() : FL.firstEight(); }
-    let S = null, was = U.broke === 1; for (const k of [null, KEEP.BACK]) { S = U.saved(k); if (!S) continue; try { X.load(S); X.overall(S, 'me'); break; } catch (e) { console.error('this save does not open', e); S = null; was = true; } } if (!S) { U.broke = 2; return title('none', true); }
+    let S = null, was = U.broke === 1; for (const k of [null, KEEP.BACK]) { S = U.saved(k); if (!S) continue; try { X.load(S); X.overall(S, 'me'); X.schedule(S); break; } catch (e) { console.error('this save does not open', e); S = null; was = true; } } if (!S) { U.broke = 2; return title('none', true); }
     U.S = S; U.seed = S.seed; FL.resume(); if (was) U.toast('Your last save was broken. This is the one before it.', 6000); });
 }
 
@@ -42,7 +42,7 @@ function eras(how) {
   on('[data-go]', () => run ? U.sure({ ask: `Replace the ${run.club.name}?`, rows: U.goneR(run), undo: 'It is gone when your new club opens. You cannot undo that.', yes: `Start in ${year}`, bad: 1, fn: () => { U.shut(); begin(); } }) : begin());
 }
 
-/* ---------- THE EXPANSION DRAFT: eight spots, and three men under the lamps for each. Tap one to look at him: the wage line, your eight and what they could be good at all show him in it before you say yes ---------- */
+/* ---------- THE EXPANSION DRAFT: eight spots, and three men under the lamps for each. Tap one to look at him: the payroll, your eight and what they could be good at all show him in it before you say yes ---------- */
 const SPOTQ = ['Who plays point guard?', 'Who plays shooting guard?', 'Who plays small forward?', 'Who plays power forward?', 'Who plays center?', 'First man off the bench', 'Second man off the bench', 'Last man off the bench'];
 /* somebody nobody has heard of, for a place that is still empty: what the engine counts for one (60) */
 const nobody = p => ({ p, o: 60, S: 60, I: 60, P: 60, D: 60, y: 1 }), couldBe = l => { const f = X.SPOTS.map((p, i) => l[i] || nobody(p)), b = l.slice(5); while (b.length < 3) b.push(nobody('SF')); return U.team8(f, b); }, high = v => clamp((v - 56) / 32, .06, 1);

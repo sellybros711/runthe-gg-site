@@ -95,9 +95,9 @@ root.VOICE_LINES = {
 'o.empty': ['{draw} a night, {seats} seats. I can hear people chew.', 'We draw {draw} into {seats} seats. Do the sad math.', 'Only {draw} a night. Win a few games and they come.'],
 'o.fans.up': ['{fans} fans now. I remember when I knew all of them by name.', '{fans} fans! The post office gave us our own bag.', '{fans} people call this their club. I walked home the long way tonight.'],
 'o.fans.down': ['We lost {lost} fans this stretch. {fans} left.', '{lost} fans found something better to do. That stings.', 'Down {lost} fans. They just stop coming.'],
-'o.over': { all: ['We\'re {over} over the wage line. It costs {tax} more a year.', '{over} over the wage line. The league charges {tax} a year.'], patient: ['We\'re {over} over the wage line. I can live with {tax} a year.'], hasty: ['{over} over the wage line, {tax} a year extra. We\'d better win it.'], tight: ['{over} over the wage line! {tax} a year, for nothing!'], stars: ['{over} over the wage line, {tax} a year. Tell me they\'re stars.'] },
-'o.near': ['Only {room} left under the wage line.', '{room} of wage room. Careful now.', 'Near the wage line. {room} left.'],
-'o.room': { all: ['We\'ve got {room} under the wage line. That\'s a player, or a mistake.', '{room} under the wage line. What are we waiting for?'], patient: ['{room} under the wage line. No need to spend it today.'], hasty: ['{room} under the wage line and you\'re just sitting there? Sign somebody!'], tight: ['{room} under the wage line. Do you have to fill it?'], stars: ['{room} of wage room! Go get me a name.'] },
+'o.over': { all: ['We\'re {over} over the cap. It costs {tax} more a year.', '{over} over the cap. The league charges {tax} a year.'], patient: ['We\'re {over} over the cap. I can live with {tax} a year.'], hasty: ['{over} over the cap, {tax} a year extra. We\'d better win it.'], tight: ['{over} over the cap! {tax} a year, for nothing!'], stars: ['{over} over the cap, {tax} a year. Tell me they\'re stars.'] },
+'o.near': ['Only {room} left under the cap.', '{room} of cap space. Careful now.', 'Near the cap. {room} left.'],
+'o.room': { all: ['We\'ve got {room} under the cap. That\'s a player, or a mistake.', '{room} under the cap. What are we waiting for?'], patient: ['{room} under the cap. No need to spend it today.'], hasty: ['{room} under the cap and you\'re just sitting there? Sign somebody!'], tight: ['{room} under the cap. Do you have to fill it?'], stars: ['{room} of cap space! Go get me a name.'] },
 'o.rich': { all: ['{cash} in the bank. It won\'t score.', '{cash}, and it just sits there. Build something with it.'], patient: ['{cash} saved. Put it into something that lasts.'], hasty: ['{cash} in the bank! Doing nothing!'], tight: ['{cash} in the bank. I visit it sometimes.'], stars: ['{cash} in the bank, and no chandelier. Let\'s build something.'] },
 'o.low': ['{cash} left in the bank. That\'s it.', 'We\'re down to {cash}. Easy now.', '{cash}. That\'s all there is.', 'The bank says {cash}. Ouch.'],
 'o.gym': { all: ['The gym\'s done. It smells like paint and money.', '{cost} of gym. Now make somebody better in it.'], patient: ['{cost} for a better gym. That\'s how I\'d have spent it.'], hasty: ['New gym, {cost}. Does it win games by Friday?'], tight: ['{cost} for a gym. Does it come with players?'], stars: ['{cost} for a gym nobody sees. Next time, something with a balcony.'] },
@@ -193,8 +193,8 @@ root.VOICE_LINES = {
 'w.kid': ['My piece this week is on {kid}.', '{kid} starts, and he\'s still learning.', 'The kid to watch is {kid}.', 'Keep an eye on {kid}. I am.'],
 'w.good': ['The {club} are for real. I said it on air.', 'My callers ask about the {club}.', 'Good radio lately. {w} and {l}.', 'I open the show with the {club}.'],
 'w.bad': ['I put the {club} next to the crossword.', '{w} and {l}. I wrote it short.', 'My mother asked if the {club} are okay.'],
-'w.upset': ['They beat {city}. Stop the presses.', 'Nobody picked the {club} over {city}.', '{city} lost to whom? Oh, I love it.'],
+'w.upset': ['{club} {us}, {city} {them}. Stop the presses.', '{club} {us}, {city} {them}. Nobody picked that.', '{city} lost to the {club}, {us}-{them}. I love it.'],
 'w.table': ['The {club} sit {rank} of {clubs}.', 'The {club} are {rank} of {clubs}.', '{club}: {rank} of {clubs} this morning.'],
-'w.star': ['{man} scored {pts} against {city}.', '{pts} from {man}. I lost my voice.', '{man}, {pts} points. What a night.']
+'w.star': ['{man} scored {pts} against {city}.', '{pts} from {man} against {city}. I lost my voice.', '{man}, {pts} against {city}. What a night.']
 };
 })(typeof window !== 'undefined' ? window : globalThis);

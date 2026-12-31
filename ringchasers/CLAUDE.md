@@ -93,8 +93,12 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   says how many more). At least four drills can be seen at 375x667 before a thumb moves, on day one too.
 - **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
   chalk language that `parts.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
-- **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
-  `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the room in its own bar, and the wages are a tap away.
+- **It is payroll, the cap and cap space** (the owner's words). A page with a price on it takes the class `w` (this season) or
+  `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the cap space in its own bar, and the payroll is a tap away.
+- **A big decision has one layout, `decide.js`**: the question, the man, what changes, the choice, the cap space, one main key. Sign, trade, release and keep are built on it. It is `UI.sure` inside, so it is the one question. `DECIDE.open({ at, view, fn, wire })`, and what `view` gives back is written at the top of the file.
+  - The numbers come from `SIM.trial`: the act done to a copy of the club by the real rules. Never work out an after by hand. A wrapper round `SIM.sign`, `swap` or `waive` passes on every argument.
+- **A position nobody can play can always be filled** (`gaps` and `fillers` in `sim.js`). Two made up men, far below a bench, for one year, over the cap too. With twelve men one is released in the same question. They bring nothing in a trade. `node tools/gaps.js` proves it.
+- **A man out hurt can be replaced** (`outs`, `standIns`, `subOf`, `places`, `tooMany` in `sim.js`; `FLOW.replace(m)` opens it). One man for each man out (`q.for`), to the end of the season, never traded, free to release, gone in the summer. The hurt man takes no roster place while somebody plays for him. When he is back and there is one too many, the main key asks who goes, and practice waits for it. Count places with `SIM.places`, never `roster.length`. `node tools/replace.js` proves it.
 - **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
   then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
   picture is drawn with `PPL.blit`, which stays inside it.
@@ -143,7 +147,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     says so. A color that cannot be is gray and says why. Never a free color. After a change to `COLORS` run `node tools/kits.mjs`.
   - **`mark` changes with anything you can see**, because every picture is kept under it. The arena of one of the three is in the keys of `home.js` beside it.
   - **A name that has to fit goes through `MAKER.fit`, `MAKER.sign`, `MAKER.board` or `MAKER.spoken`** (the strips of a court, the sign on the street, the scoreboard, the booth). On a page it may break (`club-maker.css`).
-  - **An emblem is ours**, 14 by 14 in `EMBLEM`, and looks like no club's mark. Its names in `Surprise me` go with it, and none is a real club's.
+  - **A logo is a bare emblem, an extra or none, and a ribbon with its letters or its name or none** (`em ex tx`), in the club's two colors. Never a shape round it (the owner's call). All of it is
+    `logos.js`. `LOGO.draw(club, px)` is the only painter, at the screen's own pixels, and `PARTS.crest` and `MAKER.badge` go through it. It has a light line round it everywhere but on the light panel of the arena's sign,
+    and tiny it is the emblem alone. The art is the owner's and does not ship: `tools/logos.py <folder>` cuts it into `assets/logos/` and writes `logo-map.js`. Never edit those by hand.
+    A page loads only the pieces it shows (`LOGO.need`), the maker loads them all. Its colors are `TINT`, not the shirt's. A real club has no logo.
+    An old emblem goes through `OLD`: never drop a key. The names in `EMBLEM` are no real club's. After a change run `node tools/logos.mjs`.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
@@ -172,11 +180,14 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **The hall gets there by itself** (`hall.js`). The page says who sits and who won, and the chairs change in the dark. Never set a man down in the light.
 - **Icons, identities, trophies and rings are never drawn in code.** They come from the owner's art, which does not ship: `tools/art.py <folder>` packs it into five sheets in `assets/` and writes `art-map.js`, and `art.js` cuts each picture
   for its exact size on the screen. Magenta in the art is the club's color. A picture on a page is `PARTS.ic`, `mark`, `chip` or `way`. A new sheet loads after the first page (`ART.later`), and only the icons are preloaded.
-- **The share picture is our own town** (`tools/share.mjs`, from `home.js`), and the icons are the owner's ring (`tools/icons.py`). A new one gets a new `?v=` in `index.html`, and the manifest for an icon.
+- **The share picture is our own town from across the street** (`tools/share.mjs`), with the name and the link inside the middle square a phone may cut it to, and the icons are the owner's ring (`tools/icons.py`). A new one gets a new `?v=` in `index.html`, and the manifest for an icon.
 - **A record is a row in `REC`** (`records.js`), counted from games that were played. It is news only when a mark from an earlier season is passed, once a season, in the paper or on the page after the show. What cannot be counted is not in the book.
 - **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `nextSeason`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
 - **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
 - **The break** (after the second stretch) is one page: your men among the best `PICKS`. They lose `TOLL` energy, everybody else gets `REST`.
+- **The schedule is drawn once, on the first day, and never moves** (`SIM.schedule`, `S.cal`; the owner's ask). Each stretch comes from its own dice (`drawStretch`). `openStretch` plays what is on the list. A save from before it keeps its open stretch, and only the ones not open yet are drawn.
+  - `schedule.js` is the page: under League, a tap on the record in the top bar, and where "Play the games" plays the stretch out (`FLOW.ticker`). A result comes from the book or from the games already seen, never ahead of it. No canvas in a row.
+  - The last big night is a club you met, not always one that beat you. A line that says "last time" asks `SIM.lastMet`, never `S.now.old`.
 - **What comes out one at a time has one pace** (`PACE` in `reveals.js`): the three writers, the show, the summer man by man, the order of the draft, the break. The biggest is last and is held a breath. A tap goes on, the key skips, Speed
   and reduced motion count. Nothing is decided by watching. The order of the draft is the lottery's (`draft.js`).
 - **The draft is four files with the rules, and one with the screens** (`draft-night.js`). `lottery.js`: the real rules by year, odds worked out and never sampled, one seeded draw kept in `S.lotto`. `draft.js`: who comes out, the mock, how a club picks. `scout.js`: the facts about a man, what the
@@ -187,9 +198,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **A man who really came over years after his draft** (Robinson, Jokic, Ginobili) can be drafted in his own class, and plays for whoever took him at once (`early`, `WAIT`).
   - **Before he is drafted a page says only what the scouts say**: ranges, never his OVR, his skills or where he really went. What a man really went at comes after the pick. Where there is no college line, the page leaves it out.
   - **Lottery night is every year**, also with no pick (then it says why). The odds come first, then the picks from last to first. `S.here.lot` is how many are turned over, so a killed app goes on from there.
+  - **The draft board** is one sheet with every pick, first to last. A pick that was called shows the man and where he really went, one to come only who holds it. The night waits while it is open, and it saves nothing.
+  - **How many you have at each position is `depth.js`, on every page that asks.** `DEPTH.strip(S, men)` is the five chips, `DEPTH.sheet(S, men, opts)` the roster behind them, `DEPTH.count(S, men)` the rule (in the file's head). `men` is who would be there after the choices made so far. No page counts positions its own way.
   - **Scouting trips** (`SCOUT.look`): a few a season, sent from a man's report, from the office door or before the lottery starts. A trip is saved at once.
   - Positions (`DRAFT.places`) are data. The lineup rules do not ask for them yet. The owner's corrections go in `tools/positions-hand.mjs`.
-- **Files own one thing.** Rules: `sim.js`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+- **Files own one thing.** Rules: `sim.js`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. How many at each position: `depth.js` and `depth.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
 **Stamp before every commit:** `node tools/stamp.mjs`. A phone holds a file for four hours, and the stamp in `index.html` gives each release new addresses. After a merge, run it again. `copy-check` fails on an old one.
@@ -236,7 +249,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **energy** | what is left in one man, out of 100. Worn out: under 50 | legs, gas |
 | **effort** | how hard a drill is | legs |
 | **rookie, kid, veteran** | first season, first four seasons, the old ones | old hand, old head |
-| **wages, wage line, wage room** | what players are paid, the most it should come to, and what is left under it | salary, cap, the line, room (but beside the wage line) |
+| **payroll, cap, cap space** | what players are paid, the most it should come to, and what is left under it | wages, wage line, wage room, salary, room |
 | **deal** | a player's contract: a price a year and a number of years | contract. And never a trade |
 | **trade, trade calls** | swapping men with a club, and the clubs that want to | deal, the phone |
 | **release, leave, fire** | you let a player go now, a player goes when his deal ends, you let staff go | let go, walk, cut |
@@ -273,7 +286,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 - **A first look is one tap, yes is the orange key.** The first draft, a signing, a hire, a trade and a deal all work so (in the rookie draft the tap opens his report, and the key is there): tap to look, and the key says who and what it costs.
 - **What matters and cannot be taken back is asked once** (`UI.sure` in `ui.js`, the owner's ask). It takes the place of what is in the sheet, never a second sheet. `Go back`, a tap outside or Escape puts back the same page or sheet, choices and all.
   A tap in its first half second does nothing, so a double tap never goes through. The run is saved right after, so a reload does not take it back.
-  - `UI.sure({ ask, rows, yes, fn })`. `ask`: the question, naming the thing ("Release Sikma?"). `rows`: `[label, big words, small words, picture]`, what you get, what you give or pay, what is left after. Every number from the engine. `UI.face(kit, color)` is the picture of a man.
+  - `UI.sure({ ask, rows, yes, fn })` (a trade, a signing and a release go through `DECIDE.open`, which calls it). `ask`: the question, naming the thing ("Release Sikma?"). `rows`: `[label, big words, small words, picture]`, what you get, what you give or pay, what is left after. Every number from the engine. `UI.face(kit, color)` is the picture of a man.
     `yes`: the action itself, never Yes or OK. `fn`: do it, and it closes the sheet itself (`shut()`). `bad: 1`: a good loss (fire, release, leave, delete), so the key is red. `undo`: the last line, if "You cannot undo this." is not enough. `say`: a line under the question.
   - **It has it:** a trade, a release, a hire, a firing, a signing, the deals that end (once, for all of them), the arena, the gym, a second role (the largest price in film there is, and he can never have another), a new name and colors, a draft pick, letting the office pick the rest of the first draft, a new club over a saved one, starting over.
   - **It does not, and should not:** anything cheap, frequent or that can be changed back (starters, drills, ticket price, the arena's name), what a big night is (tip off, the choice before it, a timeout), an answer to your star
@@ -299,6 +312,7 @@ node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left
 node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
 node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
+node tools/logos.mjs           the logo kit: files and map agree, every emblem in every pair of colors stands clear of every ground it is on, old saves convert, suggested names are clean
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
 node tools/hoop.mjs <url>      every kind of shot at every hoop: made ones through the middle of the rim and drawn between its back and its front, misses never inside it, the sizes, no jump in the path, and the net still again
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
@@ -311,6 +325,8 @@ node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, str
 node tools/play.js             a scripted run by touch, ten seasons into season 11. The last word is the club: 0, 1, 2, or City/Name/Arena to make one
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
+node tools/gaps.js [runs]      a position with nobody in it: always two men for it, what is said is what happens, and nobody gets better or richer on them
+node tools/replace.js [runs]   a man for a man who is hurt: always two or more, one for each, gone in the summer, and nobody gets better or richer on it
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
 node tools/awards.js           whole runs by the bots: who wins each award, how often it is yours, how often the GM wins his own, records broken and numbers retired. TIMELINE=1 prints one run's records, WHY=1 why the GM won
