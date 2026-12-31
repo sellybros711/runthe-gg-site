@@ -210,9 +210,11 @@ const THIN = 7, spare = (S, t) => clubMen(S, t).length > THIN;
 const clubMen = (S, t) => DATA.men.filter(m => m.t === t && !S.gone[m.i]);
 const clubQ = (S, t) => quality(clubMen(S, t).filter(m => !m.hurt));   // a man who is hurt helps nobody
 const lift = (S, m) => S.n === 1 && m.from ? S.prove || 0 : 0;
-const tired = m => (100 - m.en) / 10, fit = m => !m.out && !m.hurt, bench = S => S.roster.filter(m => !S.five.includes(m.i) && fit(m)).sort(byO);
+/* tired legs cost little until a man is worn out (under 50), then a lot: a star at 70 still starts */
+const tired = m => m.en >= 50 ? (100 - m.en) / 25 : 2 + (50 - m.en) / 8, fit = m => !m.out && !m.hurt, bench = S => S.roster.filter(m => !S.five.includes(m.i) && fit(m)).sort(byO);
 /* THE FIVE AS A FIVE. Five needs want five different men (WANTS in roles.js: a man's role says which he covers), two men who know each other are worth something, and there is only one ball */
-const MISS = 1.1, FITS = -.15, LINK = .3, LINKS = 5, HOG = 19;
+/* MISS: what a job nobody does costs the five, in the team's number. The owner (2026-12-31) was told again and again to start a 77 for an 80: a man three better is the better starter, so a job is worth less than that (.5 here is about 2.5 OVR of one starter) */
+const MISS = .5, FITS = -.15, LINK = .3, LINKS = 5, HOG = 19;
 const covered = men => RO.jobs(men);
 /* what two men did together before this world began is real. After that only what they did here counts (with) */
 const mates = {}, FAM = {}; for (const [n, l] of RAW.fam || []) for (const a of l) for (const b of l) if (a !== b) FAM['r' + a + 'r' + b] = n;
@@ -232,7 +234,8 @@ function pickFive(S, o) {
   const go = (i, s) => { if (s.length === 5) { if (must.some(x => !s.includes(x))) return; const men = s.map(x => P[x]); let links = 0; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) links += L[s[a]][s[b]]; const c = fitPts(covered(men), links, hogs(men)), b = rest.filter(m => !men.includes(m)).slice(0, 3).map(m => effO(S, m)); sets.push({ s, c, b, top: weigh(s.map(x => T[x]), b) + c }); return; } if (n - i < 5 - s.length) return; go(i + 1, [...s, i]); go(i + 1, s); };
   go(0, []); sets.sort((a, b) => b.top - a.top); let best = null; for (const { s, c, b, top } of sets) { if (best && !best.bad && top <= best.v) break; for (const q of PERM) { if (o.lock && o.lock.some((id, k) => id && P[s[q[k]]].i !== id)) continue; let bad = 0, far = 0; for (let k = 0; k < 5; k++) { const x = s[q[k]]; bad += R[x][k]; far += away(P[x].p, k) + (S.five[k] === P[x].i ? 0 : .1); } if (best && bad > best.bad) continue; const v = weigh(q.map((x, k) => E[s[x]][k]), b) + c - far * 1e-6; if (!best || bad < best.bad || v > best.v) best = { v, bad, ids: q.map(x => P[s[x]].i) }; } } return best.ids;
 }
-const bestFive = S => pickFive(S);
+/* and one plain rule on top, the owner's: nobody sits behind a starter he is clearly better than (BETTER or more) at a position he is listed for, unless he is worn out. The better man takes that place */
+const BETTER = 3; function bestFive(S) { const ids = pickFive(S); for (let pass = 0; pass < 5; pass++) { let did = false; const out = S.roster.filter(m => fit(m) && m.en >= 50 && !ids.includes(m.i)).sort(byO); for (const b of out) { let k = -1; ids.forEach((i, j) => { const st = man(S, i); if (!steps(b, j) && b.o >= st.o + BETTER && (k < 0 || st.o < man(S, ids[k]).o)) k = j; }); if (k >= 0) { ids[k] = b.i; did = true; break; } } if (!did) break; } return ids; }
 /* how far the five on the floor is from the best one, in the team's own number, and who would move. from and to are places in the five, or -1 for the bench */
 function lineup(S) { const best = bestFive(S), now = myQ(S), top = myQ({ ...S, five: best }), all = [...new Set([...S.five, ...best])]; return { best, now, top, gap: strainOf(S, S.five) > strainOf(S, best) ? Math.max(.1, top - now) : Math.max(0, top - now), moves: all.map(i => ({ m: man(S, i), from: S.five.indexOf(i), to: best.indexOf(i) })).filter(x => x.from !== x.to) }; }
 const setBest = S => { const l = lineup(S); S.five = l.best; S.mine = 0; return l; };
@@ -585,15 +588,19 @@ const clubRank = S => Object.keys(DATA.clubs).map(t => [t, clubQ(S, t)]).sort((a
 function slotGuess(S, p) { const R = clubRank(S), n = R.length, k = p.t === 'me' ? R.filter(t => clubQ(S, t) > myQ(S)).length : R.indexOf(p.t); return clamp(p.y > S.year + 1 ? Math.round((n - k + n / 2) / 2) : n - k + (p.t === 'me' ? 1 : 0), 1, 24); }
 const pickWorth = (S, p, want) => (430 * Math.exp(-(slotGuess(S, p) - 1) / 7) + 60) * (p.y > S.year + 1 ? .85 : 1) * (want === 'kids' ? 1.3 : want === 'now' ? .75 : 1);
 const myPicks = S => S.picks.filter(p => p.h === 'me' && p.y > S.year), picksOf = (S, t) => [1, 2].map(k => ({ y: S.year + k, t })).filter(p => !S.picks.some(q => q.y === p.y && q.t === t));
-const cost = (S, t, m, want) => (value(m, want) * .5 + value(m) * .5) * 1.08 * (S.cool[t] ? 1.25 : 1);
+/* THE OWNER (2026-12-31): "It should be a lot harder to trade for players. Star players should be pretty much off limits and almost impossible to trade for. Unless you have enough assets."
+   STAR: from this rating up a man costs more than his numbers say, and steeply. A club's best man and anybody a club would build around is not on the phone at all (franchise) */
+const STAR = 80, PREMIUM = .16, FRANCHISE = 86, starTax = m => 1 + PREMIUM * Math.max(0, m.o - STAR) + (m.o >= FRANCHISE ? .5 : 0);
+const franchise = (S, m) => { const l = clubMen(S, m.t).sort(byO); return m.o >= FRANCHISE || l[0] && l[0].i === m.i && m.o >= STAR - 2 || kept(S, m) && m.y <= 4 && (m.pt >= 84 || DF.realPick(m.i) > 0 && DF.realPick(m.i) <= 5); };
+const cost = (S, t, m, want) => (value(m, want) * .5 + value(m) * .5) * 1.2 * starTax(m) * (S.cool[t] ? 1.25 : 1);
 function wantOf(S, t, r, R) { const k = R.indexOf(t) / R.length, l = clubMen(S, t).sort(byO).slice(0, 7), thin = SPOTS.slice().sort((a, b) => (l.filter(m => m.p === a)[0] || { o: 50 }).o - (l.filter(m => m.p === b)[0] || { o: 50 }).o)[0], x = r(); return k < .34 ? x < .7 ? 'now' : thin : k > .62 ? x < .75 ? 'kids' : 'wages' : x < .45 ? thin : x < .75 ? 'wages' : x < .88 ? 'kids' : 'now'; }
 /* four calls a stretch: who wants what, and the man they would talk about */
 function openPhone(S) {
   const r = rng(S.tag + ':phone' + S.stretch), R = clubRank(S), out = []; if (S.stretch >= DEADLINE) { S.phone = []; return; }
-  for (const t of r.shuf(R)) { if (out.length === 4) break; const want = wantOf(S, t, r, R), l = clubMen(S, t).filter(m => !m.hurt).sort(byO); if (l.length <= THIN || out.filter(p => p.want === want).length > 1) continue; const m = want === 'now' ? l.slice(3).filter(m => m.y <= 4).sort((a, b) => guess(b) - guess(a))[0] || l[4] : want === 'kids' ? l.slice(0, 4).filter(m => m.y >= 6)[0] || l[1] : want === 'wages' ? l[r() < .5 ? 0 : 1] : l.slice(1, 6).filter(m => m.p !== want)[0]; if (m && !out.some(p => p.m === m.i)) out.push({ t, want, m: m.i }); }
+  for (const t of r.shuf(R)) { if (out.length === 4) break; const want = wantOf(S, t, r, R), l0 = clubMen(S, t).filter(m => !m.hurt).sort(byO), l = l0.filter(m => !franchise(S, m)); if (l0.length <= THIN || l.length < 5 || out.filter(p => p.want === want).length > 1) continue; const m = want === 'now' ? l.slice(3).filter(m => m.y <= 4).sort((a, b) => guess(b) - guess(a))[0] || l[4] : want === 'kids' ? l.slice(0, 4).filter(m => m.y >= 6)[0] || l[1] : want === 'wages' ? l[r() < .5 ? 0 : 1] : l.slice(1, 6).filter(m => m.p !== want)[0]; if (m && !out.some(p => p.m === m.i)) out.push({ t, want, m: m.i }); }
   S.phone = out;
 }
-const theirs = (S, id) => { const m = DATA.men.find(q => q.i === id); return m && !m.hurt && !S.gone[id] && spare(S, m.t) ? deal(S, m) : null; };
+const theirs = (S, id) => { const m = DATA.men.find(q => q.i === id); return m && !m.hurt && !S.gone[id] && spare(S, m.t) && !franchise(S, m) ? deal(S, m) : null; };
 /* over the line you may only take back about what you send */
 const legal = (S, out, inn) => { const a = out.reduce((x, m) => x + m.pay, 0), b = inn.reduce((x, m) => x + m.pay, 0); return payroll(S) - a + b <= lineOf(S) || b <= a * 1.2 + 40; }, sized = (S, out, inn) => { const l = S.roster.filter(m => !out.includes(m)); return l.length + inn.length >= MIN && places(S, l) + inn.length <= MOST; };
 /* what they would take for him. Two answers when there are two: one that hurts now, and one that hurts later */
@@ -605,7 +612,7 @@ function prices(S, call) {
 /* put one of yours on the block. Up to three offers, each a different kind of answer: help now, a kid, or picks */
 function shop(S, id) {
   const m = man(S, id), r = rng(S.tag + ':shop' + S.stretch + id), R = clubRank(S), best = {}; if (!m || !tradeOpen(S) || m.fresh === S.year) return [];   // a man signed this season stays for it
-  for (const t of [...new Set([...S.phone.map(p => p.t), ...r.shuf(R)])].slice(0, 9)) { const call = S.phone.find(p => p.t === t), want = call ? call.want : wantOf(S, t, r, R), v = (value(m, want) * .5 + value(m) * .5) * .94 / (S.cool[t] ? 1.25 : 1), l = clubMen(S, t).filter(q => !q.hurt).map(q => deal(S, q)).filter(q => q.o >= 62 && legal(S, [m], [q])), can = l.filter(q => cost(S, t, q, want) / 1.08 <= v), put = (k, s, x) => { if (!best[k] || s > best[k].s) best[k] = { s, t, want, kind: k, him: null, picks: [], ...x }; };
+  for (const t of [...new Set([...S.phone.map(p => p.t), ...r.shuf(R)])].slice(0, 9)) { const call = S.phone.find(p => p.t === t), want = call ? call.want : wantOf(S, t, r, R), v = (value(m, want) * .5 + value(m) * .5) * .94 / (S.cool[t] ? 1.25 : 1), l = clubMen(S, t).filter(q => !q.hurt && !franchise(S, q)).map(q => deal(S, q)).filter(q => q.o >= 62 && legal(S, [m], [q])), can = l.filter(q => cost(S, t, q, want) / 1.08 <= v), put = (k, s, x) => { if (!best[k] || s > best[k].s) best[k] = { s, t, want, kind: k, him: null, picks: [], ...x }; };
     const a = can.filter(q => q.y > 4 && q.o > m.o - 6).sort((x, y) => y.o - x.o)[0]; if (a) put('help', a.o, { him: a }); const b = can.filter(q => q.y <= 4 && q.y > 0).sort((x, y) => guess(y) - guess(x))[0]; if (b) put('kid', guess(b), { him: b });
     const p = picksOf(S, t), q = p.map(x => [x, pickWorth(S, x, want)]).sort((x, y) => y[1] - x[1]); if (sized(S, [m], [])) { let s = 0, g = []; for (const [x, w] of q) if (s + w <= v * 1.05) { s += w; g.push(x); } if (g.length) put('pick', s, { picks: g }); } }
   return ['help', 'kid', 'pick'].map(k => best[k]).filter(Boolean);
