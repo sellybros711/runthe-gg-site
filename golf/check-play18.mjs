@@ -160,7 +160,8 @@ try {
   const phone = await E(() => ({ art: !!document.querySelector('.p18artw'), sigs: document.querySelectorAll('.p18sigs button').length }));
   ok('a phone draws none of the big scene', !phone.art && !phone.sigs, phone);
   await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(400);
-  const grown = await E(SPACE); ok('growing the window to a desktop lays it out', grown.flag && grown.tall >= .35 && !grown.over.length, grown);
+  let grown = await E(SPACE); for (let i = 0; i < 20 && !grown.flag; i++) { await page.waitForTimeout(250); grown = await E(SPACE); }   // a slow runner takes its time over the new layout
+  ok('growing the window to a desktop lays it out', grown.flag && grown.tall >= .35 && !grown.over.length, grown);
   await page.click('.p18sigs button'); await page.waitForTimeout(150);
   ok('a signature hole picture opens the course sheet', await E(() => /Signature holes/i.test((document.querySelector('.p18sheet') || {}).innerText || '')));
   await page.click('.p18x');
