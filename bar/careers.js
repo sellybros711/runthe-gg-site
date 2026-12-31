@@ -1,6 +1,6 @@
 /* Run The Pub: CREW CAREERS on the Staff page and the night card. What somebody's job is, how far along they are, what else they could be, and a line when they went up.
  * The rules are `careerOf` and the `promote` command in sim.js. This only says it, and every number in it is the game's own. `staff.js` asks for this file and lends it what it has. */
-import { command, careerOf, payOf, jobOf } from './sim.js?v=142';
+import { command, careerOf, payOf, jobOf } from './sim.js?v=143';
 
 /* what the five first jobs do, and what learning one on the side is like: what somebody does on the floor is still the job they were hired for */
 const DOES = { server: 'Takes orders and looks after the tables.', bartender: 'Pours the drinks and looks after the bar.', security: 'Keeps the peace and calls the cabs.', cook: 'Runs the kitchen and the food window.', barback: 'Clears up, and keeps clean glasses coming.' };
@@ -48,7 +48,7 @@ export function createCareers(lent) {
     const c = careerOf(S(), CONFIG, role); if (!c) return ''; const from = K.at[c.level - 1], left = c.need == null ? 0 : Math.ceil((c.need - c.have) / K.shift), also = c.known.filter(k => k.job !== c.job);
     return '<div class="crBox" data-career="' + role + '"><div class="crTop"><b>Level ' + c.level + ' <small>of ' + TOP + '</small></b><span role="img" aria-label="Level ' + c.level + ' of ' + TOP + '">' + K.at.map((_, i) => STAR(i < c.level)).join('') + '</span></div>'
       + '<u class="crBar"><s style="width:' + (c.need == null ? 100 : Math.round((c.have - from) / (c.need - from) * 100)) + '%"></s></u>'
-      + '<p>' + (c.need == null ? 'As good as it gets.' : 'Level ' + (c.level + 1) + ' in ' + left + (left === 1 ? ' more night' : ' more nights') + ' of work.' + (left > 1 ? ' Sooner if they help make a drink.' : '')) + (also.length ? '</p><p class="q">Also knows ' + also.map(k => J[k.job].name + ' (level ' + k.level + ')').join(', ') + '.' : '') + '</p></div>';
+      + '<p>' + (c.need == null ? 'As good as it gets.' : 'Level ' + (c.level + 1) + ' in ' + left + (left === 1 ? ' more night' : ' more nights') + ' of work.' + (left > 1 ? ' Sooner if they train or help make a drink.' : '')) + (also.length ? '</p><p class="q">Also knows ' + also.map(k => J[k.job].name + ' (level ' + k.level + ')').join(', ') + '.' : '') + '</p></div>';
   }
   /* the row that opens the list of jobs, and the list. Training is the row beside it (crewpage.js) */
   function jobs(role) {

@@ -814,7 +814,7 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
   in `GARNISH`. No shader is made on the way in.
 - The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.
 - A drink or a project this page cannot read is kept and not poured, never dropped. An ingredient's place in `ING` is its letter in the notebook: add to the end.
-- The test corner is part of the mixers in the room and glows only after hours, when something waits. In a night a tap on it says one line.
+- The test corner is part of the mixers in the room and glows only while the shop is open, when something waits. In a night nothing of a drink in the works shows: no jar, no glow, no tap (`choice-browser.mjs`).
 
 ## The shop before you open
 
@@ -833,6 +833,19 @@ moment the sign is flipped. Held by `bar/test/early.test.mjs` and `early-browser
 - It is kept as a night in progress is (`keepMid`), so a refresh and another phone have it. When the account's pub comes in and is the very same pub (`flat` in `main.js`), nothing begins again
   and an open shop stays open.
 - The plaque is the goal, and your cash while you shop. A tab whose file is still coming waits by itself (`wait`): Play never waits for the shop's pages.
+
+## Bartender's choice, and who works here
+
+Held by `choice.test.mjs`, `choice-browser.mjs` and `crew-browser.mjs`. Keep true:
+
+- BARTENDER'S CHOICE (`choice.js`): what they said stays over their head till you pick. Until then NOTHING gives the answer away: no lit station, no count (`yours` in `touch.js`), and the picker never
+  sorts by fit or says one. The picker is small and beside them, and the night goes on behind it. What cannot be made says why.
+- THE STAFF TAB IS THE STAFF BUTTON (the owner, 2026-12-31: "pull up all of your staff and view it very clearly and easily with no confusing language"). It opens on one list of everybody, you first
+  (`crewpage.js`). Hiring is under it. A row opens that person's page, and so does a tap on them in the room while the shop is open, never in a night. The crew stay in the room after close for that
+  (`crewAt` in `render.js`).
+- WORDS ON THOSE PAGES ARE A BAR REGULAR'S: skills, level, job, pay. Never stats, ratings, shifts or slots. Every number has its label, and a thing that cannot be done says why.
+- A HIDDEN JOB IS NEVER NAMED before it is open. "There's more to this one" is all.
+- TRAINING (the owner: "I want to model staff training after game dev story") is on a person's page: pick one thing, pay, watch, and the numbers pop. The page shows `trainList` and `S.tr` and works out nothing.
 
 ## The weather dresses the night and changes no rule
 

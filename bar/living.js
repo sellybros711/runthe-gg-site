@@ -3,9 +3,9 @@
  *
  * `cast.js` comes with it, so by the time anybody can be let in, every stranger has their own face (nobody is ever seen as somebody else first).
  * `castArt(id)` is the one place that asks who a stranger is, and `createTroupe` the one place that draws them. */
-import { command, tableService, bellFor, canBell, jobFor, covers, payOf } from './sim.js?v=142';
-import { late } from './late.js?v=11';
-const CAST = await late('./cast.js?v=50');
+import { command, tableService, bellFor, canBell, jobFor, covers, payOf } from './sim.js?v=143';
+import { late } from './late.js?v=12';
+const CAST = await late('./cast.js?v=51');
 
 /* WHO ONE OF THE CAST IS (`cast.js` `castOf`): { name, look, wear, people, icon, about }, or null */
 export const castArt = (id) => CAST.castOf(id);
