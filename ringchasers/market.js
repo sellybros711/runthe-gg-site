@@ -26,8 +26,8 @@ const at = S => Object.keys(S.at).filter(i => S.at[i] === '-' && S.lg[i] && !(S.
 const card = (S, i) => { const m = X().world(S.seed).get(i), q = X().flat(S, m, S.year, S.lg[i]); q.t = ''; return q; };
 const well = (S, m) => !C.hurt(S, m.i, S.year, S.stretch || 0, m.age);
 /* everybody without a club who could play for you tonight, the best first */
-/* a top ten pick in his first four seasons is nobody's free agent, whatever became of him */
-const prize = m => { const p = m.i[0] === 'r' && root.DRAFT && root.DRAFT.realPick(m.i); return !!p && p <= 10 && m.y <= 4; };
+/* nobody's free agent in his first four seasons, whatever happened: a lottery pick, and a man who could be a star */
+const prize = m => { const p = m.i[0] === 'r' && root.DRAFT && root.DRAFT.realPick(m.i); return m.y <= 4 && (!!p && p <= 14 || m.pt >= 82); };
 const unsigned = S => at(S).map(i => card(S, i)).filter(m => m.o <= LOW && !prize(m) && !((S.let || {})[m.i] === S.year) && well(S, m)).sort(byO);
 /* one more made up man at this position */
 function more(S, p) { for (let k = POS.indexOf(p); ; k += 5) { const i = `nu${S.year}_${k}`; if (i in S.lg || (S.gone || {})[i]) continue; S.lg[i] = X().arrive(S, X().world(S.seed).get(i), S.year); S.at[i] = '-'; return card(S, i); } }
