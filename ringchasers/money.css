@@ -8,7 +8,7 @@
 .capb em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
 .capb.over u{background:#ff5a3c}.capb.over s.more{background:repeating-linear-gradient(115deg,#fff 0 3px,#ff5a3c 3px 6px)}.capb.over .q,.capb.over .q b,.capb .ov{color:var(--badc)}
 .cshb u,.mside.in .cb u{background:var(--gold)}.cshb s.less{background:repeating-linear-gradient(115deg,var(--gold) 0 2px,#0000 2px 6px)}.cshb.over b{color:var(--badc)}
-.capb.mini{grid-template-columns:auto 1fr;gap:1px 5px;width:max-content;margin-top:2px;font-size:13px}.capb.mini>.cb{grid-column:2;height:9px}.capb.mini>.ic{grid-row:1}.capb.mini>span{grid-column:1/3;white-space:nowrap}
+.capb.mini{grid-template-columns:auto 1fr;gap:1px 5px;width:auto;max-width:122px;margin-top:2px}.capb.mini,.five .capb.mini span,.five .capb.mini b{font:600 13px/1.2 var(--t);letter-spacing:-.02em}.five .capb.mini b{font-weight:800}.capb.mini>.cb{grid-column:2;height:9px}.capb.mini>.ic{grid-row:1}.capb.mini>span{grid-column:1/3;white-space:nowrap}
 /* the strip under the top bar */
 #cap{--fg:var(--cream);--mut:var(--mute);--badc:#ffa592;display:block;flex:none;width:100%;min-height:46px;padding:5px 14px 6px 12px;background:var(--deep);z-index:5}#cap[hidden]{display:none}
 /* cash, in the bar on top */
