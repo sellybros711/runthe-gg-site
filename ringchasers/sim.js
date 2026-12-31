@@ -56,7 +56,7 @@ const statsOf = (S, m, y = S.year) => { const w = world(S.seed).get(m.i), l = w 
 /* which way the room is wrong about him, -1 to 1. About an invented kid nobody has seen before it is wrong by more: that is where a bust and a steal come from */
 const eyeOf = (S, m) => { const v = rng(S.seed + ':eye' + m.i)() * 2 - 1; return m.made && m.first > (S.wv || 0) + 1 ? Math.sign(v) * Math.pow(Math.abs(v), .3) : v; };
 /* one man of this season, from the run's own record of him: S.lg[id] = [rating, potential, four skills, points] */
-const flat = (S, m, y, g) => { const b = shown(m, y), e = seasonOf(m, y), f = { i: m.i, n: m.n, no: m.no, col: m.col, t: b.t, p: b.p, also: b.also, o: g[0], pt: g[1], D: g[2], P: g[3], S: g[4], I: g[5], pts: g[6], a: '', old: !m.dr && m.first === FIRST ? 1 : 0, y: e, age: CR.age(m, y), top: g[7], eye: eyeOf(S, m) }; f.pp = pub(f, e); return f; };   // old: the file does not say when he came in, only that it was before it begins
+const flat = (S, m, y, g) => { const b = shown(m, y), e = seasonOf(m, y), at = DF.places({ i: m.i, p: b.p, also: b.also }), f = { i: m.i, n: m.n, no: m.no, col: m.col, t: b.t, p: at[0], also: at.slice(1), o: g[0], pt: g[1], D: g[2], P: g[3], S: g[4], I: g[5], pts: g[6], a: '', old: !m.dr && m.first === FIRST ? 1 : 0, y: e, age: CR.age(m, y), top: g[7], eye: eyeOf(S, m) }; f.pp = pub(f, e); return f; };   // old: the file does not say when he came in, only that it was before it begins
 const noted = m => [m.o, m.pt, m.D, m.P, m.S, m.I, Math.round(m.pts * 10) / 10, Math.round((m.top || 0) * 10) / 10], moved = (g, o) => { const k = o - g[0], q = v => clamp(v + k, 40, 99); return [o, g[1], q(g[2]), q(g[3]), q(g[4]), q(g[5]), Math.max(2, Math.round((g[6] + k * .6) * 10) / 10), ...g.slice(7)]; };
 /* what he takes into the grown years: the best he had in him stays (top), and what people think he could reach is what he is */
 const ripe = (g, e, o, f0) => { if (e + 1 >= PRIME) { g[7] = g[7] || Math.round((e >= PRIME ? g[0] + f0 : g[1]) * 10) / 10; g[1] = o; } return g; };
@@ -82,7 +82,7 @@ const sweep = S => { const W = world(S.seed); for (const i in S.lg) if (!S.lg[i]
 function load(S) {
   FILM.start(S); RO.chairs(S); for (const m of S.roster || []) RO.settle(m, S.year);   // a run saved before there were roles or film starts with both
   const W = world(S.seed), y = S.year; W.grow(y + 1); const everyone = [...REAL, ...W.extra], codes = codesOf(y); DATA.year = y; DATA.clubs = Object.fromEntries(codes.map(t => [t, CITY[t]])); enter(S, everyone); settleIn(S);
-  for (const m of S.roster || []) { m.age = CR.age(W.get(m.i), y); }
+  for (const m of S.roster || []) { m.age = CR.age(W.get(m.i), y); const at = DF.places(m); m.p = at[0]; m.also = at.slice(1); }   // a run from before the list of positions (draft.js) gets them too
   DATA.men = Object.keys(S.lg).filter(i => S.lg[i] && (S.at[i] !== '-' || (S.gone || {})[i])).map(i => { const m = W.get(i), f = flat(S, m, y, S.lg[i]), t = S.at[i]; f.t = t && DATA.clubs[t] ? t : homeOf(S, m, codes); if (!(S.gone || {})[i]) S.at[i] = f.t; return f; }).sort(byO);
   /* honours: the real ones in the first season. After that, whoever is best here */
   if (S.n === 1 && y <= LAST) for (const f of DATA.men) f.a = (W.get(f.i).r[y] || {}).a || ''; else DATA.men.filter(m => m.o > 0).slice(0, 24).forEach((f, k) => f.a = k ? 'star' : 'mvp star');
