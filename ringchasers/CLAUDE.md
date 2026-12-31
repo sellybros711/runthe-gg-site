@@ -17,6 +17,10 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   Add a look in `tools/looks-hand.txt`, then `node tools/hand-looks.mjs`.
 - **The Decade Score is struck after season 10 and never changes after.** Play goes on without
   limit. After the last real season, invented rookies arrive.
+- **The account is the site's own** (`account.js`): `arcade/auth.js`, its one sheet, `assets/cloudsave.js`. They are named in a `template` in `index.html` and load on a tap, or when somebody has signed in here before. Signed out, the game asks no server for anything.
+  The phone is saved first and the account catches up. **No club is written over without his word**: `ACCOUNT.decide` is the one rule for it, and `two()` asks. No email is ever shown or logged.
+- **The board of Decade Scores** (`decades.js`, `functions/_ringchasers/`, `supabase/205`): the page sends ten seasons and never a score. `decade-rule.js` is the one rule, for the page and the server. Change `seasonScore`, the playoffs or the fans in `sim.js`, and change it too (`tools/decades.mjs` says so).
+  The server also loads `club-maker.js` and the files it requires, so they must stay free of anything only a page has. The owner runs 205 by hand. Until then the board says it is not open and scores wait on the phone.
 - **Nothing opens by itself.** Every guide is behind a button. One sheet at a time. The one exception is a person with news
   ("You are the GM", below), who is never a guide.
 - **Numbers in copy come from the engine.**
@@ -375,6 +379,8 @@ node tools/roles.js            what each role is worth when mastered, by year. S
 node tools/role-book.js        how often each role is found and when, by an ordinary hand and one who chases them, who is made for what, and that no page names one nobody has found
 node tools/clues.mjs <url>     does anything in the game name a role nobody has found: every page, sheet, line and call of the booth, over whole seasons
 node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
+node tools/account.mjs <url> [folder]   the account and the board against a made up server: a guest, signing in, a second phone, two clubs, no network, another account, the board before its SQL and after
+node tools/decades.mjs [runs]  the rule of the board against whole decades by the bots, decades that were tampered with, and the server's answers
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
 node tools/copy-list.mjs       every string a player can read, with file and line
