@@ -184,7 +184,7 @@ root.VOICE_LINES = {
 'c.hurt': ['We lost {man} for about {games} games. We don\'t have a trainer.', '{man} is hurt. That\'s {games} games or so.', '{man} went down for {games} games. A trainer might\'ve seen it coming.'],
 't.back': ['{man} is healthy, {en} energy. He\'s yours again.', '{man} can play. {en} energy.', 'I\'m done with {man}. {en} energy, and he\'s bored.'],
 'c.back': ['{man} is healthy again. Best news I\'ve had all week.', 'I\'ve got {man} back. I missed having options.', '{man} can play. He\'s been driving me crazy on the bench.'],
-'t.risk': ['{man} has a {risk}% chance of getting hurt if he starts. Give him light minutes.', 'I don\'t like how {man} is moving. {risk}% risk if he starts.', '{risk}% chance {man} gets hurt if he starts. Rest helps.'],
+'t.risk': ['{man} has a {risk}% chance of getting hurt if he starts. Light minutes.', 'I don\'t like how {man} is moving. {risk}% risk if he starts.', '{risk}% chance {man} gets hurt if he starts. Rest helps.'],
 't.fresh': ['Everybody\'s legs are good. {en} energy.', '{en} energy across the five. No complaints.', 'My table\'s empty. I\'m bored.', 'Fresh legs, all five. {en} energy.'],
 't.low': ['{man} is at {en} energy. I\'m watching.', 'Easy on {man}, please. {en} energy.', '{man} needs ice and a nap. {en} energy.', '{man} is running heavy. {en} energy.'],
 't.clean': ['Nobody hurt this stretch. Knock on wood.', 'Nobody hurt. My table is empty.', 'All healthy. I did a crossword.', 'No sprains, no stitches. I like that.'],
