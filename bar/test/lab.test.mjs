@@ -25,7 +25,7 @@ const own = (drinks = [H('h1')], house = { ck1: 'h1' }, seed) => { const b = pub
 /* the whole night, by the auto-player. `at` is called every tick */
 function play(bar, at) { const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (!S.done && S.tick < 60000) { bot(S, ctx); step(S, ctx); if (at) at(S, ctx); } assert.ok(S.done); return { S, ctx, bar: endNight(S, ctx, bar).bar }; }
 /* one being worked on */
-const P = (over) => ({ id: 'h1', k: 'c', b: 'whiskey', t: 'bright', i: ['lime', 'soda'], g: 'tall', r: 'cherry', a: 'taste', n: 0, x: [0, 0, 0, 0], d: [null, null], paid: 200, ...over });
+const P = (over) => ({ id: 'h1', k: 'c', b: 'whiskey', t: 'bright', i: ['lime', 'soda'], g: 'tall', r: 'cherry', a: 'taste', n: 0, x: [0, 0, 0, 0], d: [null, null], paid: 120, ...over });
 const CREATE = ['create', 'c', 'whiskey', 'bright', 'lime+soda', 'tall:lime:taste'];
 /* a whole night, then these commands after hours, then tomorrow. Each says whether it was taken */
 function go(bar, cmds = [], at, first = []) { const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(), took = []; for (const c of first) assert.ok(did(S, ctx, ...c), 'refused before opening: ' + c); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); if (at) at(S, ctx); } cmd(S, ctx, 'lockup'); if (S.card) cmd(S, ctx, 'pick', 0); for (const c of cmds) took.push(did(S, ctx, ...c)); cmd(S, ctx, 'end'); assert.ok(S.done); return { S, ctx, took, bar: endNight(S, ctx, bar).bar }; }

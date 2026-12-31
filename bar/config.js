@@ -24,7 +24,7 @@ export const CONFIG = Object.freeze({
     menu: { start: { mix0: 'rumcoke', mix1: 'vodsoda' }, needs: { mix0: 'mixers' }, groups: { rail: { lines: ['mix0', 'mix1'] } } },
     economy: { goal: { base: 195, perNight: 33 }, upgrades: { mixers: { cost: 500 }, jukebox: { cost: 300 }, tv: { cost: 350 } } },
     early: [{ crowd: 0.5, len: 0.7, goal: 0.65 }, { crowd: 0.7, len: 0.8, goal: 0.8 }, { crowd: 0.85, len: 0.9, goal: 0.9 }],
-    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, choice: null, follow: null, awards: null, ideas: [6, 2, 16] },
+    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, choice: null, follow: null, awards: null, ideas: [6, 2, 16], cost: [60, 120, 200, 260, 300] },
     calm: null, careers: null,
   },
   tickHz: 10,
@@ -189,7 +189,7 @@ export const CONFIG = Object.freeze({
   },
   /* ORIGINALS (WHY.md) */
   originals: {
-    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 15], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
+    cost: [25, 50, 120, 200, 260], nights: 3, ideas: [6, 2, 15], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
     before: { menu: 1, fame: null },   // a night on rules 4 or 5
     /* how much a price over the listed one puts off those who ask by name (WHY.md) */
     priceCools: 1,

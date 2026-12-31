@@ -1,6 +1,6 @@
 /* Run The Pub: the low sun, coming in. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K } from './room.js?v=140';
+import { K } from './room.js?v=141';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
 /* Shared by every material. (WHY.md) */

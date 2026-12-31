@@ -334,3 +334,9 @@ test('A PUB WITH EVERYTHING stays under what its table takes', () => {
 test('A PLAYER WHO MAKES DRINKS: ten nights with every replay the same, nobody stuck, and drinks made, named and served', () => {
   for (const [craft, seed] of [['random', 3], ['expert', 5]]) { const { bar, results } = runNights({ nights: 10, seed, craft, check: true }); assert.equal(results.reduce((n, r) => n + r.stuck, 0), 0); assert.ok(bar.lab && bar.lab.d.length > 0 && bar.lab.d.some(d => d.sold > 0), craft); assert.ok((bar.lab.cl || []).length > 0 || craft === 'random'); }
 });
+
+/* over 48 pubs drink makers are 0.3 of a night ahead (WHY.md, "What a drink costs"). Eight can only tell to about half a night. At the prices rules 8 had they were 0.9 behind */
+test('MAKING DRINKS NEVER HOLDS A PUB BACK: chapter 3 comes as soon for somebody who makes them, over eight pubs', () => {
+  const at = (craft) => { let sum = 0; for (let seed = 1; seed <= 8; seed++) { const r = runNights({ nights: 20, seed, craft }).results, k = r.find(o => o.chap.n >= 3); sum += k ? k.no : 21; } return sum; };
+  const none = at(null), careful = at('careful'); assert.ok(careful <= none + 4, 'chapter 3 came on night ' + careful / 8 + ' and not ' + none / 8);
+});
