@@ -149,7 +149,7 @@ const HEADS = { 'Lou Prentiss': ['man', 'half'], 'Bea Tully': ['half', 'three'],
 const ASST = { 'Ada Finch': 'snake', 'Moe Castell': 'both', 'Ines Roy': 'front', 'Gil Marsh': 'early', 'Dee Ocampo': 'inb', 'Sam Yarrow': 'study', 'Ola Brandt': 'snake', 'Rex Tilley': 'both', 'Fay Moreno': 'early', 'Hugh Lowry': 'front', 'Tess Albright': 'study', 'Ike Dunbar': 'inb' };
 /* what an old hand can teach. He has to be in his seventh season or more, and good enough at it */
 const VET = { elbow: { sk: 'S', at: 82, who: 'guards' }, bank: { sk: 'S', at: 72, who: 'bigs' }, eyes: { sk: 'P', at: 84 }, drop: { sk: 'I', at: 84, who: 'bigs' }, reads: { sk: 'D', at: 82, who: 'guards' }, lob: { sk: 'P', at: 80, who: 'guards' }, quiet: { y: 11 } }, VET_Y = 7;
-const MILE = { made: 'Make the playoffs', round: 'Win a playoff round', title: 'Win a title', rival: 'On a big night, beat a club that beat you last time', fans: 'Get 12,000 fans' }, MILE_FANS = 12000;
+const MILE = { made: 'Make the playoffs', round: 'Win a playoff round', title: 'Win a title', rival: 'On a big night, beat a club that beat you on one', fans: 'Get 12,000 fans' }, MILE_FANS = 12000;
 
 /* THE COMBOS. Nobody is ever told one is there: they are found by trying. id: [name, drills, what it builds, { ord: the order matters, need: what else it takes, gives: a drill, know: a way to play your men can take further, for good, opens: a rare team }]
    The first list is the same in every run, so what you learn is yours to keep. From the second only some are true in any one run */

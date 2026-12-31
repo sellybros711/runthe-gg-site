@@ -23,7 +23,7 @@ function title(how, picking) {
   const pick = () => { on('[data-c]', d => { if (+d.c === club) return; club = +d.c; K.wear(now()); $('.clubs').innerHTML = cards(); $('.mkr').innerHTML = yours(); fill(); pick(); }); on('[data-make]', () => MAKER.begin({ from: own, back: () => title('pop', true), done: cl => { MAKER.mine(cl); club = 3; eras('push'); } })); }; pick();
   on('[data-other]', () => { title('none', true); }); on('[data-same]', () => title('none')); on('[data-old]', () => title('none', 'old'));
   on('[data-go]', () => { if (!back) return eras('push'); if (half) { U.S = half; X.load(half); U.seed = half.seed; return half.xp.k < X.START ? FL.expansion() : FL.firstEight(); }
-    let S = null, was = U.broke === 1; for (const k of [null, KEEP.BACK]) { S = U.saved(k); if (!S) continue; try { X.load(S); X.overall(S, 'me'); break; } catch (e) { console.error('this save does not open', e); S = null; was = true; } } if (!S) { U.broke = 2; return title('none', true); }
+    let S = null, was = U.broke === 1; for (const k of [null, KEEP.BACK]) { S = U.saved(k); if (!S) continue; try { X.load(S); X.overall(S, 'me'); X.schedule(S); break; } catch (e) { console.error('this save does not open', e); S = null; was = true; } } if (!S) { U.broke = 2; return title('none', true); }
     U.S = S; U.seed = S.seed; FL.resume(); if (was) U.toast('Your last save was broken. This is the one before it.', 6000); });
 }
 
