@@ -108,6 +108,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **What a role does is a rule on the floor.** Its words are `do`, its rule is `e`, both in `roles.js`, and `game.js` asks for it (`kit`, `cover`, `odds`, `sum`, `show`). After a change run `SOLVE=1 node tools/roles.js`, then `EVEN=1 node tools/roles.js 3000`, then `node tools/games.js`. Clubs you play have roles too, so the year still scores like the year.
   - **The five need five things covered** (`WANTS`), and a role says which. That is what "how they fit" is made of (`chem`), and it is why five of one role is a bad five. Roles that go with an identity let the five take it further (`lift`, inside `caps`).
   - A role that needs a man's skill, height or age asks the game's own ratings. Never say more about a real man than that.
+- **A free agent is on no club** (`market.js`, the only file that says who can be signed). A man under contract is never offered. Signing happens in two ways.
+  - In the season: men on no club, OVR `LOW` or less. Made up men fill the list when the real ones run out, and it says so.
+  - In the summer: men whose deals ended and were not kept. Each has a club that wants him and a day he chooses. `odds()` is the one sum, for the page and for the answer. The page shows a word and the reasons.
+  - A star has to stay rare. `tools/market.mjs` counts it over ten summers. Change the market to fit it, never `EASY` to fit the market.
+- **The summer is one page** (`offseason.js`): the steps, what is open, what is next. It is left only by Start season. `SIM.turn` turns the year when your own deals are settled, `SIM.bloom` shows what the summer did to your men after the market. `S.off` is there in between. A new stop goes in `FLOW.resume` and in `killed.mjs`.
 - **Game film is the second thing to spend** (`film.js`). Earned, never bought, never sold, and spent on men only. `FILM.earn(S, reason, amount)` is the only way in and `EARN` is the one table of reasons. Half of what is left goes every summer. Late money cannot buy it: what staff and gym bring tops out (`steady`).
   - **It is always called Game film, or film for short.** The drill family with the key `film` is called Talk it over and its drills never say film, tape or study, or a player would think they cost it. "Work" is what you do with a man and film.
   - Its picture is the `film` icon: a strip of film with a ball in the frame. It stands on every price and every key that spends film, and the count is in the top bar beside the money.
@@ -216,7 +221,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   for its exact size on the screen. Magenta in the art is the club's color. A picture on a page is `PARTS.ic`, `mark`, `chip` or `way`. A new sheet loads after the first page (`ART.later`), and only the icons are preloaded.
 - **The share picture is our own town from across the street** (`tools/share.mjs`), with the name and the link inside the middle square a phone may cut it to, and the icons are the owner's ring (`tools/icons.py`). A new one gets a new `?v=` in `index.html`, and the manifest for an icon.
 - **A record is a row in `REC`** (`records.js`), counted from games that were played. It is news only when a mark from an earlier season is passed, once a season, in the paper or on the page after the show. What cannot be counted is not in the book.
-- **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `nextSeason`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
+- **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `turn`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
 - **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
 - **The break** (after the second stretch) is one page: your men among the best `PICKS`. They lose `TOLL` energy, everybody else gets `REST`.
 - **The schedule is drawn once, on the first day, and never moves** (`SIM.schedule`, `S.cal`; the owner's ask). Each stretch comes from its own dice (`drawStretch`). `openStretch` plays what is on the list. A save from before it keeps its open stretch, and only the ones not open yet are drawn.
@@ -333,7 +338,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
     (pick one, read what it does, tell him), and a session of film with a player (pick it, then the key says what it costs and what you keep. A quick second tap there buys nothing: `U.still(ms)`). Changing a role is free and can be changed back. A question on everything is a question nobody reads.
   - A new one goes in `tools/sure.mjs`, and the tools that play the game tap `#sheet [data-sure]`.
 - **A trade is two sides**: who comes and who goes, both overalls after it, and what each side gains by category (`team8`, the men's own ratings through `SIM.suitedTo`, before and after).
-- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night (the show, then the seven on one page), what the season was worth, the Decade Score as a front page, lottery night, the draft, one man a page for the deals, the summer man by man, and then on one page.
+- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night (the show, then the seven on one page), what the season was worth, the Decade Score as a front page, lottery night, the draft, one man a page for the deals, free agency, the summer man by man, and then on one page. From the draft on the summer's own page holds it together.
 - **A place is painted once** (`places.js`): the posters, the league's office, your office, the town hall, the awards stage. Men are put in front of it by the page.
 
 ## Checks (run from `ringchasers/`)
@@ -343,6 +348,7 @@ node tools/ui-check.mjs <url>  every screen at both phone sizes against the rule
 node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/draft.mjs           the draft: odds against the real tables in every era, the sure things first, how far a man goes from his real place, the same seed the same draft, an old save, what the scouts say
+node tools/market.mjs          who is offered, whether every word about a chance is true, how often a good man can be had (`[summers]`)
 node tools/world.mjs           nine leagues of 50 seasons with nobody at the desk, beside the real figures: how good, how old, how long, who moves, who wins. An old save, a save's weight, a season's time (`[leagues a year] [seasons] [years ...]`)
 node tools/build-careers.mjs   the ages in `careers.js`. Run it after `data.js` or `prospects.js` changes
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
