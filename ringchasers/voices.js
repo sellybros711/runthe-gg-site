@@ -185,7 +185,7 @@ on('w.core', 'mina', 1, 45, 'y', 'PB', 'nod', c => { const n = c.five.filter(m =
 on('w.kid', 'mina', 1, 42, 'y', 'PB', 'talk', c => { const m = c.five.filter(m => X.isKid(m) && m !== c.star).sort(X.byO)[0]; return c.S.stretch > 0 && m && { kid: name(m), _k: m.i }; });
 on('w.good', 'gus', 1, 44, 2, 'PO', 'nod', c => c.h && c.h.avg >= 7.5 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
 on('w.bad', 'dot', 1, 44, 2, 'PO', 'down', c => c.h && c.h.avg <= 4 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
-on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.find(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name }; });
+on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.find(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name, us: g.s[0], them: g.s[1] }; });   // the score goes with it: he may have met the same club on a big night, and the line has to be about this game
 on('w.table', 'dot', 1, 37, 'y', 'P', 'talk', c => { if (c.S.stretch < 1) return; const T = X.standings(UI.now(c.S)), r = T.findIndex(x => x.me) + 1; return r <= X.cut(c.S) / 2 && { rank: ord(r), clubs: T.length, club: c.S.club.name }; });
 on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.find(g => g.kind === 'star'), m = g && X.man(c.S, g.who), n = g && /(\d+)/.exec(g.say); return m && n && { man: name(m), pts: +n[1], city: city(g.t) }; });
 

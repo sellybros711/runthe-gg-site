@@ -1,14 +1,14 @@
 /* is the Best lineup button right? node tools/best-five.js [rosters]
    For each random roster (8 to 12 real men of a random season, some tired, some hurt, some rosters short of big men or guards) every five in every order
    is tried by hand with the engine's own team number, and the best legal one is held against what the button sets. Legal: no more strain (men where they are not listed) than the
-   roster forces, and nobody left out who is more than X.CLEAR better than the man in his spot (as little of it as there can be). Then real runs: after the expansion draft, the first rookie draft, signings, trades and injuries, nobody may stand out of position. */
+   roster forces, and nobody left out who is rated higher than the man in his spot. Then real runs: after the expansion draft, the first rookie draft, signings, trades and injuries, nobody may stand out of position. */
 globalThis.window = globalThis; require('../data.js'); require('../drills.js'); require('../looks-data.js'); require('../looks.js'); require('../game.js'); require('../sim.js'); const X = SIM, N = +process.argv[2] || 200, r = X.rng('best five'), t0 = Date.now(); let worst = 0, same = 0, ms = 0, slow = 0, bad = 0, forced = 0, fives = 0;
 for (let n = 0; n < N; n++) {
   const S = X.newRun('bf' + n, n % 3, 1974 + Math.floor(r() * 52)), size = 8 + Math.floor(r() * 5), short = n % 4 === 1 ? ['PG', 'SG', 'SF'] : n % 4 === 2 ? ['SF', 'PF', 'C'] : null; S.n = 1 + n % 3;
   const pool = X.DATA.men.filter(m => !short || short.includes(m.p)); while (S.roster.length < size) { const m = r.pick(pool); if (S.gone[m.i]) continue; S.gone[m.i] = 1; S.roster.push({ ...m, f: 60, en: r() < .5 ? 100 : 20 + Math.floor(r() * 80), pay: 100, yrs: 1, with: 1 + Math.floor(r() * 3), from: r() < .5 ? m.t : undefined, hurt: r() < .1 && S.roster.length > 4 ? 1 : 0 }); }
   S.prove = 3; S.five = S.roster.filter(X.fit).slice(0, 5).map(m => m.i); if (S.five.length < 5) { n--; continue; }
   const T = Date.now(), got = X.bestFive(S), d = Date.now() - T; ms += d; slow = Math.max(slow, d);
-  const H = S.roster.filter(X.fit), over = five => { let v = 0; five.forEach((id, k) => { const e = X.effO(S, X.man(S, id), k); for (const m of H) if (!five.includes(m.i) && X.plays(m, k)) v += Math.max(0, X.effO(S, m, k) - e - X.CLEAR); }); return v; };
+  const H = S.roster.filter(X.fit), over = five => { let v = 0; five.forEach((id, k) => { const e = X.rated(X.man(S, id), k); for (const m of H) if (!five.includes(m.i) && X.plays(m, k)) v += Math.max(0, X.rated(m, k) - e); }); return v; };
   let top = null; const go = five => { if (five.length === 5) { fives++; const v = X.myQ({ ...S, five }), b = X.strainOf(S, five) * 1000 + over(five); if (!top || b < top.b - 1e-9 || b < top.b + 1e-9 && v > top.v) top = { v, b, five }; return; } for (const m of S.roster) if (X.fit(m) && !five.includes(m.i)) go([...five, m.i]); }; go([]);
   const v = X.myQ({ ...S, five: got }), gap = top.v - v; if (Math.abs(X.strainOf(S, got) * 1000 + over(got) - top.b) > 1e-6 || new Set(got).size !== 5) bad++; if (top.b >= 1000) forced++; worst = Math.max(worst, gap); if (gap < 1e-4) same++;
 }

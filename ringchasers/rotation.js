@@ -13,7 +13,7 @@ const GROUPS = [{ k: 'G', n: 'Guard', at: [0, 1] }, { k: 'F', n: 'Forward', at: 
 const fits = (m, g) => GROUPS[g].at.some(k => legal(m, k)), offIn = (m, g) => { const G = GROUPS[g], ok = fits(m, g); let v = 99; G.at.forEach((k, j) => { if (!ok || legal(m, k)) v = Math.min(v, off(m, k) + (G.more ? G.more[j] : 0)); }); return v; };
 
 /* MINUTES. SHARE: how much of a normal night he plays. EASE: what tired legs still cost a man who only plays light minutes */
-const WORN = 50, TIRED = 62, SHARE = { '-1': .78, 0: 1, 1: 1.14 }, EASE = .4, NAMES = { '-1': 'Light', 0: 'Normal', 1: 'Full' }, level = m => m.mn == null ? m.en < WORN ? -1 : 0 : m.mn;
+const WORN = 50, TIRED = 58, SHARE = { '-1': .78, 0: 1, 1: 1.14 }, EASE = .4, NAMES = { '-1': 'Light', 0: 'Normal', 1: 'Full' }, level = m => m.mn == null ? m.en < WORN ? -1 : 0 : m.mn;
 /* A CLUB'S STRENGTH. f: the five, b: the five behind them, each [rating, minutes]. The best of the five count most (WT). What a man on light minutes leaves goes to the bench. The same sum for you and for them */
 const WT = [1.4, 1.15, 1, .8, .65], BW = [.3, .25, .2, .17, .13], NOBODY = 60, sumB = 1.05, ALL = 6.05, down = (a, b) => b[0] - a[0];
 function blend(f, b) { f = f.slice().sort(down); b = b.slice().sort(down); let t = 0, spare = sumB, w = 0, u = 0; for (let k = 0; k < 5; k++) { const q = f[k] || [NOBODY, 0], s = SHARE[q[1]]; t += WT[k] * s * q[0]; spare += WT[k] * (1 - s); } for (let k = 0; k < 5; k++) { const q = b[k] || [NOBODY, 0], s = BW[k] * SHARE[q[1]]; w += s; u += s * q[0]; } return (t + spare * u / w) / ALL; }

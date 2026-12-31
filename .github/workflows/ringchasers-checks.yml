@@ -109,6 +109,24 @@ jobs:
           sleep 1
           node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
 
+  drag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The roster by touch
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/drag.mjs http://localhost:8000/ringchasers/
+
   hoop:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -29,8 +29,10 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   A star says a year ahead that he stops (`S.last`). Only an injury costs him a long time. After a change run `node tools/world.mjs`, then `node tools/promises.js bands`.
 - **The league lives without you** (`clubs.js`): each club has a plan (`PLANS`) and a made up GM with a style (`STYLES`). It keeps, signs, trades and lets go by them. Never a real executive's name. A page asks `WORLD.clubs`, `club`, `moves`, `free`, `hurt`, `farewells`, `champs` and `deal`, and never reads the save.
   - **`tools/world.mjs` holds 50 seasons beside the real ones.** Its tolerances (`OK`) are what we think is close enough. Change the world to fit them, never them to fit the world.
-- **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody sits who is more than `CLEAR` better than the man in a spot he plays, and
-  a better man on the bench has a reason in a few words (`whySits`).
+- **The best lineup is the highest rated men** (the owner's call). Every automatic five goes through `pickFive` (`bestFive`, `mend`, `slotIn`): the highest sum of what each man is rated at his spot (`rated`). Tired legs and how they fit only choose between two as good as each other.
+  A man with a higher number than a starter has a reason on the page in a few words (`whySits`).
+- **Two taps swap two men** (the owner's words). Tap one, and everybody he cannot swap with is gray. Tap a bright one and they swap. Dragging is the extra way. All ten are in view on every phone, with nothing to roll. After a change run `node tools/drag.mjs <url>`: real touches.
+- **Nobody is worn out for no reason** (the owner's call). Normal minutes and an ordinary practice never wear a starter out. Full minutes for long, heavy practices and the playoffs do, and he is Tired first (`TIRED`, `WORN`).
 - **A man plays only where he is listed** (`rotation.js`, the owner's call): `DRAFT.places`, main position first. What it costs is `DROP`. Anywhere else is an emergency, only when nobody healthy can play there (`LOST`), and the page says so. A hand moves men with `move`, never by writing `S.five`.
 - **Ten men play**: five starters, two backup guards, two forwards, a big (`subs`). `S.sub` is what the player chose, and every hole fills itself. Other clubs play ten too. The rest of the roster does not play.
 - **Minutes, not long absences** (the owner's call): `m.mn` is light, normal or full, and nothing is auto (light when worn out). It costs strength in `blend`, gives energy in `drain`, and is what the floor does (`sits`, `lineup` in `game.js`). The minutes that count are the ones he had when the games were played (`at.mins`).
@@ -241,7 +243,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **big night** | the game at the end of a stretch that you watch | the big one |
 | **playoffs** | after the season. The last round is The Finals | the spring (a voice may say it as the time of year) |
 | **starters, bench** | who starts, and the five behind them. The rest: not playing | the five, second unit, depth |
-| **energy** | what is left in one man, out of 100. Worn out: under 50 | legs, gas |
+| **energy** | what is left in one man, out of 100. Tired: under 58. Worn out: under 50 | legs, gas |
 | **minutes** | how much a man plays: Auto, Light, Normal, Full | load, workload |
 | **Best lineup** | the key that sets the best ten | best five, auto |
 | **effort** | how hard a drill is | legs |
@@ -322,6 +324,7 @@ node tools/play.js             a scripted run by touch, ten seasons into season 
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/rotation.mjs        who may play where: nobody out of his list, ten play, old saves, the best lineup, what minutes and the ways back do
+node tools/drag.mjs <url>      the roster by touch: all ten in view, tap two men to swap them, twenty drags a size, every way a drag can be cut short, and a list that rolls
 node tools/ten.js              what the first ten are worth as the years go by
 node tools/gaps.js [runs]      a position with nobody in it: always two men for it, what is said is what happens, and nobody gets better or richer on them
 node tools/replace.js [runs]   a man for a man who is hurt: always two or more, one for each, gone in the summer, and nobody gets better or richer on it
