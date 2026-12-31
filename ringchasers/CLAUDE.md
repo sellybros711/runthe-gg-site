@@ -48,6 +48,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **Late fouls, timeouts and who is on the floor are rules, not theater.** They live in `game.js`: the bonus, five fouls and he sits, six and he is out, who gets fouled on purpose, when to hold the ball, two for one.
 - **`night.js` makes it look like basketball and changes nothing.** A new set is a script in `RUN` with a place for all five men (`SPOT`). A new shot is an entry in `SHOT` and `GETS`, poses in `rig.js`,
   a clip in `motion.js`, and a way to finish. Then add it to `NIGHT` in `tools/jitter.mjs`. Nobody is ever set down somewhere: he walks, also on and off the bench.
+- **There is one hoop** (`hoop.js`), and every floor uses it. Its sizes follow from the ball (`OPEN`: a rim is 1.9 balls across), and a shot is aimed at the very rim that is drawn. A shot goes up through `Hoop.shoot` with a kind (`swish`, `bank`, `rattle`, `slam`, `short`, `long`, `out`, `glass`),
+  never a `fly` to somewhere near it. The game says made or missed, `way()` in `night.js` only picks the look. The net and the iron are springs that settle, and are still with reduced motion. Run `node tools/hoop.mjs <url>` after a change.
 - **The officials show a call, they never make one** (`refs.js`). `game.js` says what happened, `night.js` tells it, and `C.on` turns it into a signal from the nearest of them. A signal is one still
   shape (`SHOW`, poses `ref...` in `rig.js`). Three of them since 1988 and in 1978, two before (`KITS.crewSize`). Stripes until 1995, grey after, never near either club's shirt (`tools/kits.mjs`).
 - **A dead ball goes through an official's hands**: `inbound()`, `line()`, `jump()` in `night.js`, and `getBall()` for whoever fetches it. After a made basket it does not. After a timeout, and when the page
@@ -189,7 +191,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 **Pictures have a budget.** An iPhone gives a page about 400 MB of canvas and then draws every new one blank. Anything kept goes on a `PPL.shelf(pixels)`, a page's own canvases are given back when it goes (`PPL.wipe`), and `node -r ./tools/memory.js tools/play.js <url> 41 390x844 - 2022 3` must stay under its limit. Run it after a change to how anything is drawn or kept.
 
  A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Roles, what they do and how they open: `roles.js`. Game film: `film.js`. Every page and sheet for both: `roles-page.js` and `roles.css`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
-  `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
+  `motion.js`, `hoop.js` (the rim, the net and how a shot goes in), `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
 
@@ -288,6 +290,7 @@ node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set,
 node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
+node tools/hoop.mjs <url>      every kind of shot at every hoop: made ones through the middle of the rim and drawn between its back and its front, misses never inside it, the sizes, no jump in the path, and the net still again
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
 node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 drills, one speed, gains the same as before, how often a line comes back, and every line held to the run
 node tools/new-combo.mjs <url> [folder]   a new combo in the gym: the box when it is found and never else, watched, skipped and run again the same, the man it lights, no name too soon, and the report with 1, 2 and 3

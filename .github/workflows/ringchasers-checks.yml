@@ -7,6 +7,7 @@ name: Ring Chasers checks
 #   truth     every claim a page or the booth makes, held beside whole seasons
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   screens   every page and sheet, on two phone sizes
+#   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
 #
 # No secrets, no deploy.
@@ -92,6 +93,24 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+
+  hoop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The ball, the rim and the net
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
 
   season:
     runs-on: ubuntu-latest
