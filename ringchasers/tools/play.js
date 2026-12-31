@@ -1,5 +1,5 @@
 /* ten seasons and into the eleventh, by touch: node tools/play.js <url> [seed] [WxH] [shots dir or -] [year] [seasons] [club]
-   club: 0, 1 or 2, one of the three. Or City/Name/Arena, made by touch in club-maker.js. A club that is made takes a new face in its third season, by touch too
+   club: 0, 1 or 2, one of the three that are up (pool.js), the same for the same seed. Or City/Name/Arena, made by touch in club-maker.js. A club that is made takes a new face in its third season, by touch too
    Every screen is opened and used the way a thumb would. It stops on any console error, a page wider than the phone or a button off the bottom, and says so. */
 /* SLOW=4: a machine that is busy with something else gets four times as long for a tap. It changes nothing that is checked */
 const WAIT = +process.env.WAIT || 30000, { chromium } = require('playwright'), SLOW = +process.env.SLOW || 1, path = require('path'), fs = require('fs'), [,, URL_, seed = '1984', wh = '390x844', out = '-', year = '1983', seasons = '10', club = '0'] = process.argv, OWN = club.includes('/') && club.split('/'), [w, h] = wh.split('x').map(Number), OUT = path.join(__dirname, '..', out) + '/', SH = out !== '-'; if (SH) fs.mkdirSync(OUT, { recursive: true });
