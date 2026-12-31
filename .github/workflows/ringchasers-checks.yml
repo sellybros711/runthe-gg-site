@@ -1,7 +1,7 @@
 name: Ring Chasers checks
 
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
-# when the game changes, or a page that could list it. Six jobs at the same time:
+# when the game changes, or a page that could list it. Nine jobs at the same time:
 #
 #   rules     no browser: the words, the release stamp, uniforms that never clash, looks, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
@@ -10,6 +10,7 @@ name: Ring Chasers checks
 #   screens   every page and sheet, on two phone sizes
 #   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
+#   account   the club on the account and the board of Decade Scores, against a made up server
 #   saving    the page stopped at every kind of step, and all of it there again
 #
 # No secrets, no deploy.
@@ -18,6 +19,11 @@ on:
   pull_request:
     paths:
       - 'ringchasers/**'
+      - 'functions/_ringchasers/**'
+      - 'functions/api/ringchasers/**'
+      - 'functions/_floor-general/**'
+      - 'arcade/auth*.js'
+      - 'assets/cloudsave.js'
       - 'index.html'
       - 'sitemap.xml'
       - 'arcade/index.html'
@@ -27,6 +33,11 @@ on:
     branches: [main]
     paths:
       - 'ringchasers/**'
+      - 'functions/_ringchasers/**'
+      - 'functions/api/ringchasers/**'
+      - 'functions/_floor-general/**'
+      - 'arcade/auth*.js'
+      - 'assets/cloudsave.js'
       - '.github/workflows/ringchasers-checks.yml'
   workflow_dispatch: {}
 
@@ -62,6 +73,7 @@ jobs:
         with:
           node-version: '22'
       - run: node ringchasers/tools/copy-truth.mjs
+      - run: node ringchasers/tools/decades.mjs
 
   draft:
     runs-on: ubuntu-latest
@@ -166,3 +178,23 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/killed.mjs http://localhost:8000/ringchasers/
+
+  account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Guest, sign in, two clubs, no network, the board
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/account.mjs http://localhost:8000/ringchasers/
