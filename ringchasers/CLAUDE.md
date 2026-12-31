@@ -150,7 +150,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     says so. A color that cannot be is gray and says why. Never a free color. After a change to `COLORS` run `node tools/kits.mjs`.
   - **`mark` changes with anything you can see**, because every picture is kept under it. The arena of one of the three is in the keys of `home.js` beside it.
   - **A name that has to fit goes through `MAKER.fit`, `MAKER.sign`, `MAKER.board` or `MAKER.spoken`** (the strips of a court, the sign on the street, the scoreboard, the booth). On a page it may break (`club-maker.css`).
-  - **An emblem is ours**, 14 by 14 in `EMBLEM`, and looks like no club's mark. Its names in `Surprise me` go with it, and none is a real club's.
+  - **A logo is a bare emblem, an extra or none, and a ribbon with its letters or its name or none** (`em ex tx`), in the club's two colors. Never a shape round it (the owner's call). All of it is
+    `logos.js`. `LOGO.draw(club, px)` is the only painter, at the screen's own pixels, and `PARTS.crest` and `MAKER.badge` go through it. It has a light line round it everywhere but on the light panel of the arena's sign,
+    and tiny it is the emblem alone. The art is the owner's and does not ship: `tools/logos.py <folder>` cuts it into `assets/logos/` and writes `logo-map.js`. Never edit those by hand.
+    A page loads only the pieces it shows (`LOGO.need`), the maker loads them all. Its colors are `TINT`, not the shirt's. A real club has no logo.
+    An old emblem goes through `OLD`: never drop a key. The names in `EMBLEM` are no real club's. After a change run `node tools/logos.mjs`.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
@@ -184,6 +188,9 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `turn`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
 - **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
 - **The break** (after the second stretch) is one page: your men among the best `PICKS`. They lose `TOLL` energy, everybody else gets `REST`.
+- **The schedule is drawn once, on the first day, and never moves** (`SIM.schedule`, `S.cal`; the owner's ask). Each stretch comes from its own dice (`drawStretch`). `openStretch` plays what is on the list. A save from before it keeps its open stretch, and only the ones not open yet are drawn.
+  - `schedule.js` is the page: under League, a tap on the record in the top bar, and where "Play the games" plays the stretch out (`FLOW.ticker`). A result comes from the book or from the games already seen, never ahead of it. No canvas in a row.
+  - The last big night is a club you met, not always one that beat you. A line that says "last time" asks `SIM.lastMet`, never `S.now.old`.
 - **What comes out one at a time has one pace** (`PACE` in `reveals.js`): the three writers, the show, the summer man by man, the order of the draft, the break. The biggest is last and is held a breath. A tap goes on, the key skips, Speed
   and reduced motion count. Nothing is decided by watching. The order of the draft is the lottery's (`draft.js`).
 - **The draft is four files with the rules, and one with the screens** (`draft-night.js`). `lottery.js`: the real rules by year, odds worked out and never sampled, one seeded draw kept in `S.lotto`. `draft.js`: who comes out, the mock, how a club picks. `scout.js`: the facts about a man, what the
@@ -308,6 +315,7 @@ node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left
 node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
 node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
+node tools/logos.mjs           the logo kit: files and map agree, every emblem in every pair of colors stands clear of every ground it is on, old saves convert, suggested names are clean
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
 node tools/hoop.mjs <url>      every kind of shot at every hoop: made ones through the middle of the rim and drawn between its back and its front, misses never inside it, the sizes, no jump in the path, and the net still again
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name

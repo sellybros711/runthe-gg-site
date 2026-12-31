@@ -1,4 +1,4 @@
-/* RING CHASERS: practice, the road, the big night, the papers and the spring. What comes after the last game is in yearend.js */
+/* RING CHASERS: practice, the big night, the papers and the spring. What comes after the last game is in yearend.js */
 (function () {
 const T_ = PARTS, { X, $, $$, show, loop, wait, on, pic, put, fill, kit, away, coach, WR, usd, num, sg, ord, name, city, RIVAL, goTab, flow, top, shut, SK4, ovr } = UI, U = UI, C = COURT, { Man, RIM, RH, clamp, ease } = C;
 const FL = window.FLOW, SP = [1, 2, 3], speed = () => on('[data-sp]', (d, b) => { U.sp = SP[(SP.indexOf(U.sp) + 1) % 3]; b.textContent = `Watch at ${U.sp}x`; });
@@ -44,20 +44,6 @@ FL.practice = (ids, at) => {
   });
 };
 
-/* ---------- THE OTHER NIGHTS: the bus, and a calendar that fills ---------- */
-FL.ticker = async () => {
-  const S = U.S, P = U.P, d = S.day && S.day.P === P ? S.day : (S.day = { P }); if (!d.N) { U.keep(); d.N = X.nights(S, P); d.tab = X.tableAt(S, d.N.list.length + 1); d.seen = 0; } const N = U.N = d.N, n = N.list.length; U.spot({ k: 'road' }); U.at('club'); flow('lock'); U.sp = 1;
-  const p = show('rd', `<div class="st"></div><div class="plate" id="pl"></div><div class="scroll"><div class="cal">${N.list.map((g, i) => `<div class="dy" id="d${i}">${g.home ? '' : 'at '}${g.t}<i>${g.w ? 'W' : 'L'}</i><b></b>${g.sys ? `<em>${T_.way(g.sys, 21)}</em>` : ''}</div>`).join('')}</div><div class="wh" hidden>${BOARD.nameCard(N.at)}</div></div><div class="foot">${T_.go('Skip ahead')}</div>`, 'push');
-  const st = C.stage($('.st'), 1.5), R = C.road(st, S); let home = true, fast = false, w = 0, l = 0, dayT = 0; loop(p, dt => { R.day += (dayT - R.day) * Math.min(1, dt * 1.5); R.draw(dt, home); });
-  const plate = (g, i) => { const m = g.kind === 'star' ? X.man(S, g.who) : g.kind === 'upset' || g.kind === 'rout' || g.kind === 'run' || g.kind === 'close' || g.kind === 'sys' ? X.five(S)[i % 5] : null, sad = g.kind === 'bad'; $('#pl').innerHTML = `${g.kind === 'sys' ? T_.way(g.sys, 48) : g.say ? pic(PPL.card(U.wear(m || X.five(S)[0], g.home ? U.tonight(g.t).home : U.tonight(g.t, 1).away), sad ? 'sad' : ['pump', 'cheerA', 'cheerB'][i % 3], 4, 1), 40) : ''}<span>${g.say || `${g.home ? 'At home against' : 'Away at'} ${city(g.t)}, OVR ${X.overall(S, g.t).o}`}<small>${w} ${w === 1 ? 'win' : 'wins'}, ${l} ${l === 1 ? 'loss' : 'losses'}</small></span><span class="s">${g.s[0]}-${g.s[1]}</span>`; fill(); };
-  const rec = () => { const e = document.getElementById('rec'), q = U.rec(S); if (e) { e.textContent = `${q.W}-${q.L}`; e.setAttribute('aria-label', `Won ${q.W}, lost ${q.L}`); } };
-  const done = () => { if (U.page !== p) return; S.phase = 'big'; d.seen = n; rec(); U.keep(); $('.wh').hidden = false; $('.rd .scroll,.scroll').scrollTo({ top: 999, behavior: 'smooth' }); $('#pl').innerHTML = `${pic(PPL.portrait(coach(), w >= l ? 1 : 2), 52)}<span>${w} ${w === 1 ? 'win' : 'wins'} and ${l} ${l === 1 ? 'loss' : 'losses'}.<small>${N.at.won ? `Your identity made the difference in ${N.at.won} ${N.at.won === 1 ? 'win' : 'wins'}.` : w >= l ? 'We can play in this league.' : 'We can do better.'}</small></span>`; fill(); T_.regoing($('[data-go]'), 'Back home', `The big night is next: ${city(S.now.big)}`); };
-  let over = false; on('[data-go]', () => { if (!over) { fast = true; U.sp = 1; } else goTab('club'); });
-  const from = d.seen, mark = (g, i) => { const e = $('#d' + i); g.w ? w++ : l++; e.classList.add('on', g.w ? 'w' : 'l'); if (g.say) e.classList.add('star'); $('b', e).textContent = g.s[0] + '-' + g.s[1]; }; for (let i = 0; i < from; i++) mark(N.list[i], i); if (from < n) await wait(420);
-  for (let i = from; i < n; i++) { if (U.page !== p) return; const g = N.list[i]; home = g.home; dayT = i / n * 5.4; mark(g, i); d.seen = i + 1; if (!fast) { rec(); U.keep(); plate(g, i); FXS.fx(g.say ? g.w ? 'cheer' : 'groan' : 'stamp'); await wait(g.say ? 1250 : 270); } }
-  over = true; done();
-};
-
 /* ---------- THE BIG NIGHT, and a deciding game in the spring ---------- */
 /* A TRIP THAT WAS PLAYED, PLAYED AGAIN: the same dice and the same answer. e: null, nobody was asked. A number, what you answered. 's', you skipped to the end */
 const again = (B, e) => { if (e === 's') { while (!B.over) B.next(); return; } if (B.over) return; const a = B.ask(); return a && e != null ? B.answer(a, a.opts[e]) : B.next(); };
@@ -71,7 +57,7 @@ FL.decider = (n, me, back, log) => { const S = U.S; U.hold({ k: 'dec', log: log 
 /* theirs is nobody real: made up from the club and the year, the same man all season */
 const theirCoach = (S, t) => { let h = 3; for (const c of t + Math.floor(S.year / 3) + S.seed) h = h * 31 + c.charCodeAt(0) >>> 0; return PPL.someone(4000 + h % 900, { specs: h % 5 ? null : 'dark' }); };
 function court(B, o) {
-  const S = U.S, LOG = S.here.log, late = LOG.length > 0; let redo = late ? LOG[LOG.length - 1] : undefined; if (late) LOG.pop(); for (const e of LOG) again(B, e); const T0 = LOG.length ? B.G.t : B.t0, t2 = B.t, home = B.home !== false, TN = home && !o.post ? PROMISES.dress(S, U.tonight(t2)) : U.tonight(t2, !home), uk = home ? TN.home : TN.away, tk = home ? TN.away : TN.home, po = o.post; flow(true); UI.full(true); U.sp = 1; const old = !po && S.now.old, host = home ? S : { ...S, club: KITS.house(t2, city(t2), S.year) };
+  const S = U.S, LOG = S.here.log, late = LOG.length > 0; let redo = late ? LOG[LOG.length - 1] : undefined; if (late) LOG.pop(); for (const e of LOG) again(B, e); const T0 = LOG.length ? B.G.t : B.t0, t2 = B.t, home = B.home !== false, TN = home && !o.post ? PROMISES.dress(S, U.tonight(t2)) : U.tonight(t2, !home), uk = home ? TN.home : TN.away, tk = home ? TN.away : TN.home, po = o.post; flow(true); UI.full(true); U.sp = 1; const old = !po && X.lastMet(S), host = home ? S : { ...S, club: KITS.house(t2, city(t2), S.year) };
   const col = (nm, k, id) => `<div class="tm">${T_.ovp(X.overall(S, id ? t2 : 'me').o, 19, id ? RIVAL[t2] : '', 0, 0)}<span class="nm2${nm.length > 11 ? ' lg' : ''}">${nm}</span><b class="n" id="s${id}">${B.s[id]}</b>${U.chipOf(k)}<i id="f${id}"></i></div>`, p = show('live crt', `<div class="sb">${col(MAKER.board(S.club), uk, 0)}<div class="c"><b id="ck">4:00</b><small id="qt">4th</small></div>${col(city(t2), tk, 1)}</div><div class="st"></div><div class="booth" id="booth"></div><div class="foot"><div class="row ctl" id="ctl"></div></div>`, 'push');
   const st = C.stage($('.st'), C.NEAR), O = C.arena(st, host, po ? 1 : o.full, S.stretch + 3, o.crowd), sideOf = (k, wear) => ({ men: B.G.T[k].P.map(q => { const a = new Man(wear(q.m), 0, .5); a.who = q; return a; }) }), us = sideOf(0, m => U.wear(m, uk)), th = sideOf(1, m => away(m, t2, tk)), HC = coach(), TC = theirCoach(S, t2); us.coach = new Man(PPL.bossOf(HC, S.year, KITS.of(S.club, S.year).home, 0), 0, 0); th.coach = new Man(PPL.bossOf(TC, S.year, tk, 1 + t2.charCodeAt(0) % 3), 0, 0);
   /* everybody else in uniform has a seat too */
