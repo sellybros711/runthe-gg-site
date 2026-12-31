@@ -80,7 +80,7 @@ function someone(seed, over) {
 function load() {
   const get = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = cv(im.width, im.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, im.width, im.height).data; /* only the props are drawn from as a picture */ if (!/props/.test(src)) c.width = c.height = 0; ok({ w: im.width, h: im.height, d, c }); }; im.onerror = no; im.src = (window.INLINE && INLINE[src]) || src; });
   let props = null; /* PPL.props says that everything is here, so it is set last */
-  return Promise.all([...SHEETS.map(s => get('assets/' + s + '.png').then(d => sheets[s] = d)), ...SHEETS.map(s => get('assets/' + s + '_p.png').then(d => ports[s] = d)), get('assets/props.png').then(d => props = d), ART.load('icons')]).then(() => { PPL.props = props; });
+  return Promise.all([...SHEETS.map(s => get('assets/' + s + '.png').then(d => sheets[s] = d)), ...SHEETS.map(s => get('assets/' + s + '_p.png').then(d => ports[s] = d)), get('assets/props.png').then(d => props = d), window.ART && ART.load('icons')]).then(() => { PPL.props = props; });
 }
 
 const FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001010010', 8: '111101111101111', 9: '111101111001111' };
