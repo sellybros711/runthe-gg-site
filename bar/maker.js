@@ -29,7 +29,7 @@ const CSS = String.raw`
 #mkX{position:absolute;right:12px;top:calc(var(--st,0px) + 10px);width:46px;height:46px;border-radius:50%;border:0;background:rgba(36,22,16,.92);box-shadow:inset 0 0 0 1.5px #e3b468;pointer-events:auto;font-size:22px;font-weight:900}
 #mkS{display:flex;gap:5px;flex:none}#mkS button{position:relative;flex:1 1 auto;min-height:44px;min-width:46px;border:0;border-radius:12px;background:rgba(255,243,223,.09);font-weight:800;font-size:13px;padding:5px 2px;color:#f3dfc0;white-space:nowrap;transition:background .15s}#mkS button.on{background:rgba(255,200,110,.24);box-shadow:inset 0 0 0 1.5px #e0b060;color:#ffe2b0}#mkS button.done::after{content:" ✓";color:#8ee6a8}
 #mkS button.nw::before{content:"";position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:#ffb43d}
-#mkB{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start;padding:2px}
+#mkB{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;align-content:start;padding:2px}#mkB [data-k]{grid-column:span 3}#mkB .c3{grid-column:span 4}#mkB .c2{grid-column:span 6}
 #mkB.turn>*{animation:mkTurn .2s ease-out}@keyframes mkTurn{from{opacity:0;transform:translateX(14px)}}
 #mkB p{grid-column:1/-1;margin:2px 2px 0;font-weight:700;font-size:15px;line-height:1.35;color:#f3dfc0}#mkB>h5{grid-column:1/-1;margin:4px 2px 0;font:900 15px Figtree,system-ui,sans-serif;color:#ffd98f}
 #mkB.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),rgba(0,0,0,.12));mask-image:linear-gradient(#000 calc(100% - 44px),rgba(0,0,0,.12))}
@@ -43,16 +43,18 @@ const CSS = String.raw`
 /* the line over the tiles, with what a level is one tap away */
 #mkB .hd{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:44px}#mkB .hd p{flex:1}#mkB .hd button{flex:none;flex-direction:row;min-height:44px;padding:0 13px;border-radius:999px;font-size:14px}
 /* nearly open: a lock and the way to it */
-#mkB .lk{grid-column:span 2;flex-direction:row;justify-content:flex-start;gap:9px;min-height:54px;padding:6px 9px;text-align:left;background:rgba(0,0,0,.24);box-shadow:inset 0 0 0 1.5px rgba(255,243,223,.1);border-radius:13px}
+#mkB .lk{grid-column:span 6;flex-direction:row;justify-content:flex-start;gap:9px;min-height:54px;padding:6px 9px;text-align:left;background:rgba(0,0,0,.24);box-shadow:inset 0 0 0 1.5px rgba(255,243,223,.1);border-radius:13px}
 #mkB .lk svg{opacity:.5;filter:grayscale(.7)}#mkB .lk>span,#mkB .wd>span{flex:1;min-width:0}#mkB .lk small,#mkB .wd small{display:block;margin-top:2px;font-weight:600;font-size:13px;line-height:1.2;color:#e6d0ac}#mkB .lk .l{width:16px;height:16px;opacity:.75;filter:none}
 /* a tile with words on it */
-#mkB .wd{grid-column:span 2;flex-direction:row;justify-content:flex-start;gap:9px;min-height:66px;padding:7px 10px;text-align:left;font-size:15px}#mkB .wd .new{position:absolute;right:6px;top:6px}#mkB .wd .mark{top:auto;bottom:5px;right:8px}
+#mkB .wd{grid-column:span 6;flex-direction:row;justify-content:flex-start;gap:9px;min-height:66px;padding:7px 10px;text-align:left;font-size:15px}#mkB .wd .new{position:absolute;right:6px;top:6px}#mkB .wd .mark{top:5px;right:8px}
 /* levels, one to a line */
 #mkB .lv{grid-column:1/-1;display:grid;grid-template-columns:30px 1fr auto;gap:2px 10px;align-items:center;min-height:48px;border-bottom:1px solid rgba(255,243,223,.13);font-weight:800;font-size:15px}#mkB .lv svg{width:30px;height:30px;grid-row:1/3}#mkB .lv em{font-style:normal;font-weight:700;font-size:14px;color:#e6d0ac}#mkB .lv u{grid-column:2/4;height:8px;border-radius:4px;background:rgba(255,243,223,.16);overflow:hidden}#mkB .lv s{display:block;height:100%;border-radius:4px;background:#ffc45e}
 #mkF{flex:none;display:flex;align-items:center;gap:10px;min-height:52px}#mkF span{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25}#mkF span b{color:#ffd98f}#mkF .go{border:0;padding:0 22px;min-width:150px;transition:transform .12s}
 #mk .go{background:linear-gradient(180deg,#ffd27a,#f0a030);color:#2a1408;border:0;text-align:center;font-weight:900;font-size:17px;min-height:52px;border-radius:999px;box-shadow:0 3px 0 #a5661a,0 6px 14px rgba(0,0,0,.35)}#mk .go[aria-disabled]{background:#6a5644;color:#e8d8c0;box-shadow:none;cursor:default}
+/* a phone held upright has the height: a short list gets big tiles */
+@media (orientation:portrait) and (max-width:699px){#mkB .c2,#mkB .c3,#mkB .c4{min-height:88px;font-size:15px}#mkB .c2 svg,#mkB .c3 svg,#mkB .c4 svg{width:40px;height:40px}#mkB .c4{font-size:14px}}
 /* THE TASTE */
-#mk.sip #mkS,#mk.sip #mkF{visibility:hidden}#mk.told #mkS{visibility:hidden}
+#mk.sip #mkS,#mk.sip #mkF{visibility:hidden}#mk.told #mkS{visibility:hidden}#mk.sip #mkB,#mk.told #mkB{align-content:center}
 #mkB .say{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:var(--say,250px);text-align:center;text-wrap:balance}#mkB .say b{font:900 34px/1.08 Fraunces,Georgia,serif;color:#ffe2b0}#mkB .say p{font-size:17px}
 #mkB .say.in b{animation:mkPop .42s cubic-bezier(.2,1.5,.4,1)}#mkB .say.in p,#mkB .say.in .prs{animation:mkUp .35s .18s ease-out both}@keyframes mkPop{from{opacity:0;transform:scale(.6)}}@keyframes mkUp{from{opacity:0;transform:translateY(10px)}}
 .say .dots{display:flex;gap:9px;height:16px;align-items:center}.say .dots i{width:11px;height:11px;border-radius:50%;background:#ffc45e;animation:mkDot .9s infinite ease-in-out}.say .dots i:nth-child(2){animation-delay:.15s}.say .dots i:nth-child(3){animation-delay:.3s}@keyframes mkDot{0%,70%,100%{opacity:.25;transform:scale(.7)}35%{opacity:1;transform:none}}
@@ -76,7 +78,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 `;
 
 const LOCK = '<svg class="l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.500" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const HARD = { 2: 'Quick', 3: 'Steady hands', 4: 'A handful' }, WORD = { great: 'Great', good: 'Good', fine: 'Fine', odd: 'Odd' };
+const HARD = { 2: 'Easy to pour', 3: 'Takes care to pour', 4: 'Tricky to pour' }, WORD = { great: 'Great', good: 'Good', fine: 'Fine', odd: 'Odd' };
 
 export function createMaker(lent) {
   const { $, R, CONFIG, L, money, nm, low, an, ingArt, renderer, sound, tint, STAT, WAY, WAY_ART, GLASS, TRIM, trimArt, recipeLine, lines, nameOf } = lent, O = CONFIG.originals, S = () => lent.S;
@@ -128,10 +130,10 @@ export function createMaker(lent) {
   const tick = (v) => '<i class="mark ' + (v > 0 ? 'u' : v < 0 ? 'd' : '') + '" role="img" aria-label="' + (v > 0 ? 'goes well' : v < 0 ? 'clashes' : 'neither') + '">' + (v > 1 ? '✓✓' : v > 0 ? '✓' : v < 0 ? '✕' : '-') + '</i>';
   const pips = (n) => '<span class="pp" role="img" aria-label="Level ' + n + '">' + O.levels.at.map((_, i) => '<i class="' + (i < n ? 'f' : '') + '"></i>').join('') + '</span>';
   const artOf = (x) => ({ spirits: () => ingArt(CONFIG, x.id), mixins: () => ingArt(CONFIG, x.id), flavors: () => WAY_ART[x.id], glasses: () => GLASS[x.id][1], garnish: () => trimArt(x.id), techniques: () => TECH[x.id][2] })[x.kind]();
-  const word = (id) => (WAY[id] || nm(id)).toLowerCase();
+  const word = (id) => (WAY[id] ? 'the ' + WAY[id] + ' flavor' : nm(id)).toLowerCase();
   /* how to get it, in a few words, and in a sentence once it is tapped */
   const howTo = (x) => (x.how === 'level' ? 'Get ' + word(x.of) + ' to level ' + x.level : x.how === 'classic' ? 'Find a classic' : 'Buy the ' + CONFIG.economy.upgrades[x.of].name.toLowerCase());
-  const tell = (x) => { const n = x.need - x.have; return x.how === 'level' ? (WAY[x.of] || nm(x.of)) + ' needs ' + n + ' more point' + (n === 1 ? '' : 's') + '. Every drink you finish with it helps.' : x.how === 'classic' ? 'Try a test mix. Clue: ' + (lent.clue(x.of) || 'it has parts you own.') : 'The ' + CONFIG.economy.upgrades[x.of].name.toLowerCase() + ' brings it. It\'s in Build.'; };
+  const tell = (x) => { const n = x.need - x.have; return x.how === 'level' ? (WAY[x.of] ? 'The ' + WAY[x.of].toLowerCase() + ' flavor' : nm(x.of)) + ' needs ' + n + ' more point' + (n === 1 ? '' : 's') + '. Every drink you finish with it helps.' : x.how === 'classic' ? 'Try a test mix. Clue: ' + (lent.clue(x.of) || 'it has parts you own.') : 'The ' + CONFIG.economy.upgrades[x.of].name.toLowerCase() + ' brings it. It\'s in Build.'; };
   const near = (...kinds) => (nine() ? R.nextOf(CONFIG, S(), 9).filter(x => kinds.includes(x.kind)).slice(0, 2) : []);
   const nearly = (...kinds) => { const l = near(...kinds); return l.length ? '<h5>Nearly open</h5>' + l.map(x => '<button class="lk" data-lk="' + x.kind + ':' + x.id + '">' + artOf(x) + '<span>' + nameOf(x) + '<small>' + howTo(x) + '</small></span>' + LOCK + '</button>').join('') : ''; };
   /* WHICH WAY OF MAKING IT SUITS THESE, only as far as a drink of your own that was judged has shown it */
@@ -151,28 +153,30 @@ export function createMaker(lent) {
     const pt = P(), G = O.levels.give, k = KINDS[step][0];
     return '<p>Finish a drink and its parts get a point each. Score ' + G[1][0] + ' and it\'s ' + G[1][1] + '. Score ' + G[2][0] + ' and it\'s ' + G[2][1] + '. A higher level makes every drink with it a little better.</p>' + open_()[k].map(id => levelRow({ kind: k, id }, pt)).join('');
   }
-  function levelRow(x, pt) { const have = pt[x.id] || 0, v = R.levelAt(CONFIG, have), at = O.levels.at, top = v === at.length, a = at[v - 1], z = at[v]; return '<div class="lv">' + artOf(x) + '<span>' + nameOf(x) + '</span><em>Level ' + v + (top ? '. That\'s the top.' : ' · ' + (z - have) + ' to go') + '</em><u><s style="width:' + (top ? 100 : Math.round(100 * (have - a) / (z - a))) + '%"></s></u></div>'; }
+  function levelRow(x, pt) { const have = pt[x.id] || 0, v = R.levelAt(CONFIG, have), at = O.levels.at, top = v === at.length, a = at[v - 1], z = at[v]; return '<div class="lv">' + artOf(x) + '<span>' + nameOf(x) + '</span><em>Level ' + v + (top ? ' · Top' : ' · ' + (z - have) + (z - have === 1 ? ' point' : ' points') + ' to go') + '</em><u><s style="width:' + (top ? 100 : Math.round(100 * (have - a) / (z - a))) + '%"></s></u></div>'; }
   let n = 0;
+  /* three or four to a row, and two when there are only two: a short list has no gap at the end of it. `few` is a list short enough for big tiles */
+  const cols = (l) => (l.length < 3 ? 'c2' : l.length === 3 || l.length === 5 || l.length === 6 ? 'c3' : l.length < 9 ? 'c4' : '');
   const pick = (attr, art, t, on, off, more = '', cls = '') => '<button data-k ' + attr + ' class="' + cls + (on ? ' on' : '') + '" aria-pressed="' + !!on + '"' + (off ? ' aria-disabled="true"' : '') + '>' + (++n < 10 ? '<kbd>' + n + '</kbd>' : '') + art + '<span>' + t + '</span>' + more + '</button>';
   function body() {
     const o = open_(), pt = nine() ? P() : null, lv = (id) => (pt && D.k !== 'mix' ? pips(R.levelAt(CONFIG, pt[id])) : ''), nw = (k, i, or = '') => (fresh.has(k + ':' + i) ? '<i class="new">New</i>' : or), c = S().built.cocktails; n = 0;
     if (info) return levels();
     const head = (t) => '<div class="hd"><p>' + t + '</p>' + (pt && D.k !== 'mix' ? '<button data-info>Levels</button>' : '') + '</div>';
-    if (step === 'spirit') { const cl = D.k === 'mix' && R.mixable(CONFIG, S()).map(lent.clue).filter(Boolean)[0]; return (D.k === 'mix' ? '<p>' + (cl ? 'A clue: ' + cl : 'See what goes with what.') + '</p>' : head('What\'s it made with?')) + o.spirits.map(i => pick('data-b="' + i + '"', ingArt(CONFIG, i), nm(i), D.b === i, false, nw('spirits', i, lv(i)))).join('') + (D.k === 'mix' ? '' : nearly('spirits')); }
-    if (step === 'with') { const m = most(), t = m > 2 ? 'Pick one to three.' : 'Pick one or two.'; return (D.k === 'mix' ? '<p>' + t + '</p>' : head(D.k === 'of' ? 'Change at least one.' : t)) + o.mixins.map(i => pick('data-i="' + i + '"', ingArt(CONFIG, i), nm(i), D.ids.includes(i), !D.ids.includes(i) && D.ids.length >= m, nw('mixins', i, lv(i)) + (D.b ? says(D.b, i) : ''))).join('') + (D.k === 'mix' ? '' : nearly('mixins')); }
-    if (step === 'way') return head('What should it taste like?') + o.flavors.map(i => pick('data-t="' + i + '"', WAY_ART[i], WAY[i], D.t === i, false, nw('flavors', i, lv(i)) + (D.b ? says(D.b, i) : ''))).join('') + (D.t ? '<p>Loved by ' + R.WAYS[D.t][0].map(x => lent.KIND_WORD[x]).join(' and ') + '.</p>' : '') + nearly('flavors');
+    if (step === 'spirit') { const cl = D.k === 'mix' && R.mixable(CONFIG, S()).map(lent.clue).filter(Boolean)[0]; return (D.k === 'mix' ? '<p>' + (cl ? 'A clue: ' + cl : 'See what goes with what.') + '</p>' : head('What\'s it made with?')) + o.spirits.map(i => pick('data-b="' + i + '"', ingArt(CONFIG, i), nm(i), D.b === i, false, nw('spirits', i, lv(i)), cols(o.spirits))).join('') + (D.k === 'mix' ? '' : nearly('spirits')); }
+    if (step === 'with') { const m = most(), t = m > 2 ? 'Pick one to three.' : 'Pick one or two.'; return (D.k === 'mix' ? '<p>' + t + '</p>' : head(D.k === 'of' ? 'Change at least one.' : t)) + o.mixins.map(i => pick('data-i="' + i + '"', ingArt(CONFIG, i), nm(i), D.ids.includes(i), !D.ids.includes(i) && D.ids.length >= m, nw('mixins', i, lv(i)) + (D.b ? says(D.b, i) : ''), cols(o.mixins))).join('') + (D.k === 'mix' ? '' : nearly('mixins')); }
+    if (step === 'way') return head('What should it taste like?') + o.flavors.map(i => pick('data-t="' + i + '"', WAY_ART[i], WAY[i], D.t === i, false, nw('flavors', i, lv(i)) + (D.b ? says(D.b, i) : ''), cols(o.flavors))).join('') + (D.t ? '<p>Loved by ' + R.WAYS[D.t][0].map(x => lent.KIND_WORD[x]).join(' and ') + '.</p>' : '') + nearly('flavors');
     if (step === 'how') return '<p>How\'s it made?</p>' + o.techniques.map(i => { const v = learned(i); return pick('data-h="' + i + '"', TECH[i][2], TECH[i][0] + '<small>' + (v > 0 ? 'Right for these. You\'ve learned that.' : v < 0 ? 'Wrong for these. You\'ve learned that.' : TECH[i][1]) + '</small>', D.h === i, false, (v ? tick(v) : '') + nw('techniques', i), 'wd'); }).join('') + nearly('techniques');
     if (step === 'glass') {
       const M = menuOf(CONFIG, S().layout), rack = glassFor(CONFIG, { kind: 'cocktail', glass: D.g }), sh = glassed() ? lines.filter(l => CONFIG.menu.lines[l] === (c ? 'shaker' : 'rail') && lineOpen(CONFIG, S().built, l)).map(l => CONFIG.drinks[M[l]]).filter(d => d && !d.own && glassFor(CONFIG, d) === rack) : [];
-      return (o.glasses.length > 1 ? '<h5>The glass</h5>' + o.glasses.map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g, false, nw('glasses', g))).join('') : '<p>Rail drinks come in a tall glass.</p>') + '<h5>The garnish</h5>' + o.garnish.map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g, false, nw('garnish', g))).join('')
+      return (o.glasses.length > 1 ? '<h5>The glass</h5>' + o.glasses.map(g => pick('data-g="' + g + '"', GLASS[g][1], GLASS[g][0], D.gl && D.g === g, false, nw('glasses', g), cols(o.glasses))).join('') : '<p>Rail drinks come in a tall glass.</p>') + '<h5>The garnish</h5>' + o.garnish.map(g => pick('data-r="' + g + '"', trimArt(g), TRIM[g][0], D.r === g, false, nw('garnish', g), cols(o.garnish))).join('')
         + (sh.length ? '<p class="warn">Shares ' + rackSize(CONFIG, S().built, rack, S().glassBuy) + ' glasses with the ' + sh.map(d => d.name).join(' and the ') + '.</p>' : '') + nearly('glasses', 'garnish');
     }
-    return '<p>What matters most? Your crew will push it.</p>' + R.STATS.map(a => pick('data-a="' + a + '" style="--c:' + STAT[a][1] + '"', '<span style="color:' + STAT[a][1] + '">' + STAT[a][2] + '</span>', STAT[a][0], D.a === a)).join('') + '<p>Hettie wants comfort. Barnaby wants his money\'s worth. Odette wants beauty. Iggy wants a surprise.</p>';
+    return '<p>What matters most? Your crew will push it.</p>' + R.STATS.map(a => pick('data-a="' + a + '" style="--c:' + STAT[a][1] + '"', '<span style="color:' + STAT[a][1] + '">' + STAT[a][2] + '</span>', STAT[a][0], D.a === a, false, '', 'c4')).join('') + '<p>Hettie wants comfort. Barnaby wants his money\'s worth. Odette wants beauty. Iggy wants a surprise.</p>';
   }
   function title() {
     const r = parts(), k = D.ids.length + 1, d = first();
     if (D.k === 'mix') return ['Test mix', r ? lent.mixOf(D.b, D.ids) : 'One free try. Pick a spirit.'];
-    return [d ? 'No. 2 of ' + lent.esc(d.nm) : D.b ? (D.t ? WAY[D.t] + ' ' + low(D.b) : nm(D.b)) : 'Create your own drink', d && sameAs() ? 'Same ' + low(D.b) + '. Same ' + WAY[D.t].toLowerCase() + ' flavor. Change what goes with it.' : r ? recipeLine(r) + (k > 1 ? ' · ' + HARD[k] : '') : 'Pick a spirit to start.'];
+    return [d ? 'No. 2 of ' + lent.esc(d.nm) : D.b ? (D.t ? WAY[D.t] + ' ' + low(D.b) : nm(D.b)) : 'Create your own drink', d && sameAs() ? 'Same ' + low(D.b) + '. Same ' + WAY[D.t].toLowerCase() + ' flavor. Change what goes with it.' : r ? recipeLine(r).replace(/ (?=[\d.]+(,|$))/g, '\u00a0') + (k > 1 ? ' · ' + HARD[k].replace(/ /g, '\u00a0') : '') : 'Pick a spirit to start.'];
   }
   const spell = (k) => (k === 2 ? 'Two' : k === 3 ? 'Three' : k) + ' sessions of work.';
   function draw(turn) {
@@ -190,7 +194,7 @@ export function createMaker(lent) {
     if (info) { t = 'Got it'; act = 'back'; } else if (last) { act = D.k === 'mix' ? 'taste' : 'start'; t = D.k === 'mix' ? 'Taste it' : cost ? 'Make it · ' + money(cost) : 'Make it. It\'s free!'; off = !!w; } else off = !here && step !== 'glass' || step === 'glass' && !here;
     const price = cost ? money(cost) + ' in all. ' : 'Your first one\'s free. ';
     say.innerHTML = info ? '' : hint || (D.k === 'mix' ? (w && step === 'with' && D.ids.length ? SAY[w] || '' : step === 'with' && !D.ids.length ? SAY.partner : 'It\'s free. One a night.')
-      : crewSays() + (cl ? 'That\'s just ' + an(CONFIG.drinks[cl].name) + '. ' : '') + (last ? (w === 'cash' ? 'You\'re ' + money(cost - cashNow(S())) + ' short.' : spell(R.nightsOf(CONFIG, { i: D.ids }))) : !here ? (step === 'spirit' ? price : '') + (step === 'with' && D.ids.length ? (D.ids.length === most() ? 'Take one out. Put another in.' : SAY.follow) : step === 'glass' && D.gl ? SAY.garnish : SAY[{ spirit: 'spirit', with: 'partner', way: 'way', how: 'tech', glass: 'glass', aim: 'aim' }[step]]) : step === 'with' ? spell(R.nightsOf(CONFIG, { i: D.ids })) : ''));
+      : crewSays() + (cl && (last || step === 'with') ? 'That\'s just ' + an(CONFIG.drinks[cl].name) + '. ' : '') + (last ? (w === 'cash' ? 'You\'re ' + money(cost - cashNow(S())) + ' short.' : spell(R.nightsOf(CONFIG, { i: D.ids }))) : !here ? (step === 'spirit' ? price : '') + (step === 'with' && D.ids.length ? (D.ids.length === most() ? 'Take one out. Put another in.' : SAY.follow) : step === 'glass' && D.gl ? SAY.garnish : SAY[{ spirit: 'spirit', with: 'partner', way: 'way', how: 'tech', glass: 'glass', aim: 'aim' }[step]]) : step === 'with' ? spell(R.nightsOf(CONFIG, { i: D.ids })) : ''));
     go.textContent = t; go.dataset.do = act; if (off) go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled');
   }
   /* THERE IS MORE BELOW: a list that is longer than its place fades out at the bottom, until it is at its end. The mix-ins are always cut half way down a row, so it is plain that they go on */

@@ -99,7 +99,7 @@ export function createRecipes(lent) {
 
   /* ---------------------------------------------------------------- the pages */
   function cards() {
-    const all = known(); if (!all.length) return '<p><b>No drinks yet.</b></p><p>Make one and give it a name. It goes in here for good, and you can put it on the menu any time.</p>';
+    const all = known(); if (!all.length) return '<p><b>No drinks yet.</b></p><p>Make one and give it a name. It goes in here for good, and you can put it on the menu any time.</p>' + (lent.room() ? '<div class="rbA"><button class="go" data-make>Create a drink</button></div>' : '');
     if (spirit && !all.some(d => d.b === spirit)) spirit = null;
     const n = {}; for (const d of all) n[d.b] = (n[d.b] || 0) + 1; const sp = Object.keys(R.SPIRITS).filter(b => n[b]), many = all.length > 6;
     return (many && sp.length > 1 ? '<div class="rbF" role="group" aria-label="Spirit"><button data-sp="" class="' + (spirit ? '' : 'on') + '" aria-pressed="' + !spirit + '">All <u>' + all.length + '</u></button>' + sp.map(b => '<button data-sp="' + b + '" class="' + (spirit === b ? 'on' : '') + '" aria-pressed="' + (spirit === b) + '">' + nm(b) + ' <u>' + n[b] + '</u></button>').join('') + '</div>' : '')
@@ -151,7 +151,7 @@ export function createRecipes(lent) {
   function classics() {
     const all = R.classicsOf(CONFIG), cl = (L().cl || []).filter(c => all.includes(c)), can = R.mixable(CONFIG, S()), U = CONFIG.originals.unlock.classics, rest = all.filter(c => !cl.includes(c)).sort((a, b) => can.includes(b) - can.includes(a));
     return '<p><b>' + cl.length + ' of ' + all.length + ' found.</b> ' + (cl.length === all.length ? 'That\'s every one. Take a bow.' : 'Find them with a test mix. Each one opens something new.') + '</p><div class="rbL">'
-      + rest.map(c => { const ok = can.includes(c); return '<div class="blank' + (ok ? ' can' : '') + '" data-clue><i class="rbPic">?</i><p>' + lent.lore(c).clue + '</p>' + (ok ? '<em>You have everything it takes.</em>' + (lent.canMix() ? '<button data-mix>Go and find it</button>' : '') : '') + '</div>'; }).join('')
+      + rest.map(c => { const ok = can.includes(c); return '<div class="blank' + (ok ? ' can' : '') + '" data-clue><i class="rbPic">?</i><p>' + lent.lore(c).clue + '</p>' + (ok ? '<em>You have everything it takes.' + (lent.canMix() ? '' : ' Your next test mix is ' + lent.morning() + '.') + '</em>' + (lent.canMix() ? '<button data-mix>Go and find it</button>' : '') : '') + '</div>'; }).join('')
       + cl.map(c => '<div data-cl="' + c + '"><i class="rbPic">' + lent.drinkArt(CONFIG, c) + '</i><b>' + name(c) + '</b><p>' + lent.lore(c).lore + '</p><small>It opened: ' + list_(names(U[c])) + '.</small>' + serve(c) + '</div>').join('') + '</div>';
   }
   /* WHAT EACH ONE HAS LEARNED, and what is coming */

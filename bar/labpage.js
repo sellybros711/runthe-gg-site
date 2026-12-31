@@ -134,7 +134,9 @@ const CSS = String.raw`
 `;
 
 export function createLabpage(lent) {
-  const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
+  const { $, CONFIG, money, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
+  /* five of the mix-ins come out of the same gun. A drop of its own color tells them apart in a small tile */
+  const DROP = { cola: '#8a4a22', soda: '#bfe6ff', tonic: '#ffe66a', gingerale: '#f0b04a', gingerbeer: '#e07a2a' }, ingArt = (C, id) => { const a = lent.ingArt(C, id); return DROP[id] ? a.replace('</svg>', '<path d="M18 11.500c2.600 3.200 4 5 4 6.700a4 4 0 0 1-8 0c0-1.700 1.400-3.500 4-6.700z" fill="' + DROP[id] + '" stroke="#1a110e" stroke-width="1"/></svg>') : a; };
   late('./lantern.js?v=17');   // here before a win can need it
   /* THE DRAWN SCENES (making.js) go in here: the making watched, the tasting, the cards. Until it is set everything has a plain way of its own */
   let show = null;
@@ -159,7 +161,9 @@ export function createLabpage(lent) {
 
   /* ---------------------------------------------------------------- the page */
   const FLASK = SV('<path d="M9.500 3h5M10 3v6L5 18.500A1.700 1.700 0 0 0 6.500 21h11a1.700 1.700 0 0 0 1.500-2.500L14 9V3M7.500 14.500h9"/><circle cx="11" cy="17.500" r=".8"/><circle cx="14" cy="16.500" r=".6"/>', 1.6);
-  let view = 'home', typed = null, sugg = 0, refused = '', lineSel = null, sure = false, due = 0;
+  let view = 'home', typed = null, typedOf = '', sugg = 0, refused = '', lineSel = null, sure = false, due = 0;
+  /* what is half typed belongs to the box it was typed in: naming one drink never fills in the next */
+  const kept = (of) => (typedOf === of ? typed : null);
   const later = (ms = 160) => { clearTimeout(due); due = setTimeout(() => lent.render(), ms); };
   const send = (...c) => { command(lent.S, ...c); later(); };
   const jar = (col, k) => '<svg class="jar" viewBox="0 0 56 74" aria-hidden="true"><path d="M10 12h36v50a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="rgba(210,230,240,.2)" stroke="currentColor" stroke-width="2"/><path d="M12.500 ' + (67 - 50 * k) + 'h31V62a6 6 0 0 1-6 6h-19a6 6 0 0 1-6-6z" fill="' + col + '"/><rect x="8" y="4" width="40" height="9" rx="3" fill="#c99a5a" stroke="currentColor" stroke-width="1.500"/></svg>';
@@ -225,7 +229,7 @@ export function createLabpage(lent) {
     const open = lines.filter(l => not(l) !== 'closed'); if (!lineSel || not(lineSel)) lineSel = open.filter(l => !not(l)).sort((a, b) => (CONFIG.menu.lines[a] === 'rail') - (CONFIG.menu.lines[b] === 'rail') || (houses().includes(b) - houses().includes(a)) || (b > a ? 1 : -1))[0] || null;
     const why = { rail: 'The rail takes two mix-ins at most, in a tall glass, a rocks glass or a mug.', full: capSays() + ' Swap one out instead.' };
     const full = S().rules < 8 && L().d.length >= R.KEEP;   // a night begun before the book was for good
-    return '<div class="box nx" data-slot="' + slot + '"><small class="eb">It\'s finished!</small><b class="t">Name your drink</b><p>' + calling(p) + '. ' + recipeLine(i) + '.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(typed || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
+    return '<div class="box nx" data-slot="' + slot + '"><small class="eb">It\'s finished!</small><b class="t">Name your drink</b><p>' + calling(p) + '. ' + recipeLine(i) + '.</p><input id="ogName" data-of="' + p.id + '" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" placeholder="' + esc(three[0]) + '" value="' + esc(kept(p.id) || '') + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p>'
       + '<div class="names">' + three.map(n => '<button data-name="' + esc(n) + '">' + esc(n) + '</button>').join('') + '<button data-more>More names</button></div>'
       + '<b class="t">Pick its spot</b>' + open.filter(l => not(l) !== 'rail').sort((a, b) => !!not(a) - !!not(b)).map(l => { const w = not(l), pr = R.PRICES[0][CONFIG.menu.lines[l] === 'rail' ? 2 : 1]; return '<button data-line="' + l + '" class="' + (l === lineSel ? 'on' : '') + '" aria-pressed="' + (l === lineSel) + '"' + (w ? ' aria-disabled="true"' : '') + '>' + LINE[l] + ' · ' + money(pr) + '<small>' + (w ? why[w] || '' : 'Replaces ' + CONFIG.drinks[M[l]].name + '.' + (CONFIG.drinks[M[l]].own ? ' It stays in your recipe book.' : '')) + '</small></button>'; }).join('')
       + (open.some(l => not(l) === 'rail') ? '<p>' + why.rail + '</p>' : '') + (full ? '<p>You can keep ' + R.KEEP + ' drinks tonight. Your lowest score gets dropped.</p>' : '') + '<button class="go" data-launch>Put it on the menu</button><p>Four critics try it ' + next() + '.</p></div>';
@@ -262,7 +266,7 @@ export function createLabpage(lent) {
     else out.push(box('Next up', 'Earn your next drink', 'You\'re ' + money(short) + ' short. ' + (open_() ? 'Tonight' : 'Tomorrow') + '\'s a good night for it.'));
     for (const b of both) if (l[b] && b !== shown && b !== top && b !== hero && !(k === 'name' && b === q && !shown)) out.push(bench(b));
     if (can() && room() && k !== 'make' && !shown && (l.p || k !== 'cash')) out.push('<button class="bk still" data-make' + (short > 0 ? ' aria-disabled="true"' : '') + '><i class="ic">' + jar('#e8a23a', 0.34) + '</i><span><b>' + (l.p ? 'Start a second drink' : 'Create a drink') + '</b>' + (short > 0 ? 'You\'re ' + money(short) + ' short.' : (cost ? money(cost) + '. ' : 'It\'s free. ') + (l.p ? 'You\'ve got the hands for two.' : '')) + '</span></button>');
-    if (isNew && k !== 'name') out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it ' + next() + '. You can rename it once before then.</p><input id="ogName" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(typed == null ? fresh.nm : typed) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
+    if (isNew && k !== 'name') out.push('<div class="box"><b class="t">' + esc(fresh.nm) + ' is on the menu</b><p>The critics try it ' + next() + '. You can rename it once before then.</p><input id="ogName" data-of="r' + fresh.id + '" aria-label="Drink name" autocomplete="off" maxlength="' + CONFIG.prices.nameMax + '" value="' + esc(kept('r' + fresh.id) == null ? fresh.nm : kept('r' + fresh.id)) + '"><p class="no" role="alert"' + (refused ? '' : ' hidden') + '>' + refused + '</p><button data-rename>Rename it</button></div>');
     if (nine && can() && k !== 'mix') { const m = s.mixed; out.push(canMix() ? '<button class="bk" data-mix><i class="ic">' + FLASK + '</i><span><b>Test mix</b>One free try. Find out what goes with what.</span></button>' : '<div class="box still"><div class="row"><i class="ic">' + FLASK + '</i><span><b class="t">Test mix</b>' + (m ? mixOf(m.b, m.i) + '. ' + (m.word === 'classic' ? 'You found the ' + CONFIG.drinks[m.d].name + '!' : mixWord[m.word]) + '<br>' : '') + 'The next free one\'s ' + morning() + '.</span></div></div>'); }
     const cl = nine ? R.classicsOf(CONFIG) : [], has = (l.cl || []).filter(c => cl.includes(c)).length;
     out.push('<button class="bk" data-view="book">' + BOOK + '<span><b>Recipe book</b>' + (l.d.length ? l.d.length + (l.d.length === 1 ? ' drink. ' : ' drinks. ') : 'Every drink you finish goes in here. ') + (cl.length ? has + ' of ' + cl.length + ' classics found.' : '') + '</span></button>');
@@ -277,7 +281,7 @@ export function createLabpage(lent) {
   /* what the maker and the book both need of this page */
   const nameOf = (x) => (WAY[x.id] && x.kind === 'flavors' ? WAY[x.id] : x.kind === 'glasses' ? GLASS[x.id][0] : x.kind === 'garnish' ? TRIM[x.id][0] : x.kind === 'techniques' ? x.id[0].toUpperCase() + x.id.slice(1) : nm(x.id));
   const mixOf = (b, i) => listOf([nm(b), ...i.map(low)]);
-  const mine = () => ({ ...lent, mixOf, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, trimArt, nameOf, morning, room, get MK() { return MK; } });
+  const mine = () => ({ ...lent, ingArt, mixOf, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, trimArt, nameOf, morning, room, get MK() { return MK; } });
   /* THE MAKER (maker.js): the close look, and the test mix. Asked for with the first look at this page too */
   let MK = null, mkComing = null, LORE = {}; const clue = (id) => (LORE[id] || {}).clue || '';
   const maker = () => (mkComing = mkComing || Promise.all([late('./maker.js?v=1'), late('./lore.js?v=1')]).then(([M, W]) => { LORE = W.CLASSICS; MK = M.createMaker(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(mine()), clue: { value: clue }, found: { value: found }, made: { value: made }, free: { value: () => can() && room() } })); if (view === 'home' && el.parentElement) later(0); }));
@@ -293,7 +297,7 @@ export function createLabpage(lent) {
   const warm = () => (rbComing = rbComing || late('./recipes.js?v=10').then((M) => { RB = M.createRecipes(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(mine()), stands: { value: stands }, houses: { value: houses }, cap: { value: cap }, capSays: { value: capSays }, next: { value: next }, lore: { value: (id) => LORE[id] || {} }, canMix: { value: canMix }, make: { value: make }, both: { value: both } })); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
-    const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
+    const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) { typed = f.value; typedOf = f.dataset.of; }
     warm(); maker(); const book = view === 'book' && !!RB; $('deco').classList.toggle('tall', book); el.innerHTML = book ? RB.html() : home();
     const q = el.querySelector('#ogName'); if (q && had) { q.focus({ preventScroll: true }); try { q.setSelectionRange(at, at); } catch (e) {} }
   }
@@ -318,7 +322,7 @@ export function createLabpage(lent) {
       f.blur(); typed = null; refused = ''; const at = b.closest('[data-slot]'); command(lent.S, 'launch', t.slice(0, 40), ...(fresh ? [] : [lineSel]), ...(at && at.dataset.slot === 'q' ? ['q'] : [])); lineSel = null; sugg = 0; sound.cheer(); setTimeout(() => { lent.named(); lent.render(); if (el.parentElement) el.parentElement.scrollTop = 0; }, 170);
     }
   });
-  el.addEventListener('input', (e) => { if (e.target.id !== 'ogName') return; typed = e.target.value; if (refused) { refused = ''; const p = el.querySelector('.no'); if (p) p.hidden = true; } });
+  el.addEventListener('input', (e) => { if (e.target.id !== 'ogName') return; typed = e.target.value; typedOf = e.target.dataset.of; if (refused) { refused = ''; const p = el.querySelector('.no'); if (p) p.hidden = true; } });
   el.addEventListener('keydown', (e) => { if (e.target.id === 'ogName') { e.stopPropagation(); if (e.key === 'Enter') { const b = el.querySelector('[data-launch],[data-rename]'); if (b) b.click(); } } });
   el.addEventListener('pointerdown', (e) => { if (e.target.id === 'ogName') e.stopPropagation(); });
 
@@ -366,7 +370,7 @@ export function createLabpage(lent) {
   }
   /* a classic or a new thing that came of a test mix is told by the test mix, after the held breath: never by the room before it */
   const fx = (f) => (/^(classic|unlock)$/.test(f.k) && !!MK && MK.making()) || !!show && !!show.fx && show.fx(f);
-  return { el, render, ui, warm, maker, fx, watch, inWorks, show: () => show, closing: (then) => !!show && !!show.closing && show.closing(then), book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => !!MK && MK.making(), up: () => !!MK && MK.up(),
+  return { el, render, ui, warm, maker, fx, watch, inWorks, session: (then) => !!show && !!show.session && show.session(null, then), show: () => show, closing: (then) => !!show && !!show.closing && show.closing(then), book: toBook, token, sip, cards, line, waits, can, open: () => { view = 'home'; }, making: () => !!MK && MK.making(), up: () => !!MK && MK.up(),
     close() { if (run) { clearTimeout(run.due); run = null; } if (MK) MK.close(); typed = null; refused = ''; lineSel = null; sure = false; ran = null; view = 'home'; if (RB) RB.open(); },
     cap, capSays, fame: (id) => { const d = L().d.find(o => o.id === id); return d ? RUNGS[R.rungOf(d)] : null; },
     total: (id) => { const d = L().d.find(o => o.id === id); return d ? R.totalOf(d) : 0; }, houses, draft: () => (MK ? MK.draft() : null) };
