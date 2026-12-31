@@ -80,6 +80,12 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   when it happens on the floor: points when the ball goes in, a rebound when he has it. The scoreboard's fouls and timeouts come from there too. "On the court", the stat sheet and the cards a decision is made on are drawn there and nowhere else.
   The men add up to the score on every frame, and at the horn to the box the season's averages are made of (`X.tally`). No threes before `LINE_YEAR`. Run `node tools/box.mjs <url>` after a change.
 - **A decision comes down over the panel and the crowd** (`.pcall`), never over the ball or the booth. The odds are a bar and a word (`HOW`), and both come from `q.p`. No card reacts for its first half second. The stat sheet stops the game while it is open.
+- **A call that works teaches the man** (`called` and `earned` in `sim.js`). A basket off a play you called pays in the skill that shot leans on, a stop pays Defense, a game winner pays again at the horn. It goes through the same door as a drill, once, when the night is closed.
+  The number on the page is what he gets (100 is one point of a skill). A call that fails costs nothing, and a night that is skipped earns nothing, because nobody called anything. `CALLED` is the size: about 40 XP a season for the whole club.
+- **The floor tells the game clock, never the other way round** (`timer.js`). A trip takes as long to show as it takes, so the clock stands while nobody has the ball inside the lines, and it is on the right tenth exactly when the ball leaves the hand.
+  A last ball is in the air when the horn goes. With no time to run the play, it goes up at once (`hurry` in `night.js`), and the game never starts a trip with less than `LEAST` left. Run `node tools/last.mjs <url>` after a change to a play, a shot or the clock.
+- **A big moment is told once in full** (`mob.js`). A basket in the last `LATE` seconds that wins it: they lift the man who made it, the bench runs out, the building stands, the other five walk off. `flow.js` says who won it (`wonBy`), from the trips and never from the page.
+  No key is there before it has been seen (`o.land`), and it takes no tap for the first half second. `S.scn` remembers what has been told in full: after that it is shorter, never instant. Somebody who skips to the end is not made to watch. New poses go in `POSE` (`rig.js`), each a shape you can read at phone size.
 - **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
@@ -87,6 +93,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **Before every drill the team huddles with the coach** (`huddle.js`, the owner's ask). The whistle, everybody in, he says what is next, hands in, and they run to where the drill starts, with no cut. A rest has a short one
   (they sit down) and the last one ends the day. How long is in that file and nowhere else: a drill is `DAY`, a huddle `TALK` by how many slots the day has (3.2 seconds for three, 2.6 for six), so four drills with no combo take about 40 seconds and six about a minute.
   A tap on the floor ends a huddle. It only shows: what practice does is settled before the first whistle.
+- **What you see in practice is what happened** (the owner's ask). `SIM.practice` settles it all before the first whistle: who takes part (`crew`: the ten who play first, up to `CREW`), every shot in the order it is taken (`form`), who is on fire or cold, and the XP (`step.xp`).
+  The floor only shows it: a man on fire makes every shot, a cold one starts with misses, the bar at his feet ends where his skill is. Good and bad days even out, so shots do not speed up growth. Ask `Z.next` before a shot and tell `Z.rep` after it. Run `node tools/gym.mjs <url>` after a change.
 - **A new combo comes up in its box the moment its last drill ends** (the owner's ask), before the huddle, one at a time. `BOARD.comboBox` draws it there and on the report, and nothing else does. One he knew is only called out.
   - **It sets a man on fire** in the next drill that trains a skill (`litDay` in `sim.js`, `q.lit`, one for every drill that finished one). When no such drill is left, he burns in the first one of the day, and nothing on the screen ever says why.
   - **The report leads with how many**, then every new combo at one size and every new drill by name. Only a combo he ran again is a short row. Run `node tools/new-combo.mjs` after a change.
@@ -100,6 +108,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **What a role does is a rule on the floor.** Its words are `do`, its rule is `e`, both in `roles.js`, and `game.js` asks for it (`kit`, `cover`, `odds`, `sum`, `show`). After a change run `SOLVE=1 node tools/roles.js`, then `EVEN=1 node tools/roles.js 3000`, then `node tools/games.js`. Clubs you play have roles too, so the year still scores like the year.
   - **The five need five things covered** (`WANTS`), and a role says which. That is what "how they fit" is made of (`chem`), and it is why five of one role is a bad five. Roles that go with an identity let the five take it further (`lift`, inside `caps`).
   - A role that needs a man's skill, height or age asks the game's own ratings. Never say more about a real man than that.
+- **A free agent is on no club** (`market.js`, the only file that says who can be signed). A man under contract is never offered. Signing happens in two ways.
+  - In the season: men on no club, OVR `LOW` or less. Made up men fill the list when the real ones run out, and it says so.
+  - In the summer: men whose deals ended and were not kept. Each has a club that wants him and a day he chooses. `odds()` is the one sum, for the page and for the answer. The page shows a word and the reasons.
+  - A star has to stay rare. `tools/market.mjs` counts it over ten summers. Change the market to fit it, never `EASY` to fit the market.
+- **The summer is one page** (`offseason.js`): the steps, what is open, what is next. It is left only by Start season. `SIM.turn` turns the year when your own deals are settled, `SIM.bloom` shows what the summer did to your men after the market. `S.off` is there in between. A new stop goes in `FLOW.resume` and in `killed.mjs`.
 - **Game film is the second thing to spend** (`film.js`). Earned, never bought, never sold, and spent on men only. `FILM.earn(S, reason, amount)` is the only way in and `EARN` is the one table of reasons. Half of what is left goes every summer. Late money cannot buy it: what staff and gym bring tops out (`steady`).
   - **It is always called Game film, or film for short.** The drill family with the key `film` is called Talk it over and its drills never say film, tape or study, or a player would think they cost it. "Work" is what you do with a man and film.
   - Its picture is the `film` icon: a strip of film with a ball in the frame. It stands on every price and every key that spends film, and the count is in the top bar beside the money.
@@ -211,7 +224,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   for its exact size on the screen. Magenta in the art is the club's color. A picture on a page is `PARTS.ic`, `mark`, `chip` or `way`. A new sheet loads after the first page (`ART.later`), and only the icons are preloaded.
 - **The share picture is our own town from across the street** (`tools/share.mjs`), with the name and the link inside the middle square a phone may cut it to, and the icons are the owner's ring (`tools/icons.py`). A new one gets a new `?v=` in `index.html`, and the manifest for an icon.
 - **A record is a row in `REC`** (`records.js`), counted from games that were played. It is news only when a mark from an earlier season is passed, once a season, in the paper or on the page after the show. What cannot be counted is not in the book.
-- **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `nextSeason`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
+- **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `turn`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
 - **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
 - **The break** (after the second stretch) is one page: your men among the best `PICKS`. They lose `TOLL` energy, everybody else gets `REST`.
 - **The schedule is drawn once, on the first day, and never moves** (`SIM.schedule`, `S.cal`; the owner's ask). Each stretch comes from its own dice (`drawStretch`). `openStretch` plays what is on the list. A save from before it keeps its open stretch, and only the ones not open yet are drawn.
@@ -271,6 +284,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **Shooting, Inside, Playmaking, Speed, Defense, Rebounds, Stamina, Clutch** | the eight, for a drill, a strength and a skill | Plays, Glass, Legs |
 | **season, stretch** | a season has four stretches: one practice, about 20 games and a big night | month, period, spell, year one |
 | **practice, drill, combo** | a practice is one session. Drills go in its slots. Drills that work together are a combo | session, day, click, trick |
+| **XP** | what a man earns in a drill. 100 is one point of a skill | points, progress, experience |
 | **clash** | two drills that cost each other half | fight |
 | **big night** | the game at the end of a stretch that you watch | the big one |
 | **playoffs** | after the season. The last round is The Finals | the spring (a voice may say it as the time of year) |
@@ -327,7 +341,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
     (pick one, read what it does, tell him), and a session of film with a player (pick it, then the key says what it costs and what you keep. A quick second tap there buys nothing: `U.still(ms)`). Changing a role is free and can be changed back. A question on everything is a question nobody reads.
   - A new one goes in `tools/sure.mjs`, and the tools that play the game tap `#sheet [data-sure]`.
 - **A trade is two sides**: who comes and who goes, both overalls after it, and what each side gains by category (`team8`, the men's own ratings through `SIM.suitedTo`, before and after).
-- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night (the show, then the seven on one page), what the season was worth, the Decade Score as a front page, lottery night, the draft, one man a page for the deals, the summer man by man, and then on one page.
+- **The end of a year is a few pages, one idea each** (`yearend.js`): the banner (only after a title, `FLOW.champs`), awards night (the show, then the seven on one page), what the season was worth, the Decade Score as a front page, lottery night, the draft, one man a page for the deals, free agency, the summer man by man, and then on one page. From the draft on the summer's own page holds it together.
 - **A place is painted once** (`places.js`): the posters, the league's office, your office, the town hall, the awards stage. Men are put in front of it by the page.
 
 ## Checks (run from `ringchasers/`)
@@ -337,6 +351,7 @@ node tools/ui-check.mjs <url>  every screen at both phone sizes against the rule
 node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/draft.mjs           the draft: odds against the real tables in every era, the sure things first, how far a man goes from his real place, the same seed the same draft, an old save, what the scouts say
+node tools/market.mjs          who is offered, whether every word about a chance is true, how often a good man can be had (`[summers]`)
 node tools/world.mjs           nine leagues of 50 seasons with nobody at the desk, beside the real figures: how good, how old, how long, who moves, who wins. An old save, a save's weight, a season's time (`[leagues a year] [seasons] [years ...]`)
 node tools/build-careers.mjs   the ages in `careers.js`. Run it after `data.js` or `prospects.js` changes
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
@@ -352,6 +367,7 @@ node tools/hoop.mjs <url>      every kind of shot at every hoop: made ones throu
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
 node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 drills, one speed, gains the same as before, how often a line comes back, and every line held to the run
 node tools/new-combo.mjs <url> [folder]   a new combo in the gym: the box when it is found and never else, watched, skipped and run again the same, the man it lights, no name too soon, and the report with 1, 2 and 3
+node tools/gym.mjs <url> [days] [list]   practice as it is seen: every shot, every man on fire and every XP held beside what was settled
 node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine). `4 44 1984 practice` does it for a practice
 node tools/refs-sheet.mjs <url> <out.png>   the officials: each crew, the jump, the handoff, a free throw, every signal, and the coach's wardrobe
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it

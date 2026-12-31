@@ -74,7 +74,7 @@ function arena(st, S, full, seed, crowd) {
   /* the crowd gets up, starting where it happened, for as long as O.cheer says. how: 0 a clap, 1 a real one */
   O.wave = (x, how) => CR.wave(x, how ? 1 : 0, Math.max(.8, O.cheer));
   /* what happened, the moment it is on the screen (night.js). side: 0 us, 1 them. big: worth getting up for */
-  O.saw = (n, q) => { if (O.info) CR.see({ s: O.info.s, home: O.info.home, q: O.info.q(), left: O.info.left(), over: O.info.over() }); CR.feel(n, q.side, q.big, q.x); if (n === 'made') BD.scored(q.kit ? { kit: q.kit } : null, q.val, q.side, q.end); };
+  O.saw = (n, q) => { if (O.info) CR.see({ s: O.info.s, home: O.info.home, q: O.info.q(), left: O.info.left(), over: O.info.over(), roar: O.info.roar && O.info.roar() }); CR.feel(n, q.side, q.big, q.x); if (n === 'made') BD.scored(q.kit ? { kit: q.kit } : null, q.val, q.side, q.end); };
   O.dead = false;
   const tick_ = (h, eye) => { O.t += h; O.cheer = Math.max(0, O.cheer - h); O.shake = Math.max(0, O.shake - h * 3.4); CR.step(h); BD.step(h); O.bits.step(h); cam.step(clamp(pj(eye, .5)[0] - st.W / 2, 0, TW - st.W), h); push.step(MOTION.calm ? 0 : O.zoom, h); for (const p of O.conf) { p.y += p.v * h; p.x += Math.sin(O.t * 3 + p.p) * 14 * h; if (p.y > H) p.y = -8; } };
   if (st.W >= TW) cam.set(0);
@@ -101,7 +101,7 @@ function arena(st, S, full, seed, crowd) {
     if (o.over) o.over(g, X);
     st.at(0, 0); for (const p of O.conf) { g.fillStyle = p.c; g.fillRect(st.snap(p.x), st.snap(p.y), Math.sin(O.t * 7 + p.p) > 0 ? 3 : 1, 3); }
     /* the push in: the whole picture, a little nearer, about the ball */
-    const z = push.at(a); if (z > .002) { if (ball) { zx = clamp(bx[0] - X, 0, st.W) / st.W * 100; zy = clamp(bx[1] - 40, 0, H) / H * 100; } st.el.style.transformOrigin = `${zx.toFixed(1)}% ${zy.toFixed(1)}%`; st.el.style.transform = `scale(${(1 + z).toFixed(4)})`; O.zed = 1; } else if (O.zed) { O.zed = 0; st.el.style.transform = ''; }
+    const z = push.at(a); if (z > .002) { const F = o.focus; if (F) { const p = pj(F.rx, F.rd); zx = clamp(p[0] - X, 0, st.W) / st.W * 100; zy = clamp(p[1] - 60 - F.rup, 0, H) / H * 100; } else if (ball) { zx = clamp(bx[0] - X, 0, st.W) / st.W * 100; zy = clamp(bx[1] - 40, 0, H) / H * 100; } st.el.style.transformOrigin = `${zx.toFixed(1)}% ${zy.toFixed(1)}%`; st.el.style.transform = `scale(${(1 + z).toFixed(4)})`; O.zed = 1; } else if (O.zed) { O.zed = 0; st.el.style.transform = ''; }
   };
   O.party = cols => { if (!O.conf.length && !MOTION.calm) for (let i = 0; i < (cols ? 170 : 90); i++) O.conf.push({ x: r() * st.W, y: -r() * H, v: 40 + r() * 50, p: r() * 6, c: (cols || [S.club.c, S.club.t, '#fff6e2', '#ff7a2b'])[i % (cols ? cols.length : 4)] }); };
   return O;
@@ -135,10 +135,12 @@ function gym(st, S) {
   const rack = (x, y) => { R(x - 1, y - 27, 42, 2, '#3a3358'); R(x - 1, y - 14, 42, 2, '#3a3358'); R(x - 2, y - 32, 2, 34, '#2a2546'); R(x + 40, y - 32, 2, 34, '#2a2546'); for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) g0.drawImage(PPL.ball(1, i + j), x + i * 10, y - 37 + j * 13); R(x, y, 40, 2, 'rgba(30,14,30,.3)'); }; rack(8, yF + 20);
   if (nice) { R(W - 50, yF - 4, 44, 26, '#2a2546'); for (let i = 0; i < 5; i++) { R(W - 47 + i * 8, yF, 5, 5, '#9aa2b8'); R(W - 47 + i * 8, yF + 10, 5, 5, '#c9d0de'); R(W - 48 + i * 8, yF + 2, 7, 1, '#5b5488'); } R(W - 50, yF + 22, 44, 3, 'rgba(30,14,30,.3)'); } else { R(W - 34, yF - 16, 15, 34, '#dfe6ea'); R(W - 32, yF - 28, 11, 13, '#8ec8e2'); R(W - 32, yF - 28, 3, 13, '#cfeaf4'); R(W - 36, yF + 17, 19, 3, 'rgba(30,14,30,.3)'); R(W - 29, yF - 8, 5, 5, '#d8503a'); }
   const X = Math.round(cx), part = fn => { const k = cv(70, 90), g = k.getContext('2d'); g.translate(35 - X, 45 - rimY); fn(g); return k; }, glass = part(g => { const { w, h, bw, bh, low } = GLASS, y0 = Math.round(low - BOARD * HOOP.FLAT) - h, q = (a, b, w, h, f) => { g.fillStyle = f; g.fillRect(X + a, rimY + b, w, h); }, x = w / 2, u = Math.round(bw / 2), t = y0 + h - low - bh - 1; q(2 - x, y0 + 3, w - 2, h, 'rgba(60,34,40,.3)'); q(-x, y0, w, h, '#4a3f5e'); q(2 - x, y0 + 2, w - 4, h - 4, '#fdf6e6'); q(4 - x, y0 + 4, w - 8, h - 8, '#dfe9ec'); q(4 - x, y0 + 4, w - 8, 4, '#f4f9fa'); q(-u, t, u * 2, 2, '#e4502e'); q(-u, t, 2, bh, '#e4502e'); q(u - 2, t, 2, bh, '#e4502e'); q(-u, t + bh - 2, u * 2, 2, '#e4502e'); q(-4, y0 + h - low - 1, 8, 4, HOOP.COL.ironB); }), hoop = new Hoop({ x: 0, d: RD, top: RH, side: 0, sc: sc(RD), DP, cx: X, cy: rimY });
+  /* the room never moves, so it hangs behind the stage as a picture of its own and is not painted again every frame: that is what pays for ten men on the floor. Only a shake needs it in front */
+  const under = st.el.parentNode; if (under) { bg.style.cssText = `position:absolute;left:0;top:0;z-index:-1;width:${W * st.k}px;height:${H * st.k}px;image-rendering:pixelated`; under.style.isolation = 'isolate'; st.el.after(bg); }
   const O = { pj, DP, W, H, yF, sc, hoop, rh: RH, t: 0, shake: 0, bits: new Bits() }, ck = clock(), order = [];
   const tick_ = h => { O.t += h; O.shake = Math.max(0, O.shake - h * 3.4); O.bits.step(h); };
   O.draw = (dt, men, balls, extra, alpha) => {
-    const g = st.g, n = st.fine; ck.run(dt, tick_); const kn = O.shake > 0 && !MOTION.calm ? [0, 2, -1, 1, 0, 0, 0][Math.min(6, Math.floor((1 - O.shake) * 9))] || 0 : 0; st.at(0, kn); g.drawImage(bg, 0, 0); if (kn > 0) g.drawImage(bg, 0, 0, W, 1, 0, -kn, W, kn); if (O.props) O.props(g);
+    const g = st.g, n = st.fine; ck.run(dt, tick_); const kn = O.shake > 0 && !MOTION.calm ? [0, 2, -1, 1, 0, 0, 0][Math.min(6, Math.floor((1 - O.shake) * 9))] || 0 : 0; if (kn || !under) { st.at(0, kn); g.drawImage(bg, 0, 0); if (kn > 0) g.drawImage(bg, 0, 0, W, 1, 0, -kn, W, kn); } else { st.at(0, 0); g.clearRect(0, 0, W, H); } if (O.props) O.props(g);
     /* dust in the light */
     g.fillStyle = 'rgba(255,246,214,.5)'; for (let i = 0; i < 14; i++) g.fillRect(st.snap((i * 53 + O.t * (3 + i % 3)) % W), st.snap(yF - 60 + ((i * 37 + O.t * 4) % 150)), 1, 1);
     const ball = b => { const [x, y] = pj(b.rx, b.rd); PPL.dab(g, x, y - b.rh, b.turn); }, jar = hoop.shape(alpha == null ? 1 : alpha);
