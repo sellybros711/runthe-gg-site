@@ -2,7 +2,7 @@
 python3 tools/icons.py icons <app icon svg>   the owner's ring (an svg of one unit pixels) into favicon-16/32/48, apple-touch-icon, icon-192, icon-512, icon-maskable-512
 python3 tools/icons.py share <png>            what tools/share.mjs drew, in 256 colors, into assets/share.png
 The tab icons are see through and cut close, and the smallest is the ring's face alone: a whole ring sixteen pixels wide is a smudge.
-A phone fills whatever is see through with black or white, so its icons stand on our own dark ground."""
+A phone fills whatever is see through with black or white, so its icons stand on our own blue ground."""
 import os, re, sys
 from PIL import Image
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); A = os.path.join(D, 'assets')
@@ -18,11 +18,12 @@ def fit(im, w):   # the mean of what each new pixel covers, or whole pixels when
     k = w / max(im.size); s = (round(im.width * k), round(im.height * k))
     if k <= 1: return im.resize(s, Image.BOX)
     n = int(-(-k // 1)); return im.resize((im.width * n, im.height * n), 0).resize(s, Image.BOX)
-def ground(n):    # dark, with a little light behind the ring, in steps
-    im = Image.new('RGB', (n, n)); px = im.load(); a, b = (32, 74, 92), (11, 27, 38)
+def ground(n):    # the owner's blue, between royal and navy, a shade deeper at the edges, with a soft light behind the ring
+    im = Image.new('RGB', (n, n)); px = im.load(); a, b, glow = (38, 66, 196), (20, 34, 132), (150, 190, 255)
     for y in range(n):
         for x in range(n):
-            r = min(1, (((x + .5) / n - .5) ** 2 + ((y + .5) / n - .46) ** 2) ** .5 / .62); r = int(r * 9) / 9; px[x, y] = tuple(round(a[i] + (b[i] - a[i]) * r) for i in range(3))
+            r = (((x + .5) / n - .5) ** 2 + ((y + .5) / n - .5) ** 2) ** .5; e = min(1, r / .7) ** 1.6; l = max(0, 1 - r / .5) ** 2 * .85
+            px[x, y] = tuple(round((a[i] + (b[i] - a[i]) * e) * (1 - l) + glow[i] * l) for i in range(3))
     return im
 def save(im, name): im.save(os.path.join(A, name), optimize=True); print(name, im.size, os.path.getsize(os.path.join(A, name)))
 def small(im): return im.quantize(256, method=2, dither=0) if im.mode == 'RGB' else im
