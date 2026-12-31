@@ -14,7 +14,7 @@ const P = {
   front: { n: 'Courtside', lv: ['Courtside seats', 'Baseline seats', 'Front row club'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.01, .02, .035], pc: 1, does: ['+', '%', 'ticket money'] },
   floor: { n: 'Floor', lv: ['New boards', 'Club paint', 'Show floor'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.5, 1, 1.5], does: ['+', '', 'energy for each starter, every stretch'] },
   sound: { n: 'Lights and sound', lv: ['Spotlights', 'Light ribbon', 'Light show'], cost: [50, 70, 110], run: [2, 3, 4], fx: [150, 350, 600], does: ['+', '', 'people at every home game'] },
-  food: { n: 'Food', lv: ['Popcorn', 'Hot dogs', 'Food hall'], cost: [50, 70, 110], run: [2, 2, 3], fx: [.05, .1, .16], cash: 1, does: ['+', '', 'from food, every stretch'] },
+  food: { n: 'Food', lv: ['Popcorn', 'Hot dogs', 'Food hall'], cost: [50, 70, 110], run: [2, 2, 3], fx: [.05, .1, .16], cash: 1, does: ['+', '', 'every stretch'] },
   section: { n: 'Fan section', lv: ['Fan block', 'Drums', 'Big flags'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.2, .4, .6], does: ['+', '', 'points in every home game'] },
   out: { n: 'Outside', lv: ['New square', 'Statue', 'Fountain'], cost: [50, 90, 150], run: [2, 2, 3], fx: [.08, .16, .25], pc: 1, does: ['-', '%', 'fans lost after a bad stretch'] }
 }, KEYS = Object.keys(P), none = () => Object.fromEntries(KEYS.map(k => [k, 0]));
