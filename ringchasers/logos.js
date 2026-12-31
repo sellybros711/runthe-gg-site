@@ -14,7 +14,7 @@ const K = root.KITS || (typeof require !== 'undefined' ? require('./kits.js') : 
 const INK = '#12131c', PAPER = '#fffaf0';
 
 /* ---------- THE COLORS. A shirt has to carry a white number and a panel has to be dark. A logo has neither to do, so gold is gold here and not brown. A word for each color in COLORS (club-maker.js) ---------- */
-const TINT = { red: '#dc2f38', maroon: '#8f2347', rose: '#e8487f', plum: '#b13aa0', purple: '#7547c4', indigo: '#4c40b4', navy: '#24457e', royal: '#2867dc', sky: '#58b7f0', teal: '#119ba2', green: '#1d9e59', forest: '#22694a', lime: '#8bd130', olive: '#8d9a2b', gold: '#ffc02c', orange: '#f77b1b', rust: '#ba4a1f', brown: '#835330', black: '#3a3d4b', silver: '#b3becb', white: '#fbf7ee' };
+const TINT = { red: '#dc2f38', maroon: '#8f2347', rose: '#e8487f', plum: '#b13aa0', purple: '#7547c4', indigo: '#4c40b4', navy: '#24457e', royal: '#2867dc', sky: '#58b7f0', teal: '#119ba2', green: '#1d9e59', forest: '#22694a', lime: '#8bd130', neon: '#39f51c', olive: '#8d9a2b', gold: '#ffc02c', orange: '#f77b1b', rust: '#ba4a1f', brown: '#835330', black: '#3a3d4b', silver: '#b3becb', white: '#fbf7ee' };
 const EXTRA = { none: 'Nothing', ball: 'Ball', hoop: 'Hoop', wings: 'Wings', laurels: 'Laurels', stars: 'Stars', xbolts: 'Crossed bolts', vbolts: 'Bolts', speed: 'Speed lines' }, RIBBON = { none: 'None', abbr: 'Letters', name: 'Name' };
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), wordy = cl => cl.tx === 'abbr' || cl.tx === 'name';
 /* a color as light, itself and shaded, the way the art has it */

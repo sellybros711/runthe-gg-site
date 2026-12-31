@@ -6,15 +6,15 @@
 (function (root) {
 const X = () => root.SIM, KEEP = 12;
 /* every kind of money there is. In: what comes in. What it is called on a page is in money.js */
-const IN = ['gate', 'league', 'season', 'loan', 'prize'], OUT = ['pay', 'tax', 'staff', 'run', 'build', 'fee', 'release', 'back', 'held', 'doors'];
+const IN = ['gate', 'food', 'league', 'season', 'loan', 'prize'], OUT = ['pay', 'tax', 'staff', 'run', 'build', 'fee', 'release', 'back', 'held', 'doors'];
 const fresh = S => ({ y: S.year, at0: S.cash, sum: {}, t: [], c: [], log: [] });
 /* a save from before there were books: what its stretches brought and cost is in its own record. The bills were one number then */
-function old(S) { const L = fresh(S), h = S.hist || []; let net = 0; for (const q of h) { L.t.push(q.gate); for (const [k, v] of [['gate', q.gate], ['league', q.tv || 0], ['loan', q.topup || 0], ['bills', -q.wages]]) if (v) { L.sum[k] = (L.sum[k] || 0) + v; net += v; } } L.at0 = S.cash - net; return L; }
+function old(S) { const L = fresh(S), h = S.hist || []; let net = 0; for (const q of h) { L.t.push(q.gate); for (const [k, v] of [['gate', q.gate - (q.food || 0)], ['food', q.food || 0], ['league', q.tv || 0], ['loan', q.topup || 0], ['bills', -q.wages]]) if (v) { L.sum[k] = (L.sum[k] || 0) + v; net += v; } } L.at0 = S.cash - net; return L; }
 const of = S => !S.led || S.led.y !== S.year ? S.led = old(S) : S.led, copy = L => L && { ...L, sum: { ...L.sum }, t: L.t.slice(), c: (L.c || []).slice(), log: L.log.slice() };
 /* cash moves. v: in is more than nothing, out is less */
 function put(S, k, v, who) { v = Math.round(v); const L = of(S); S.cash += v; if (!v) return; L.sum[k] = (L.sum[k] || 0) + v; L.log.push({ k, v, ...(who ? { who } : {}) }); if (L.log.length > KEEP) L.log.shift(); }
 /* a stretch is over: its lines become one, and it is the first thing that happened since last time */
-function stretch(S, V) { const L = of(S), B = V.bill; L.log = []; put(S, 'gate', V.gate); put(S, 'league', V.tv); for (const k in B) put(S, k, -B[k]); L.t.push(V.gate); L.log = [{ k: 'stretch', v: V.gate + V.tv - V.wages, n: (S.stretch || 0) + 1 }]; }
+function stretch(S, V) { const L = of(S), B = V.bill; L.log = []; put(S, 'gate', V.gate - (V.food || 0)); put(S, 'food', V.food || 0); put(S, 'league', V.tv); for (const k in B) put(S, k, -B[k]); L.t.push(V.gate); L.log = [{ k: 'stretch', v: V.gate + V.tv - V.wages, n: (S.stretch || 0) + 1 }]; }
 /* ...and what is in the bank when everything is paid */
 const mark = S => { of(S).c.push(S.cash); };
 /* a new season: the books are opened again */

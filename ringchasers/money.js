@@ -35,9 +35,9 @@ function cash(S, o = {}) {
 function both(S, o = {}) { const b = o.q ? o.q[1] : X.lineIf(o.after || S, o.add || 0, o.next); return `<section class="d-cap">${cap(S, o)}${b.over ? `<p class="dn">Costs ${usd(b.tax)} cash extra a year.</p>` : ''}${cash(S, o)}</section>`; }
 
 /* ---------- WHERE IT GOES ---------- */
-const NAME = { gate: 'Tickets', league: 'League payment', season: 'Season tickets', loan: 'League loan', prize: 'Promise kept', other: 'Other', pay: 'Players', tax: 'Cap tax', staff: 'Staff', run: 'Upkeep', build: 'Building', fee: 'Hiring', release: 'Released players', back: 'Loan paid back', held: 'Promise broken', doors: 'Cheaper tickets', bills: 'Bills' };
-const PIC = { gate: 'fan', season: 'fan', league: 'league', loan: 'league', back: 'league', prize: 'talk', held: 'talk', pay: 'roster', tax: 'lock', staff: 'talk', run: 'club', build: 'club', fee: 'plus', release: 'x', doors: 'fan', bills: 'office', other: 'coin' };
-const said = q => q.k === 'stretch' ? `Stretch ${q.n}` : q.k === 'build' ? q.who === 'gym' ? 'The gym' : 'The arena' : q.k === 'fee' ? `Hired ${q.who}` : q.k === 'release' ? `Released ${q.who}` : NAME[q.k];
+const NAME = { gate: 'Tickets', food: 'Food', league: 'League payment', season: 'Season tickets', loan: 'League loan', prize: 'Promise kept', other: 'Other', pay: 'Players', tax: 'Cap tax', staff: 'Staff', run: 'Upkeep', build: 'Building', fee: 'Hiring', release: 'Released players', back: 'Loan paid back', held: 'Promise broken', doors: 'Cheaper tickets', bills: 'Bills' };
+const PIC = { gate: 'fan', food: 'club', season: 'fan', league: 'league', loan: 'league', back: 'league', prize: 'talk', held: 'talk', pay: 'roster', tax: 'lock', staff: 'talk', run: 'club', build: 'club', fee: 'plus', release: 'x', doors: 'fan', bills: 'office', other: 'coin' };
+const said = q => q.k === 'stretch' ? `Stretch ${q.n}` : q.k === 'build' ? q.who === 'gym' ? 'The gym' : (ARENA.P[q.who] || { n: 'The arena' }).n : q.k === 'fee' ? `Hired ${q.who}` : q.k === 'release' ? `Released ${q.who}` : NAME[q.k];
 /* when the cash runs out, or how much is left, in one line */
 const word = (S, F) => S.phase === 'over' ? 'The season is over.' : F.broke != null ? `You run out in ${ENDS[F.broke]}.` : `About ${about(F.end)} left by April.`;
 const warn = S => { if (S.phase === 'over' || S.phase === 'expand') return ''; const F = B.ahead(S); return F.broke == null ? '' : `<button class="k monk" data-money>${COIN(1.4)}<span>Cash runs out in ${ENDS[F.broke]}<small>See what would help</small></span></button>`; };
