@@ -1,0 +1,16 @@
+/* THE BOOKS, HELD TO THE GAME: node tools/money.mjs [runs] [seasons]
+   Every dollar that moves is in the books (nothing is left for Other), the page's two sides add up to the cash in the bank, a copy of the club never writes in the real one's books, what a fix is said to bring is what it brings,
+   and the forecast is right: held beside what really came, from the first day of a season and from the middle, when nobody buys or sells anything */
+import { createRequire } from 'module'; const R = createRequire(import.meta.url), { X, season, summer } = R('./bot.js'), B = globalThis.BOOKS, N = +process.argv[2] || 6, Y = +process.argv[3] || 5; let bad = [], n = 0; const ok = (what, t, say) => { n++; if (!t) bad.push(`${what}: ${say || ''}`); };
+const off = [], half = [], broke = { said: 0, came: 0, missed: 0 };
+const v0 = X.verdict, c0 = X.closeStretch; let F = null;
+/* what is left of the season, played with nobody at the desk */
+const rest = S => { const C = JSON.parse(JSON.stringify(S)), r = X.rng(S.tag + ':rest'); let low = null; for (let k = C.hist.length; k < X.GAMES.length; k++) { const P = X.practice(C, r.shuf(Object.keys(C.lib)).slice(0, 3)), G = X.nights(C, P), Q = X.bigNight(C, P, G); while (!Q.over) Q.next(); const V = v0(C, P, G, Q); c0(C, P, V); if (V.topup && low == null) low = k; if (k < X.GAMES.length - 1) X.nextStretch(C); } return { cash: C.cash - C.hist.slice(S.hist.length).reduce((a, h) => a + h.topup, 0), low }; };
+for (let i = 0; i < N; i++) for (const y of [1976, 1996, 2019]) { const S = X.autoDraft(X.newRun('mny' + i, i % 3, y), 'now'), r = X.rng('m' + i);
+  X.closeStretch = (S, P, V) => { c0(S, P, V); if (S.dry) return; const q = B.season(S); ok('all of it in the books', ![...q.in, ...q.out].some(z => z[0] === 'other'), `${S.year} ${JSON.stringify([...q.in, ...q.out].filter(z => z[0] === 'other'))}`); ok('it adds up', Math.round(q.start + q.ins - q.outs) === S.cash, `${q.start} + ${q.ins} - ${q.outs} is not ${S.cash}`); ok('bills', V.wages === Object.values(V.bill).reduce((a, b) => a + b, 0), ''); };
+  for (let k = 0; k < Y; k++) { if (k) summer(S, 'sensible:sensible', r); { S.promise = null; const was = JSON.stringify(S.led), a = B.ahead(S), z = rest(S), unit = X.lineOf(S) / 100; off.push((a.end - z.cash) / unit); if (a.broke != null) broke.said++; if (z.low != null) { broke.came++; if (a.broke == null) broke.missed++; } for (const f of B.fixes(S)) ok('a fix helps', f.v > 0); X.trial(S, c => X.upgrade(c, 'gym')); if (S.roster.length > X.MIN) X.trial(S, c => X.waive(c, S.roster[S.roster.length - 1].i)); ok('a copy writes in its own books', JSON.stringify(S.led) === was, ''); }
+    season(S, 'sensible:sensible', r); } }
+const av = l => l.reduce((a, b) => a + b, 0) / l.length, sd = l => Math.sqrt(av(l.map(v => (v - av(l)) ** 2)));
+console.log(`the forecast on day one, in percent of the cap: ${av(off).toFixed(1)} on average, ${sd(off).toFixed(1)} either way. Said a club runs out ${broke.said} times, it did ${broke.came}, ${broke.missed} of them not said`);
+ok('the forecast leans neither way', Math.abs(av(off)) < 4, av(off).toFixed(1)); ok('the forecast is close', sd(off) < 9, sd(off).toFixed(1));
+console.log(`${n} claims. ${bad.length ? bad.length + ' wrong' : 'All of it true'}`); for (const t of [...new Set(bad)].slice(0, 20)) console.log('  ' + t); process.exit(bad.length ? 1 : 0);

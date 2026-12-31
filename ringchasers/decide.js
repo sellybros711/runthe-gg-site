@@ -9,7 +9,7 @@
        picks   [{ label, rows: [{ t, s, r, art, off }] }]   what you choose, a list or two. t: big, s: small under it, r: on the right, off: why he cannot. One row is not a choice, it is only shown
        after   the club after it (SIM.trial)      inn, out  the man who comes, the men who go
        them    [city, OVR now, OVR after]         say       [[words, 'up' | 'dn' | '']] more to know
-       cash    what it takes out of the bank now  pay       true: say what it does to the payroll
+       cash    what it takes out of the bank now
        fin     the last line         yes, bad, off          the key, red for a loss, or why it cannot be pressed
        cmp     () => page            what is behind the Compare key       more  a key at the very end
      fn      at => do it             wire    (sheet, at) => your own keys
@@ -28,25 +28,18 @@ function changes(v) {
   /* the place it is about: where he will play, or where he would. Then every other place that gets another number */
   const main = inn ? k1 >= 0 ? k1 : own : out.length ? S.five.indexOf(out[0].i) : -1, ks = [...(main >= 0 ? [main] : []), ...moved.filter(k => k !== main && inSpot(S, k) !== inSpot(C, k))].slice(0, 3);
   for (const k of ks) T.push(line(cap1(P3[k]), inSpot(S, k), inSpot(C, k))); T.push(line('Team OVR', X.overall(S, 'me').o, X.overall(C, 'me').o)); if (v.them) T.push(line(`${v.them[0]} OVR`, v.them[1], v.them[2], 0, 0));
-  if (inn && k1 < 0) { const b = X.man(C, C.five[own]), at = plays(b, own), y = b.y < inn.y - 2 && X.pot(S, b).hi > b.o + 2; L.push([at >= inn.o ? `He sits behind ${name(b)}, OVR ${at}${at < b.o ? ` at ${P3[own]}` : ''}${y ? ' and younger' : ''}.` : 'He starts on the bench.', '']); }
+  if (inn && k1 < 0) { const b = X.man(C, C.five[own]), at = plays(b, own), y = b.y < inn.y - 2 && X.pot(S, b).hi > b.o + 2; L.push([at >= inn.o ? `He sits behind ${name(b)}, OVR ${at}${at < b.o ? ` at ${P3[own]}` : ''}${y ? ' and younger' : ''}.` : X.subs(C).some(q => q && q.i === inn.i) ? 'He starts on the bench.' : 'He is not one of the ten who play.', '']); }
   for (const [k, i] of S.five.entries()) if (X.man(C, i) && !C.five.includes(i)) L.push([`${name(X.man(C, i))} ${X.steps(X.man(S, i), k) ? 'was out of position and ' : ''}goes to the bench.`, '']);
   for (const k of moved) { const m = X.man(C, C.five[k]), was = S.five.indexOf(m.i); if (inn && m.i === inn.i) { if (X.steps(m, k)) L.push([`He plays ${P3[k]}.`, '']); continue; } L.push([was < 0 ? `${name(m)} starts at ${P3[k]}.` : `${name(m)} moves to ${P3[k]}.`, '']); }
-  /* the OVR counts the best eight. How the starters fit is in the games too, and it can go the other way */
+  /* the OVR counts the best ten. How the starters fit is in the games too, and it can go the other way */
   { const f = q => X.chem(q, X.five(q)).v, d = f(C) - f(S); if (Math.abs(d) >= 1) L.push([`Your starters fit ${d > 0 ? 'better' : 'worse'} together.`, d > 0 ? 'up' : 'dn']); }
   const g0 = X.gaps(S), g1 = X.gaps(C), nw = g1.filter(g => !g0.some(q => q.k === g.k)), shut = g0.filter(g => !g1.some(q => q.k === g.k)); if (nw.length) L.unshift([`This leaves you with no ${and(nw.map(g => P3[g.k])).replace(' and ', ' and no ')}.`, 'dn']); if (shut.length) L.unshift([`Now you have a ${and(shut.map(g => P3[g.k])).replace(' and ', ' and a ')}.`, 'up']);
   return { rows: T, says: L };
 }
-/* the payroll before and after, in cap space. The rule is SIM.lineIf */
-function money(v) {
-  const S = U.S, a = v.cap ? v.cap[0] : X.lineIf(S, 0), b = v.cap ? v.cap[1] : X.lineIf(v.after, 0), L = [], left = q => q.over ? -q.over : q.room;
-  if (v.pay) { const d = b.pay - a.pay; L.push(`<div class="d-row"><span>Payroll</span><b>${d ? `${d > 0 ? 'up' : 'down'} ${usd(Math.abs(d))} a year` : 'stays the same'}</b></div>`); }
-  L.push(b.over ? `<div class="d-row"><span>Cap space</span><b class="dn">${a.over ? '' : `${usd(a.room)} to `}none</b></div><p class="dn">${usd(b.over)} over the cap. Costs ${usd(b.tax)} extra a year.</p>` : line('Cap space', left(a), left(b), q => q < 0 ? 'none' : usd(q), 0));
-  if (v.cash) L.push(line('In the bank', S.cash, S.cash - v.cash, usd, 0)); return L.join('');
-}
 const list = (p, j, at) => { const one = p.rows.length < 2, tag = one ? 'div' : 'button'; return `<section class="d-pick"><h3>${p.label}</h3>${p.rows.map((r, i) => `<${tag} class="${one ? '' : 'k '}opt" ${one ? '' : `${p.attr ? p.attr(i) : `data-k="${i}"`} data-j="${j}" aria-pressed="${i === at}" ${r.off ? 'disabled' : ''}`}>${one ? '' : `<i class="tick">${i === at ? K.ic('check', .9) : ''}</i>`}${r.art || ''}<span><b>${r.t}</b><small>${r.off || r.s}</small></span>${r.r && !r.off ? `<em>${r.r}</em>` : ''}</${tag}>`).join('')}</section>`; };
 const body = (v, at) => { const c = v.after ? changes(v) : { rows: [], says: [] }, says = [...c.says, ...(v.say || [])], { m } = v.who; return `<h2 class="d-ask">${v.ask}</h2>
   <div class="d-man"><span class="pw" style="background:${v.who.c}">${bust(v.who.kit, v.who.pose || 'hold', 4, 150)}</span><span class="tx"><b>${posOf(m)} · ${v.who.t || cap1(U.yearOf(m))}</b><small>${v.who.t ? `${cap1(U.yearOf(m))}. ` : ''}${U.canBe(m, 1)}</small>${v.who.line ? `<small>${v.who.line}</small>` : ''}</span>${ovr(m.o, v.who.c, 36)}</div>
-  <section class="d-chg">${c.rows.join('')}${says.length || v.cmp ? `<div class="d-say"><p>${says.map(([t, k]) => `<span class="${k}">${t}</span>`).join(' ')}</p>${v.cmp ? '<button class="k cmpk" data-cmp aria-expanded="false">Compare</button>' : ''}</div><div class="d-cmp" hidden></div>` : ''}</section>${(v.picks || []).map((p, j) => list(p, j, at[j])).join('')}<section class="d-cap">${money(v)}</section>${v.fin ? `<p class="d-fin">${v.fin}</p>` : ''}${v.more || ''}`; };
+  <section class="d-chg">${c.rows.join('')}${says.length || v.cmp ? `<div class="d-say"><p>${says.map(([t, k]) => `<span class="${k}">${t}</span>`).join(' ')}</p>${v.cmp ? '<button class="k cmpk" data-cmp aria-expanded="false">Compare</button>' : ''}</div><div class="d-cmp" hidden></div>` : ''}</section>${(v.picks || []).map((p, j) => list(p, j, at[j])).join('')}${MONEY.both(U.S, { after: v.after, q: v.cap, cost: v.cash })}${v.fin ? `<p class="d-fin">${v.fin}</p>` : ''}${v.more || ''}`; };
 function open(o) {
   const at = (o.at || []).slice(); let v = o.view(at), sh = null, cmp = false;
   /* an answer takes one tap. The guard, the way back and the saving are all in UI.sure */
@@ -60,7 +53,7 @@ const bars = (a, b, c) => `<div class="duel two2"><div class="hd"><b>${name(a)}<
 /* A POSITION NOBODY CAN PLAY, in a few words, and the key that goes where one can be found. The roster shows it. Free agents always has somebody for it (SIM.fillers) */
 const outSay = (S, m) => { const n = X.outFor(S, m); return n ? `${name(m)} is out ${n} games` : `${name(m)} is out this season`; };
 const gapSay = g => g.why === 'hurt' ? `Your ${P3[g.k]} is hurt` : `No ${P3[g.k]}`, /* the men who are out come first: somebody can play for them (SIM.outs) */
-  gapKey = S => { const g = S.phase === 'over' ? [] : X.gaps(S), h = X.outs(S)[0], many = X.tooMany(S); if (many) return `<button class="k gapk" data-many><span>One man too many<small>Choose who goes</small></span></button>`; if (h && !g.some(q => q.why === 'none')) return `<button class="k gapk" data-rep="${h.i}"><span>${outSay(S, h)}<small>Sign a replacement</small></span></button>`; return g.length ? `<button class="k gapk" data-gap><span>${g.length > 1 ? `${g.length} positions are empty` : gapSay(g[0])}<small>Find ${g.length > 1 ? 'men to fill in' : 'one'}</small></span></button>` : ''; };
+  gapKey = S => { const g = S.phase === 'over' ? [] : X.gaps(S), h = X.outs(S)[0], many = X.tooMany(S); if (many) return `<button class="k gapk" data-many><span>One man too many<small>Choose who goes</small></span></button>`; if (h && !g.some(q => q.why === 'none')) return `<button class="k gapk" data-rep="${h.i}"><span>${outSay(S, h)}<small>Replace him?</small></span></button>`; return g.length ? `<button class="k gapk" data-gap><span>${g.length > 1 ? `${g.length} positions are empty` : gapSay(g[0])}<small>Find ${g.length > 1 ? 'men to fill in' : 'one'}</small></span></button>` : ''; };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gap],[data-rep],[data-many]'); if (b && !b.disabled) { FXS.fx('tap'); if (b.dataset.many != null) return U.whoGoes(); U.shut(); if (b.dataset.rep) FLOW.replace(b.dataset.rep); else U.agents('push'); } });
 
 /* WHOSE DEAL IS UP, in the same layout (yearend.js calls it on its page, with its own keys). kept: what you picked for him, or nothing */
@@ -69,5 +62,5 @@ function keep(page, a, kept) {
   const { rows, says } = changes({ after: C, out: [m] }), box = page.querySelector('.mid'); box.className = 'mid scroll dec'; box.innerHTML = `<h2 class="d-ask">Keep ${m.n}?</h2><div class="d-man"><span class="pw" style="background:${S.club.c}">${bust(kit(m), kept ? 'pump' : 'hips', 4, 150)}</span><span class="tx"><b>${posOf(m)} · ${cap1(U.yearOf(m))}</b><small>${U.canBe(m, 1)}</small><small>Made ${usd(m.pay)} this season</small></span>${ovr(m.o, 0, 34)}</div>
   <section class="d-chg"><h3>Without him</h3>${rows.join('')}${says.length ? `<p>${says.map(([t, k]) => `<span class="${k}">${t.replace('This leaves you with', 'You would have')}</span>`).join(' ')}</p>` : ''}</section><section class="d-pick ask3"><h3>New deal${X.loyal(m) === X.HOMER ? '<small>You drafted him. He asks for less.</small>' : ''}</h3>${opt(1, 0)}${opt(3, 1)}<button class="k opt walk" data-k="${m.i}" data-y="0" aria-pressed="${kept === 0}"><i class="tick">${kept === 0 ? K.ic('check', .9) : ''}</i><span><b>Let him leave</b><small>You get nothing. ${off.over ? `${usd(off.over)} over the cap` : `${usd(off.room)} cap space`}</small></span></button></section>`; U.fill();
 }
-window.DECIDE = { open, body, changes, money, bars, gapKey, gapSay, outSay, keep, P3, and, plays };
+window.DECIDE = { open, body, changes, bars, gapKey, gapSay, outSay, keep, P3, and, plays };
 })();
