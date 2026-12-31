@@ -6,7 +6,7 @@
    that is on the phone, so it comes back letter for letter.
    NOTHING IS WRITTEN OVER WITHOUT YOUR WORD. Before a save goes up the tag up there is read. If it is the one this phone wrote or took last, the new one follows it. If the one up there follows ours, and nothing was played here since, it comes down. Anything
    else is two clubs, and you pick (two()). ACCOUNT.decide is that rule and nothing else, and runs in node (tools/account.mjs).
-   What this phone knows of it is rtr_cloud: { who, tag, seed, h, over, gone, mine }. over: a new club you started in place of the one up there. gone: the one you deleted. mine: [seed, account] of the club here.
+   What this phone knows of it is rtr_cloud: { who, tag, seed, h, next, over, gone, mine }. next: a save that was sent and never answered, because the phone went dark. When it is the one up there, it was ours. over: a new club you started in place of the one up there. gone: the one you deleted. mine: [seed, account] of the club here.
 
    ACCOUNT.screen(page)   every page goes by here (show() in ui.js). It puts the key on the title and on your desk
    ACCOUNT.uid(), token(), client(), open()   for decades.js */
@@ -49,12 +49,12 @@ const card = S => { const q = U.rec(S); return { club: S.club, y: S.year, n: S.n
 const door = () => { const p = U.page; return !U.S && p && p.classList.contains('title') && !p.querySelector('[data-same]') ? p : null; };
 const sync = () => { if (busy) { again = 1; return busy; } clearTimeout(timer); timer = 0; return busy = step().catch(() => set('off')).then(() => { busy = null; first(); if (again) { again = 0; return sync(); } }); };
 async function step(force) {
-  if (!uid || !loads) return; const who = uid, q = await head(); if (uid !== who) return; asked = Date.now(); if (q === undefined) return set('off'); up = q; const h = here(), c = note(), d = force || decide(h, up, c, uid);
+  if (!uid || !loads) return; const who = uid, q = await head(); if (uid !== who) return; asked = Date.now(); if (q === undefined) return set('off'); up = q; const sentOff = note(); if (up && sentOff.who === who && sentOff.next && sentOff.next.tag === up.tag) learn({ ...sentOff.next, next: null, over: null, gone: null }); const h = here(), c = note(), d = force || decide(h, up, c, uid);
   if (d === 'none' || d === 'same') { if (d === 'same') learn({ who, tag: up.tag, seed: h.seed, h: h.h, over: null, gone: null, mine: [h.seed, who] }); return set(d === 'none' ? 'none' : 'same'); }
   if (d === 'ask' || d === 'other') return set(d); if (d === 'drop') { const r = await RTG_SAVE.drop(GAME, SLOT); if (RTG_SAVE.offline) return set('off'); up = null; learn({ tag: null, gone: null }); return set('none', r); }
   if (d === 'take') { if (!door()) return set(h ? 'ask' : 'wait'); return take(); }
-  set('push'); const T = tag(), r = await slow(RTG_SAVE.put(GAME, SLOT, { tag: T, trail: trail(up && up.trail, c.who === uid ? c.tag : null, up && up.tag), seed: h.seed, h: h.h, card: card(h.r), run: h.t }, (up ? +up.progress || 0 : 0) + 1), 20000); if (uid !== who) return; if (!r) return set('off'); if (!r.ok) { if (force) return set('ask'); again = 1; return; }
-  sent = Date.now(); learn({ who, tag: T, seed: h.seed, h: h.h, over: null, gone: null, mine: [h.seed, who] }); up = { tag: T, seed: h.seed, h: h.h, progress: r.progress, trail: [], card: card(h.r) }; set('same');
+  set('push'); const T = tag(); learn({ ...(c.who === uid ? {} : { who, tag: null, seed: null, h: null, over: null, gone: null }), next: { tag: T, seed: h.seed, h: h.h } }); const r = await slow(RTG_SAVE.put(GAME, SLOT, { tag: T, trail: trail(up && up.trail, c.who === uid ? c.tag : null, up && up.tag), seed: h.seed, h: h.h, card: card(h.r), run: h.t }, (up ? +up.progress || 0 : 0) + 1), 20000); if (uid !== who) return; if (!r) return set('off'); if (!r.ok) { if (force) return set('ask'); again = 1; return; }
+  sent = Date.now(); learn({ who, tag: T, seed: h.seed, h: h.h, next: null, over: null, gone: null, mine: [h.seed, who] }); up = { tag: T, seed: h.seed, h: h.h, progress: r.progress, trail: [], card: card(h.r) }; set('same');
 }
 /* can this page open that run? A newer one waits for a newer page. An older one is carried over the way ui.js does it, tried on a copy */
 const opens = r => { if (!r || r.v > X.SAVE) return 'new'; if (r.v === X.SAVE) return ''; try { return X.convert(JSON.parse(JSON.stringify(r))) ? '' : 'old'; } catch (e) { return 'old'; } };
