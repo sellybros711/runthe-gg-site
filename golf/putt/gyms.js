@@ -98,7 +98,7 @@
      R.at(i) -> [x, y] the middle of tile i, R.tile(x, y) -> the tile there or -1, R.scr(x, y, z) -> device pixels,
      R.ctx, R.kk() (device pixels an art pixel), R.reduce (reduced motion), R.sprite(key, buildFn, w, d, h) -> a
      cached sprite at the land's size, R.drawSprite(sp, x, y, z), R.BRK (the trail's breakables: a barrel, a crate),
-     R.burst(x, y, z, cols, n, size, power), R.sfx(name), R.say(text, ms), R.ground(clientX, clientY) -> [x, y] on
+     R.burst(x, y, z, cols, n, size, power), R.sfx(name) ('strike', 'wall', 'lip' and 'cup' are the ball's own recordings and take a second number, golfsound.js), R.say(text, ms), R.ground(clientX, clientY) -> [x, y] on
      the deck, R.commit(s, ev, moves) (apply a state the kind worked out itself: history, win test and animation as
      for any move), R.busy() (a move is playing).
    and the view answers:

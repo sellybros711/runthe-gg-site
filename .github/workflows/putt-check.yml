@@ -28,6 +28,10 @@ on:
       - 'golf/check-putt-aim.mjs'
       - 'golf/check-putt-power.mjs'
       - 'golf/check-putt-slopes.mjs'
+      - 'golf/check-golf-sound.mjs'
+      - 'golf/golfsound.js'
+      - 'golf/sounds/**'
+      - 'golf/sw.js'
       - 'golf/index.html'
       - 'supabase/1[3-5][0-9]_putt_lives*.sql'
       - 'supabase/test/putt_lives_*.sql'
@@ -40,6 +44,10 @@ on:
       - 'golf/check-putt-aim.mjs'
       - 'golf/check-putt-power.mjs'
       - 'golf/check-putt-slopes.mjs'
+      - 'golf/check-golf-sound.mjs'
+      - 'golf/golfsound.js'
+      - 'golf/sounds/**'
+      - 'golf/sw.js'
       - 'golf/index.html'
       - 'supabase/1[3-5][0-9]_putt_lives*.sql'
       - 'supabase/test/putt_lives_*.sql'
@@ -101,9 +109,25 @@ jobs:
       - name: Every slope is drawn smooth and every bridge lands on the floor
         run: node golf/check-putt-slopes.mjs
 
+  # the ball's own sounds: every recording there, credited, and decoding in Chromium and WebKit, and each one heard in a real putt
+  sound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium webkit
+      - name: Real recordings, credited, and heard when the ball is hit
+        run: node golf/check-golf-sound.mjs --webkit
+
   # the one status the four parts answer to, under the name the single job had
   check:
-    needs: [part, camera]
+    needs: [part, camera, sound]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -112,8 +136,10 @@ jobs:
         run: |
           echo "parts: ${{ needs.part.result }}"
           echo "camera: ${{ needs.camera.result }}"
+          echo "sound: ${{ needs.sound.result }}"
           test "${{ needs.part.result }}" = "success"
           test "${{ needs.camera.result }}" = "success"
+          test "${{ needs.sound.result }}" = "success"
 
   lives:
     runs-on: ubuntu-24.04

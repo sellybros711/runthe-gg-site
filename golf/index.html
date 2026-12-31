@@ -62,14 +62,16 @@
 <!-- The release newsletter checkbox in the menu's Account section. See supabase/121_newsletter.sql. -->
 <script defer src="/assets/newsletter.js?v=2"></script>
 <!-- Putt Putt Tour. It draws nothing until puttOn() opens it. -->
-<script defer src="putt/putt.js?v=169"></script>
+<!-- What a ball sounds like: real recordings, for Putt Putt and the rounds (golf/sounds/CREDITS.md). Nothing is fetched until a ball is about to be hit. -->
+<script defer src="golfsound.js?v=1"></script>
+<script defer src="putt/putt.js?v=170"></script>
 <script defer src="putt/land.js?v=37"></script>
 <script defer src="putt/hole3d.js?v=27"></script>
 <script defer src="putt/cam3d.js?v=6"></script>
 <script defer src="putt/trip3d.js?v=22"></script>
-<script defer src="putt/gyms.js?v=4"></script>
+<script defer src="putt/gyms.js?v=5"></script>
 <script defer src="putt/gymkinds/push.js?v=3"></script>
-<script defer src="putt/gymkinds/trickshot.js?v=2"></script>
+<script defer src="putt/gymkinds/trickshot.js?v=3"></script>
 <script defer src="putt/gymkinds/lights.js?v=2"></script>
 <script defer src="putt/gymkinds/islands.js?v=2"></script>
 <script defer src="putt/gymkinds/pipes.js?v=3"></script>
@@ -100,7 +102,7 @@
 <script defer src="putt/gymkinds/lantern.js?v=1"></script>
 <script defer src="putt/gymkinds/ringer.js?v=1"></script>
 <script defer src="putt/gymkinds/spade.js?v=1"></script>
-<script defer src="putt/trail.js?v=77"></script>
+<script defer src="putt/trail.js?v=78"></script>
 <script defer src="putt/mapland.js?v=29"></script>
 <!-- Share clips of a hole's putts from the card after it (reads putt.js, never changes it). -->
 <script defer src="putt/clips.js?v=4"></script>
@@ -21485,8 +21487,8 @@ function chime(){   // soft gold sparkle when a Legendary lands
     });
   }catch(e){}
 }
-// splash SFX when a ball finds the water: a filtered noise burst + a low "ploop" (WebAudio, no assets)
-function hvSplashSound(){ try{
+// a ball finding the water: a real splash (golfsound.js), and only if that never loaded, the old filtered noise and "ploop"
+function hvSplashSound(){ if(!sfxOn()) return; if(golfSnd('splash')) return; try{
   _ac=_ac||new (window.AudioContext||window.webkitAudioContext)();
   const ac=_ac; if(ac.state==='suspended') ac.resume(); const t=ac.currentTime;
   const dur=0.55, sr=ac.sampleRate, buf=ac.createBuffer(1,Math.floor(sr*dur),sr), ch=buf.getChannelData(0);
@@ -21511,6 +21513,10 @@ const _reduceMo=()=>{ try{ return matchMedia('(prefers-reduced-motion:reduce)').
 // reduce-motion shouldn't silence it). navigator.vibrate is unsupported on iOS, so this is a no-op there.
 function buzz(pattern){ if(!hapticsOn())return; try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){} }
 function _sfxCtx(){ try{ _ac=_ac||new (window.AudioContext||window.webkitAudioContext)(); if(_ac.state==='suspended') _ac.resume(); return _ac; }catch(e){ return null; } }
+// the recordings of a real ball (golfsound.js). True if it sounded.
+function golfSnd(k,v){ try{ const G=window.RTT_GOLF_SOUND; return !!(G&&G[k](v)); }catch(e){ return false; } }
+// a hole finished in a round: the ball in a real cup, and birdie or better has its sparkle over it
+function sfxHoled(good){ const c=golfSnd('cup',good?2.6:1.4); if(good) sfx('holeGood'); else if(!c) sfx('hole'); }
 function _tone(ac,freq,start,dur,vol,type){ const o=ac.createOscillator(),g=ac.createGain();
   o.type=type||'sine'; o.frequency.value=freq; o.connect(g); g.connect(ac.destination);
   g.gain.setValueAtTime(0.0001,start); g.gain.linearRampToValueAtTime(vol,start+0.015); g.gain.exponentialRampToValueAtTime(0.0006,start+dur);
@@ -37375,6 +37381,7 @@ function dailyDwell(){
 // reveal the latest hole's shots one-by-one (0.75s apart); only once the ball is in the hole does the
 // score land on the card and the round move on.
 function startShotReveal(){
+  golfSnd('load');   // the recordings, before the first ball drops
   if(_shotTimer){clearTimeout(_shotTimer);_shotTimer=null;}
   const p=S.dailyHoles; if(!p.length) return;
   const shots=(p[p.length-1].shots||[]);
@@ -37386,7 +37393,7 @@ function startShotReveal(){
     const holeShot=shots[shots.length-1];
     _shotTimer=setTimeout(()=>{ _shotTimer=null; if(S.screen!=='dailyround')return; S.dailySinking=false;
       // CS252: the ball is in the cup - the "holed putt" moment. Brighter sparkle + a light buzz for birdie+.
-      const lh=S.dailyHoles[S.dailyHoles.length-1], good=lh&&lh.toPar<0; sfx(good?'holeGood':'hole'); if(good) buzz(18);
+      const lh=S.dailyHoles[S.dailyHoles.length-1], good=lh&&lh.toPar<0; sfxHoled(good); if(good) buzz(18);
       scheduleDailyAdvance(); }, dspd(hvShotMs(holeShot)));
     return;
   }
@@ -37622,7 +37629,7 @@ function playDailyHole(attack, phase){
     // scorecard (with a brief result beat), then advance to the next hole - the round simply ticks through
     // the scores one by one until it reaches the next hole with a decision.
     S.dailyRevealN=null; S.dailyQuickStatic=false; S.dailySinking=false;
-    const good=hole.toPar<0; sfx(good?'holeGood':'hole'); if(good) buzz(18);
+    const good=hole.toPar<0; sfxHoled(good); if(good) buzz(18);
     S.dailyHolePause=true; render();   // show the just-scored result briefly (manual: player taps to continue)
     if(_shotTimer){clearTimeout(_shotTimer);_shotTimer=null;}
     scheduleDailyAdvance();            // auto: short dwell then advance / decision / finish; manual: returns
@@ -37680,7 +37687,7 @@ function dailyMulligan(){
   // score, show the result beat, and continue simulating automatically.
   if(!dailyHoleFull(last)){
     S.dailyRevealN=null;
-    const good=last.toPar<0; sfx(good?'holeGood':'hole'); if(good) buzz(18);
+    const good=last.toPar<0; sfxHoled(good); if(good) buzz(18);
     S.dailyHolePause=true; render();
     scheduleDailyAdvance();
     return;

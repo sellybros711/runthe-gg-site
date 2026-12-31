@@ -7811,6 +7811,7 @@ function open(host, o){
   document.body.style.overflow = 'hidden';
   // the page behind is covered: it stops painting and animating while Putt Putt is open (CSS: body.pt-open)
   document.body.classList.add('pt-open');
+  golfSnd('load');   // the recordings, when the page is idle
   // this tab has Putt Putt open: a reload (iOS drops a tab that grows too big) comes straight back in (index.html puttReopen)
   try{ sessionStorage.setItem('ppt_open', '1'); }catch(e){}
   S.onKey = function(e){ onKey(e); }; window.addEventListener('keydown', S.onKey);
@@ -9856,7 +9857,7 @@ function openTrail(tid, from, landed){
         S.ov.appendChild(sh);
         sh.querySelector('[data-n]').onclick = function(){ sh.remove(); };
         sh.querySelector('[data-skip]').onclick = function(){ sh.remove(); leave(); }; },
-      sfx:function(k){ try{ S.host.sfx && S.host.sfx(k === 'coin' ? 'coin' : k); }catch(e){} }
+      sfx:function(k, v){ if (/^(strike|wall|lip|cup)$/.test(k)) return golfSnd(k, v); try{ S.host.sfx && S.host.sfx(k === 'coin' ? 'coin' : k); }catch(e){} }
     });
   }
   if (pic !== undefined) return go(pic);
@@ -10547,7 +10548,15 @@ function camEl(P, el){ var sh = P.shot, t = sh.t, u, D; if (sh.holed) return el 
 function camHits(P){ var sh = P.shot; if (sh.hits) return sh.hits; var pts = sh.pts, H = [], last = -1; sh.ev.forEach(function(e){ if (!/^(wall|hump|log|bell|ring|lip)$/.test(e[1]) || e[0] - last < 0.07) return; var i = 0; while (i < pts.length - 1 && pts[i + 1][2] <= e[0]) i++; var a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[Math.min(pts.length - 1, i + 2)], m = pts[Math.min(pts.length - 1, i + 1)]; if (b[2] <= a[2] || c[2] <= m[2]) return;
     var vx = (c[0] - m[0]) / (c[2] - m[2]) - (b[0] - a[0]) / (b[2] - a[2]), vy = (c[1] - m[1]) / (c[2] - m[2]) - (b[1] - a[1]) / (b[2] - a[2]), k = Math.hypot(vx, vy); if (k < 0.5) return; last = e[0]; H.push({ t:e[0], x:b[0], y:b[1], nx:vx / k, ny:vy / k, k:Math.min(k, 16), lip:e[1] === 'lip' }); });
   Object.defineProperty(sh, 'hits', { value:H, enumerable:false }); return H; }
-function camSnd(k, v){ try{ if (window.sfxOn && !window.sfxOn()) return; var ac = window._sfxCtx && window._sfxCtx(); if (!ac) return; var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), q = k === 'tap' ? [320, 140, 0.06] : k === 'knock' ? [210, 90, 0.08] : [900, 520, 0.035]; o.type = k === 'rattle' ? 'square' : 'triangle'; o.frequency.setValueAtTime(q[0], t); o.frequency.exponentialRampToValueAtTime(q[1], t + q[2]); g.gain.setValueAtTime(Math.max(0.001, v), t); g.gain.exponentialRampToValueAtTime(0.0008, t + q[2] + 0.02); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + q[2] + 0.04); }catch(e){} }
+// how fast the ball came in at the end of a putt, in feet a second
+function endSpeed(sh){ var p = sh.pts, b = p[Math.max(0, p.length - 2)], a = p[Math.max(0, p.length - 5)]; return b[2] > a[2] ? Math.hypot(b[0] - a[0], b[1] - a[1]) / (b[2] - a[2]) : 1; }
+/* WHAT A PUTT SOUNDS LIKE (golfsound.js: real recordings). The putter is in strike(), the cup and the water in sound(), and this is
+   the rest: a rail, the lip of the cup, and rolling into sand, each at the speed the ball had. A tab coming back from the dark is
+   not played everything it missed. */
+function golfSnd(k, v){ try{ var G = window.RTT_GOLF_SOUND; return !!(G && G[k](v)); }catch(e){ return false; } }
+function hear(P, el, x, y, bz){ var sh = P.shot, H = camHits(P), h, m = !(bz > 0) && P.C.matFn(x, y) === M.SAND; if (P.hearSh !== sh){ P.hearSh = sh; P.hearN = 0; P.hearSand = m; P.hearAt = null; }
+  while (P.hearN < H.length && H[P.hearN].t <= el){ h = H[P.hearN++]; if (el - h.t < 0.3) golfSnd(h.lip ? 'lip' : 'wall', h.k); }
+  if (m && !P.hearSand && P.hearAt){ var d = el - P.hearAt[2]; golfSnd('sand', d > 0 ? Math.hypot(x - P.hearAt[0], y - P.hearAt[1]) / d : 3); } P.hearSand = m; P.hearAt = [x, y, el]; }
 // the ball itself: a lit sphere that turns by exactly the feet it has rolled, wearing the ball in the bag
 function camSkin(){ if (S.camSkin) return S.camSkin; var a = ballArt(), o = { d:null, n:0, k:1, stripe:[226, 59, 59] }; if (a){ try{ var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d'); x.drawImage(a.cv, 0, 0, 32, 32); o.d = x.getImageData(0, 0, 32, 32).data; o.k = 1 / a.k; var seen = {}, cols = 0; for (var i = 0; i < o.d.length; i += 4) if (o.d[i + 3] > 200){ var q = (o.d[i] >> 6) + ',' + (o.d[i + 1] >> 6) + ',' + (o.d[i + 2] >> 6); if (!seen[q]){ seen[q] = 1; cols++; } } if (cols > 5) o.stripe = null; }catch(e){ o.d = null; } } return S.camSkin = o; }
 function camSphere(V, M, R){ var n = Math.ceil(R) * 2 + 2, c = S.camBall; if (!c || c.width !== n){ c = S.camBall = document.createElement('canvas'); c.width = c.height = n; S.camImg = null; } var x = c.getContext('2d'), im = S.camImg || (S.camImg = x.createImageData(n, n)), D = im.data, K = camSkin(), h = n / 2, A = V.R, U = V.U, F = V.F;
@@ -10562,10 +10571,10 @@ function camTurn(M, dx, dy, r){ var l = Math.hypot(dx, dy); if (l < 1e-7) return
 function airZ(V, pts, k, f){ var n = pts.length - 1, fl = V.floorAt || V.zAt, z = function(i){ var p = pts[i], a = i, b = i; if (!(p[4] > 0)) return V.zAt(p[0], p[1]);
     while (a > 0 && pts[a][4] > 0) a--; while (b < n && pts[b][4] > 0) b++; var A = pts[a], B = pts[b], za = fl(A[0], A[1]), zb = fl(B[0], B[1]); return p[4] + za + (zb - za) * (B[2] > A[2] ? (p[2] - A[2]) / (B[2] - A[2]) : 0); }, z0 = z(k); return z0 + (z(Math.min(n, k + 1)) - z0) * f; }
 function camFeel(ctx, P, C, base, cam, bx, by, bz, el, hidden, now, dt){ var V = P.v3, d = S.dpr, sh = P.state === 'roll' ? P.shot : null, F = P.fl || (P.fl = { M:[0.8, 0.36, -0.48, 0, 0.8, 0.6, 0.6, -0.48, 0.64], x:bx, y:by }), i;
-  if (sh && F.sh !== sh){ F.sh = sh; F.hi = 0; F.rat = 0; F.bits = []; camSnd('tap', 0.05 + 0.12 * Math.min(1, (P.lastFt || 10) / 42)); }
+  if (sh && F.sh !== sh){ F.sh = sh; F.hi = 0; F.bits = []; }
   var mv = Math.hypot(bx - F.x, by - F.y); if (mv < 2.5 && !(sh && sh.holed && el > sh.t)) F.M = camTurn(F.M, bx - F.x, by - F.y, 0.1); F.x = bx; F.y = by;
   var bs = sh && C.sizers && C.sizers.length ? sizeAtT(sh, el) : 0, Rf = BALL_R * 1.55 * (bs === 1 ? 0.55 : bs === 2 ? 2.1 : 1), r = Math.max(Rf * cam.s, 4.2 * d * (bs === 1 ? 0.6 : 1)), hop = 0, sq = null, v = 0;
-  if (sh){ var H = camHits(P), pts = sh.pts; while (F.hi < H.length && H[F.hi].t <= el){ var h = H[F.hi++]; h.at = now; camSnd('knock', Math.min(0.2, 0.02 + h.k * 0.014)); if (!h.lip) for (i = 0; i < 6; i++){ var an = Math.atan2(h.ny, h.nx) + (hash3(i, F.hi, 3) - 0.5) * 2.4; F.bits.push([h.x - h.nx * 0.07, h.y - h.ny * 0.07, Math.cos(an), Math.sin(an), now, 0.5 + h.k * 0.12 * hash3(i, F.hi, 5)]); } }
+  if (sh){ var H = camHits(P), pts = sh.pts; while (F.hi < H.length && H[F.hi].t <= el){ var h = H[F.hi++]; h.at = now; if (!h.lip) for (i = 0; i < 6; i++){ var an = Math.atan2(h.ny, h.nx) + (hash3(i, F.hi, 3) - 0.5) * 2.4; F.bits.push([h.x - h.nx * 0.07, h.y - h.ny * 0.07, Math.cos(an), Math.sin(an), now, 0.5 + h.k * 0.12 * hash3(i, F.hi, 5)]); } }
     var hb = F.hi ? H[F.hi - 1] : null, ms = hb ? now - hb.at : 1e9; if (hb && !hb.lip && !(sh.holed && sh.t - hb.t < 0.35)){ if (ms < 210) hop = Math.min(0.17, hb.k * 0.016) * Math.sin(ms / 210 * Math.PI); if (ms < 120) sq = [hb, (1 - ms / 120) * Math.min(0.3, hb.k * 0.035)]; } if (hb && hb.lip && ms < 170) hop = -0.05 * Math.sin(ms / 170 * Math.PI);
     // how fast it goes, and the streak it leaves on the carpet
     var ix = 0; while (ix < pts.length - 1 && pts[ix + 1][2] <= el) ix++; var q0 = pts[Math.max(0, ix - 3)], q1 = pts[ix]; if (q1[2] > q0[2]) v = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) / (q1[2] - q0[2]);
@@ -10579,8 +10588,8 @@ function camFeel(ctx, P, C, base, cam, bx, by, bz, el, hidden, now, dt){ var V =
   var gz = V.zAt(bx, by), z0 = gz + (bz || 0), cupD = null, clip = false;
   if (sh && bz > 0){ var aP = sh.pts, ai = 0; while (ai < aP.length - 2 && aP[ai + 1][2] <= el) ai++; z0 = airZ(V, aP, ai, aP[ai + 1][3] ? 0 : clamp((el - aP[ai][2]) / ((aP[ai + 1][2] - aP[ai][2]) || 1), 0, 1)); }
   if (sh && sh.holed && el >= sh.t){ // the drop: in over the lip, round the inside if it came in quick, and down
-    var du = clamp((el - sh.t) / 0.3, 0, 1), P9 = sh.pts, en = P9[Math.max(0, P9.length - 2)], en0 = P9[Math.max(0, P9.length - 5)], ox = en[0] - C.cup[0], oy = en[1] - C.cup[1], vs = en[2] > en0[2] ? Math.hypot(en[0] - en0[0], en[1] - en0[1]) / (en[2] - en0[2]) : 1, ro = Math.min(C.cupR - BALL_R, Math.hypot(ox, oy) + 0.02), side = (en[0] - en0[0]) * oy - (en[1] - en0[1]) * ox >= 0 ? 1 : -1, qs = Math.min(1, vs / 3.2), a9 = Math.atan2(oy, ox) + side * du * 5.2 * qs; ro *= 1 - du * (1 - 0.55 * qs);
-    bx = C.cup[0] + Math.cos(a9) * ro; by = C.cup[1] + Math.sin(a9) * ro; z0 = gz - 0.34 * Math.pow(du, 1.5) + 0.05 * qs * Math.abs(Math.sin(du * 9)) * (1 - du); clip = true; F.M = camTurn(F.M, 0.05, 0.04 * side, 0.1); if (qs > 0.35 && F.rat < 3 && du > 0.18 + F.rat * 0.24){ F.rat++; camSnd('rattle', 0.035 * qs); } if (du >= 1) return; }
+    var du = clamp((el - sh.t) / 0.3, 0, 1), P9 = sh.pts, en = P9[Math.max(0, P9.length - 2)], en0 = P9[Math.max(0, P9.length - 5)], ox = en[0] - C.cup[0], oy = en[1] - C.cup[1], vs = endSpeed(sh), ro = Math.min(C.cupR - BALL_R, Math.hypot(ox, oy) + 0.02), side = (en[0] - en0[0]) * oy - (en[1] - en0[1]) * ox >= 0 ? 1 : -1, qs = Math.min(1, vs / 3.2), a9 = Math.atan2(oy, ox) + side * du * 5.2 * qs; ro *= 1 - du * (1 - 0.55 * qs);
+    bx = C.cup[0] + Math.cos(a9) * ro; by = C.cup[1] + Math.sin(a9) * ro; z0 = gz - 0.34 * Math.pow(du, 1.5) + 0.05 * qs * Math.abs(Math.sin(du * 9)) * (1 - du); clip = true; F.M = camTurn(F.M, 0.05, 0.04 * side, 0.1); if (du >= 1) return; }
   var hid = !clip && !V.see && V.hid(bx, by, z0 + BALL_R * 2) && V.hid(bx, by, z0 + BALL_R), g0 = V.pr(bx, by, gz + 0.005), c0 = V.pr(bx, by, z0 + hop + Rf * (1 - qk * 1.6)), se = cam.v3.se;
   if (hid){ ctx.save(); ctx.globalAlpha = 0.6; ctx.setLineDash([r * 0.6, r * 0.45]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, 1.2 * d); ctx.beginPath(); ctx.arc(c0[0], c0[1], r, 0, 6.29); ctx.stroke(); ctx.restore(); return; }
   if (!clip){ var up = (bz || 0) + Math.max(0, hop), sf = V.pr(bx + 0.62 * (0.12 + up), by + 0.48 * (0.12 + up), gz + 0.005), k9 = 1 / (1 + up * 2.2); ctx.fillStyle = 'rgba(4,16,20,' + (0.26 * k9).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse((g0[0] + sf[0]) / 2, (g0[1] + sf[1]) / 2, r * 1.35, r * se * 1.05, Math.atan2(sf[1] - g0[1], sf[0] - g0[0]) * 0.5, 0, 6.29); ctx.fill(); ctx.fillStyle = 'rgba(4,16,20,' + (0.5 * k9 * k9).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(g0[0], g0[1], r * 0.72, r * 0.72 * se, 0, 0, 6.29); ctx.fill(); }
@@ -10850,6 +10859,7 @@ function curveFt(p, s){ s = s || POWER.sets[POWER.live]; return s.min + (MAX_FT 
 function pullFt(C, p){ var s = pullSet(C); return s ? curveFt(clamp(p, 0, 1), s) : p * maxFt(C); }
 function ftPull(C, ft){ var s = pullSet(C); if (!s) return ft / maxFt(C); var a = 0, b = 1; for (var i = 0; i < 40; i++){ var m = (a + b) / 2; if (curveFt(m, s) < ft) a = m; else b = m; } return (a + b) / 2; }
 function strike(){
+  golfSnd('strike', S.play.pow);   // first, before anything is worked out: the click is on the thumb letting go
   var P = S.play, C = P.C, ft = pullFt(C, P.pow), v = speedFor(C, ft), a = C.kind === 'real' ? Math.atan2(P.target[1] - P.ball[1], P.target[0] - P.ball[0]) : P.aimAng;
   var t0 = gnow() / 1000 - P.clock0;
   P.shot = simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, t0);
@@ -10860,8 +10870,9 @@ function strike(){
 // did this putt go through the hole's secret line (see secret())
 function onSecret(C, r){ var Z = C.secret || []; if (!Z.length || !r || !r.pts) return false;
   return r.pts.some(function(p){ return Z.some(function(z){ return p[0] >= z.x0 && p[0] <= z.x1 && p[1] >= z.y0 && p[1] <= z.y1; }); }); }
-function sound(k){ var h = S.host;
-  try{ if (k === 'cup'){ h.sfx && h.sfx('hole'); h.buzz && h.buzz([12, 40, 18]); } else if (k === 'wall'){ h.buzz && h.buzz(6); } else if (k === 'water' || k === 'sink'){ h.buzz && h.buzz([30, 30, 30]); } }catch(e){} }
+function sound(k){ var h = S.host, P = S.play;
+  if (/^(water|tide|adrift|sink)$/.test(k) && P.hearWet !== P.shot){ P.hearWet = P.shot; golfSnd(k === 'sink' ? 'sand' : 'splash', 6); }
+  try{ if (k === 'cup'){ if (!golfSnd('cup', endSpeed(P.shot))) h.sfx && h.sfx('hole'); h.buzz && h.buzz([12, 40, 18]); } else if (k === 'wall'){ h.buzz && h.buzz(6); } else if (k === 'water' || k === 'sink'){ h.buzz && h.buzz([30, 30, 30]); } }catch(e){} }
 
 /* ------------------------------------------------------------------------------- each frame */
 function frame(){
@@ -10879,7 +10890,7 @@ function frame(){
     var a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)], f = b[2] > a[2] ? clamp((el2 - a[2]) / (b[2] - a[2]), 0, 1) : 1;
     if (b[3]) f = 0;
     bx = a[0] + (b[0] - a[0]) * f; by = a[1] + (b[1] - a[1]) * f; bz = (a[4] || 0) + ((b[4] || 0) - (a[4] || 0)) * f; hidden = a[3] === 2 && el2 < b[2];
-    while (P.evI < P.shot.ev.length && P.shot.ev[P.evI][0] <= el2){ sound(P.shot.ev[P.evI][1]); P.evI++; }
+    while (P.evI < P.shot.ev.length && P.shot.ev[P.evI][0] <= el2){ sound(P.shot.ev[P.evI][1]); P.evI++; } hear(P, el2, bx, by, bz);
     if (P.shot.holed && el2 > P.shot.t){ falling = clamp((el2 - P.shot.t) / 0.25, 0, 1); if (!P.glowAt) P.glowAt = performance.now(); }
     // TREASURE ISLAND: a ball in the quicksand is drawn as deep as it has sunk (out.qk), and one swallowed is gone
     if (P.shot.qk && P.shot.qk.length){ var qkk = P.shot.qk, qj = 0; while (qj < qkk.length - 1 && qkk[qj + 1][0] <= el2) qj++; if (qkk[qj][0] <= el2 + 1 / 60 && el2 - qkk[qj][0] < 0.05) falling = Math.max(falling, Math.min(0.95, qkk[qj][1] * 0.95)); if (P.shot.sunk && el2 >= P.shot.t) falling = 1; }

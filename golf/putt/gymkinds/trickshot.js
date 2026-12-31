@@ -268,14 +268,15 @@ function view(R){ var G = R.G, P = PT(), C = course(G), M = mapper(G, R), n = G.
   function canShoot(){ return !rolling && !sunk && !(R.busy && R.busy()) && st.n < G.limit && !st.h; }
   /* A PUTT: played by the physics at once, then shown over the next seconds at the game's rate; once the picture
      reaches the end of it, the frame is handed the new state (R.commit) with his walk to the ball. */
-  function shoot(a, ft, t){ if (!canShoot()) return false; var now = performance.now() / 1000; if (t != null) clockOff += t - clock(now);
-    var m = { a:a, ft:ft, t:clock(now) }, o = after(G, st, m); rolling = { r:o.r, s:o.s, t0:now, ev:0, from:st, lid:false }; pow = 0; drag = null; keyAim = false; try{ R.sfx('tap'); }catch(e){} return true; }
+  function shoot(a, ft, t){ if (!canShoot()) return false; try{ R.sfx('strike', ft / MAXFT); }catch(e){} var now = performance.now() / 1000; if (t != null) clockOff += t - clock(now);
+    var m = { a:a, ft:ft, t:clock(now) }, o = after(G, st, m); rolling = { r:o.r, s:o.s, t0:now, ev:0, from:st, lid:false }; pow = 0; drag = null; keyAim = false; return true; }
   /* how a putt is played is the kind's hello, which the frame says as he walks in */
   function tick(tsec){
     var Rl = rolling; if (!Rl) return false; var el = (tsec - Rl.t0) * RATE, pts = Rl.r.pts, i = 0;
     while (i < pts.length - 1 && pts[i + 1][2] <= el) i++; var a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)], u = b[2] > a[2] ? Math.max(0, Math.min(1, (el - a[2]) / (b[2] - a[2]))) : 1;
     var px = ball[0], py = ball[1]; ball = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
     while (Rl.ev < Rl.r.ev.length && Rl.r.ev[Rl.ev][0] <= el){ var e = Rl.r.ev[Rl.ev++];
+      if (/^(wall|lip|cup|topple|ring)$/.test(e[1]) && el - e[0] < 0.3) try{ R.sfx(e[1] === 'topple' || e[1] === 'ring' ? 'wall' : e[1], b[2] > a[2] ? Math.hypot(b[0] - a[0], b[1] - a[1]) / (b[2] - a[2]) : 2); }catch(er){}
       if (e[1] === 'topple'){ tdown[e[2]] = { at:tsec, ang:M.dirTo(Math.atan2(ball[1] - py, ball[0] - px)) }; tkSeen = e[2] + 1; try{ R.sfx(tkSeen >= n ? 'coin' : 'blip'); }catch(er){}
         if (tkSeen >= n){ lidAt = tsec; say('All down. The lid is off. Sink it.'); } else say('Bottle ' + tkSeen + ' down. ' + (n - tkSeen) + ' to go.'); }
       else if (e[1] === 'ring'){ tring[e[2]] = tsec; say('Out of order. Bottle ' + (e[2] + 1) + ' rang and stayed up.', 3200); }

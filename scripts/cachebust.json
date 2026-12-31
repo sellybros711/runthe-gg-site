@@ -3170,9 +3170,13 @@
       "v": "2",
       "sha": "260c8dc0bc33a527"
     },
+    "golfsound.js": {
+      "v": "1",
+      "sha": "66bdb76fc867eb96"
+    },
     "putt/putt.js": {
-      "v": "169",
-      "sha": "2b6e63c586042c1b"
+      "v": "170",
+      "sha": "5934108060b9db27"
     },
     "putt/land.js": {
       "v": "37",
@@ -3191,16 +3195,16 @@
       "sha": "f0540eb903c0f1bc"
     },
     "putt/gyms.js": {
-      "v": "4",
-      "sha": "45d7b0b33e29de49"
+      "v": "5",
+      "sha": "ee68febb3f22bd65"
     },
     "putt/gymkinds/push.js": {
       "v": "3",
       "sha": "11b6a4bdc2498c46"
     },
     "putt/gymkinds/trickshot.js": {
-      "v": "2",
-      "sha": "1bc7b5ec2b778ff5"
+      "v": "3",
+      "sha": "378672c0b799b68a"
     },
     "putt/gymkinds/lights.js": {
       "v": "2",
@@ -3323,8 +3327,8 @@
       "sha": "ada21cf4617ec17e"
     },
     "putt/trail.js": {
-      "v": "77",
-      "sha": "33a7e652d215e3b1"
+      "v": "78",
+      "sha": "815d6401bb1d5b57"
     },
     "putt/mapland.js": {
       "v": "29",

@@ -2382,7 +2382,7 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
         const V = () => KT.test.view(), k = () => GL.key(G, t.gym().s), pf = GL.proof(G), putt = async m => { await idle(); V().shoot(m.a, m.ft, m.t); await sleep(60); await idle(); await sleep(60); };
         await putt(pf[0]); const one = k(); out.down1 = t.gym().s.tk === 1 && V().state().tkSeen === 1;
         t.gymUndo(); await sleep(150); out.undo = k() === GL.key(G, GL.init(G)) && V().state().tkSeen === 0;
-        for (const m of pf) await putt(m); await sleep(2600);
+        const n0 = RTT_GOLF_SOUND.log.length; for (const m of pf) await putt(m); await sleep(2600); out.pf = pf.length; out.snd = RTT_GOLF_SOUND.log.slice(n0).map(e => e.set);
         out.won = GL.won(G, t.gym().s) && t.gym().solved && t.gym().n === pf.length; out.sunk = V().state().sunk;
         t.gymRestart(); await sleep(200); out.restart = k() === GL.key(G, GL.init(G)) && !V().state().sunk && V().state().tkSeen === 0;
         for (let i = 0; i < G.limit; i++) await putt({ a:Math.PI / 2, ft:2.2 });
@@ -2394,6 +2394,7 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       claim(ts.down1 && ts.undo, `a putt in the room knocks bottle 1 down, and Undo takes the putt back (${JSON.stringify([ts.down1, ts.undo])})`);
       claim(ts.won && ts.sunk && ts.restart, `the recorded route, putted in the room, downs the bottles in order, drops and opens the vault; Restart sets it up again (${JSON.stringify([ts.won, ts.sunk, ts.restart])})`);
       claim(ts.out.n === 6 && ts.out.stuck && ts.out.lit && ts.out.more, `out of strokes, no more putts, and Restart lights up (${JSON.stringify(ts.out)})`);
+      claim(ts.snd.filter(k => /^(soft|medium|firm|full)$/.test(k)).length === ts.pf && ts.snd.includes('wall') && /^cup/.test(ts.snd[ts.snd.length - 1]), `each putt in the room has the putter's sound, the bottles knock and the cup is a cup (${ts.snd.join(', ')})`);
       claim(ts.lives[0] === ts.lives[1], `a trick shot room never costs a life, won or out of strokes (${ts.lives.join(' then ')})`); }
     // SHARE A CLIP (golf/putt/clips.js). Hole 1 played to the end in two putts, on a phone: the card offers the
     // whole hole and each putt, every clip with something in it, and the clip decodes. Then the same hole with no
