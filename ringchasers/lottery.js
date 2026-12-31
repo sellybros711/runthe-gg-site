@@ -8,7 +8,7 @@
    2019-2026   1,000 combinations: the worst three have 140 each. Four drawn.
    from 2027   the 3-2-1 lottery. Sixteen clubs in a league of thirty, and every pick is drawn. Three balls for a club that misses the playoffs, two for the three worst, two for
                the next best four, one for the two at the top. Nobody picks first two years running, or in the top five three years running. The three worst fall no further than 12.
-   Checked against the encyclopedia's page on the lottery: the 1993, 1994 and 2010 tables, the full table of 2019, and the winner's chances of every year since 1985 (tools/draft.mjs holds the numbers).
+   Checked against the encyclopedia's page on the lottery: the 1993 and 1994 tables, the full table of 2019, and the winner's chances of fourteen drafts, and its page on the 2010 draft (tools/draft.mjs holds the numbers).
    WHAT IS OURS, because this league has one club more than the real one, no conferences and no play-in:
    - One more club in the 1,000: it goes in near the end of the table, and every club from the second down gives it one. That is what the league did itself when 13 clubs became 14.
    - From 2027 the four with two balls and the two with one are, by the table, the last places of the lottery: the best four that missed the playoffs, and the two lowest that made them.
