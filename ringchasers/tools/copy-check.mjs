@@ -77,7 +77,7 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
 /* what is left on purpose, and why. The first list is pages other people are building right now: they take the words above when they land */
 const LEFT = [
   ['The spring will tell.', 'promise'], ['The rules changed too much', 'title'], 
-  ['Best five', 'a button: the best starters, and the toast says so'], ['That is your best five.', 'its toast'], ['Tap Best five on the roster to fix it.', 'names the button'], ['Team overall {}. Team identity: {}. Look closer', 'read aloud, with what it opens'],
+  ['Team overall {}. Team identity: {}. Look closer', 'read aloud, with what it opens'],
   ['Lock the gate', 'the name of a combo'], ['Homework', 'the name of a combo'], ['Legs', 'the old filing of a drill, never on a page'], ['Glass', 'a short form nobody sees'], ['No easy catch', 'the name of a combo'], ['Wage line', 'the word itself'],
   ['Money at the line', 'the name of a combo'], ['This page gets a line after every season.', 'a line of text'], ['War on the glass', 'the name of a drill'], ['Clean glass', 'the name of a combo'], ['Line sprints', 'the name of a drill'],
 ];

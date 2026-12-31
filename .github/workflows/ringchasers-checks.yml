@@ -3,7 +3,7 @@ name: Ring Chasers checks
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
 # when the game changes, or a page that could list it. Six jobs at the same time:
 #
-#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, still unlisted
+#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   world     leagues of 50 seasons with nobody at the desk, held beside the real one
@@ -51,6 +51,7 @@ jobs:
       - run: node ringchasers/tools/copy-check.mjs
       - run: node ringchasers/tools/check-looks.mjs
       - run: node ringchasers/tools/kits.mjs
+      - run: node ringchasers/tools/rotation.mjs
 
   truth:
     runs-on: ubuntu-latest
