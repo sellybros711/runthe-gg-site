@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* THE MAKING OF A DRINK, watched, in a real browser at three sizes and on made-up numbers: node bar/test/making-browser.mjs [size]
+/* THE MAKING OF A DRINK, watched, in a real browser at three sizes, on made-up numbers and then on the real rules: node bar/test/making-browser.mjs [size] [real]
  *
  *   the late pub with everything it owns, open and busy: nothing of a drink in the works is on the screen
  *   the session, at every crew size: each face whole on the screen, no face behind another, no line and no point on any face, no glass that ever reads less, and each glass ends at what the rules said
@@ -76,9 +76,9 @@ async function real({ browser, base, ok }, size, vp) {
   }
 }
 
-export async function making({ browser, base, ok, notes }, only) {
+export async function making({ browser, base, ok, notes }, only, part) {
   for (const [size, vp] of SIZES) {
-    if (only && !size.includes(' ' + only)) continue;
+    if (only && !size.includes(' ' + only)) continue; if (part === 'real') { await real({ browser, base, ok }, size, vp); continue; }
     const context = await browser.newContext(vp), page = await context.newPage(), errs = [], say = (t) => 'the making of it, ' + size + ': ' + t; page.on('pageerror', e => errs.push(e.message));
     await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort()); await page.clock.install();
     await page.addInitScript(b => { try { localStorage.setItem('rtbar.v2', JSON.stringify({ bar: b, queue: [], uid: null, start: { seed: b.seed, night: b.night }, kept: true })); } catch (e) {} }, late());
@@ -133,13 +133,13 @@ export async function making({ browser, base, ok, notes }, only) {
     }
     await page.evaluate(() => { __making.read.won = () => 3; }); await step(100, 5); const end = await info(); ok(end.calls < 130, say(end.calls + ' draw calls with the trophy up')); for (const k in over) ok(over[k] < 130, say(over[k] + ' draw calls in the ' + k));
     ok(!errs.length, say('page errors: ' + errs.join(' | '))); (notes || []).push(size + ': draw calls ' + bare + ' serving, ' + over.session + ' in a session, ' + over.awards + ' awards, ' + end.calls + ' with the trophy');
-    await context.close(); await real({ browser, base, ok }, size, vp);
+    await context.close(); if (part !== 'made') await real({ browser, base, ok }, size, vp);
   }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const require = createRequire(import.meta.url); let chromium = null; for (const p of ['playwright', '/opt/node22/lib/node_modules/playwright', '/root/node-tools/node_modules/playwright']) { try { chromium = require(p).chromium; break; } catch (e) {} }
   const s = await serve(0), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [], notes = [];
-  try { await making({ browser, base: 'http://localhost:' + s.port + '/bar/', ok: (c, t) => { if (!c) { bad.push(t); console.log('NO  ' + t); } return c; }, notes }, process.argv[2]); } finally { await browser.close(); await s.close(); }
+  try { await making({ browser, base: 'http://localhost:' + s.port + '/bar/', ok: (c, t) => { if (!c) { bad.push(t); console.log('NO  ' + t); } return c; }, notes }, process.argv[2], process.argv[3]); } finally { await browser.close(); await s.close(); }
   for (const n of notes) console.log(n); console.log(bad.length ? bad.length + ' wrong' : 'all good'); process.exit(bad.length ? 1 : 0);
 }
