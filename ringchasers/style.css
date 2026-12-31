@@ -382,3 +382,5 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 .dlp .mid.dec{position:relative;padding:14px 14px 16px;overflow-y:auto}.dlp .mid.dec .ask3{position:static;padding:0}.dlp .mid.dec .walk{min-height:50px;margin-top:8px}
 .few small{color:#ffc83a!important}
 .roslow .nm{font-size:14px;padding-right:7px}.roslow .nm>span:not(.rmk):not(.ovp){min-width:52px}.roslow .nm>.ct{right:-3px;top:-13px}.roslow .ft{display:none}
+/* the way into the club maker: the picture says it, and it is as wide as the orange key */
+.pal{flex:none;display:inline-block;aspect-ratio:26/22;background:center/100% 100% no-repeat;image-rendering:pixelated}.foot .k[data-edit]{flex:1 1 0;width:auto;max-width:none;display:flex;align-items:center;justify-content:center;gap:8px;padding-left:8px;padding-right:8px;font-size:18px;line-height:1.05;text-align:left}.foot .k[data-edit] span{width:68px}.foot .k[data-edit]+.go{flex:1 1 0;font-size:21px}

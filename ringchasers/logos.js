@@ -56,6 +56,8 @@ if (!root.document) return;
 const doc = root.document, held = {}, got = {}, wait = [], src = k => { const f = `assets/logos/${k}.webp`; return root.INLINE && INLINE[f] || `${f}?h=${LOGO_MAP[k].h}`; };
 const fetch1 = k => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = doc.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, im.width, im.height).data, o = new Uint8Array(im.width * im.height); for (let i = 0; i < o.length; i++) o[i] = Math.round(d[i * 4] / 20); held[k] = o; c.width = c.height = 0; ok(); }; im.onerror = no; im.src = src(k); });
 const load = k => got[k] || (got[k] = fetch1(k).catch(() => new Promise(r => setTimeout(r, 900)).then(() => fetch1(k))).then(() => { for (const w of wait.slice()) if (w.ks.every(q => held[q])) { wait.splice(wait.indexOf(w), 1); w.f(); } }, () => { got[k] = null; }));
+/* every piece there is, one at a time: fifty four pictures opened at once held the page */
+let round = 0; const gather = () => { if (round) return; round = 1; const l = Object.keys(LOGO_MAP).filter(k => !got[k]), go = () => { const k = l.shift(); if (!k) return; load(k).then(() => setTimeout(go, 16)); }; go(); };
 const ready = cl => pieces(cl).every(k => held[k]), need = (l, all) => Promise.all([...new Set([].concat(l || []).filter(Boolean).flatMap(pieces).concat(all ? Object.keys(LOGO_MAP) : []))].map(load));
 
 /* ---------- PAINTING ---------- */
@@ -68,24 +70,39 @@ function words(cl, l, z, s) {
   const t = cl.tx === 'name' && size(name) * k * z >= 1.15 ? name : abbr, px = size(t); if (px * k * z < .8) return null; const c = G(t), mid = []; for (let i = 0; i < c.length;) { let j = i; while (j < c.length && c[j].some(Boolean)) j++; for (let q = i; q < j; q++) mid[q] = (i + j) / 2; mid[j] = j + .5; i = j + 1; } return { g: c, mid, px, B, rows: l.p.rows, col: rgb(s.word) };
 }
 /* it all as numbers: a square of px by px, straight alpha. line: how thick the light line round it is, in pixels */
-function paint(cl0, px, o) {
+const run = g => { let r = g.next(); while (!r.done) r = g.next(); return r.value; }, paint = (...a) => run(paintIn(...a));
+/* the loops are plain functions and the one that stops between them (yield) only calls them: a loop inside it would run several times slower */
+function* paintIn(cl0, px, o) {
   const cl = of(cl0), s = shades(cl.m, cl.s), P = plan(cl, o.small), line = o.line == null ? Math.max(1, px * .016) : o.line, room = px - 2 * line, z = Math.min(room / P.box[2], room / P.box[3]), ox = (px - P.box[2] * z) / 2 - P.box[0] * z, oy = (px - P.box[3] * z) / 2 - P.box[1] * z, R = new Float32Array(px * px * 4);
   for (const l of P.L) {
     const D = held[l.k], C = inks(s), W = l.p.w, H = l.p.t, k = l.w / W * z, X = l.x * z + ox, Y = l.y * z + oy, x0 = Math.max(0, Math.floor(X)), y0 = Math.max(0, Math.floor(Y)), x1 = Math.min(px, Math.ceil(X + W * k)), y1 = Math.min(px, Math.ceil(Y + H * k)), word = words(cl, l, z, s);
     const at = word && ((u, v) => { const c = word.g, w = c.length * word.px, q = (u - (word.B[0] + word.B[2] - w) / 2) / word.px, i = Math.floor(q); if (i < 0 || i >= c.length) return false; const f = ((word.B[0] + word.B[2] - w) / 2 + word.mid[i] * word.px - word.B[0]) / (word.B[2] - word.B[0]) * (word.rows.length - 1), a = Math.max(0, Math.min(word.rows.length - 2, Math.floor(f))), m = j => (word.rows[Math.min(word.rows.length - 3, Math.max(2, j))][0] + word.rows[Math.min(word.rows.length - 3, Math.max(2, j))][1]) / 2, mid = m(a) + (m(a + 1) - m(a)) * (f - a), j = Math.floor((v - mid) / word.px + 2.5); return j >= 0 && j < 5 && c[i][j]; });
-    for (let y = y0; y < y1; y++) { const v0 = Math.max(0, (y - Y) / k), v1 = Math.min(H, (y + 1 - Y) / k); for (let x = x0; x < x1; x++) {
-      const u0 = Math.max(0, (x - X) / k), u1 = Math.min(W, (x + 1 - X) / k); let r = 0, g = 0, b = 0, a = 0; for (let v = Math.floor(v0); v < v1; v++) { const wy = Math.min(v1, v + 1) - Math.max(v0, v); if (wy <= 0) continue; for (let u = Math.floor(u0); u < u1; u++) { const q = D[v * W + u]; if (!q) continue; const m = wy * (Math.min(u1, u + 1) - Math.max(u0, u)); if (m <= 0) continue; const c = at && q === 11 && at(u + .5, v + .5) ? word.col : C[q - 1]; r += c[0] * m; g += c[1] * m; b += c[2] * m; a += m; } }
+    /* what each column covers of the piece, once: from which of its pixels, to which, and how much of the first and the last */
+    const span = (n0, n1, at0, size) => { const F = new Int32Array(n1 - n0), T = new Int32Array(n1 - n0), a = new Float64Array(n1 - n0), b = new Float64Array(n1 - n0); for (let i = n0; i < n1; i++) { const q = i - n0; a[q] = Math.max(0, (i - at0) / k); b[q] = Math.min(size, (i + 1 - at0) / k); F[q] = Math.floor(a[q]); T[q] = Math.ceil(b[q]); } return { F, T, a, b }; }, U = span(x0, x1, X, W), V = span(y0, y1, Y, H), col = new Float64Array(39); C.forEach((c, i) => { col[i * 3 + 3] = c[0]; col[i * 3 + 4] = c[1]; col[i * 3 + 5] = c[2]; }); if (word) { col[36] = word.col[0]; col[37] = word.col[1]; col[38] = word.col[2]; }
+    const rows = (from, to) => { for (let y = from; y < to; y++) { const j = y - y0, vf = V.F[j], vt = V.T[j], va = V.a[j], vb = V.b[j]; for (let x = x0; x < x1; x++) {
+      const i = x - x0, uf = U.F[i], ut = U.T[i], ua = U.a[i], ub = U.b[i]; let r = 0, g = 0, b = 0, a = 0; for (let v = vf; v < vt; v++) { const wy = (vb < v + 1 ? vb : v + 1) - (va > v ? va : v); if (wy <= 0) continue; for (let u = uf, o_ = v * W + uf; u < ut; u++, o_++) { let q = D[o_]; if (!q) continue; const m = wy * ((ub < u + 1 ? ub : u + 1) - (ua > u ? ua : u)); if (m <= 0) continue; if (word && q === 11 && at(u + .5, v + .5)) q = 12; q *= 3; r += col[q] * m; g += col[q + 1] * m; b += col[q + 2] * m; a += m; } }
       if (!a) continue; const n = Math.min(1, a * k * k), p = (y * px + x) * 4, h = 1 - n; R[p] = R[p] * h + r / a * n; R[p + 1] = R[p + 1] * h + g / a * n; R[p + 2] = R[p + 2] * h + b / a * n; R[p + 3] = R[p + 3] * h + n;
-    } }
+    } } }; for (let y = y0; y < y1; y += 48) { rows(y, Math.min(y1, y + 48)); yield; }
   }
-  /* THE LIGHT LINE ROUND IT ALL: the dark outline is lost on a dark wall, and this is what a badge on a dark jacket has. On a white page it is not seen at all */
-  if (line > 0) { const n = Math.ceil(line), c = rgb(o.edge || PAPER), A = new Float32Array(px * px), off = []; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const w = Math.min(1, line + .5 - Math.hypot(i, j)); if (w > 0) off.push([i, j, w]); }
-    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) { let m = 0; for (const [i, j, w] of off) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= px || Y >= px) continue; const q = R[(Y * px + X) * 4 + 3] * w; if (q > m) { m = q; if (m >= 1) break; } } A[y * px + x] = m; }
+  /* THE LIGHT LINE ROUND IT ALL: the dark outline is lost on a dark wall, and this is what a badge on a dark jacket has. On a white page it is not seen at all.
+     It goes out from the edge of the logo, and only from there. It used to be looked for round every pixel there is, 290 places each, and that was most of a second on every tap */
+  if (line > 0) { const n = Math.ceil(line), c = rgb(o.edge || PAPER), A = new Float32Array(px * px), off = []; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const w = Math.min(1, line + .5 - Math.hypot(i, j)); if (w > 0) off.push(i, j, w); }
+    const al = (x, y) => x < 0 || y < 0 || x >= px || y >= px ? 0 : R[(y * px + x) * 4 + 3];
+    const out = (from, to) => { for (let y = from; y < to; y++) for (let x = 0; x < px; x++) { const a = R[(y * px + x) * 4 + 3]; if (!a || a > .999 && al(x - 1, y) > .999 && al(x + 1, y) > .999 && al(x, y - 1) > .999 && al(x, y + 1) > .999) continue; for (let i = 0; i < off.length; i += 3) { const X = x + off[i], Y = y + off[i + 1]; if (X < 0 || Y < 0 || X >= px || Y >= px) continue; const q = a * off[i + 2], p = Y * px + X; if (q > A[p]) A[p] = q; } } }; for (let y = 0; y < px; y += 48) { out(y, Math.min(px, y + 48)); yield; }
     for (let i = 0; i < A.length; i++) { const p = i * 4, a = A[i] * (1 - R[p + 3]); if (a <= 0) continue; for (let q = 0; q < 3; q++) R[p + q] += c[q] * a; R[p + 3] += a; } }
   return R;
 }
 const shelf = root.PPL.shelf(9e5), id = (cl0, px, o) => { const cl = of(cl0); return [cl.m, cl.s, cl.em, o.small ? '' : cl.ex, !o.small && wordy(cl) ? cl.tx + cl.name + cl.abbr : '', px, o.line, o.edge].join(); };
-const onto = (c, cl, px, o) => { const R = paint(cl, px, o), g = c.getContext('2d'), im = g.createImageData(px, px), D = im.data; for (let i = 0; i < R.length; i += 4) { const a = R[i + 3]; if (!a) continue; D[i] = R[i] / a; D[i + 1] = R[i + 1] / a; D[i + 2] = R[i + 2] / a; D[i + 3] = a * 255; } g.putImageData(im, 0, 0); };
+const lay = (c, px, R) => { const g = c.getContext('2d'), im = g.createImageData(px, px), D = im.data; for (let i = 0; i < R.length; i += 4) { const a = R[i + 3]; if (!a) continue; D[i] = R[i] / a; D[i + 1] = R[i + 1] / a; D[i + 2] = R[i + 2] / a; D[i + 3] = a * 255; } g.putImageData(im, 0, 0); };
+function* ontoIn(c, cl, px, o) { const R = yield* paintIn(cl, px, o); yield; if (c.width !== px || c.height !== px) { c.width = px; c.height = px; } lay(c, px, R); }
+const onto = (c, cl, px, o) => run(ontoIn(c, cl, px, o));
+/* until its pieces are here */
+function* here(cl) { if (!ready(cl)) need(cl); while (!ready(cl)) yield 1; }
+/* THE SAME TWO WAYS, FOR A PAGE THAT IS BEING TAPPED: straight onto a canvas that is on the page and stays there. Nothing is kept, and no canvas is made. on: now, as small as you ask (it is drawn large). onIn: in slices */
+const px_ = v => Math.max(4, Math.round(v)), on = (c, cl, px, o) => { if (!ready(cl)) { need(cl); return false; } onto(c, cl, px_(px), o || {}); return true; };
+function* onIn(c, cl, px, o) { yield* here(cl); yield* ontoIn(c, cl, px_(px), o || {}); }
+/* what draw gives, made in slices and kept for it */
+function* drawIn(cl, px, o) { o = o || {}; px = px_(px); yield* here(cl); const key = id(cl, px, o); if (!shelf.get(key)) { const c = PPL.cv(px, px); yield* ontoIn(c, cl, px, o); shelf.set(key, c); } }
 function draw(cl, px, o) {
   o = o || {}; px = Math.max(4, Math.round(px)); const key = id(cl, px, o), had = shelf.get(key); if (had && had.width) return had; const c = PPL.cv(px, px);
   if (ready(cl)) onto(c, cl, px, o); else { c.late = []; const cl1 = { ...of(cl) }; wait.push({ ks: pieces(cl1), f: () => { onto(c, cl1, px, o); for (const k of c.late) if (k.width) { const g = k.getContext('2d'); g.clearRect(0, 0, k.width, k.height); g.drawImage(c, 0, 0, k.width, k.height); } c.late = null; } }); need(cl1); }
@@ -95,13 +112,18 @@ function draw(cl, px, o) {
 const flats = {}; const flat = (cl, n, o) => { const k = id(cl, n, o); if (flats[k]) return flats[k]; if (!ready(cl)) return null; const l = Object.keys(flats); if (l.length > 5) delete flats[l[0]]; return flats[k] = paint(cl, n, o); };
 const at = (cl, u, v, n, o) => { n = n || 64; if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return null; const R = flat(cl, n, o || {}); if (!R) return null; const p = (Math.floor(v * n) * n + Math.floor(u * n)) * 4, a = R[p + 3]; return a < .04 ? null : [R[p] / a, R[p + 1] / a, R[p + 2] / a, a]; };
 /* THE MIDDLE OF THE COURT: the logo laid down on it, as wide as w in the court's own pixels and squeezed by k, at n of the screen's pixels to one, with the boards showing through a little. sc: how much wide things grow a pixel nearer */
-const floor = (cl, w, k, sc, n) => { const N = Math.round(w * n), key = ['floor', id(cl, N, {}), k.toFixed(3), sc, n].join(), had = shelf.get(key); if (had && had.width) return had; if (!ready(cl)) { need(cl); return null; } const H = Math.round(N * k), W = Math.ceil(N * (1 + sc * H / n / 2) / 2) * 2, c = PPL.cv(W, H), g = c.getContext('2d'), s = PPL.cv(N, N); onto(s, cl, N, {}); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.globalAlpha = .93; for (let y = 0; y < H; y++) { const z = N * (1 + sc * (y - H / 2) / n); g.drawImage(s, 0, y / H * N, N, N / H, (W - z) / 2, y, z, 1); } s.width = s.height = 0; return shelf.set(key, c); };
+function* floorIn(cl, w, k, sc, n) { const N = Math.round(w * n), key = ['floor', id(cl, N, {}), k.toFixed(3), sc, n].join(), had = shelf.get(key); if (had && had.width) return had; if (!ready(cl)) { need(cl); return null; } const H = Math.round(N * k), W = Math.ceil(N * (1 + sc * H / n / 2) / 2) * 2, c = PPL.cv(W, H), g = c.getContext('2d'), s = PPL.cv(N, N); yield* ontoIn(s, cl, N, {}); yield; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.globalAlpha = .93; for (let y = 0; y < H; y++) { const z = N * (1 + sc * (y - H / 2) / n); g.drawImage(s, 0, y / H * N, N, N / H, (W - z) / 2, y, z, 1); } s.width = s.height = 0; return shelf.set(key, c); }
+const floor = (...a) => run(floorIn(...a));
 /* A SHIRT, laid flat, with the logo on the chest and the number moved down under it. u: a uniform out of kits.js. px: how wide */
 const pixels = q => { const c = PPL.cv(q.width, q.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(q, 0, 0); const d = g.getImageData(0, 0, c.width, c.height); c.width = c.height = 0; return d; };
-const shirt = (cl, u, no, px) => {
-  const key = ['shirt', id(cl, px, { small: 1 }), u.c, u.t, u.st.id, no, ready(cl)].join(), had = shelf.get(key); if (had && had.width) return had; const z = px / 26, a = COURT.heldUp(u, no, z), e = COURT.heldUp(u, '', z), W = a.width, H = a.height, c = PPL.cv(W, H), g = c.getContext('2d'), A = pixels(a).data, E = pixels(e), D = E.data, B = D.slice(), dy = Math.round(H * .2), l = Math.round(px * .34);
-  for (let y = 0; y + dy < H; y++) for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, q = p + dy * W * 4; if (A[p] !== B[p] || A[p + 1] !== B[p + 1] || A[p + 2] !== B[p + 2]) { D[q] = A[p]; D[q + 1] = A[p + 1]; D[q + 2] = A[p + 2]; } } g.putImageData(E, 0, 0);
-  const on = q => g.drawImage(q, Math.round((W - l) / 2), Math.round(H * .15)), q = draw(cl, l, { small: 1 }); if (!q.late) on(q); else { c.late = []; need(cl).then(() => { if (q.late || !c.width) return; on(q); for (const k of c.late) if (k.width) k.getContext('2d').drawImage(c, 0, 0); c.late = null; }); } return shelf.set(key, c);
+/* the shirt with its number moved down. The last one is kept as numbers: while you try logos it is the same shirt */
+let last = {}; const plainShirt = (u, no, px) => {
+  const k = [u.c, u.n, u.t, u.st.id, no, px].join(); if (last.k === k) return last.E; const z = px / 26, a = COURT.heldUp(u, no, z), e = COURT.heldUp(u, '', z), W = a.width, H = a.height, A = pixels(a).data, E = pixels(e), D = E.data, B = D.slice(), dy = Math.round(H * .2);
+  for (let y = 0; y + dy < H; y++) for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, q = p + dy * W * 4; if (A[p] !== B[p] || A[p + 1] !== B[p + 1] || A[p + 2] !== B[p + 2]) { D[q] = A[p]; D[q + 1] = A[p + 1]; D[q + 2] = A[p + 2]; } } last = { k, E }; return E;
 };
-Object.assign(LOGO, { floor, shirt, need, ready, load, draw, at });
+const shirt = (cl, u, no, px) => {
+  const key = ['shirt', id(cl, px, { small: 1 }), u.c, u.t, u.st.id, no, ready(cl)].join(), had = shelf.get(key); if (had && had.width) return had; const E = plainShirt(u, no, px), W = E.width, H = E.height, c = PPL.cv(W, H), g = c.getContext('2d'), l = Math.round(px * .34); g.putImageData(E, 0, 0);
+  const sew = q => g.drawImage(q, Math.round((W - l) / 2), Math.round(H * .15)), q = draw(cl, l, { small: 1 }); if (!q.late) sew(q); else { c.late = []; need(cl).then(() => { if (q.late || !c.width) return; sew(q); for (const k of c.late) if (k.width) k.getContext('2d').drawImage(c, 0, 0); c.late = null; }); } return shelf.set(key, c);
+};
+Object.assign(LOGO, { floor, floorIn, shirt, on, onIn, drawIn, here, gather, need, ready, load, draw, at });
 })(typeof window !== 'undefined' ? window : globalThis);
