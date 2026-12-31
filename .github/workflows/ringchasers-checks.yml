@@ -87,6 +87,16 @@ jobs:
           node-version: '22'
       - run: node ringchasers/tools/draft.mjs
 
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/market.mjs
+
   world:
     runs-on: ubuntu-latest
     timeout-minutes: 10
