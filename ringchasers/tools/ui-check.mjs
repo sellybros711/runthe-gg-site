@@ -29,7 +29,7 @@ const LOOK = () => {
     const r = document.createRange(); r.selectNodeContents(n); for (const q of r.getClientRects()) if (q.width && !e.closest('.roll,.rail,.pros,.beam') && (q.left < app.left - 1 || q.right > app.right + 1)) { say('side', e, Math.round(Math.max(app.left - q.left, q.right - app.right)) + ' px'); break; } }
   for (const e of all.filter(e => e.matches('button,.card,.mat') && vis(e) && !e.closest('.roll,.rail,.pros'))) { const r = e.getBoundingClientRect(); if (r.left < app.left - 1 || r.right > app.right + 1) say('side', e, 'the whole of it'); }
   /* colors */
-  for (const e of all) { if (!vis(e) || !RGB.includes(getComputedStyle(e).backgroundColor)) continue; let q = e, ok = false; for (let i = 0; i < 4 && q && !ok; i++, q = q.parentElement) ok = !!q.querySelector('svg') || q.matches('.dt,.show') || NAMES.some(k => q.textContent.includes(k)); if (!ok && !e.closest('.dt,.slot,.show')) say('color', e, 'no picture and no name'); }
+  for (const e of all) { if (!vis(e) || !RGB.includes(getComputedStyle(e).backgroundColor)) continue; let q = e, ok = false; for (let i = 0; i < 4 && q && !ok; i++, q = q.parentElement) ok = !!q.querySelector('svg,.ct,.ci') || q.matches('.dt,.show') || NAMES.some(k => q.textContent.includes(k)); if (!ok && !e.closest('.dt,.slot,.show')) say('color', e, 'no picture and no name'); }
   /* banners */
   const S = UI.S; for (const e of all) if (vis(e) && (/\b(beam|banner)\b/.test(e.className) && !(S && S.titles) || /polygon/.test(getComputedStyle(e).clipPath) || e.matches('.bnr') && !(page.matches('.champ') && S && S.titles))) say('banner', e);
   /* the name of the page you are on, and what you can spend */
