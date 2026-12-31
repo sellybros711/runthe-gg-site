@@ -1,6 +1,6 @@
 /* Run The Pub: real bottles, and the bottles your bar actually has. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { backlit } from './look.js?v=45';
+import { backlit } from './look.js?v=46';
 
 /* a profile is [radius (WHY.md) */
 export const STYLES = {

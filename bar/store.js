@@ -1,7 +1,7 @@
 /* Run The Pub: where a bar is kept.
  *
  * SIGNED IN, THE SERVER OWNS THE BAR. (WHY.md) */
-import { newBar, upgradeBar, giftPiece } from './sim.js?v=143';
+import { newBar, upgradeBar, giftPiece } from './sim.js?v=144';
 
 export const KEY = 'rtbar.v2', OLD_KEY = 'rtbar.v1', BACKUP_KEY = 'rtbar.prev';
 export const QUEUE_MAX = 150;

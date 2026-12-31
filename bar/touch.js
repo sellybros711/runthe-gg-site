@@ -5,8 +5,8 @@
  * alone, so a test can ask it. `createGlow` finds each thing's shape as the camera sees it and draws the light round it, all of them in one draw call.
  * `play.js` asks for this file, puts the little names over the glow, and sends the commands. Nothing here changes a night. */
 import * as THREE from './three.min.js?v=1';
-import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow, asksNow } from './sim.js?v=143';
-import { placeOf } from './map.js?v=74';
+import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow, asksNow } from './sim.js?v=144';
+import { placeOf } from './map.js?v=75';
 
 /* somebody has left it to you and you have not picked: nothing is lit or counted for them, or the room would give the answer away */
 const yours = (p) => asksNow(p) && !p.ch.d && !!p.ch.best;

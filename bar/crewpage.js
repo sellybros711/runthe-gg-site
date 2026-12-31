@@ -3,7 +3,7 @@
  * their job and level, their skills, their pay, then what you can do. TRAINING is on that page: pick one thing, pay, watch, and their skills go up.
  *
  * `staff.js` asks for this file and lends it what it has. Every number is the game's own (`trainList`, `trainNot` and `S.tr` in sim.js). */
-import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=143';
+import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=144';
 
 /* what a skill is for, in that job */
 export const FOR = {

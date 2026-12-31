@@ -3,9 +3,9 @@
  * The rules are `lab.js` and `sim.js`. This sends `choice` and draws what came of it. It never says how well a drink fits: its flavor and its parts are the clue.
  *
  * `play.js` asks for this file with the shop's pages. Until it is here a guest like that is any other guest. `lent` is the night and the page's helpers. */
-import { command, asksNow, glassFor } from './sim.js?v=143';
-import { late } from './late.js?v=12';
-const R = await late('./lab.js?v=29');
+import { command, asksNow, glassFor } from './sim.js?v=144';
+import { late } from './late.js?v=13';
+const R = await late('./lab.js?v=30');
 
 const FACE = (d) => '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#ffd27a" stroke="#4a2410" stroke-width="3"/><path d="M10 40a24 24 0 0 0 44 0 28 28 0 0 1-44 0z" fill="#f0a030" opacity=".55"/>' + d + '</svg>';
 /* what they make of it: wide of it, near, and that is the one */
@@ -156,10 +156,9 @@ export function createChoice(lent) {
   const pops = [];
   function answer(f) {
     const p = patron(f.id), k = f.fit, tip = Math.round(f.tip); if (p) {
-      const e = document.createElement('div'); e.className = 'chAns f' + k; e.innerHTML = FACES[k] + '<b>' + (k === 2 ? 'Big tip! +' + money(tip) : k ? 'Close!' + (tip ? ' +' + money(tip) : '') : 'No tip') + '</b>'; over.appendChild(e); pops.push({ e, id: f.id, x: f.x, y: f.y, t: performance.now(), at: performance.now(), w: e.offsetWidth, h: e.offsetHeight, k, lit: false });
-    }
+      const e = document.createElement('div'); e.className = 'chAns f' + k; e.innerHTML = FACES[k] + '<b>' + (k === 2 ? 'Big tip! +' + money(tip) : k ? 'Close!' + (tip ? ' +' + money(tip) : '') : 'No tip') + '</b>'; over.appendChild(e); pops.push({ e, id: f.id, x: f.x, y: f.y, t: performance.now(), at: performance.now(), w: e.offsetWidth, h: e.offsetHeight, k, lit: false, f });
+    } else if (f.reg) mate(f);
     if (k === 2) { sound.cheer(); sound.coin(); buzz([10, 40, 10, 40, 18]); } else if (k) sound.ding(); else { sound.oops(); buzz(20); }
-    if (f.reg) setTimeout(mate, 3000, f);   // the face first, then the card where it was
   }
   function mate(f) { sound.ding(); toast('<img alt="" src="' + (snap.get(key(f.who)) || '') + '">', WHO[f.who] + ' is a regular now!', 'You got it right ' + C.hits + ' times. ' + first(WHO[f.who]) + ' tips ' + Math.round((C.regular - 1) * 100) + '% more from here on.', 'mate', 4.2); }
   const a = {};
@@ -168,7 +167,8 @@ export function createChoice(lent) {
     const now = performance.now();
     for (let i = pops.length; i--;) {
       const o = pops[i], p = patron(o.id); if (!clear) o.t += now - o.at; o.at = now;   /* behind a pour it waits, so it is never missed */
-      const age = now - o.t; if (age > 3300) { o.e.remove(); pops.splice(i, 1); continue; } if (age > 3000) o.e.classList.add('bye');
+      const age = now - o.t; if (age > 3000 && !o.bye) { o.bye = true; o.e.classList.add('bye'); if (o.f.reg) mate(o.f); }   /* the face first, then the card where it was */
+      if (age > 3300) { o.e.remove(); pops.splice(i, 1); continue; }
       if (p) { renderer.where('p' + p.id, p.x, p.y, q); o.x = q.x; o.y = q.y; } renderer.project(o.x, o.y, 1.95, a); o.e.style.visibility = clear ? '' : 'hidden';
       const x = Math.max(o.w / 2 + 6, Math.min(innerWidth - o.w / 2 - 6, a.x)), y = Math.max(lent.top() + o.h + 6, a.y); o.e.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-100%)';
       if (!o.lit) { o.lit = true; if (o.k === 2) { sparkle(over, x, y - o.h * 0.6, 16, 90); setTimeout(() => sparkle(over, x, y - o.h * 0.6, 10, 60), 420); } }
