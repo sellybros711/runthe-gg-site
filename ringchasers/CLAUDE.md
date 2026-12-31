@@ -72,6 +72,10 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The floor is a true one**, 94 by 50 feet at `FT`, and both corners of the arc have room for a man. The camera shows the whole end being attacked at 390 and 375 wide. `tools/spacing.mjs` holds it.
 - **The booth never makes a number up.** Every line is in `booth.js`, ours, with slots that the game fills. It names no level and no points a night: it talks basketball. What a way to play is called up there is `CALLED`, and what it says when a name shows on a trip is `SHOWS`.
   Two people a run, out of ten. No real broadcaster, no real catchphrase. A line stays up long enough to read, and at higher speed there are fewer lines, not faster ones.
+- **What a man has done tonight is asked in one place, `box.js`.** The game knows how a trip ends before it is shown, so no page reads a man's line off the game. A trip is handed in when it is played (`took`), and each piece is let go
+  when it happens on the floor: points when the ball goes in, a rebound when he has it. The scoreboard's fouls and timeouts come from there too. "On the court", the stat sheet and the cards a decision is made on are drawn there and nowhere else.
+  The men add up to the score on every frame, and at the horn to the box the season's averages are made of (`X.tally`). No threes before `LINE_YEAR`. Run `node tools/box.mjs <url>` after a change.
+- **A decision comes down over the panel and the crowd** (`.pcall`), never over the ball or the booth. The odds are a bar and a word (`HOW`), and both come from `q.p`. No card reacts for its first half second. The stat sheet stops the game while it is open.
 - **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
@@ -174,6 +178,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     and tiny it is the emblem alone. The art is the owner's and does not ship: `tools/logos.py <folder>` cuts it into `assets/logos/` and writes `logo-map.js`. Never edit those by hand.
     A page loads only the pieces it shows (`LOGO.need`), the maker loads them all. Its colors are `TINT`, not the shirt's. A real club has no logo.
     An old emblem goes through `OLD`: never drop a key. The names in `EMBLEM` are no real club's. After a change run `node tools/logos.mjs`.
+  - **Nothing in the maker is painted inside a tap.** It goes through `PPL.slowly` in slices, onto the canvas already on the page. A man comes from the painters (`UI.sitIn`). It froze the owner's iPhone when every tap painted everything. `node tools/maker.mjs <url>` holds it.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
