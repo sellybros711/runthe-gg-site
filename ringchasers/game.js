@@ -78,12 +78,12 @@ const NOLINE = .13;   // before the line a man left open is only two points, so 
 const COST = { orb: .025, rim: .018, out: .015, run: .6, myrim: .023, legs: .009 };
 /* a man for a night */
 const suit = (m, k, y) => ({ m, k, kind: sort(m), h: inches(m, y), ft: line(m), u: Math.pow(Math.max(2.5, m.pts + 3), .86) * (k > 4 ? .9 : 1), rl: root.ROLES ? root.ROLES.kit(m, y) : null, pf: 0, pts: 0, fg: 0, fga: 0, fta: 0, ftm: 0, reb: 0, ast: 0, stl: 0, blk: 0, run: 0, gone: 0 });
-/* A CLUB FOR A NIGHT. men: the five in their places and then the bench. can: how well it runs each thing, 0 to 1 (SIM.runs, and nothing else says so). def: what it guards in. lean: what they go to more tonight.
+/* A CLUB FOR A NIGHT. men: the five in their places and then the five behind them. sl: the place of each (0 to 4, and 5 to 7 for a backup guard, forward or big). lv: the minutes of each, -1 light, 1 full. can: how well it runs each thing, 0 to 1 (SIM.runs, and nothing else says so). def: what it guards in. lean: what they go to more tonight.
    pk: what their name puts on the floor, { step: how strongly }. sig: a set of their own { n, set }. cost: what the bench gave up tonight to take something away (COST) */
-const RUNS = .7, POWER = 1.15, LEANED = 2, OFFS = ['brk', 'half', 'pnr', 'post', 'three'];
+const BENCH_W = .54, RUNS = .7, POWER = 1.15, LEANED = 2, OFFS = ['brk', 'half', 'pnr', 'post', 'three'];
 function side(o, year, era) {
   const E = eraOf(year);
-  const P = o.men.map((m, k) => suit(m, k, year)); if (root.ROLES) root.ROLES.dress(P); const five = P.slice(0, 5), sum = P.reduce((a, p) => a + p.u, 0), av = f => P.reduce((a, p) => a + p.u * f(p), 0) / sum, mix = OFFS.map(s => Math.pow(Math.max(.07, o.can[s] * era(s, year)), POWER) * (o.lean && o.lean.includes(s) ? LEANED : 1)), tot = mix.reduce((a, b) => a + b, 0);
+  const P = o.men.map((m, k) => { const p = suit(m, k, year); p.sl = o.sl ? o.sl[k] : k; p.lv = o.lv && o.lv[k] || 0; p.w = p.u * (k > 4 ? BENCH_W : 1); return p; }); if (root.ROLES) root.ROLES.dress(P); const five = P.slice(0, 5), sum = P.reduce((a, p) => a + p.w, 0), av = f => P.reduce((a, p) => a + p.w * f(p), 0) / sum, mix = OFFS.map(s => Math.pow(Math.max(.07, o.can[s] * era(s, year)), POWER) * (o.lean && o.lean.includes(s) ? LEANED : 1)), tot = mix.reduce((a, b) => a + b, 0);
   /* a break is an easier two than a post up. So what a club runs a lot of is taken back out here, evenly, from all of it */
   const wt = mix.map((m, i) => m * (i ? 1 : RUNS)), all = wt.reduce((a, b) => a + b, 0), tilt = E.v ? wt.reduce((a, w, i) => a + w * E.v[i], 0) / all : 0;
   const pk = {}, on_ = {}; for (const k in o.pk || {}) { on_[k] = o.pk[k]; pk[k] = o.pk[k] * tuned(k, year); }
@@ -93,15 +93,22 @@ function side(o, year, era) {
 function open(r, year, era, us, th, edge, close) { const tip = r() < .5 ? 0 : 1; return { r, year, E: eraOf(year), T: [side(us, year, era), side(th, year, era)], edge, close: close || 0, q: 1, t: 720, s: tip, first: tip, live: 0, orb: 0, out: 0, dead: 1, aft: 0, clu: 0, over: 0, boost: 1, wait: null, shift: -1, late: { up3: 0, chase: 0, chased: 0, got: 0 }, slack: 0 }; }
 const copy = G => ({ ...G, late: { ...G.late }, T: G.T.map(T => { const M = new Map(T.P.map(p => [p, { ...p }])); return { ...T, P: T.P.map(p => M.get(p)), on: T.on.map(p => M.get(p)), five: T.five.map(p => M.get(p)), star: M.get(T.star), stop: M.get(T.stop), hot: T.hot ? M.get(T.hot) : null, log: {}, st: { ...T.st }, sys: Object.fromEntries(Object.entries(T.sys).map(([k, v]) => [k, v.slice()])), shots: {}, sets: {} }; }) });
 
-/* WHO IS OUT THERE. The five start and finish each half, and the bench gets its minutes in between. Five fouls and a man sits until the last two minutes. Six and he is done.
+/* WHO IS OUT THERE. The five start and finish each half, and the bench gets its minutes in between: who rests when is sits() in rotation.js, by the minutes he was given. A man goes in where he is listed. When only another starter can cover the spot, that one moves over.
+   Somebody plays out of position only when nobody is left who can play there. Five fouls and a man sits until the last two minutes. Six and he is done.
    A club in front at the end puts its free throw shooters on the floor */
 const SIT = 5, OUT = 6, BACK = 120;
 function lineup(G, force, live) {
   const h = G.q < 4 ? (G.q - 1) * 2 + (G.t > 360 ? 0 : 1) : G.q === 4 ? G.t > 480 ? 6 : 7 : 8; if (h === G.shift && !force || live && G.q >= 4) return; G.shift = h; const deep = h === 1 || h === 2 || h === 5 || h === 6; G.deep = deep;
   for (let s = 0; s < 2; s++) { const T = G.T[s], lead = T.pts - G.T[1 - s].pts, end = G.q >= 4 && G.t <= BACK, able = p => p.pf < OUT && (p.pf < SIT || end); let on = T.five.slice();
-    if (deep) for (let i = 0; i < 3; i++) { const b = T.P[5 + i]; if (b && able(b)) on[(i * 2 + h) % 5] = b; }
-    for (let k = 0; k < 5; k++) if (!able(on[k])) { const l = T.P.filter(p => !on.includes(p) && able(p)); l.sort((a, b) => (b.m.o - (b.kind === on[k].kind ? 0 : 5)) - (a.m.o - (a.kind === on[k].kind ? 0 : 5))); if (l[0]) on[k] = l[0]; }
-    if (G.q >= 4 && G.t < 50 && lead > 0 && lead < 11) { const k = [0, 1, 2, 3, 4].sort((a, b) => on[a].ft - on[b].ft)[0], l = T.P.filter(p => !on.includes(p) && able(p)).sort((a, b) => b.ft - a.ft)[0]; if (l && l.ft > on[k].ft + .07) on[k] = l; }
+    const RT = root.ROTA, can = (p, k) => RT.legal(p.m, k), w = RT.WINDOWS.indexOf(h), free = k => T.P.filter(p => !on.includes(p) && able(p) && can(p, k)), own = (p, k) => p.sl < 5 ? 0 : RT.GROUPS[p.sl - 5].at[0] === k || RT.GROUPS[p.sl - 5].at[1] === k && (p.sl < 7 || !can(p, 4)) ? 1 : 0;
+    /* turn: in a rest, the men of that group take turns, a man on full minutes first and one on light minutes last. Otherwise the best man goes in */
+    const next = (k, turn) => { let l = free(k); if (!l.length) return null; if (!turn) return l.sort((a, b) => b.m.o - a.m.o)[0]; const o = l.filter(p => own(p, k)); if (o.length) l = o; const top = Math.max(...l.map(p => p.lv)); l = l.filter(p => p.lv === top).sort((a, b) => b.m.o - a.m.o); return l[(w >> 1) % l.length]; };
+    const swap = (k, turn, must) => { const b = next(k, turn); if (b) { on[k] = b; return; } for (let j = 0; j < 5; j++) { if (j === k || !able(on[j]) || !can(on[j], k)) continue; const c = next(j, turn); if (c) { on[k] = on[j]; on[j] = c; return; } } if (must) { const l = T.P.filter(p => !on.includes(p) && able(p)).sort((a, b) => b.m.o - RT.off(b.m, k) - a.m.o + RT.off(a.m, k)); if (l[0]) on[k] = l[0]; } };
+    if (deep) [0, 1, 2, 3, 4].filter(k => RT.sits(k, T.five[k].lv, h)).map(k => [k, free(k).length]).sort((a, b) => a[1] - b[1]).forEach(([k]) => { const m = T.five[k], at = on.indexOf(m); if (at >= 0) swap(at, 1); });
+    for (let k = 0; k < 5; k++) if (!able(on[k])) swap(k, 0, 1);
+    /* still a man out of position: every way to seat whoever is left is tried before that is allowed */
+    if (on.some((p, k) => !can(p, k))) { const l = T.P.filter(able), M = new Map(l.map(p => [p.m, p])), q = l.length > 4 && RT.seats(l.map(p => p.m), (m, k) => m.o - RT.off(m, k) + (on.includes(M.get(m)) ? 20 : 0)); if (q && q.filter((m, k) => !RT.legal(m, k)).length < on.filter((p, k) => !can(p, k)).length) on = q.map(m => M.get(m)); }
+    if (G.q >= 4 && G.t < 50 && lead > 0 && lead < 11) { const k = [0, 1, 2, 3, 4].sort((a, b) => on[a].ft - on[b].ft)[0], l = free(k).sort((a, b) => b.ft - a.ft)[0]; if (l && l.ft > on[k].ft + .07) on[k] = l; }
     T.on = on; }
 }
 /* T: the club that has been fouling. Its next foul is two free throws: the fifth of a quarter, or the second inside two minutes */

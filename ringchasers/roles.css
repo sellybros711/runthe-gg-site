@@ -22,5 +22,4 @@
 /* the page */
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}.rcell{justify-content:flex-start;gap:10px;min-width:0;padding:6px 9px 11px;text-align:left}.rcell>span{min-width:0}.rcell b{display:block;font:800 15px/1.15 var(--t)}.rcell small{overflow:hidden;text-overflow:clip}.rcell.rare{box-shadow:inset 0 0 0 2px var(--gold),inset 0 -5px var(--lip),var(--edge)}.rblank{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:10px}.rblank i{height:42px;border-radius:var(--r1);border:2px dashed var(--line);background:rgba(0,0,0,.2)}.rdr{grid-template-columns:1fr 1fr;padding:4px;gap:2px}.rwy{line-height:2!important}
 /* room for it: his mark over a name on the rail, and his role on his card on a short phone */
-.bm .rmk{top:-15px}.rail{padding-top:17px;padding-bottom:9px}
-@media(max-height:740px){.bench{padding-top:7px}.rail{padding-top:16px;padding-bottom:6px}.man .rcard{margin-top:8px;padding:7px 11px 8px}.man .rcard p{margin-top:4px;font-size:14px;line-height:1.3}.man .pt{padding:6px 13px}.man .sks{gap:6px;margin-top:9px}.man .s.en,.man .dl2{margin-top:6px;padding-top:6px}}
+@media(max-height:740px){.man .rcard{margin-top:8px;padding:7px 11px 8px}.man .rcard p{margin-top:4px;font-size:14px;line-height:1.3}.man .pt{padding:6px 13px}.man .sks{gap:6px;margin-top:9px}.man .s.en,.man .dl2{margin-top:6px;padding-top:6px}}

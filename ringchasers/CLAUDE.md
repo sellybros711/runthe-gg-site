@@ -29,8 +29,16 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   A star says a year ahead that he stops (`S.last`). Only an injury costs him a long time. After a change run `node tools/world.mjs`, then `node tools/promises.js bands`.
 - **The league lives without you** (`clubs.js`): each club has a plan (`PLANS`) and a made up GM with a style (`STYLES`). It keeps, signs, trades and lets go by them. Never a real executive's name. A page asks `WORLD.clubs`, `club`, `moves`, `free`, `hurt`, `farewells`, `champs` and `deal`, and never reads the save.
   - **`tools/world.mjs` holds 50 seasons beside the real ones.** Its tolerances (`OK`) are what we think is close enough. Change the world to fit them, never them to fit the world.
-- **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
-  steps out of position unless the roster forces it.
+- **The best lineup is the highest rated men** (the owner's call). Every automatic five goes through `pickFive` (`bestFive`, `mend`, `slotIn`): the highest sum of what each man is rated at his spot (`rated`). Tired legs and how they fit only choose between two as good as each other.
+  A man with a higher number than a starter has a reason on the page in a few words (`whySits`).
+- **Two taps swap two men** (the owner's words). Tap one, and everybody he cannot swap with is gray. Tap a bright one and they swap. Dragging is the extra way. All ten are in view on every phone, with nothing to roll. After a change run `node tools/drag.mjs <url>`: real touches.
+- **Nobody is worn out for no reason** (the owner's call). Normal minutes and an ordinary practice never wear a starter out. Full minutes for long, heavy practices and the playoffs do, and he is Tired first (`TIRED`, `WORN`).
+- **A man plays only where he is listed** (`rotation.js`, the owner's call): `DRAFT.places`, main position first. What it costs is `DROP`. Anywhere else is an emergency, only when nobody healthy can play there (`LOST`), and the page says so. A hand moves men with `move`, never by writing `S.five`.
+- **Ten men play**: five starters, two backup guards, two forwards, a big (`subs`). `S.sub` is what the player chose, and every hole fills itself. Other clubs play ten too. The rest of the roster does not play.
+- **Minutes, not long absences** (the owner's call): `m.mn` is light, normal or full, and nothing is auto (light when worn out). It costs strength in `blend`, gives energy in `drain`, and is what the floor does (`sits`, `lineup` in `game.js`). The minutes that count are the ones he had when the games were played (`at.mins`).
+  The cheap ways back are `EASY`: a night off (that game is played without him), no drills (he learns nothing), the trainer (money, one man a stretch for each level). After a change run `node tools/rotation.mjs`.
+- **An injury always matters** (the owner's call): never a small one. The least is a stretch (`LONG` in `sim.js`, `HURT` in `careers.js`), at most one new one of yours a stretch, and tired men on full minutes get most of them.
+  It is told once, on its own page (`FLOW.struck`), with the time out that is played (`hurtSay`, `backSay`) and one key to somebody else (`[data-replace]`, `FLOW.replace(m)`). Nobody tells it again as news. The tools hold it in `rotation.mjs`.
 - **Practice builds who the team is.** Drills work at a way to play (`S.sys`, hidden, 0 to 10), the five hold it down (`caps`), and the best of them becomes the club's
   name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Well known, Feared. The player sees the name, the stripes, the team
   strengths and words. On screen it is the team's **identity** (the side is its second identity), never its "name": a new player reads that as the club's. Before there is one it says "No identity yet", in gray, and what is closest is hollow (`pillYet`). **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
@@ -42,7 +50,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   and what they were worth against the same trips without it. A game it won is one won by no more than that (`swung`). A page says counts, never points.
 - **Every club has a name too** (`SIM.who(S, team)`), each season, from its real men. A name has two that answer it (`ans`), and they take some of it.
 - **One thing to change before a big night and in a series:** play our game, or stop their strength (`choice`, `away`, `COST`). It costs something real, homework makes it better, and it works less once seen.
-- **Team OVR is `SIM.overall`**: the best eight, whole numbers, and what they play like on tired legs. Show it wherever two clubs are compared.
+- **Team OVR is `SIM.overall`**: the best ten, whole numbers, and what they play like on tired legs. Show it wherever two clubs are compared.
 - **Every game is played by one set of odds.** `trip()` in `game.js` plays every trip of every game the club is in: the calendar, a series, the
   night you watch. `sim.js` hands it one number, points a night, and it only spends that. Who shoots, who is fouled and who makes his free throws moves points
   between men and minutes and never adds any. The one thing that does is a club's name (`PERK`). Never decide a result in `night.js`, `flow.js` or the booth. After a change to a shot, a set or a foul run `node tools/games.js`:
@@ -125,6 +133,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **A man is drawn at the size he is shown** (`fineOf` for a stage, `real` in `ui.js` for a card), never stretched. `PPL.person` does
   the same for a coach or a fan.
 - **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
+- **The arena is eight pieces** (`arena.js`, `S.house`), each with one small rule and one number. Its cost, its effect and the words for it are in that table and nowhere else. `S.arena` (0 to 2) is only the size, worked out from the upper deck. `arena-page.js` sells them, `stands.js` draws the building and the big board, `crowd.js` the people. Every place that draws an arena takes `house`. A piece may never be worth more than a man: run `node tools/bot.js` with `ARENA=0` and `ARENA=first` after a change.
+- **The crowd and the board know what you know.** They hear of a shot from `O.saw` in `night.js`, when it goes up and when it is down, and never look at the result before. `node tools/arena.mjs <url>` holds that, the pieces and the old saves.
 - **You are the GM. People in your club tell you what happened** (`voices.js`, the owner's ask): your head coach (practice and the
   court), the club owner (money and the town, one of four tempers per run) and your star (the room). The scout, the trainer and the
   writers, now and then. Our frame, our people, our words.
@@ -208,8 +218,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **The draft board** is one sheet with every pick, first to last. A pick that was called shows the man and where he really went, one to come only who holds it. The night waits while it is open, and it saves nothing.
   - **How many you have at each position is `depth.js`, on every page that asks.** `DEPTH.strip(S, men)` is the five chips, `DEPTH.sheet(S, men, opts)` the roster behind them, `DEPTH.count(S, men)` the rule (in the file's head). `men` is who would be there after the choices made so far. No page counts positions its own way.
   - **Scouting trips** (`SCOUT.look`): a few a season, sent from a man's report, from the office door or before the lottery starts. A trip is saved at once.
-  - Positions (`DRAFT.places`) are data. The lineup rules do not ask for them yet. The owner's corrections go in `tools/positions-hand.mjs`.
-- **Files own one thing.** Rules: `sim.js`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. How many at each position: `depth.js` and `depth.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+  - Positions (`DRAFT.places`) are data, and the lineup rules ask for them. The owner's corrections go in `tools/positions-hand.mjs`.
+- **Files own one thing.** Rules: `sim.js`. Who may play where, the ten, minutes and energy: `rotation.js`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. How many at each position: `depth.js` and `depth.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
 **Stamp before every commit:** `node tools/stamp.mjs`. A phone holds a file for four hours, and the stamp in `index.html` gives each release new addresses. After a merge, run it again. `copy-check` fails on an old one.
@@ -241,7 +251,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 
 | Say | It is | Never |
 |---|---|---|
-| **OVR** | how good a man or a team is now, out of 100. A team: its best eight men | rating points, "a 67" |
+| **OVR** | how good a man or a team is now, out of 100. A team: its best ten men | rating points, "a 67" |
 | **could reach** | how good a man could get. A range until you know him. At his best: no higher than now. May retire soon: about to go | could be, POT, potential, near the end |
 | **identity** | what practice makes a team: Runners, Clockwork, The wall. The second one is the second identity | name, play style, side |
 | **Forming, Well known, Feared** | the three steps of an identity | Known for it, level |
@@ -252,8 +262,10 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **clash** | two drills that cost each other half | fight |
 | **big night** | the game at the end of a stretch that you watch | the big one |
 | **playoffs** | after the season. The last round is The Finals | the spring (a voice may say it as the time of year) |
-| **starters, bench** | who starts, and everybody else | the five, second unit, depth |
-| **energy** | what is left in one man, out of 100. Worn out: under 50 | legs, gas |
+| **starters, bench** | who starts, and the five behind them. The rest: not playing | the five, second unit, depth |
+| **energy** | what is left in one man, out of 100. Tired: under 58. Worn out: under 50 | legs, gas |
+| **minutes** | how much a man plays: Auto, Light, Normal, Full | load, workload |
+| **Best lineup** | the key that sets the best ten | best five, auto |
 | **effort** | how hard a drill is | legs |
 | **rookie, kid, veteran** | first season, first four seasons, the old ones | old hand, old head |
 | **payroll, cap, cap space** | what players are paid, the most it should come to, and what is left under it | wages, wage line, wage room, salary, room |
@@ -333,9 +345,12 @@ node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, str
 node tools/play.js             a scripted run by touch, ten seasons into season 11. The last word is the club: 0, 1, 2, or City/Name/Arena to make one
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
+node tools/rotation.mjs        who may play where: nobody out of his list, ten play, old saves, the best lineup, what minutes and the ways back do
+node tools/drag.mjs <url>      the roster by touch: all ten in view, tap two men to swap them, twenty drags a size, every way a drag can be cut short, and a list that rolls
+node tools/ten.js              what the first ten are worth as the years go by
 node tools/gaps.js [runs]      a position with nobody in it: always two men for it, what is said is what happens, and nobody gets better or richer on them
 node tools/replace.js [runs]   a man for a man who is hurt: always two or more, one for each, gone in the summer, and nobody gets better or richer on it
-node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
+node tools/best-five.js        the Best lineup key against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
 node tools/awards.js           whole runs by the bots: who wins each award, how often it is yours, how often the GM wins his own, records broken and numbers retired. TIMELINE=1 prints one run's records, WHY=1 why the GM won
 node tools/show.mjs <url>      the show: its length at 1x, jumps in the walk ups, taps and Skip at any moment, a reload in the middle, reduced motion, and what a frame costs on a slow phone
@@ -347,6 +362,7 @@ node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start 
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
 node tools/copy-list.mjs       every string a player can read, with file and line
+node tools/arena.mjs [url]     the arena's pieces do what they say, old saves lose nothing, and the crowd waits for the ball
 node tools/promises.js [runs] [table|bands|variety|offers|power]   the promises: is each word about the chance true, does anything come back too soon, real cards, and the same seeds with and without them. `fit` and then `cal` make the chances again
 node tools/combos.js           how fast combos are found with no clues, by an ordinary hand and by a hunter, and how long they last
 ```

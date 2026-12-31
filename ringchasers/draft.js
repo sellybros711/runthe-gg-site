@@ -8,7 +8,7 @@
 const LOT = root.LOTTERY, DD = root.DRAFTED, A62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', POS = ['PG', 'SG', 'SF', 'PF', 'C'], num = i => i[0] === 'r' ? +i.slice(1) : -1, at = (s, k) => A62.indexOf(s[k * 2]) * 62 + A62.indexOf(s[k * 2 + 1]), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* where he really went. 0: nobody drafted him. null: not known, or not a real man */
 const realPick = i => { const k = num(i); return k < 0 || k >= DD.n || DD.pick[k * 2] === '-' ? null : at(DD.pick, k); }, sureReal = new Set(DD.sure), isSure = i => sureReal.has(num(i));
-/* every position he can play: the main one first, then a second, sometimes a third. DATA ONLY: the lineup rules do not ask for it yet. An invented man has what his ratings row says */
+/* every position he can play: the main one first, then a second, sometimes a third. Nobody plays anywhere else (rotation.js). An invented man has what his ratings row says */
 const places = m => { const k = num(m.i); if (k < 0 || k >= DD.n) return [m.p, ...(m.also || [])]; const v = at(DD.pos, k), l = [v % 6, (v / 6 | 0) % 6, v / 36 | 0]; return l.filter(Boolean).map(x => POS[x - 1]); };
 /* HE CAME OVER LATER. A man drafted in 1987 who first played here in 1989, or a kid who stayed abroad: whoever drafts him in this world gets him at once, a little younger and a little less good (WAIT a year) */
 const WAIT = 2, early = (m, y) => !m.made && !!m.dr && m.dr <= y && y < m.first, short = (m, y) => m.first > y && !m.made ? Math.min(8, (m.first - y) * WAIT) : 0;

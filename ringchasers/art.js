@@ -22,7 +22,7 @@ function put(g, sheet, name, x, y, w, h, o) {
 }
 
 /* ---------- ICONS: a square z points wide as a class on the page, made once. Those with something of the club in them are made again for each club ---------- */
-const OWN = { club: 1, roster: 1, fan: 1 }, made = {}; let sheet = null;
+const OWN = { club: 1, roster: 1, fan: 1 }, OWNF = { a_deck: 1, a_front: 1, a_floor: 1, a_section: 1, swap: 1 }, made = {}; let sheet = null;
 const lum = h => { const [r, g, b] = rgb(h).map(v => (v / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b; }, lift = h => lum(h) < .035 ? PPL.hex(PPL.mix(rgb(h), [255, 255, 255], .2)) : h;   // a black shirt on a dark bar is a dark gray one
 const own = () => lift(document.documentElement.style.getPropertyValue('--club').trim() || '#0f7f86');
 function cut(n, px, club) {
@@ -30,9 +30,16 @@ function cut(n, px, club) {
   /* the film's frame is as dark as the bar it stands on, so a thin light line runs round it */
   const e = Math.max(1, Math.round(px / 22)), a = PPL.cv(px, px); put(a.getContext('2d'), 'icons', n, e, e, px - e * 2, px - e * 2); for (let i = -e; i <= e; i++) for (const j of [-e, e]) { g.drawImage(a, i, j); g.drawImage(a, j, i); } g.globalCompositeOperation = 'source-in'; g.fillStyle = '#e9dfc8'; g.fillRect(0, 0, px, px); g.globalCompositeOperation = 'source-over'; g.drawImage(a, 0, 0); a.width = a.height = 0; return c;
 }
-function icon(n, z) {
-  const px = Math.max(8, Math.round(z * dpr())), club = OWN[n] ? own() : '', key = [n, px, club].join(); if (made[key]) return made[key]; if (!held.icons) return ''; if (!sheet) { const s = document.createElement('style'); document.head.append(s); sheet = s.sheet; }
-  const c = cut(n, px, club), k = `a-${n}-${px}${club.replace('#', '-')}`; sheet.insertRule(`.${k}{background-image:url(${c.toDataURL()})}`, sheet.cssRules.length); c.width = c.height = 0; return made[key] = k;
+/* THE FRONT OFFICE AND THE ARENA'S PIECES, on a sheet of their own that only a page with one of them fetches: scout, hurt, rest, minutes, deal, cap, lottery, swap, board (the podium), and a_ and a piece of the arena or a_ticket.
+   A class right away, and the picture is in it as soon as the sheet is. K.fic (parts.js) makes the tag */
+function front(n, z) {
+  const px = Math.max(8, Math.round(z * dpr())), club = OWNF[n] ? own() : '', k = `af-${n}-${px}${club.replace('#', '-')}`; if (made[k]) { if (!held.front) load('front'); return k; } made[k] = k;
+  when('front', () => { const c = PPL.cv(px, px); put(c.getContext('2d'), 'front', n, 0, 0, px, px, { club: club || null }); rule(k, c); }); return k;
 }
-window.ART = { load, ready, when, later, put, icon, cut, dpr, lum, OWN };
+const rule = (k, c) => { if (!sheet) { const s = document.createElement('style'); document.head.append(s); sheet = s.sheet; } sheet.insertRule(`.${k}{background-image:url(${c.toDataURL()})}`, sheet.cssRules.length); c.width = c.height = 0; };
+function icon(n, z) {
+  const px = Math.max(8, Math.round(z * dpr())), club = OWN[n] ? own() : '', key = [n, px, club].join(); if (made[key]) return made[key]; if (!held.icons) return '';
+  const c = cut(n, px, club), k = `a-${n}-${px}${club.replace('#', '-')}`; rule(k, c); return made[key] = k;
+}
+window.ART = { load, ready, when, later, put, icon, front, cut, dpr, lum, OWN };
 })();

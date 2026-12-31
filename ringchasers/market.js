@@ -55,8 +55,8 @@ function gone(S, i) { const f = S.fa[i]; delete S.fa[i]; if (S.gone[i] || !S.lg[
 function close(S) { if (!S.fa || S.dry) return; const x = X(); for (const i of Object.keys(S.fa)) gone(S, i); delete S.fa; delete S.fd; for (const t of S.fs || []) { const m = unsigned(S)[0]; if (m) { S.at[m.i] = t; S.lg[m.i] = S.lg[m.i].slice(); S.lg[m.i][8] = S.year; } } delete S.fs; stock(S); x.load(S); S.offers = list(S); }
 
 /* ---------- WHAT HE THINKS OF YOU ---------- */
-const LEANS = ['money', 'win', 'role', 'town'], WEIGHT = { money: 1, win: 1.1, role: .9, town: .5 }, LEANS_ON = 1.7;
-const START = -.95, STAR = [.13, .004], STEEP = 1.5, NEVER = .04, MOST = .95, TOLD = .35, SHOWN = .5, LONG = [.15, .5];   // STAR: every point over 74 costs this much, and from 80 up more and more. TOLD: your word that he starts, when he would anyway. SHOWN: an evening with film. LONG: what three years are worth, to a young man and to one past 30
+const LEANS = ['money', 'win', 'role', 'town'], WEIGHT = { money: 1, win: .8, role: .9, town: .5 }, LEANS_ON = 1.7;
+const START = -1.4, STAR = [.22, .006], STEEP = 1.5, NEVER = .04, MOST = .95, TOLD = .35, SHOWN = .5, LONG = [.15, .5];   // STAR: every point over 70 costs this much, and from 80 up more and more. TOLD: your word that he starts, when he would anyway. SHOWN: an evening with film. LONG: what three years are worth, to a young man and to one past 30
 const lean = (S, i) => LEANS[Math.floor(X().rng(S.seed + ':lean' + i)() * LEANS.length)];
 /* would he start for you? The rule that puts a new man in the five (SIM.sign does the same) */
 let kept = {}; function starts(S, m) { const k = [S.tag, m.i, m.o, S.five, S.roster.map(q => [q.i, q.o, q.en, q.hurt, q.out])].join(); if (kept.k === k) return kept.v; let v = false; X().trial(S, c => { const n = X().join(c, m, 100, 1); v = X().slotIn(c, n).k >= 0; }); kept = { k, v }; return v; }
@@ -65,7 +65,7 @@ const lastW = S => { const y = S.years[S.years.length - 1]; return y ? { W: y.W,
 function odds(S, m, o = {}) {
   const f = (S.fa || {})[m.i]; if (!f) return null; const [yrs, k] = DEALS[o.d || 0], bid = X().r5(f.pay * fall(S)), pay = o.pay || X().r5(m.ask[yrs > 1 ? 1 : 0] * k), me = lastW(S), L = lean(S, m.i), first5 = starts(S, m), old = m.age > 30;
   const raw = { money: clamp((pay / bid - 1) / .22, -1.4, 1.4), win: clamp((me.s - f.s) / .25, -1.6, 1.6), role: (first5 || o.start ? 1 : 0) - f.up, town: clamp((S.fans - 13000) / 9000, -1, 1) }, part = {}; for (const q of LEANS) part[q] = raw[q] * WEIGHT[q] * (q === L ? LEANS_ON : 1);
-  const star = -STAR[0] * Math.max(0, m.o - 74) - STAR[1] * Math.max(0, m.o - 80) ** 2, sum = START + star + LEANS.reduce((a, q) => a + part[q], 0) + (o.start && first5 ? TOLD : 0) + (o.film ? SHOWN : 0) + (yrs > 1 ? LONG[old ? 1 : 0] : 0), z = 1 / (1 + Math.exp(-STEEP * sum)), p = z < NEVER ? 0 : Math.min(MOST, z);
+  const star = -STAR[0] * Math.max(0, m.o - 70) - STAR[1] * Math.max(0, m.o - 80) ** 2, sum = START + star + LEANS.reduce((a, q) => a + part[q], 0) + (o.start && first5 ? TOLD : 0) + (o.film ? SHOWN : 0) + (yrs > 1 ? LONG[old ? 1 : 0] : 0), z = 1 / (1 + Math.exp(-STEEP * sum)), p = z < NEVER ? 0 : Math.min(MOST, z);
   const L2 = [...LEANS.map(q => [q, part[q]]), ['star', star]].filter(q => Math.abs(q[1]) > .12).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), against = L2.filter(q => q[1] < 0)[0];
   return { p, w: word(p), lean: L, say: L2.slice(0, 3).map(([q, v]) => ({ k: q, good: v > 0 })), why: against ? against[0] : 'close', pay, yrs, bid, t: f.t, d: f.d, W: f.W, mine: me.W, first: first5, there: !!f.up };
 }

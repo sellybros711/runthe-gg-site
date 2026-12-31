@@ -20,7 +20,7 @@ function steps(S) {
     { k: 'men', t: 'Your own deals', ic: 'roster', s: o ? men[0] + men[1] ? `${men[0]} stayed, ${men[1]} left` : 'Nobody was up' : `${n_(up.length, 'deal')} ${up.length === 1 ? 'ends' : 'end'}`, st: o ? 'done' : 'need', go: () => FL.deals('push') },
     { k: 'fa', t: 'Free agency', ic: 'swap', s: !o ? 'After your own deals' : mk ? `Day ${S.fd} of ${LAST()}${out ? `. ${n_(out, 'offer')} out` : ''}` : got ? `Over. You signed ${got}` : 'Over', st: !o ? 'lock' : mk ? 'need' : 'done', go: () => FL.market('push') },
     { k: 'staff', t: 'Your staff', ic: 'talk', s: !o ? 'After your own deals' : S.hired ? 'You made your hire' : `${staff} of ${all.length} jobs filled. You can hire one`, st: !o ? 'lock' : S.hired ? 'done' : 'open', go: () => U.staffPage('push') },
-    { k: 'arena', t: 'The arena', ic: 'club', s: `${U.num(X.SEATS[S.arena])} seats. ${X.TIX[S.tix].n} tickets`, st: 'open', half: 1, go: () => U.BUILD.arena() },
+    { k: 'arena', t: 'The arena', ic: 'club', s: `${U.num(X.seats(S))} seats. ${X.TIX[S.tix].n} tickets`, st: 'open', half: 1, go: () => U.BUILD.arena() },
     { k: 'gym', t: 'The gym', ic: 'gym', s: `Level ${S.gym + 1}`, st: 'open', half: 1, go: () => U.PAGES.gym('push') },
     { k: 'grow', t: 'How your men changed', ic: 'bolt', s: !o ? 'After free agency' : o.seen ? 'Seen' : mk ? 'After free agency' : 'Who got better, who did not', st: !o || mk ? 'lock' : o.seen ? 'done' : 'need', go: () => FL.summer() },
     { k: 'word', t: 'Your promise to the town', ic: 'star', s: S.promise && o ? S.promise.t : 'Last, before the season', st: !o || !o.seen ? 'lock' : S.promise ? 'done' : 'need', go: () => U.promise() }];
