@@ -3,9 +3,9 @@
  * Its own file: it comes with the rest of the shop, or before the first look inside for a pub that has a drink of its own. `lent` is the night and the page's helpers.
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
-import { late } from './late.js?v=6';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=137';
-const R = await late('./lab.js?v=23');
+import { late } from './late.js?v=7';
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=138';
+const R = await late('./lab.js?v=24');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -154,7 +154,7 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=15');   // here before a win can need it
+  late('./lantern.js?v=16');   // here before a win can need it
   let show = null; late('./making.js?v=1').then((M) => { show = M.createMaking(lent, { part: (k, i) => k === 'flavors' ? [WAY[i] + ' flavor', WAY_ART[i]] : k === 'glasses' ? GLASS[i] : k === 'garnish' && TRIM[i] ? [TRIM[i][0], trimArt(i)] : null, best: (lab) => R.bestSoFar ? R.bestSoFar(lab) : null, drink: inWorks }); });   // the making of it, watched
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
@@ -245,7 +245,7 @@ export function createLabpage(lent) {
   }
   /* THE RECIPE BOOK (recipes.js): every drink the pub finished, for good. Asked for with the first look at this page, so it is here before it is tapped */
   let RB = null, rbComing = null;
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=8').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=10').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;

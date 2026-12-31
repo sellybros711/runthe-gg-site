@@ -1,8 +1,8 @@
 /* Run The Pub: WHAT HANGS FOR THE AWARDS. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K, W, Zof, Prop, WOOD, PLAIN, painted, polished, glowing, glow, spill, keepAt } from './room.js?v=139';
-import { late } from './late.js?v=6';
-const { hangs } = await late('./lab.js?v=23');
+import { K, W, Zof, Prop, WOOD, PLAIN, painted, polished, glowing, glow, spill, keepAt } from './room.js?v=140';
+import { late } from './late.js?v=7';
+const { hangs } = await late('./lab.js?v=24');
 
 const BR = 0xd9a23c, GD = 0xffd070, DK = 0x8a5f1e, IRON = 0x3a3430, TAU = Math.PI * 2;
 /* (WHY.md) */

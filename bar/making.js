@@ -12,10 +12,10 @@
 import * as THREE from './three.min.js?v=1';
 import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=132';
 import { U } from './figure.js?v=16';
-import { wearOpts } from './render.js?v=196';
+import { wearOpts } from './render.js?v=197';
 import { late } from './late.js?v=3';
 const { STATS, clamp, ease, easeOut, back, mix, swell, fillOf, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
-const { STAT } = await late('./labpage.js?v=25');
+const { STAT } = await late('./labpage.js?v=26');
 
 const PI = Math.PI, TAU = PI * 2;
 const INK = 0x2a1c18, CREAM = 0xf6efdc, STEEL = 0xb4c2d2, DARK = 0x66748a, GOLD = 0xf2bd45, BRASS = 0xe0a83a;
