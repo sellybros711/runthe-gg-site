@@ -171,7 +171,14 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
 - **The break** (after the second stretch) is one page: your men among the best `PICKS`. They lose `TOLL` energy, everybody else gets `REST`.
 - **What comes out one at a time has one pace** (`PACE` in `reveals.js`): the three writers, the show, the summer man by man, the order of the draft, the break. The biggest is last and is held a breath. A tap goes on, the key skips, Speed
-  and reduced motion count. Nothing is decided by watching. The draft goes by record, worst first. There is no lottery.
+  and reduced motion count. Nothing is decided by watching. The order of the draft is the lottery's (`draft.js`).
+- **The draft is four files and none has a page.** `lottery.js`: the real rules by year, odds worked out and never sampled, one seeded draw kept in `S.lotto`. `draft.js`: who comes out, the mock, how a club picks. `scout.js`: the facts about a man, what the
+  scouts know, the boards. `draft-data.js` (real picks, sure things, positions) is always there, `prospects.js` (born, school or club, last college season) comes with `SCOUT.load()`. Both are made by `node tools/build-prospects.mjs`. Run it after `data.js` changes.
+  - **A sure thing goes first, always.** The list (`SURE` in that tool) is short: only men every club would have taken. Everybody else moves inside his tier (`TIERS`). After a change run `node tools/draft.mjs`.
+  - **A real man's facts are real or missing.** Never fill one in. An invented man's line comes from what he is now, never from what he could be.
+  - **The mock and the boards never use a true potential**, so no order gives a man away. What a man could reach is only told by `SCOUT.scout`, never exact.
+  - **A man who really came over years after his draft** (Robinson, Jokic, Ginobili) can be drafted in his own class, and plays for whoever took him at once (`early`, `WAIT`).
+  - Positions (`DRAFT.places`) are data. The lineup rules do not ask for them yet. The owner's corrections go in `tools/positions-hand.mjs`.
 - **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal, the summer man by man and the draft order: `reveals.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
@@ -272,6 +279,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go, `club=City/Name/Arena` to play it with a long name)
 node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
 node tools/check-looks.mjs     every man resolves, values in range
+node tools/draft.mjs           the draft: odds against the real tables in every era, the sure things first, how far a man goes from his real place, the same seed the same draft, an old save, what the scouts say
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
 node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
