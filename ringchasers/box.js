@@ -11,7 +11,7 @@ function book(B) {
   const tf = [0, 0], to = [0, 0], marks = () => B.G.T.forEach((T, i) => { tf[i] = T.tf; to[i] = T.to; }); marks();
   /* one piece of a line comes true. Never more of it than the game has written down */
   const let_ = (q, k, n) => { const o = q && owed.get(q); if (!o) return; n = Math.min(o[k] || 0, n == null ? 1 : n); if (n > 0) { o[k] -= n; seen.get(q)[k] += n; O.at.push([q, k]); } };
-  const O = { at: [], tf, to, run, line: q => seen.get(q), hot: q => run.get(q) >= HOT, sum: (i, k) => men[i].reduce((a, q) => a + seen.get(q)[k], 0),
+  const paid = new Set(B.xps); const O = { at: [], fresh: [], xps: B.xps.slice(), tf, to, run, line: q => seen.get(q), hot: q => run.get(q) >= HOT, sum: (i, k) => men[i].reduce((a, q) => a + seen.get(q)[k], 0),
     took() { for (const q of all()) { const s = seen.get(q), o = owed.get(q); for (const k of KEYS) o[k] = (q[k] || 0) - s[k]; } },
     points(b, n) { if (n > 1) let_(b.sh, 'pts', n); else let_(b.fp, 'pts', 1); },
     ev(n, b) {
@@ -20,13 +20,19 @@ function book(B) {
       else if (n === 'miss' || n === 'block') { if (!(b.fl && b.fl.kind === 'shot')) { let_(s, 'fga'); if (three) let_(s, 'tpa'); run.set(s, 0); } if (n === 'block') let_(b.by, 'blk'); }
       else if (n === 'steal') let_(b.by, 'stl'); else if (n === 'board') let_(b.reb, 'reb');
       else if (n === 'ftin') { let_(b.fp, 'ftm'); let_(b.fp, 'fta'); } else if (n === 'ftout') let_(b.fp, 'fta');
+      if (b.xp && !paid.has(b.xp) && (b.xp.what === 'stop' ? n === 'steal' || n === 'lost' || n === 'charge' || n === 'board' : n === 'made')) pay(b.xp);
       if ((n === 'foul' || n === 'chase' || n === 'charge') && b.fl) { let_(b.fl.by, 'pf'); marks(); } else if (n === 'timeout') marks();
     },
     /* the trip is over, or all of it is: whatever nobody saw a moment for is written in now */
-    flush() { for (const q of all()) { seen.set(q, take(q)); owed.set(q, {}); O.at.push([q, 'sec']); } marks(); }
+    flush() { for (const q of all()) { seen.set(q, take(q)); owed.set(q, {}); O.at.push([q, 'sec']); } for (const x of B.xps) if (!paid.has(x)) pay(x); marks(); }
   };
+  /* the XP of a call that worked, let go like the points: when it has been seen to work */
+  const pay = x => { paid.add(x); O.xps.push(x); O.fresh.push(x); };
   return O;
 }
+/* XP, ONE LOOK: the skill's own icon and color and the number the engine gives (SIM.called). fold: one entry a man and skill */
+const SK = { S: 'shoot', I: 'inside', P: 'plays', D: 'def' }, xpOf = (sk, n) => `<em class="bxp" style="--c:${K.COL[SK[sk]]}">${K.chip(SK[sk], 18)}+${n} XP</em>`, fold = l => Object.values(l.reduce((a, x) => { const k = x.i + x.sk; (a[k] = a[k] || { i: x.i, sk: x.sk, n: 0 }).n += x.n; return a; }, {}));
+const learned = l => l && l.length ? `<div class="lab">Your calls paid off</div><div class="mat bxl">${fold(l).map(x => { const m = U.S.roster.find(q => q.i === x.i); return m ? `<div><span>${m.n}</span>${xpOf(x.sk, x.n)}</div>` : ''; }).join('')}</div>` : '';
 /* THE BEST MAN SO FAR: what he scored, what he gave the others, what he took away, less the shots he missed */
 const worth = l => l.pts + l.reb * .9 + l.ast * 1.3 + l.stl * 1.8 + l.blk * 1.8 - (l.fga - l.fg) * .7 - (l.fta - l.ftm) * .4;
 const best = (B, K_) => B.G.T.flatMap((T, i) => T.P.map(q => ({ q, i, w: worth(K_.line(q)) }))).sort((a, b) => b.w - a.w || (a.q.m.i < b.q.m.i ? -1 : 1))[0];
@@ -39,8 +45,10 @@ function panel(e, B, bk, kits, floor) {
   const put = (o, q, i, fresh) => { const l = bk.line(q); if (!l) return; if (o.q !== q) { o.q = q; o.s = []; o.n.textContent = name(q.m); o.n.classList.remove('tt'); if (o.n.scrollWidth > o.n.clientWidth) o.n.classList.add('tt'); if (!fresh && !MOTION.calm) { o.r.classList.remove('in'); void o.r.offsetWidth; o.r.classList.add('in'); } o.mark = null; }
     const mark = l.pf >= X.GAME.OUT - 1 ? 'pf' + l.pf : bk.hot(q) ? 'hot' : 'no'; if (o.mark !== mark) { o.mark = mark; o.r.classList.toggle('hot', mark === 'hot'); o.r.classList.toggle('ft', mark[0] === 'p'); if (mark === 'hot') { o.u.style.cssText = ''; o.u.innerHTML = K.ic('flame', .9); o.u.title = 'Hot'; } else if (mark[0] === 'p') { o.u.style.cssText = ''; o.u.textContent = l.pf + 'F'; } else { o.u.style.cssText = chip(kits[i]); o.u.textContent = shirtNo(q); } }
     [l.pts, l.reb, l.ast].forEach((v, k) => { if (o.s[k] === v) return; const was = o.s[k]; o.s[k] = v; o.v[k].textContent = v; if (was != null && !fresh && !MOTION.calm) { o.v[k].classList.remove('hit'); void o.v[k].offsetWidth; o.v[k].classList.add('hit'); } }); };
+  /* what a man just learned, on his own row, for a moment */
+  const xp = x => { const o = rows[0].find(o => o.q && o.q.m.i === x.i); if (!o) return; const d = document.createElement('div'); d.innerHTML = xpOf(x.sk, x.n); const c = d.firstChild; $$('.bxp', o.r).forEach(e => e.remove()); o.r.append(c); c.addEventListener('animationend', () => c.remove()); };
   /* who stands where on the panel: a man who comes in takes the row of the man who goes */
-  const at = [null, null]; return { look() { if (floor(0, 1) !== at[0] || floor(1, 1) !== at[1]) this.draw(); }, draw(fresh) { at[0] = floor(0, 1); at[1] = floor(1, 1); for (const i of [0, 1]) { const f = floor(i), R = rows[i], have = new Set(R.map(o => o.q)), inn = f.filter(q => !have.has(q)); for (const o of R) { const q = f.includes(o.q) ? o.q : inn.shift(); if (q) put(o, q, i, fresh); } } } };
+  const at = [null, null]; return { xp, look() { if (floor(0, 1) !== at[0] || floor(1, 1) !== at[1]) this.draw(); }, draw(fresh) { at[0] = floor(0, 1); at[1] = floor(1, 1); for (const i of [0, 1]) { const f = floor(i), R = rows[i], have = new Set(R.map(o => o.q)), inn = f.filter(q => !have.has(q)); for (const o of R) { const q = f.includes(o.q) ? o.q : inn.shift(); if (q) put(o, q, i, fresh); } } } };
 }
 
 /* ---------- THE STAT SHEET: everybody who played, on both sides. One tap, during the game and after it ---------- */
@@ -48,7 +56,7 @@ function sheet(B, bk, o) {
   const y3 = o.year >= BOOK.LINE_YEAR, bst = best(B, bk), l0 = bk.line(bst.q), kit = i => o.kits[i], nm = i => i ? city(B.t) : MAKER.board(U.S.club), of = (a, b) => `${a}-${b}`;
   const body = side => { const T = B.G.T[side].P.map(q => ({ q, l: bk.line(q) })).filter(z => z.l.sec > 0 || KEYS.some(k => z.l[k])).sort((a, b) => b.l.sec - a.l.sec), S = k => T.reduce((a, z) => a + z.l[k], 0);
     const cells = l => ['pts', 'reb', 'ast', 'stl', 'blk', 'pf'].map(k => `<i>${l[k]}</i>`).join(''), shots = l => `<small>Shots ${of(l.fg, l.fga)}${y3 ? ` · Threes ${of(l.tp, l.tpa)}` : ''} · Free throws ${of(l.ftm, l.fta)}</small>`, sum = Object.fromEntries(KEYS.map(k => [k, S(k)]));
-    return `<div class="bxr bxh"><b>${T.length} men</b><i>Min</i><i>Pts</i><i>Reb</i><i>Ast</i><i>Stl</i><i>Blk</i><i>Foul</i></div>${T.map(({ q, l }) => `<div class="bxr${q === bst.q ? ' top' : ''}"><b><u style="--c:${kit(side).c};--t:${kit(side).n || kit(side).t}">${shirtNo(q)}</u>${name(q.m)}</b><i>${l.sec ? Math.max(1, Math.round(l.sec / 60)) : 0}</i>${cells(l)}${shots(l)}</div>`).join('')}<div class="bxr all"><b>Team</b><i></i>${cells(sum)}${shots(sum)}</div>`; };
+    return `<div class="bxr bxh"><b>${T.length} men</b><i>Min</i><i>Pts</i><i>Reb</i><i>Ast</i><i>Stl</i><i>Blk</i><i>Foul</i></div>${T.map(({ q, l }) => `<div class="bxr${q === bst.q ? ' top' : ''}"><b><u style="--c:${kit(side).c};--t:${kit(side).n || kit(side).t}">${shirtNo(q)}</u>${name(q.m)}</b><i>${l.sec ? Math.max(1, Math.round(l.sec / 60)) : 0}</i>${cells(l)}${shots(l)}${side ? '' : fold(bk.xps).filter(x => x.i === q.m.i).map(x => xpOf(x.sk, x.n)).join('')}</div>`).join('')}<div class="bxr all"><b>Team</b><i></i>${cells(sum)}${shots(sum)}</div>`; };
   const w = side => `${nm(side)} <em>${bk.sum(side, 'pts')}</em>`, say = [[l0.pts, 'points'], [l0.reb, 'rebounds'], [l0.ast, 'assists']].map(([v, t]) => `<b>${v}<small>${v === 1 ? t.slice(0, -1) : t}</small></b>`).join('');
   U.open(`<div class="scroll bx"><h2>Stat sheet</h2><p>${o.over ? 'Final' : 'So far'}</p><div class="bxb"><span class="pw" style="background:${kit(bst.i).c}">${U.bust(o.wear(bst.q.m, bst.i), o.over ? 'pump' : 'idle', 4, 132)}</span><div><small>${o.over ? 'Best tonight' : 'Best so far'}</small><h3>${bst.q.m.n}</h3><div class="bxn">${say}</div></div></div>${K.seg([['0', w(0)], ['1', w(1)]], '0', 'data-bs')}<div id="bxt">${body(0)}</div></div>`,
     s => on('[data-bs]', d => { $$('[data-bs]', s).forEach(b => b.setAttribute('aria-pressed', b.dataset.bs === d.bs)); $('#bxt', s).innerHTML = body(+d.bs); }, s), o.shut, 'bxs');
@@ -64,5 +72,5 @@ function cards(a, o) {
 /* a club we did not make has no logo here, so its shirt stands for it. Drawn in 18 by 18 */
 const SH = ['..................', '...000......000...', '...0110....0110...', '...01120..02110...', '...011120021110...', '...011112211110...', '..01111111111110..', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0222222222222220.', '.0000000000000000.', '..................'];
 const shirts = new Map(), shirt = k => { const key = k.c + k.t; let c = shirts.get(key); if (!c) { c = PPL.cv(18, 18); const g = c.getContext('2d'); SH.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.') return; g.fillStyle = ['#0c0d13', k.c, k.t][q]; g.fillRect(x, y, 1, 1); })); if (shirts.size > 40) shirts.clear(); shirts.set(key, c); } return c; };
-window.BOX = { book, panel, sheet, cards, shirt, best, word, KEYS };
+window.BOX = { learned, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, sheet, cards, shirt, best, word, KEYS };
 })();
