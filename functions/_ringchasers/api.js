@@ -22,7 +22,8 @@ import DECADE from '../../ringchasers/decade-rule.js';
 import MAKER from '../../ringchasers/club-maker.js';
 
 export const MAX_BODY = 4000;
-/* the three clubs of the title page, by their mark (CLUBS in ringchasers/sim.js) */
+/* the three clubs of old saves, by their mark (CLUBS in ringchasers/sim.js). A ready club
+   (ringchasers/pool.js) comes as the maker makes one, own, so it needs no list here */
 export const STOCK = { heron: ['Port Calder', 'Herons'], fox: ['Copper Falls', 'Foxes'], owl: ['Northgate', 'Owls'] };
 const json = (status, body) => ({ status, json: body });
 
