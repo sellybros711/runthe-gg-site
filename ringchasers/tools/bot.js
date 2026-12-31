@@ -5,7 +5,7 @@
         | hunt (looks for combos: tries what nobody has tried, with no clue to go on) | any way to play in drills.js by its short name, as in stars:brk (builds a club of that name: the drills, the men who suit it and a head coach who loves it)
    No hand sees more than the page shows: the preview, the book, a potential only as the range on the card. The careless one never touches his five.
    Everybody makes a promise. careless: any of the three, and forgets it. The rest read the cards, take the best one for them (PROMISES.sense) and play for it (chase). With bold at the end, as in stars:fit:bold, always the boldest one there is.
-   OFF=promise: nobody promises anything. PROBE=1 is for tools/promises.js: a promise out of the whole pool, any of them
+   OFF=promise: nobody promises anything. OFF=xp: a call that worked teaches nobody. PROBE=1 is for tools/promises.js: a promise out of the whole pool, any of them
    A third word says how roles and Game film are used (study, below). ROLES=1 prints the film in and out and the roles found.
    NOID=1 takes the club's name off the court: the practice, and none of the steps. KEEPBOOK=1 carries the book from run to run */
 globalThis.window = globalThis; require('../data.js'); require('../drills.js'); require('../looks-data.js'); require('../looks.js'); require('../game.js'); require('../sim.js'); require('../promises.js'); require('../records.js'); require('../awards.js'); const X = SIM, PM = PROMISES, N = +process.argv[2] || 20, Y = +process.argv[3] || 10, starts = process.argv.slice(4).map(Number); if (!starts.length) starts.push(1974, 1995, 2019);
@@ -87,7 +87,7 @@ function season(S, kind, r) {
   const setup_ = k => { setup(k); rest(S, off); study(S, kind, r); };
   for (let k = 0; k < 4; k++) { setup_(k); const P = X.practice(S, schedule(S, gym, r)), G = X.nights(S, P), B = X.bigNight(S, P, G, off === 'careless' ? r.pick(['own', 'take']) : null);
     while (!B.over) { const q = off === 'careless' ? null : B.ask(); if (!q) { B.next(); continue; } const O = q.opts, n = q.need, last = q.kind === 'last', v = z => q.kind === 'up3' || q.kind === 'chase' ? z.p : last ? z.p * (z.three && n === 2 || n < 2 && n > 0 ? 1 : n === 0 ? 1 : B.extra()) + (n === 0 ? (1 - z.p) * B.extra() : 0) + (h && z.id === 'kid' ? h.late * .12 : 0) : z.p * (z.three ? 3 : 2); B.answer(q, off === 'sensible' ? O[0] : O.slice().sort((a, b) => v(b) - v(a))[0]); }
-    const V = X.verdict(S, P, G, B); X.closeStretch(S, P, V); S.flow = X.netOf(V); mark(S, V, G); if (k < 3) X.nextStretch(S); }
+    if (OFF.includes('xp')) B.xps.length = 0; const V = X.verdict(S, P, G, B); X.closeStretch(S, P, V); S.flow = X.netOf(V); mark(S, V, G); if (k < 3) X.nextStretch(S); }
   if (off !== 'careless') { lineup(S); if (h) tune(S, h); } const wild = off === 'careless', po = X.playoffs(S, wild ? () => r.pick(['ride', 'even', 'deep']) : off === 'sensible' ? () => 'ride' : null, wild ? () => r.pick(['own', 'take']) : null); X.closeSeason(S); return po;
 }
 function summer(S, full, r) { const kind = full.split(':')[0], h = hand(S, kind), D = X.draft(S, S.po.T); D.next(); while (D.at) { const l = D.board(), m = kind === 'careless' ? r.pick(l) : h ? l.slice().sort((a, b) => later(S, { ...b, y: 0, yrs: 5 }) - later(S, { ...a, y: 0, yrs: 5 }))[0] : l[0]; D.take(m); D.next(); } renew(S, h, kind); X.turn(S); agents(S, hand(S, kind), kind); X.bloom(S); delete S.off; }
