@@ -9,11 +9,11 @@ const door = (attr, art, t, sub, off, badge) => `<button class="k quiet dor" ${a
 /* ---------- the office: your desk, and a door for everything you can do from it ---------- */
 function office(how) {
   const S = U.S, N = nextUp(), over = S.phase === 'over', left = X.TRADES - (S.moves || 0), jobs = Object.keys(X.JOBS), staff = jobs.filter(j => S.staff[j]).length, big = S.offers.filter(m => !S.roster.some(q => q.i === m.i)).sort(X.byO)[0], call = S.phone.map(c => X.theirs(S, c.m)).filter(Boolean).sort(X.byO)[0], shut_ = over || !X.tradeOpen(S), calls = S.phone.length;
-  const p = show('w ofc', `${head('The office', shut_ ? '' : `${left} ${left === 1 ? 'trade' : 'trades'} left`)}<div class="scroll"><button class="dsk" data-of="gm">${deskArt()}<span class="k quiet">Your desk<small>Score and settings</small></span></button>${PROMISES.strip(S)}<div class="dors">
+  const p = show('w ofc', `${head('The office', shut_ ? '' : `${left} ${left === 1 ? 'trade' : 'trades'} left`)}<div class="scroll"><button class="dsk" data-of="gm">${deskArt()}<span class="k quiet">Your desk<small>Score and settings</small></span></button>${PROMISES.strip(S)}${CLASS.door()}<div class="dors">
     ${door('data-of="phone"', call && !shut_ ? bust(away(call, call.t), 'hips', 4, 210) : K.ic('office', 3.4), 'Trade calls', over ? 'Closed until next season' : left < 1 ? `You made all ${X.TRADES} trades` : shut_ ? 'Closed until next season' : `${calls} ${calls === 1 ? 'club is' : 'clubs are'} calling`, shut_, U.calls())}
     ${door('data-of="agents"', big && !over ? bust(U.wear(big, { c: '#6a6b78', t: '#e9e4da', n: '#fff6e2' }), 'idle', 3, 210) : K.ic('roster', 3.4), 'Free agents', over ? 'A new list next season' : big ? `${X.nm(big)}, OVR ${big.o}` : 'Nobody left', over)}
     ${door('data-of="staff"', bust(boss(S.staff.head.n), 'idle', 4, 210), 'Your staff', S.hired ? `${staff} of ${jobs.length} jobs filled` : 'You can hire one person')}
-    ${door('data-of="arena"', pic(HOME.thumb(S.club, { arena: S.arena, gym: S.gym, scout: S.scout }, 'arena'), 330), 'The arena', `${num(X.SEATS[S.arena])} seats`)}</div>${RECORDS.door()}</div>${foot(N)}`, how); onward(p, N); PROMISES.wire();
+    ${door('data-of="arena"', pic(HOME.thumb(S.club, { arena: S.arena, gym: S.gym, scout: S.scout }, 'arena'), 330), 'The arena', `${num(X.SEATS[S.arena])} seats`)}</div>${RECORDS.door()}</div>${foot(N)}`, how); onward(p, N); PROMISES.wire(); on('[data-scout]', () => CLASS.page('push'));
   on('[data-of]', d => { if (d.of === 'phone') U.rung(); ({ phone, agents, staff: staffPage, arena, gm })[d.of]('push'); });
 }
 const toOffice = how => office(how);

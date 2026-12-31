@@ -1,8 +1,8 @@
-/* RING CHASERS: THINGS THAT COME OUT ONE AT A TIME. One pace for all of them, and the reveals that are pages of their own: the summer man by man, and the order of the draft.
+/* RING CHASERS: THINGS THAT COME OUT ONE AT A TIME. One pace for all of them, and the reveals that are pages of their own: the summer man by man. The order of the draft is in draft-night.js.
    PACE is seconds: turn, a card going over, beat, what is read before the next one, hold, the breath before the last one. The verdict (flow.js), the show (awards.js) and these pages all use it.
    Every one of them can be tapped along, or skipped with the key at the bottom. The numbers are out of the engine before the first of them is shown: nothing is decided by watching */
 (function () {
-const U = UI, K = PARTS, FL = window.FLOW, X = SIM, { $, show, on, bust, kit, fill, flow, name, ord, city, RIVAL, pic } = U, PACE = { turn: 330, beat: 1100, hold: 950 };
+const U = UI, K = PARTS, FL = window.FLOW, X = SIM, { $, show, on, bust, kit, fill, flow, name } = U, PACE = { turn: 330, beat: 1100, hold: 950 };
 /* a name is words, never a piece of page. MAKER.read lets nothing else through, and this holds it here too */
 const E = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /* wait, or go on at a tap. next() ends the wait that is on */
@@ -24,13 +24,5 @@ const glance = FL.summer; FL.summer = async () => {
   if (P.live() && !P.fast) K.regoing($('[data-go]'), 'The whole summer', 'On one page');
 };
 
-/* ---------- THE ORDER OF THE DRAFT. It is decided in draft.js: a coin or the lottery of that year, then the worst record first. It is read out from the back, and yours is held a breath ---------- */
-/* It is read out every year, also when none of the picks is yours: then it says why. h: a draft you left */
-const draft = FL.draft; FL.draft = async h => {
-  const S = U.S; if (FL.drafted(S)) return FL.afterDraft(); U.hold({ k: 'draft', log: h && h.log || [], ord: h && h.ord, on: h && h.on }); if (S.here.ord) return draft(); const start = () => { S.here.ord = 1; U.keep(); draft(); }, D = X.draft(S, S.po.T), L = D.slots, none = FL.noPick(S, D), me = L.map((s, i) => s.h === 'me' ? i : -1).filter(i => i >= 0); U.at('club'); flow('lock'); U.sp = 1;
-  const most = innerHeight < 740 ? 8 : 12, b = Math.min(L.length, Math.max(most, me.length ? me[0] + 2 : 0)), a = Math.max(0, b - most), p = show('ord1', `<div class="scroll"><h1>Who picks when</h1><p class="ld">${none || (LOTTERY.rule(S.year + 1).kind === 'coin' ? 'A coin toss for first, then fewest wins.' : 'The lottery, then fewest wins.')}</p><div id="ol">${L.slice(a, b).map((s, i) => `<div class="r q" id="o${a + i}"><em>${a + i + 1}</em><span>?</span></div>`).join('')}</div></div><div class="foot">${K.go('Skip', 'Tap to go faster')}</div>`, 'push'), P = pacer(p), end = () => K.regoing($('[data-go]'), 'To the draft', me.length ? `You pick ${ord(me[0] + 1)}` : 'You have no pick'); let over = false; on('[data-go]', () => { if (over) return start(); P.fast = true; P.next(); });
-  const turn = i => { const s = L[i], mine = s.h === 'me', e = $('#o' + i); e.className = `r${mine ? ' me' : ''} land`; e.innerHTML = `<em>${i + 1}</em>${mine ? pic(K.crest(S.club), 22) : `<i class="sw1" style="--c:${RIVAL[s.h]}"></i>`}<span>${E(mine ? S.club.city : city(s.h))}</span>${s.gift ? '<small>Your extra pick</small>' : s.t !== s.h ? `<small>From ${s.t === 'me' ? 'you' : city(s.t)}</small>` : ''}`; fill(); FXS.fx(mine ? 'win' : 'flip'); };
-  await P.wait(500); for (let i = b - 1; i >= a; i--) { if (!P.live()) return; if (me.includes(i)) { await P.wait(PACE.hold * .7); if (!P.live()) return; } turn(i); await P.wait(me.includes(i) ? PACE.beat : PACE.turn); } if (!P.live()) return; over = true; end();
-};
 window.REVEALS = { E, PACE, pacer, range };
 })();
