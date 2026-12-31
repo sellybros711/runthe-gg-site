@@ -51,6 +51,7 @@ jobs:
       - run: node ringchasers/tools/copy-check.mjs
       - run: node ringchasers/tools/check-looks.mjs
       - run: node ringchasers/tools/kits.mjs
+      - run: node ringchasers/tools/logos.mjs
 
   truth:
     runs-on: ubuntu-latest
