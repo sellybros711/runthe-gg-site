@@ -27,6 +27,7 @@
  *   a pub with a drink of its own waits for that drink's rules behind the loading screen, pours it, and leaves nothing of it to the next pub
  *   a drink of your own is made, named, poured and judged at three sizes (originals.mjs)
  *   a guest leaves it to you, and the crew move up: at three sizes (choice-browser.mjs)
+ *   everybody who works here, a page each, a new job and training: at three sizes (crew-browser.mjs)
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   the room's buttons are there until the pour is drawn, and no shader is made while the view changes (view-switch.mjs)
@@ -43,6 +44,7 @@ import { viewSwitch } from './view-switch.mjs';
 import { originals } from './originals.mjs';
 import { early } from './early-browser.mjs';
 import { choice } from './choice-browser.mjs';
+import { crew } from './crew-browser.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
 import { coastersFor } from '../sim.js';
@@ -54,7 +56,7 @@ catch (_) { for (const p of ['/opt/node22/lib/node_modules/playwright', '/root/n
 if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
 
 /* THE PARTS. None needs another. A name that is not here is an error, and parts.test.mjs holds the workflow to this list, so none can be left out without a test failing */
-const PARTS = ['phone', 'desktop', 'switch', 'originals', 'early', 'choice'], asked = process.argv.slice(2), odd = asked.filter(a => !PARTS.includes(a));
+const PARTS = ['phone', 'desktop', 'switch', 'originals', 'early', 'choice', 'crew'], asked = process.argv.slice(2), odd = asked.filter(a => !PARTS.includes(a));
 if (odd.length) { console.error('no such part: ' + odd.join(', ') + '. The parts: ' + PARTS.join(', ')); process.exit(2); }
 const parts = asked.length ? PARTS.filter(p => asked.includes(p)) : PARTS, does = (p) => parts.includes(p);
 const problems = [], notes = [];
@@ -1482,7 +1484,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     /* she comes in, plays, and the card says so */
     await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(6); }); ok(await is(() => { const g = window.__bar.gig(); return !!g && g.playing && g.who === 'gloria'; }), name + ': Gloria never sat down to play');
     await toShop(); ok(await page.evaluate(() => /Gloria Vance played/.test(document.getElementById('resFeats').textContent) && document.getElementById('resFeats').textContent.includes('$' + window.__bar.ctx().cfg.events.gloria.cost)), name + ': the night card does not say who played');
-    await lock(); await click('#decoTabs button[data-top="staff"]'); ok(await is(() => document.querySelectorAll('.gig').length === 7), name + ': no nights to tick'); const was = await page.evaluate(() => window.__bar.state().act.days.length), sm = await page.evaluate(() => [...document.querySelectorAll('.gig')].filter(b => { const q = b.getBoundingClientRect(); return q.width < 43.9 || q.height < 43.9; }).length); ok(!sm, name + ': a night is too small to tick');
+    await lock(); await click('#decoTabs button[data-top="staff"]'); await is(() => !!document.querySelector('[data-who="act"]')); await click('[data-who="act"]'); ok(await is(() => document.querySelectorAll('.gig').length === 7), name + ': no nights to tick'); const was = await page.evaluate(() => window.__bar.state().act.days.length), sm = await page.evaluate(() => [...document.querySelectorAll('.gig')].filter(b => { const q = b.getBoundingClientRect(); return q.width < 43.9 || q.height < 43.9; }).length); ok(!sm, name + ': a night is too small to tick');
     await click('.gig:not(.on)'); ok(await is((n) => window.__bar.state().act.days.length === n + 1, was), name + ': ticking a night did nothing');
     /* a house act's photo comes off the wall, waits under Put away, and goes up again for nothing */
     {
@@ -1504,6 +1506,7 @@ if (does('switch')) await viewSwitch({ browser, base, ok, notes });
 if (does('originals')) await originals({ browser, base, ok, notes });
 if (does('early')) await early({ browser, base, ok, notes });
 if (does('choice')) await choice({ browser, base, ok, notes });
+if (does('crew')) await crew({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
