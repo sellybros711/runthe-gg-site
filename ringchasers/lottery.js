@@ -1,6 +1,7 @@
 /* RING CHASERS: THE DRAFT LOTTERY. The real rules, by the year of the draft, for as many clubs as this league has. No page in here: it runs in node too.
    A club is { t: its code ('me' for yours), W: its wins, in: 1 if it made the playoffs }. A list of clubs always comes worst record first.
    to 1984     the worst club of each conference toss a coin for the first pick, and the other one picks second. Then the worst record first.
+               Only clubs that missed the playoffs toss. If one conference has none, it is the two worst of the other.
    1985-86     every club that missed the playoffs has the same chance, and all of those picks are drawn.
    1987-89     the same chance, but only the first three are drawn. Then the worst record first.
    1990-93     the best of them has one chance, the next two, and so on (11 of 66 for the worst of 11 clubs). Three drawn.
@@ -29,7 +30,7 @@ function chances(kind, n) {
 /* everything there is to know before the first ball. clubs: the whole league, worst first. was: [[year, [the first five, by club]]], the drafts before this one */
 function setup(y, clubs, was) {
   const R = rule(y), out = clubs.filter(c => !c.in), n = R.kind === 'balls' ? Math.min(clubs.length, out.length + 2) : out.length, L = clubs.filter(c => !c.in).concat(R.kind === 'balls' ? clubs.filter(c => c.in).slice(0, 2) : []).slice(0, n);
-  if (R.kind === 'coin') { const w = WEST(y - 1), east = clubs.filter(c => c.t !== 'me' && !w.includes(c.t)).length, west = clubs.filter(c => c.t !== 'me' && w.includes(c.t)).length, side = c => c.t === 'me' ? west < east ? 1 : 0 : w.includes(c.t) ? 1 : 0, a = clubs[0], b = clubs.find(c => side(c) !== side(a)), rows = L.map((c, i) => ({ t: c.t, c, place: i + 1, n: c === a || c === b ? 1 : 0, of: 2 })); return { y, ...R, clubs, L, rows, coin: b ? [a.t, b.t] : null }; }
+  if (R.kind === 'coin') { const w = WEST(y - 1), east = clubs.filter(c => c.t !== 'me' && !w.includes(c.t)).length, west = clubs.filter(c => c.t !== 'me' && w.includes(c.t)).length, side = c => c.t === 'me' ? west < east ? 1 : 0 : w.includes(c.t) ? 1 : 0, a = L[0], b = a && (L.find(c => side(c) !== side(a)) || L[1]), rows = L.map((c, i) => ({ t: c.t, c, place: i + 1, n: c === a || c === b ? 1 : 0, of: 2 })); return { y, ...R, clubs, L, rows, coin: b ? [a.t, b.t] : null }; }
   const w = chances(R.kind, n); /* level clubs share what their places have between them. An odd one goes to the higher place */
   if (R.kind === 'table' || R.kind === 'flat') for (let i = 0; i < n;) { let j = i; while (j < n && L[j].W === L[i].W) j++; const s = w.slice(i, j).reduce((a, b) => a + b, 0), k = j - i, q = Math.floor(s / k); for (let z = i; z < j; z++) w[z] = q + (z - i < s - q * k ? 1 : 0); i = j; }
   const of = w.reduce((a, b) => a + b, 0), old = R.kind === 'balls' ? (was || []).filter(q => q[0] >= 2027) : [], a = old.find(q => q[0] === y - 1), b = old.find(q => q[0] === y - 2);
@@ -50,7 +51,7 @@ function odds(q) {
 }
 /* THE DRAW. r: a seeded roll. The clubs in the order they pick, the whole league */
 function draw(q, r) {
-  const rest = q.clubs.filter(c => !q.rows.some(x => x.t === c.t)).map(c => c.t); if (q.kind === 'coin') { const c = q.coin ? r() < .5 ? q.coin : q.coin.slice().reverse() : []; return [...c, ...q.clubs.map(x => x.t).filter(t => !c.includes(t))]; }
+  const rest = q.clubs.filter(c => !q.rows.some(x => x.t === c.t)).map(c => c.t); if (q.kind === 'coin') { const c = q.coin ? r() < .5 ? q.coin : q.coin.slice().reverse() : []; return [...c, ...q.rows.map(x => x.t).filter(t => !c.includes(t)), ...rest]; }
   let left = q.rows.slice(); const out = []; for (let k = 0; k < q.drawn && left.length; k++) { const l = may(q, left, k); let x = r() * l.reduce((a, z) => a + z.n, 0), w = l[l.length - 1]; for (const z of l) if ((x -= z.n) < 0) { w = z; break; } out.push(w.t); left = left.filter(z => z !== w); } return [...out, ...left.map(z => z.t), ...rest];
 }
 /* THE SHOW: the lottery's picks from the last to the first. up: places won, and minus is places lost. drawn: a ball decided it, not the table */
