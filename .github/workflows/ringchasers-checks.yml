@@ -3,7 +3,7 @@ name: Ring Chasers checks
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
 # when the game changes, or a page that could list it. Six jobs at the same time:
 #
-#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, still unlisted
+#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   world     leagues of 50 seasons with nobody at the desk, held beside the real one
@@ -52,6 +52,7 @@ jobs:
       - run: node ringchasers/tools/money.mjs 2 4
       - run: node ringchasers/tools/check-looks.mjs
       - run: node ringchasers/tools/kits.mjs
+      - run: node ringchasers/tools/rotation.mjs
       - run: node ringchasers/tools/logos.mjs
 
   truth:
@@ -109,6 +110,24 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+
+  drag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The roster by touch
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/drag.mjs http://localhost:8000/ringchasers/
 
   hoop:
     runs-on: ubuntu-latest
