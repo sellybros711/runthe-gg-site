@@ -197,7 +197,7 @@ function newRun(seed, club, year, carry) {
 }
 /* STAFF. Four jobs, one clear thing each. Three years with you and a man goes up a level, and his pay does not */
 const JOBS = { head: 'Head coach', teacher: 'Assistant coach', trainer: 'Trainer', scouts: 'Scout' }, HELP = 'Ada Finch,Moe Castell,Ines Roy,Gil Marsh,Dee Ocampo,Sam Yarrow,Ola Brandt,Rex Tilley,Fay Moreno,Hugh Lowry,Tess Albright,Ike Dunbar'.split(',');
-const TOLL = 17, CHANGE = .12, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
+const TOLL = 9, CHANGE = .12, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
 const lvl = (S, k) => (S.staff[k] || {}).lv || 0;
 /* who is out there this year for one job: somebody you can afford, and somebody good. Now and then one of them is from your own club (ROLES.staff) */
 const hirable = (S, job) => RO.staff(S, job, hirable_(S, job)); function hirable_(S, job) { const r = rng(S.tag + ':hire' + job), now = S.staff[job], mk = (n, lv, x) => ({ n, lv, pay: r5(STAFF$[lv] * dear(S)), fee: r5(STAFF$[lv] * .5 * dear(S) * (1 - perk(S, 'hire'))), with: 0, ...x }); if (job === 'head') return r.shuf(Object.keys(HEADS).filter(n => n !== now.n)).slice(0, 2).map((n, k) => mk(n, k ? 2 + (r() < .25 ? 1 : 0) : 1)); return r.shuf(HELP.filter(n => !Object.values(S.staff).some(w => w && w.n === n))).slice(0, 2).map((n, k) => mk(n, k ? job === 'scouts' ? 2 : r() < .25 ? 3 : 2 : 1)); }
@@ -524,8 +524,8 @@ const outFor = (S, m, more) => { const from = S.stretch + (more || 0); return S.
 const hurtSay = (S, m, more) => { const g = outFor(S, m, more); return g ? `Out for about ${g} games.` : 'His season is over.'; };
 const LONG = [.05, 5], SUMMER_OFF = 2;   // one hurt in twenty is a long one: that many stretches, some of them next season, and he may never be quite as good. A summer heals as much as this many stretches
 const SAT = 6;   // a team ten deep: its starters spend this much less a stretch
-/* the chance a starter gets hurt over a stretch */
-const hurtRisk = (S, m) => clamp(.012 + Math.max(0, 60 - m.en) / 190 + (m.y > 11 ? .03 : 0), 0, .3) * (1 - SAFE * lvl(S, 'trainer'));
+/* the chance a starter gets hurt over a stretch. The owner (2026-12-31): injuries and worn out men came "a little too frequently", "too consuming". A starter now tires about half as fast (TOLL), and a fresh man is hurt about once in 90 stretches */
+const hurtRisk = (S, m) => clamp(.011 + Math.max(0, 55 - m.en) / 260 + (m.y > 11 ? .02 : 0), 0, .3) * (1 - SAFE * lvl(S, 'trainer'));
 /* nobody hurt, gone or away starts. The men still standing stay in the five, and in a five you set yourself they stay in their places. If that leaves a man far out of position, the office sets the best five */
 function mend(S) { const lock = S.five.map(id => { const m = man(S, id); return m && fit(m) ? id : null; }), must = lock.filter(Boolean); if (S.five.length === 5 && must.length === 5 && (S.mine || strainOf(S, S.five) <= strainOf(S, bestFive(S)))) return; const all = S.roster.filter(fit).length < 5; let f = all ? bestFive(S) : pickFive(S, { must, lock: S.mine ? lock : null }); if (!all && strainOf(S, f) > strainOf(S, bestFive(S))) { f = bestFive(S); S.mine = 0; } S.five = f; }
 const standings = S => [...Object.keys(S.table).map(t => ({ t, city: DATA.clubs[t].city, name: DATA.clubs[t].name, ...S.table[t], q: clubQ(S, t), o: overall(S, t).o, id: who(S, t) })), { me: 1, city: S.club.city, name: S.club.name, W: S.W, L: S.L, q: myQ(S), o: overall(S, 'me').o, id: who(S, 'me') }].sort((a, b) => b.W - a.W || b.q - a.q);
