@@ -28,7 +28,7 @@ const CLIP = {
 };
 /* the standing poses breathe: each has another a hair away */
 const ALT = { idle: ['idleB', .95], ready: ['readyB', .42], sad: ['sadB', .7], defA: ['defC', .3], hips: ['hips', 1], stand: ['stand', 1], sit: ['sitB', 1.3] }, still = n => !/\d$/.test(n) || n.includes('~');
-const name = {}; for (const [k, n] of [['walk', 8], ['run', 8], ['sprint', 8], ['amble', 8], ['dash', 8], ['bolt', 8], ['carry', 8], ['carryS', 8], ['slide', 6], ['dr', 8]]) name[k] = Array.from({ length: n }, (_, i) => k + i);
+const name = {}; for (const [k, n] of [['walk', 8], ['run', 8], ['sprint', 8], ['amble', 8], ['dash', 8], ['bolt', 8], ['carry', 8], ['carryS', 8], ['slide', 6], ['dr', 8], ['lift', 8]]) name[k] = Array.from({ length: n }, (_, i) => k + i);
 
 class Man {
   constructor(kit, x, d) {
@@ -66,7 +66,7 @@ class Man {
     const g0 = this.gait; let g = ''; if (!this.j && !this.c && !this.act) { if (sp > (g0 ? 7 : 11)) g = this.slide && sp < 165 ? 'slide' : sp < (g0 === 'walk' ? 72 : 58) ? 'walk' : sp < (g0 === 'sprint' ? 172 : 196) ? 'run' : 'sprint'; }
     const ds = Math.hypot(this.x - this.px, (this.d - this.pd) * DP * 1.9); if (g && !g0 && !this.has) this.ph = .05; this.gait = g;
     if (this.c) { const c = this.c, L = c.L; c.t += h; let s = L[c.i]; while (s && c.t >= s[1] + s[2]) { c.t -= s[1] + s[2]; c.from = s[0]; s = L[++c.i]; } if (s) { this.p = tween(c.from, s[0], c.t / (s[1] || .001)); this.key = s[0]; this.tw = 1; return; } this.key = this.from = L[L.length - 1][0]; this.p = this.key; const f = c.then; this.c = null; if (f) f(this); if (this.c) return; }
-    if (g) { if (g === 'slide') { const side = this.vx * Math.cos(this.an) + this.vy / this.K * Math.sin(this.an); this.ph += Math.min(ds / (STRIDE.slide * this.F), 4.4 * h) * (side < 0 ? -1 : 1); } else this.ph += ds / (STRIDE[g] * this.F) * (this.back ? -1 : 1); const n = this.has === 1 ? { walk: 'amble', run: 'dash', sprint: 'bolt', slide: 'dash' }[g] : this.has && g !== 'walk' && g !== 'slide' ? g === 'run' ? 'carry' : 'carryS' : g, l = name[n], q = this.ph - Math.floor(this.ph); this.p = l[Math.min(l.length - 1, Math.floor(q * l.length))]; this.key = this.p; this.tw = 1; return; }
+    if (g) { if (g === 'slide') { const side = this.vx * Math.cos(this.an) + this.vy / this.K * Math.sin(this.an); this.ph += Math.min(ds / (STRIDE.slide * this.F), 4.4 * h) * (side < 0 ? -1 : 1); } else this.ph += ds / (STRIDE[g] * this.F) * (this.back ? -1 : 1); const n = this.lifts && g === 'walk' ? 'lift' : this.has === 1 ? { walk: 'amble', run: 'dash', sprint: 'bolt', slide: 'dash' }[g] : this.has && g !== 'walk' && g !== 'slide' ? g === 'run' ? 'carry' : 'carryS' : g, l = name[n], q = this.ph - Math.floor(this.ph); this.p = l[Math.min(l.length - 1, Math.floor(q * l.length))]; this.key = this.p; this.tw = 1; return; }
     if (this.has === 1 && !this.act) { this.ph += 1.9 * h; const q = this.ph - Math.floor(this.ph); this.p = this.key = name.dr[Math.floor(q * 8)]; this.tw = 1; return; }
     /* standing: a pose, and the same one breathing */
     let b = this.act || (this.has ? 'chest' : this.slide ? 'defA' : this.base); if (b === 'clap') b = Math.floor(this.t * 5.4 + this.q) & 1 ? 'clapA' : 'clapB'; else if (b === 'cheer') { const q = (this.t * 1.9 + this.q) % 1, k = ease(MOTION.calm ? 0 : 1); b = q < .34 ? 'cheerA' : 'cheerB'; if (!this.j) { this.up = q > .34 && k ? Math.sin((q - .34) / .66 * Math.PI) * 6 : 0; this.hopping = 1; } } else if (ALT[b]) b = Math.floor(this.t / ALT[b][1] + this.q * 2) & 1 ? ALT[b][0] : b;
