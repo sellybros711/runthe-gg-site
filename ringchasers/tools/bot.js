@@ -79,7 +79,7 @@ function season(S, kind, r) {
   const setup_ = k => { setup(k); study(S, kind, r); };
   for (let k = 0; k < 4; k++) { setup_(k); const P = X.practice(S, schedule(S, gym, r)), G = X.nights(S, P), B = X.bigNight(S, P, G, off === 'careless' ? r.pick(['own', 'take']) : null);
     while (!B.over) { const q = off === 'careless' ? null : B.ask(); if (!q) { B.next(); continue; } const O = q.opts, n = q.need, last = q.kind === 'last', v = z => q.kind === 'up3' || q.kind === 'chase' ? z.p : last ? z.p * (z.three && n === 2 || n < 2 && n > 0 ? 1 : n === 0 ? 1 : B.extra()) + (n === 0 ? (1 - z.p) * B.extra() : 0) + (h && z.id === 'kid' ? h.late * .12 : 0) : z.p * (z.three ? 3 : 2); B.answer(q, off === 'sensible' ? O[0] : O.slice().sort((a, b) => v(b) - v(a))[0]); }
-    const V = X.verdict(S, P, G, B); X.closeStretch(S, P, V); S.flow = V.gate - V.wages; mark(S, V, G); if (k < 3) X.nextStretch(S); }
+    const V = X.verdict(S, P, G, B); X.closeStretch(S, P, V); S.flow = X.netOf(V); mark(S, V, G); if (k < 3) X.nextStretch(S); }
   if (off !== 'careless') { lineup(S); if (h) tune(S, h); } const wild = off === 'careless', po = X.playoffs(S, wild ? () => r.pick(['ride', 'even', 'deep']) : off === 'sensible' ? () => 'ride' : null, wild ? () => r.pick(['own', 'take']) : null); X.closeSeason(S); return po;
 }
 function summer(S, full, r) { const kind = full.split(':')[0], h = hand(S, kind), D = X.draft(S, S.po.T); D.next(); while (D.at) { const l = D.board(), m = kind === 'careless' ? r.pick(l) : h ? l.slice().sort((a, b) => later(S, { ...b, y: 0, yrs: 5 }) - later(S, { ...a, y: 0, yrs: 5 }))[0] : l[0]; D.take(m); D.next(); } renew(S, h, kind); X.nextSeason(S); }
