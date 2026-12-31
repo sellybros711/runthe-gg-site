@@ -10,7 +10,7 @@ const small = () => innerHeight < 740, pct = v => !v ? '0%' : v < .005 ? '&lt;1%
 const colorOf = (S, t) => t === 'me' ? S.club.c : RIVAL[t], who = (S, t) => E(t === 'me' ? S.club.city : city(t)), swatch = (S, t, z) => t === 'me' ? pic(K.crest(S.club), z || 20) : `<i class="sw1" style="--c:${RIVAL[t]}"></i>`;
 
 /* ---------- WHAT IS KNOWN OF A MAN ---------- */
-const PLACE = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' }, feet = h => `${Math.floor(h / 12)}'${h % 12}"`, HIGH = 99;
+const PLACE = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' }, feet = h => `${Math.floor(h / 12)}'${h % 12}"`, HIGH = 97;
 /* a grade range, and the OVR it stands for (SCOUT.GRADE) */
 const grade = q => q.potential[0] === q.potential[1] ? q.potential[0] : q.potential.join(' to '), reach = q => { const G = SCOUT.GRADE; return [Math.max(q.rating[0], G[q.marks[0]][1]), q.marks[1] ? G[q.marks[1] - 1][1] - 1 : HIGH]; };
 /* the report, with one thing made plain: nobody is better now than the most he could reach. A look never takes that back */
