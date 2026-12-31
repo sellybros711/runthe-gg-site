@@ -91,6 +91,10 @@ function dollars(S) {
   S.usd = 1; const { pay, cash } = PY.was(S.year, S.n), c = v => r5((+v || 0) * cash), p = v => { const s = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v * pay))) - 2); return Math.max(1, Math.floor(v * pay / s) * s); }, all = o => { for (const k in o || {}) if (typeof o[k] === 'number') o[k] = c(o[k]); };
   for (const m of [...S.roster || [], S.rookie]) if (m && m.pay) m.pay = p(m.pay); for (const m of S.offers || []) if (m.ask) m.ask = m.ask.map(p); for (const k in S.staff) if (S.staff[k]) S.staff[k].pay = c(S.staff[k].pay);
   for (const k of ['cash', 'debt', 'tickets', 'paidBack']) if (S[k]) S[k] = c(S[k]); for (const h of S.hist || []) for (const k of ['gate', 'food', 'tv', 'wages', 'topup']) if (h[k]) h[k] = c(h[k]); const L = S.led, g = v => Math.round((+v || 0) * cash); if (L && L.y === S.year && L.sum) { for (const k in L.sum) L.sum[k] = g(L.sum[k]); L.t = (L.t || []).map(g); L.c = (L.c || []).map(g); for (const q of L.log || []) q.v = g(q.v); L.at0 = S.cash - Object.values(L.sum).reduce((a, b) => a + b, 0); } else delete S.led; if (S.perk && S.perk.build) S.perk.build = c(S.perk.build); if (PR()) PR().dollars(S, c, p);
+  for (const h of S.hist || []) for (const k in h.bill || {}) h.bill[k] = g(h.bill[k]); for (const m of S.day && S.day.P && S.day.P.men || []) if (m && m.pay) m.pay = p(m.pay);
+  /* what somebody already said keeps his words, in dollars of the season he said it in. What the cap is in goes the way of the cap */
+  const V = S.vox || {}, words = (e, s) => { const n = e.n || S.n, w = PY.was(S.year - S.n + n, n), f = /^o\.(over|near|room|sign)$/.test(e.id) ? w.pay : w.cash; return s.replace(/\$([\d.]+)([KMB])/g, (_, v, u) => PY.usd(PY.neat(v * { K: 1, M: 1e3, B: 1e6 }[u] * f))); }, said = (e, d) => { for (const k in d || {}) if (typeof d[k] === 'string') d[k] = words(e, d[k]); else if (k === 'pay' && typeof d[k] === 'number') d[k] = g(d[k]); };
+  for (const e of new Set([...V.log || [], V.now && V.now.e])) if (e) { if (e.text) e.text = words(e, e.text); said(e, e.d); } for (const q of V.due || []) said(q, q.d);
 }
 function load(S) {
   if (!S.usd) dollars(S);

@@ -242,6 +242,7 @@ function mended(S, p) {
 const NICE = 'A promise to the town';
 /* a save turns into real dollars (sim.js, dollars): c for the bank, p for pay. A card with an old amount in its words gets them made again by mended */
 function dollars(S, c, p) {
+  if (!S.vow && !S.promise) return;
   const V = mem(S), one = q => { if (!q) return; for (const z of [q.pay, q.got]) if (z && (z.k === 'cash' || z.k === 'build') && z.v) z.v = c(z.v); if (q.$) q.$ = c(q.$); if (q.cost && q.cost.hold) q.cost.hold = c(q.cost.hold); if (!q.d) return; if (q.id === 'bank' || q.id === 'gate') q.d.v = c(q.n); if (q.id === 'nostar') q.d.v = p(q.d.v); if (q.id === 'gym') q.d.c = X.costOf(S, 'gym', q.d.g); if (/^(bank|gate|nostar|gym)$/.test(q.id)) q.t = q.how = null; };
   for (const q of new Set([S.promise, V.long, V.said, ...V.list || []])) one(q); for (const q of V.rec || []) if (q.k === 'cash' || q.k === 'build') q.v = c(q.v); if (V.hold) V.hold = c(V.hold); if (V.next && V.next.build) V.next.build = c(V.next.build);
 }
