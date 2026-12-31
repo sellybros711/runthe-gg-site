@@ -20,12 +20,12 @@ export const GLOSSARY = [
   ['energy', "what is left in one man, out of 100. Worn out: under 50", 'legs, gas'],
   ['effort', 'how hard a drill is', 'legs'],
   ['rookie, kid, veteran', 'first season, first four seasons, the old ones', 'old hand, old head'],
-  ['wages, wage line, wage room', 'what players are paid, the most it should come to, and what is left under it', 'salary, cap, the line, room (but beside the wage line)'],
+  ['payroll, cap, cap space', 'what players are paid, the most it should come to, and what is left under it', 'wages, wage line, wage room, salary, room'],
   ['deal', "a player's contract: a price a year and a number of years", 'contract. And never a trade'],
   ['trade, trade calls', 'swapping men with a club, and the clubs that want to', 'deal, the phone'],
   ['release, leave, fire', 'you let a player go now, a player goes when his deal ends, you let staff go', 'let go, walk, cut'],
   ['tickets, ticket money', 'what the building brings in', 'the gate'],
-  ['bills', 'wages, staff and upkeep together', '-'],
+  ['bills', 'payroll, staff and upkeep together', '-'],
   ['fans, crowd', 'the people who follow the club, and the ones in the building tonight', 'the town for a number'],
   ['club, team', 'the business and its people, and the men on the floor', 'franchise, organization'],
   ['play our game, stop their strength', 'the one choice before a big night and in a series', 'take theirs away, homework'],
@@ -50,10 +50,10 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/\bYear \{|\bin year one\b|\byear \d+\b/i, 'Year 14 could be his contract. Say 14th season'],
   [/\bgate\b/i, 'insider for ticket money', null, 'gate'],
   [/\bthe spring\b|last spring|this spring/i, 'say playoffs', V],
-  [/(?<!wage |three point |free throw |the )\bline\b(?! of| down|s)/i, 'which line? Wage line, three point line, free throw line or half court', V, 'line'],
+  [/(?<!three point |free throw |the )\bline\b(?! of| down|s)/i, 'which line? Three point line, free throw line or half court', V, 'line'],
   [/(over|under|near|on|to|for|in) the line\b/i, 'which line? The game has four', null, 'line'],
-  [/\bof room\b(?! under the wage line)|^Room\b/, 'room for what? Say wage room'],
-  [/\bsalar(y|ies)\b|\bthe cap\b/i, 'say wages and the wage line'],
+  [/\bof room\b|^Room\b/, 'room for what? Say cap space'],
+  [/\bwages?\b|\bsalar(y|ies)\b(?! cap)/i, 'say payroll, the cap and cap space'],
   [/\bfranchise\b/i, 'say club'],
   [/\bthe phones?\b|phones go dead/i, 'say trade calls, or that trades close', null, 'phone'],
   [/\bold (hand|head)s?\b/i, 'say veteran', null, 'old'],
@@ -78,14 +78,14 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
 const LEFT = [
   ['The spring will tell.', 'promise'], ['The rules changed too much', 'title'], 
   ['Team overall {}. Team identity: {}. Look closer', 'read aloud, with what it opens'],
-  ['Lock the gate', 'the name of a combo'], ['Homework', 'the name of a combo'], ['Legs', 'the old filing of a drill, never on a page'], ['Glass', 'a short form nobody sees'], ['No easy catch', 'the name of a combo'], ['Wage line', 'the word itself'],
+  ['Lock the gate', 'the name of a combo'], ['Homework', 'the name of a combo'], ['Legs', 'the old filing of a drill, never on a page'], ['Glass', 'a short form nobody sees'], ['No easy catch', 'the name of a combo'],
   ['Money at the line', 'the name of a combo'], ['This page gets a line after every season.', 'a line of text'], ['War on the glass', 'the name of a drill'], ['Clean glass', 'the name of a combo'], ['Line sprints', 'the name of a drill'],
 ];
 const DASH = new RegExp('[' + String.fromCharCode(8210, 8211, 8212, 8213) + ']'), said = t => t.replace(/\{[a-z]\w*\}/gi, '{}').replace(/^[a-z]\.[\w.]+$/, ''), L = all(), bad = [], say = (l, why) => bad.push(`${l.file}:${l.line}  "${l.text}"  ${why}`), left = t => LEFT.some(([x]) => t === x || x.length > 14 && t.startsWith(x));
 for (const l of L) { if (left(l.text) || /^[a-z]+:/.test(l.text)) continue; for (const [re, why, skip] of BANNED) if (!(skip && skip.test(l.file)) && re.test(said(l.text))) say(l, why); if (/undefined|\bNaN\b|\[object/.test(l.text)) say(l, 'a hole'); if (DASH.test(l.text)) say(l, 'a dash'); }
 /* a page may not start with he or it when nobody was named. These were read where they stand, and somebody is there */
 const THERE = /^(He got here|He just got here|He needs|He gets a lot|He is hurt|He is out|He can|He saves|He fits|He wears|He wants an answer|He stays|He asks|He held|He was|He steadies|He gets a start|He gets better|He learned|He started|It is tied|It was \{|It takes|It also takes|It opens|It has|It made|It won|It was your first|It was never boring|It stays|It is final|It costs you nothing|It clicked|It happens|That is your best|That is all of them|That is a reach|That is \{|They (get a lot more|serve|shoot two|can have a two|have seen|will be|will name|beat|gain|sign|are still|cover)|This (season|page|is our group|club is deleted)|This what|It becomes|It is gone when|It comes in a summer|It adds to|It costs|It runs for|They limit|He played for you|He is one from|He keeps|He is OVR|He calls games)/;
-for (const l of L) if (/^(ui|board|office|flow|yearend|start|roles-page|promises|awards|records|reveals|club-maker)\.js$/.test(l.file) && /^(He|She|They|It|This|That|Them|These|Those)\b/.test(l.text) && !THERE.test(l.text) && !/^(These (starters|clash|rookies)|Those drills|This season)/.test(l.text) && !left(l.text)) say(l, 'who? Nobody is named before it. Name him, or add it to THERE once you have read it on its screen');
+for (const l of L) if (/^(ui|board|office|flow|yearend|start|roles-page|promises|awards|records|reveals|draft-night|club-maker)\.js$/.test(l.file) && /^(He|She|They|It|This|That|Them|These|Those)\b/.test(l.text) && !THERE.test(l.text) && !/^(These (starters|clash|rookies)|Those drills|This season)/.test(l.text) && !left(l.text)) say(l, 'who? Nobody is named before it. Name him, or add it to THERE once you have read it on its screen');
 /* the eight and the words for them come from one place */
 globalThis.window = globalThis; for (const f of ['data', 'drills', 'looks-data', 'looks', 'game', 'sim']) require(`../${f}.js`); require('../booth.js'); require('../voices-lines.js');
 const B = globalThis.BOOK, eight = Object.values(B.CATS).map(c => c.n), first = GLOSSARY.find(g => g[0].startsWith('Shooting'))[0].split(', '); if (eight.join() !== first.join()) bad.push('drills.js  the eight are not the ones in the glossary: ' + eight.join(', ')); if (B.STEPS.slice(1).join(', ') !== GLOSSARY.find(g => g[0].startsWith('Forming'))[0]) bad.push('drills.js  the steps are not the ones in the glossary: ' + B.STEPS.join(', '));
@@ -93,7 +93,7 @@ const B = globalThis.BOOK, eight = Object.values(B.CATS).map(c => c.n), first = 
 import { readFileSync } from 'fs'; import { HOME } from './copy-list.mjs'; import { join } from 'path'; const src = f => readFileSync(join(HOME, f), 'utf8'), known = new Set([...src('booth.js').match(/const val = \{[\s\S]*?\}\}?;/)[0].matchAll(/\b([A-Za-z]\w?\d?|ser2?):/g)].map(m => m[1])), G = globalThis.BOOTH; for (const o of ['CALL', 'WHY', 'SHOWS', 'SPRING']) for (const k in G[o]) for (const t of G[o][k]) for (const m of t.matchAll(/\{(\w+)\}/g)) if (!known.has(m[1])) bad.push(`booth.js  ${k}: nobody fills {${m[1]}} in "${t}"`);
 const vs = src('voices.js'); for (const [id, q] of Object.entries(globalThis.VOICE_LINES)) for (const t of Array.isArray(q) ? q : Object.values(q).flat()) { if (/\d/.test(t.replace(/\{\w+\}/g, ''))) bad.push(`voices-lines.js  ${id}: a digit written by hand in "${t}"`); for (const m of t.matchAll(/\{(\w+)\}/g)) if (!new RegExp(`\\b${m[1]}(:|,| \\}|\\})`).test(vs)) bad.push(`voices-lines.js  ${id}: nobody fills {${m[1]}}`); }
 /* never wordy: [who says it, most words, most sentences, which files]. A slot counts as a word. A line behind a details tap may explain, everything else may not. A longer line is cut, not let in: LONG is short, and says why */
-const PAGE = /^(index\.html|start|ui|board|office|flow|yearend|parts|places|home|court|night|refs|sim|game|voices|film|roles-page|records|reveals|hall|club-maker|teams|awards)(\.js)?$/, KINDS = [['a promise (all of what it takes)', 15, 3, /^promises\.js$/], ['a page', 13, 2, PAGE], ['a drill, a perk or a role', 12, 2, /^(drills|roles)\.js$/], ['the coach in the huddle', 12, 2, /^huddle\.js$/], ['the commissioner', 13, 2, /^awards-lines\.js$/], ['a voice', 14, 2, /^voices-lines\.js$/], ['the booth', 11, 1, /^booth\.js$/]], TAP = [24, 3];
+const PAGE = /^(index\.html|start|ui|board|decide|office|flow|yearend|parts|places|home|court|night|refs|sim|game|voices|film|roles-page|records|reveals|draft-night|hall|club-maker|teams|awards)(\.js)?$/, KINDS = [['a promise (all of what it takes)', 15, 3, /^promises\.js$/], ['a page', 13, 2, PAGE], ['a drill, a perk or a role', 12, 2, /^(drills|roles)\.js$/], ['the coach in the huddle', 12, 2, /^huddle\.js$/], ['the commissioner', 13, 2, /^awards-lines\.js$/], ['a voice', 14, 2, /^voices-lines\.js$/], ['the booth', 11, 1, /^booth\.js$/]], TAP = [24, 3];
 /* what stands behind a tap: How the game works, How practice works, What the numbers mean, and how a role was found */
 const tapped = new Set([['office.js', 'function guide()'], ['board.js', 'function guide()'], ['ui.js', 'What the numbers mean']].flatMap(([f, w]) => readFileSync(join(HOME, f), 'utf8').split('\n').flatMap((l, i) => l.includes(w) ? [f + ':' + (i + 1)] : [])));
 const LONG = [['Alabama:', 'the states and towns of a picker, a list and not a line'], 

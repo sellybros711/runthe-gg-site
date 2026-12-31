@@ -42,7 +42,7 @@ function eras(how) {
   on('[data-go]', () => run ? U.sure({ ask: `Replace the ${run.club.name}?`, rows: U.goneR(run), undo: 'It is gone when your new club opens. You cannot undo that.', yes: `Start in ${year}`, bad: 1, fn: () => { U.shut(); begin(); } }) : begin());
 }
 
-/* ---------- THE EXPANSION DRAFT: ten spots, and three men under the lamps for each. Tap one to look at him: the wage line, your ten and what they could be good at all show him in it before you say yes ---------- */
+/* ---------- THE EXPANSION DRAFT: ten spots, and three men under the lamps for each. Tap one to look at him: the payroll, your ten and what they could be good at all show him in it before you say yes ---------- */
 const SPOTQ = ['Who plays point guard?', 'Who plays shooting guard?', 'Who plays small forward?', 'Who plays power forward?', 'Who plays center?', 'First backup guard', 'Second backup guard', 'First backup forward', 'Second backup forward', 'Your backup big'];
 /* somebody nobody has heard of, for a place that is still empty: what the engine counts for one (60) */
 const nobody = p => ({ p, o: 60, S: 60, I: 60, P: 60, D: 60, y: 1 }), couldBe = l => { const f = X.SPOTS.map((p, i) => l[i] || nobody(p)), b = l.slice(5); while (b.length < X.START - 5) b.push(nobody('SF')); return U.team8(f, b); }, high = v => clamp((v - 56) / 32, .06, 1);

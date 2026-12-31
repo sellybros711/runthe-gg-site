@@ -62,7 +62,7 @@ function give(S) {
 /* one of yours in the race, as it stands today */
 function chase(S) { if (S.hist.length < 2) return ''; const F = field(S); let b = null; for (const k of ['mvp', 'dpoy', 'roy', 'six', 'mip']) { const L = finalists(F, k), i = L.findIndex(q => q.t === 'me'); if (i >= 0 && (!b || i < b.i)) b = { k, i, n: L[i].n }; } return b ? `${last(b.n)} is in the race for ${NAME[b.k]}.` : ''; }
 /* what a trade or a signing brought, so the voters can tell */
-{ const swap = X.swap, sign = X.sign; X.swap = (S, ...a) => { const n = swap(S, ...a); if (n) n.by = 'trade'; return n; }; X.sign = (S, m, y) => { const n = S.roster.length, r = sign(S, m, y); if (S.roster.length > n) S.roster[n].by = 'sign'; return r; }; }
+{ const swap = X.swap, sign = X.sign; X.swap = (S, ...a) => { const n = swap(S, ...a); if (n) n.by = 'trade'; return n; }; X.sign = (S, m, ...a) => { const r = sign(S, m, ...a), n = r && S.roster.find(q => q.i === m.i); if (n) n.by = 'sign'; return r; }; }
 root.AWARDS = { AW, NAME, VOTERS, LEADER, FANS, OFFICE, give, field, finalists, chase, office, moves, person };
 })(typeof window !== 'undefined' ? window : globalThis);
 
