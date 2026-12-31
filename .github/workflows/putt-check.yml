@@ -111,7 +111,7 @@ jobs:
 
   # the ball's own sounds: every recording there, credited, and decoding in Chromium and WebKit, and each one heard in a real putt
   sound:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # WebKit's own packages for this Playwright are 24.04's
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
