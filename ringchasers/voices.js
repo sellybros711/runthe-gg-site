@@ -118,10 +118,10 @@ on('o.over', 'owner', 2, 74, 2, 'PGB', 'down', c => X.tax(c.S) > 0 && { over: us
 on('o.near', 'owner', 1, 41, 'y', 'PGB', 'talk', c => { const q = X.lineIf(c.S, 0); return q.near && q.room > 0 && { room: usd(q.room) }; });
 on('o.room', 'owner', 2, 56, 'y', 'PGB', 'talk', c => X.room(c.S) > X.lineOf(c.S) * .16 && !X.full(c.S) && { room: usd(X.room(c.S)) });
 on('o.rich', 'owner', 2, 57, 'y', 'PGB', 'shrug', c => c.S.cash >= 700 * X.dear(c.S) && (c.S.gym < 2 || c.S.arena < 2) && { cash: usd(c.S.cash) });
-on('o.low', 'owner', 1, 51, 2, 'PG', 'down', c => c.S.cash < 160 && { cash: usd(c.S.cash) });
-on('o.gym', 'owner', 2, 82, 0, 'P', 'nod', c => c.old && !c.opening && c.S.gym > c.old.gym && { cost: usd(X.GYM$[c.S.gym - 1]), _k: c.S.gym, _hot: 1 });
+on('o.low', 'owner', 1, 51, 2, 'PG', 'down', c => c.S.cash < 160 * X.dear(c.S) && { cash: usd(c.S.cash) });
+on('o.gym', 'owner', 2, 82, 0, 'P', 'nod', c => c.old && !c.opening && c.S.gym > c.old.gym && { cost: usd(X.costOf(c.S, 'gym', c.S.gym - 1)), _k: c.S.gym, _hot: 1 });
 on('o.rebrand', 'owner', 2, 94, 'y', 'P', 'talk', c => c.S.rebrand && c.S.rebrand.n === c.S.n && { club: c.S.club.name, lost: num(c.S.rebrand.lost), _must: 1, _hot: 1 });
-on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.arena > c.old.arena && { cost: usd(ARENA.P.deck.cost[ARENA.lv(c.S, 'deck') - 1]), seats: num(X.seats(c.S)), _k: c.S.arena, _hot: 1 });
+on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.arena > c.old.arena && { cost: usd(ARENA.costAt(c.S, 'deck', ARENA.lv(c.S, 'deck') - 1)), seats: num(X.seats(c.S)), _k: c.S.arena, _hot: 1 });
 on('o.hire', 'owner', 1, 52, 0, 'P', 'nod', c => c.hired && { man: c.hired.n, pay: usd(c.hired.pay), _k: c.hired.n });
 on('o.sign', 'owner', 2, 70, 0, 'P', 'shrug', c => { const m = c.in.slice().sort((a, b) => b.pay - a.pay)[0]; return m && m.pay >= X.lineOf(c.S) * .13 && { man: name(m), pay: usd(m.pay), _k: m.i, _hot: 1 }; });
 /* what came to the club on awards night (awards.js) */ const won7 = (c, k) => (c.S.hall ? c.S.hall.trophies : []).find(q => q.k === k && q.y === c.S.year);
@@ -209,7 +209,7 @@ asks('mate', 80, 'PG', 'talk', c => { const l = c.S.roster.filter(m => !m.out).s
 asks('legs', 83, 'P', 'down', c => c.S.stretch > 0 && c.S.five.includes(c.star.i) && c.star.en <= 50 && { en: Math.round(c.star.en), rest: EFFECT.rest, fans: tens(c.S.fans * EFFECT.restFans) });
 asks('deal', 79, 'PG', 'talk', c => !c.V.owe && c.S.stretch > 0 && c.star.yrs === 1 && !X.nearEnd(c.S, c.star) && { pct: Math.round(X.GLAD * 100) });
 asks('kid', 72, 'PG', 'nod', c => { if (c.V.owe || c.S.stretch > 2 - EFFECT.kidBy + 1 || !c.S.promise) return; const k = c.S.roster.filter(m => m.y > 0 && m.y <= X.YOUNG && X.fit(m) && !m.st && !c.S.five.includes(m.i) && m !== c.star).sort((a, b) => X.pot(c.S, b).mid - X.pot(c.S, a).mid)[0]; return k && { kid: name(k), by: some(EFFECT.kidBy, 'stretch'), kidn: k.i, st0: k.st || 0 }; });
-asks('tix', 72, 'P', 'talk', c => { const h = c.S.hist[c.S.hist.length - 1]; if (c.S.tix !== 2 || !h) return; const pay = Math.round(h.gate * EFFECT.cheap); return c.S.cash > pay + 150 && { pay, fans: tens(c.S.fans * EFFECT.cheapFans) }; });
+asks('tix', 72, 'P', 'talk', c => { const h = c.S.hist[c.S.hist.length - 1]; if (c.S.tix !== 2 || !h) return; const pay = Math.round(h.gate * EFFECT.cheap); return c.S.cash > pay + 150 * X.dear(c.S) && { pay, fans: tens(c.S.fans * EFFECT.cheapFans) }; });
 asks('loss', 76, 'P', 'down', c => c.h && !c.h.won && { fans: tens(c.S.fans * EFFECT.signFans), sign: EFFECT.sign, sleep: EFFECT.sleep });
 /* and what he says later, when it is settled */
 const later = (id, w, pri, move, who) => on('s.' + id, who || 'star', w, pri, 0, 'PGBOA', move, c => { const q = c.V.due.find(q => q.k === id), m = q && q.by && X.man(c.S, q.by); return q && (!q.by || m) && { ...q.d, _m: m, _due: q, _must: 1, _hot: 1, _k: c.V.seq }; });
