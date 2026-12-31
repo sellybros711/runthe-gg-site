@@ -138,11 +138,15 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **Two calls hook it in**, both in `ui.js`: `VOICES.screen` in `show()` and `VOICES.event` in `save()`. It reads the rest by comparing
     the run with what it saw last. What it remembers is `S.vox`, and a run without one starts one.
   - The look is `voices.css` and nothing else. `?voices=off` is for tools that film the street.
-- **A club can be made** (`club-maker.js`, the owner's ask). The three in `sim.js` are quick starts. A made one is a record of the same kind in `S.club`, so nothing may ask which of three it is.
+- **A club can be made** (`club-maker.js`, the owner's ask). A made one is a record of the same kind in `S.club`, so nothing may ask which of three it is.
+  - **The first page deals three ready clubs and "Make your own", all four the same size and in view without scrolling** (`pool.js`, `start.js`, the owner's ask). Three others come every visit and on "Show me others". A new one goes in `POOL.ALL`, and `tools/logos.mjs` holds its name, colors and logo.
+    **An emblem never wears the colors a real club has it in** (the owner: "too similar to Miami"). The table is `REAL` in that file: add a row before a new emblem goes in the pool.
+    The three in `sim.js` (`CLUBS`) are for old saves, seeds and tools. They are not dealt, and they never change.
   - **Nothing reads a name off the page or a save but `MAKER.read`.** It keeps letters, digits, spaces, dots, hyphens and an apostrophe, so a name can never be anything but words in a template.
     A save's club goes through `MAKER.mend`. Test a key with `has`, never with `COLORS[k]`: a save can say `__proto__`.
   - **Colors come from the palette, two of them, and `MAKER.dress` makes the rest**: home white, away the main, third the second, the trims, the paint and the panels. A shade that does not pass is moved to the nearest one that does and the page
     says so. A color that cannot be is gray and says why. Never a free color. After a change to `COLORS` run `node tools/kits.mjs`.
+    **Neon is the exception** (`GLOW`, the owner's ask for High Voltage): it is the home shirt itself with a dark number, and the second color is the road shirt, the floor and the panels.
   - **`mark` changes with anything you can see**, because every picture is kept under it. The arena of one of the three is in the keys of `home.js` beside it.
   - **A name that has to fit goes through `MAKER.fit`, `MAKER.sign`, `MAKER.board` or `MAKER.spoken`** (the strips of a court, the sign on the street, the scoreboard, the booth). On a page it may break (`club-maker.css`).
   - **A logo is a bare emblem, an extra or none, and a ribbon with its letters or its name or none** (`em ex tx`), in the club's two colors. Never a shape round it (the owner's call). All of it is
@@ -209,7 +213,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 
 **Pictures have a budget.** An iPhone gives a page about 400 MB of canvas and then draws every new one blank. Anything kept goes on a `PPL.shelf(pixels)`, a page's own canvases are given back when it goes (`PPL.wipe`), and `node -r ./tools/memory.js tools/play.js <url> 41 390x844 - 2022 3` must stay under its limit. Run it after a change to how anything is drawn or kept.
 
- A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Roles, what they do and how they open: `roles.js`. Game film: `film.js`. Every page and sheet for both: `roles-page.js` and `roles.css`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
+ A club of your own: `club-maker.js`. The ready ones: `pool.js`. The odds of every trip: `game.js`. Roles, what they do and how they open: `roles.js`. Game film: `film.js`. Every page and sheet for both: `roles-page.js` and `roles.css`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
   `motion.js`, `hoop.js` (the rim, the net and how a shot goes in), `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
