@@ -104,8 +104,10 @@ function lineup(G, force, live) {
     /* turn: in a rest, the men of that group take turns, a man on full minutes first and one on light minutes last. Otherwise the best man goes in */
     const next = (k, turn) => { let l = free(k); if (!l.length) return null; if (!turn) return l.sort((a, b) => b.m.o - a.m.o)[0]; const o = l.filter(p => own(p, k)); if (o.length) l = o; const top = Math.max(...l.map(p => p.lv)); l = l.filter(p => p.lv === top).sort((a, b) => b.m.o - a.m.o); return l[(w >> 1) % l.length]; };
     const swap = (k, turn, must) => { const b = next(k, turn); if (b) { on[k] = b; return; } for (let j = 0; j < 5; j++) { if (j === k || !able(on[j]) || !can(on[j], k)) continue; const c = next(j, turn); if (c) { on[k] = on[j]; on[j] = c; return; } } if (must) { const l = T.P.filter(p => !on.includes(p) && able(p)).sort((a, b) => b.m.o - RT.off(b.m, k) - a.m.o + RT.off(a.m, k)); if (l[0]) on[k] = l[0]; } };
-    if (deep) [0, 1, 2, 3, 4].filter(k => RT.sits(k, T.five[k].lv, h)).map(k => [k, free(k).length]).sort((a, b) => a[1] - b[1]).forEach(([k]) => { const m = T.five[k], at = on.indexOf(m); if (at >= 0) swap(at, 1, m.lv < 0); });
+    if (deep) [0, 1, 2, 3, 4].filter(k => RT.sits(k, T.five[k].lv, h)).map(k => [k, free(k).length]).sort((a, b) => a[1] - b[1]).forEach(([k]) => { const m = T.five[k], at = on.indexOf(m); if (at >= 0) swap(at, 1); });
     for (let k = 0; k < 5; k++) if (!able(on[k])) swap(k, 0, 1);
+    /* still a man out of position: every way to seat whoever is left is tried before that is allowed */
+    if (on.some((p, k) => !can(p, k))) { const l = T.P.filter(able), M = new Map(l.map(p => [p.m, p])), q = l.length > 4 && RT.seats(l.map(p => p.m), (m, k) => m.o - RT.off(m, k) + (on.includes(M.get(m)) ? 20 : 0)); if (q && q.filter((m, k) => !RT.legal(m, k)).length < on.filter((p, k) => !can(p, k)).length) on = q.map(m => M.get(m)); }
     if (G.q >= 4 && G.t < 50 && lead > 0 && lead < 11) { const k = [0, 1, 2, 3, 4].sort((a, b) => on[a].ft - on[b].ft)[0], l = free(k).sort((a, b) => b.ft - a.ft)[0]; if (l && l.ft > on[k].ft + .07) on[k] = l; }
     T.on = on; }
 }
