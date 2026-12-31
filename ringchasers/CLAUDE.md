@@ -17,6 +17,10 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   Add a look in `tools/looks-hand.txt`, then `node tools/hand-looks.mjs`.
 - **The Decade Score is struck after season 10 and never changes after.** Play goes on without
   limit. After the last real season, invented rookies arrive.
+- **The account is the site's own** (`account.js`): `arcade/auth.js`, its one sheet, `assets/cloudsave.js`. They are named in a `template` in `index.html` and load on a tap, or when somebody has signed in here before. Signed out, the game asks no server for anything.
+  The phone is saved first and the account catches up. **No club is written over without his word**: `ACCOUNT.decide` is the one rule for it, and `two()` asks. No email is ever shown or logged.
+- **The board of Decade Scores** (`decades.js`, `functions/_ringchasers/`, `supabase/205`): the page sends ten seasons and never a score. `decade-rule.js` is the one rule, for the page and the server. Change `seasonScore`, the playoffs or the fans in `sim.js`, and change it too (`tools/decades.mjs` says so).
+  The server also loads `club-maker.js` and the files it requires, so they must stay free of anything only a page has. The owner runs 205 by hand. Until then the board says it is not open and scores wait on the phone.
 - **Nothing opens by itself.** Every guide is behind a button. One sheet at a time. The one exception is a person with news
   ("You are the GM", below), who is never a guide.
 - **Numbers in copy come from the engine.**
@@ -73,6 +77,16 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The floor is a true one**, 94 by 50 feet at `FT`, and both corners of the arc have room for a man. The camera shows the whole end being attacked at 390 and 375 wide. `tools/spacing.mjs` holds it.
 - **The booth never makes a number up.** Every line is in `booth.js`, ours, with slots that the game fills. It names no level and no points a night: it talks basketball. What a way to play is called up there is `CALLED`, and what it says when a name shows on a trip is `SHOWS`.
   Two people a run, out of ten. No real broadcaster, no real catchphrase. A line stays up long enough to read, and at higher speed there are fewer lines, not faster ones.
+- **What a man has done tonight is asked in one place, `box.js`.** The game knows how a trip ends before it is shown, so no page reads a man's line off the game. A trip is handed in when it is played (`took`), and each piece is let go
+  when it happens on the floor: points when the ball goes in, a rebound when he has it. The scoreboard's fouls and timeouts come from there too. "On the court", the stat sheet and the cards a decision is made on are drawn there and nowhere else.
+  The men add up to the score on every frame, and at the horn to the box the season's averages are made of (`X.tally`). No threes before `LINE_YEAR`. Run `node tools/box.mjs <url>` after a change.
+- **A decision comes down over the panel and the crowd** (`.pcall`), never over the ball or the booth. The odds are a bar and a word (`HOW`), and both come from `q.p`. No card reacts for its first half second. The stat sheet stops the game while it is open.
+- **A call that works teaches the man** (`called` and `earned` in `sim.js`). A basket off a play you called pays in the skill that shot leans on, a stop pays Defense, a game winner pays again at the horn. It goes through the same door as a drill, once, when the night is closed.
+  The number on the page is what he gets (100 is one point of a skill). A call that fails costs nothing, and a night that is skipped earns nothing, because nobody called anything. `CALLED` is the size: about 40 XP a season for the whole club.
+- **The floor tells the game clock, never the other way round** (`timer.js`). A trip takes as long to show as it takes, so the clock stands while nobody has the ball inside the lines, and it is on the right tenth exactly when the ball leaves the hand.
+  A last ball is in the air when the horn goes. With no time to run the play, it goes up at once (`hurry` in `night.js`), and the game never starts a trip with less than `LEAST` left. Run `node tools/last.mjs <url>` after a change to a play, a shot or the clock.
+- **A big moment is told once in full** (`mob.js`). A basket in the last `LATE` seconds that wins it: they lift the man who made it, the bench runs out, the building stands, the other five walk off. `flow.js` says who won it (`wonBy`), from the trips and never from the page.
+  No key is there before it has been seen (`o.land`), and it takes no tap for the first half second. `S.scn` remembers what has been told in full: after that it is shorter, never instant. Somebody who skips to the end is not made to watch. New poses go in `POSE` (`rig.js`), each a shape you can read at phone size.
 - **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
@@ -103,6 +117,10 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   says how many more). At least four drills can be seen at 375x667 before a thumb moves, on day one too.
 - **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
   chalk language that `parts.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
+- **Cash and the cap are two things and never look alike** (the owner's words). Cash is the coin and gold: what is in the bank. The cap is its own picture and green: a limit on what players are paid.
+  Both are drawn in `money.js` and nowhere else: `MONEY.cap(S, { after, add, next, q, mini })`, `MONEY.cash(S, { cost, after, next })`, and `MONEY.both` for a sheet that asks (`DECIDE.open` has it, `UI.sure` takes `money`).
+- **Every dollar goes through the books** (`books.js`): `BOOKS.put(S, kind, amount, name)` is the only way to move `S.cash`. The money page (a tap on the cash) is made of them, and `node tools/money.mjs` fails on a dollar that is not in them.
+  The forecast (`BOOKS.ahead`) is the engine's own sums on the stretches that are left. It is held to what really comes.
 - **It is payroll, the cap and cap space** (the owner's words). A page with a price on it takes the class `w` (this season) or
   `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the cap space in its own bar, and the payroll is a tap away.
 - **A big decision has one layout, `decide.js`**: the question, the man, what changes, the choice, the cap space, one main key. Sign, trade, release and keep are built on it. It is `UI.sure` inside, so it is the one question. `DECIDE.open({ at, view, fn, wire })`, and what `view` gives back is written at the top of the file.
@@ -166,6 +184,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     and tiny it is the emblem alone. The art is the owner's and does not ship: `tools/logos.py <folder>` cuts it into `assets/logos/` and writes `logo-map.js`. Never edit those by hand.
     A page loads only the pieces it shows (`LOGO.need`), the maker loads them all. Its colors are `TINT`, not the shirt's. A real club has no logo.
     An old emblem goes through `OLD`: never drop a key. The names in `EMBLEM` are no real club's. After a change run `node tools/logos.mjs`.
+  - **Nothing in the maker is painted inside a tap.** It goes through `PPL.slowly` in slices, onto the canvas already on the page. A man comes from the painters (`UI.sitIn`). It froze the owner's iPhone when every tap painted everything. `node tools/maker.mjs <url>` holds it.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.
@@ -216,7 +235,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **How many you have at each position is `depth.js`, on every page that asks.** `DEPTH.strip(S, men)` is the five chips, `DEPTH.sheet(S, men, opts)` the roster behind them, `DEPTH.count(S, men)` the rule (in the file's head). `men` is who would be there after the choices made so far. No page counts positions its own way.
   - **Scouting trips** (`SCOUT.look`): a few a season, sent from a man's report, from the office door or before the lottery starts. A trip is saved at once.
   - Positions (`DRAFT.places`) are data, and the lineup rules ask for them. The owner's corrections go in `tools/positions-hand.mjs`.
-- **Files own one thing.** Rules: `sim.js`. Who may play where, the ten, minutes and energy: `rotation.js`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. How many at each position: `depth.js` and `depth.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+- **Files own one thing.** Rules: `sim.js`. Who may play where, the ten, minutes and energy: `rotation.js`. Where the cash went and where it goes: `books.js`, its page and every cash and cap bar: `money.js` and `money.css`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. How many at each position: `depth.js` and `depth.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
 **Stamp before every commit:** `node tools/stamp.mjs`. A phone holds a file for four hours, and the stamp in `index.html` gives each release new addresses. After a merge, run it again. `copy-check` fails on an old one.
@@ -270,7 +289,10 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **trade, trade calls** | swapping men with a club, and the clubs that want to | deal, the phone |
 | **release, leave, fire** | you let a player go now, a player goes when his deal ends, you let staff go | let go, walk, cut |
 | **tickets, ticket money** | what the building brings in | the gate |
-| **bills** | wages, staff and upkeep together | - |
+| **cash** | what is in the bank | money for one sum, funds |
+| **league payment** | what the league pays every club each stretch, the same for all | TV money |
+| **cap tax** | what a club over the cap pays in cash | luxury tax |
+| **bills** | players, staff, upkeep and cap tax together | - |
 | **fans, crowd** | the people who follow the club, and the ones in the building tonight | the town for a number |
 | **club, team** | the business and its people, and the men on the floor | franchise, organization |
 | **play our game, stop their strength** | the one choice before a big night and in a series | take theirs away, homework |
@@ -355,6 +377,8 @@ node tools/roles.js            what each role is worth when mastered, by year. S
 node tools/role-book.js        how often each role is found and when, by an ordinary hand and one who chases them, who is made for what, and that no page names one nobody has found
 node tools/clues.mjs <url>     does anything in the game name a role nobody has found: every page, sheet, line and call of the booth, over whole seasons
 node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
+node tools/account.mjs <url> [folder]   the account and the board against a made up server: a guest, signing in, a second phone, two clubs, no network, another account, the board before its SQL and after
+node tools/decades.mjs [runs]  the rule of the board against whole decades by the bots, decades that were tampered with, and the server's answers
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
 node tools/copy-list.mjs       every string a player can read, with file and line

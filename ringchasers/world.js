@@ -31,13 +31,19 @@ function hit(p, O, F, out) {                                                    
   if (p.k === 4) { const i = p.along ? 0 : 1, x = (O[i] - p.c[0]) / p.rr[0], z = (O[2] - p.c[1]) / p.rr[1], fx = F[i] / p.rr[0], fz = F[2] / p.rr[1], a = fx * fx + fz * fz, b = x * fx + z * fz, c = x * x + z * z - 1, d = b * b - a * c; if (d < 0) return false; const s = Math.sqrt(d), hi = (-b + s) / a, lo = (-b - s) / a; if (Math.min(hi, t1) < Math.max(lo, t0)) return false; out.n[0] = out.n[1] = out.n[2] = 0; if (hi < t1) { out.t = hi; const nx = (x + fx * hi) / p.rr[0], nz = (z + fz * hi) / p.rr[1], l = Math.hypot(nx, nz); out.n[i] = nx / l; out.n[2] = nz / l; } else { out.t = t1; out.n[ax] = sg; } return true; }
 }
 /* draw shapes through a camera into a depth buffer; cb is told of every nearer surface */
-function raster(list, cam, W, H, ox, oy, sc, zb, cb) {
+/* both of these stop now and then (yield), so a page that is being tapped can make a picture in slices. run() goes straight through */
+const run = g => { let r = g.next(); while (!r.done) r = g.next(); return r.value; }, ROWS = 12;
+/* some rows of one shape. The loops that do the work are plain functions: inside one that stops they run several times slower */
+function rowsOf(p, cam, W, ox, oy, sc, zb, cb, x0, x1, y0, y1, o, O) { for (let y = y0; y <= y1; y++) { const v = (oy - y - .5) / sc; for (let x = x0; x <= x1; x++) { const u = (x + .5 - ox) / sc; O[0] = cam.r[0] * u + cam.u[0] * v; O[1] = cam.r[1] * u + cam.u[1] * v; O[2] = cam.r[2] * u + cam.u[2] * v; if (!hit(p, O, cam.f, o)) continue; const i = y * W + x; if (o.t <= zb[i]) continue; zb[i] = o.t; if (cb) cb(i, p, o, O); } } }
+function* rasterIn(list, cam, W, H, ox, oy, sc, zb, cb) {
+  let rows = 0;
   const o = { t: 0, n: [0, 0, 0] }, O = [0, 0, 0];
   for (let q = 0; q < list.length; q++) { const p = list[q]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (let i = 0; i < 8; i++) { const P = [i & 1 ? p.a[0] : p.b[0], i & 2 ? p.a[1] : p.b[1], i & 4 ? p.a[2] : p.b[2]], X = ox + dot(P, cam.r) * sc, Y = oy - dot(P, cam.u) * sc; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
     x0 = Math.max(0, Math.floor(x0)); x1 = Math.min(W - 1, Math.ceil(x1)); y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1));
-    for (let y = y0; y <= y1; y++) { const v = (oy - y - .5) / sc; for (let x = x0; x <= x1; x++) { const u = (x + .5 - ox) / sc; O[0] = cam.r[0] * u + cam.u[0] * v; O[1] = cam.r[1] * u + cam.u[1] * v; O[2] = cam.r[2] * u + cam.u[2] * v; if (!hit(p, O, cam.f, o)) continue; const i = y * W + x; if (o.t <= zb[i]) continue; zb[i] = o.t; if (cb) cb(i, p, o, O); } } }
+    for (let y = y0; y <= y1; y += ROWS) { rowsOf(p, cam, W, ox, oy, sc, zb, cb, x0, x1, y, Math.min(y1, y + ROWS - 1), o, O); if ((rows += x1 - x0) > 700) { rows = 0; yield; } } }
 }
+const raster = (...a) => run(rasterIn(...a));
 const HOURS = {
   morning: { sun: norm([.75, .28, .62]), c: [1.02, .92, .74], sky: [.50, .55, .66], glow: .0, tint: [1.02, 1, .95] },
   dusk: { sun: norm([.2, .95, .42]), c: [1.02, .60, .36], sky: [.46, .40, .56], glow: .75, tint: [.98, .82, .78] },
@@ -47,25 +53,29 @@ const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /* list: shapes. props: the site's pictures, [name, x, y]. lamps: [x, y, z, reach, colour]. Gives the lit picture and its depth. */
 /* a picture's rows below the point it stands on are nearer than that point, by as much as the ground there is. Without this the road hid the front of every car, and took the bottom off the flower tubs */
 const front = rows => Math.max(0, rows) / S * CE / SE;
-function bake(list, props, lamps, hour, W, H, ox, oy, G) {
+const bake = (...a) => run(bakeIn(...a));
+function* bakeIn(list, props, lamps, hour, W, H, ox, oy, G) {
   const n = W * H, L = HOURS[hour];
-  if (!G) { G = { z: new Float32Array(n).fill(-1e9), al: new Float32Array(n * 3), nr: new Float32Array(n * 3), gl: new Float32Array(n), id: new Uint16Array(n), pr: new Uint8Array(n) }; let cur = -1, k = 0; const ids = new Map();
-    raster(list, ISO, W, H, ox, oy, S, G.z, (i, p, o, O) => { const P = [O[0] + ISO.f[0] * o.t, O[1] + ISO.f[1] * o.t, O[2] + ISO.f[2] * o.t], f = Math.abs(o.n[2]) > .6 ? 2 : o.n[0] > o.n[1] ? 0 : 1; GLOW.v = 0; const c = typeof p.m === 'function' ? p.m(f === 0 ? p.b[1] - P[1] : P[0] - p.a[0], f === 2 ? P[1] - p.a[1] : P[2] - p.a[2], f, P, p) : p.m; G.al[i * 3] = c[0]; G.al[i * 3 + 1] = c[1]; G.al[i * 3 + 2] = c[2]; G.nr[i * 3] = o.n[0]; G.nr[i * 3 + 1] = o.n[1]; G.nr[i * 3 + 2] = o.n[2]; G.gl[i] = GLOW.v; if (!ids.has(p)) ids.set(p, ++k); G.id[i] = ids.get(p); });
+  if (!G) { G = { z: new Float32Array(n).fill(-1e9), al: new Float32Array(n * 3), nr: new Float32Array(n * 3), gl: new Float32Array(n), id: new Uint16Array(n), pr: new Uint8Array(n) }; let k = list.length;
+    /* first who is in front, then his color. A wall behind a wall is not painted */ const T = new Float64Array(n), F = new Uint8Array(n); const nth = new Map(list.map((p, i) => [p, i + 1]));
+    yield* rasterIn(list, ISO, W, H, ox, oy, S, G.z, (i, p, o) => { T[i] = o.t; F[i] = Math.abs(o.n[2]) > .6 ? 2 : o.n[0] > o.n[1] ? 0 : 1; G.nr[i * 3] = o.n[0]; G.nr[i * 3 + 1] = o.n[1]; G.nr[i * 3 + 2] = o.n[2]; G.id[i] = nth.get(p); });
+    const colors = (y0, y1) => { for (let y = y0; y < y1; y++) { const v = (oy - y - .5) / S; for (let x = 0; x < W; x++) { const i = y * W + x; if (!G.id[i]) continue; const u = (x + .5 - ox) / S, t = T[i], f = F[i], p = list[G.id[i] - 1], P = [ISO.r[0] * u + ISO.u[0] * v + ISO.f[0] * t, ISO.r[1] * u + ISO.u[1] * v + ISO.f[1] * t, ISO.r[2] * u + ISO.u[2] * v + ISO.f[2] * t]; GLOW.v = 0; const c = typeof p.m === 'function' ? p.m(f === 0 ? p.b[1] - P[1] : P[0] - p.a[0], f === 2 ? P[1] - p.a[1] : P[2] - p.a[2], f, P, p) : p.m; G.al[i * 3] = c[0]; G.al[i * 3 + 1] = c[1]; G.al[i * 3 + 2] = c[2]; G.gl[i] = GLOW.v; } } }; for (let y = 0; y < H; y += ROWS) { colors(y, Math.min(H, y + ROWS)); yield; }
     const A = PPL.props; for (const [m, x, y, tint] of props) { const q = PROPS[m], X = Math.round(ox + (x - y) * Q * S - q[4]), Y = Math.round(oy + (x + y) * Q * SE * S - q[5]), d = (x + y) * Q * CE; k++;
       for (let j = 0; j < q[3]; j++) for (let e = 0; e < q[2]; e++) { const a = X + e, b = Y + j; if (a < 0 || b < 0 || a >= W || b >= H) continue; const s = ((q[1] + j) * A.w + q[0] + e) * 4; if (A.d[s + 3] < 128) continue; const i = b * W + a, dz = d + Math.max(0, q[5] - j) / S * SE * .95 / CE * .8 + front(j - q[5]) + .25; if (dz < G.z[i]) continue; G.z[i] = dz; G.pr[i] = 1; G.id[i] = k; G.gl[i] = 0; const c = [A.d[s], A.d[s + 1], A.d[s + 2]]; if (tint && c[1] > c[0] && c[1] > c[2]) { const g = c[1]; c[0] = g * tint[0]; c[1] = g * tint[1]; c[2] = g * tint[2]; } if (m === 'postlamp' && j < 14 && c[0] > 150) G.gl[i] = 1.2; G.al[i * 3] = c[0]; G.al[i * 3 + 1] = c[1]; G.al[i * 3 + 2] = c[2]; } } }
   /* the sun's own view, for what stands in whose shadow */
   const SW = 520, SH = 520, sc = 13, cam = camFrom(L.sun), sz = new Float32Array(SW * SH).fill(-1e9), blk = list.filter(p => !p.flat);
   for (const [m, x, y] of props) { if (m.startsWith('tree-b')) { const h = { 'tree-b5': 4.6, 'tree-b2': 5.4, 'tree-b0': 6 }[m]; blk.push(can(x, y, 0, .3, 3, 0), ball(x, y, h - .8, 2.1, 0)); } else if (m.startsWith('tree-p')) blk.push(can(x, y, .4, 1.6, 1.6, 0), can(x, y, 2, 1.1, 1.8, 0), can(x, y, 3.8, .5, 1.6, 0)); else if (m.startsWith('car')) blk.push(box(x - .8, y - 1.4, .2, 1.6, 2.8, .9, 0)); else if (m === 'hedge' || m.startsWith('shrub') || m === 'planter') blk.push(ball(x, y, .45, .6, 0)); else if (m === 'postlamp') blk.push(can(x, y, 0, .1, 2.6, 0)); else if (m === 'blossom') blk.push(ball(x, y, 1.6, .9, 0)); }
-  raster(blk, cam, SW, SH, SW / 2, SH / 2, sc, sz);
+  yield* rasterIn(blk, cam, SW, SH, SW / 2, SH / 2, sc, sz);
   const c = cv(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), o = im.data, lm = lamps.map(l => ({ p: l, X: ox + (l[0] - l[1]) * Q * S, Y: oy + (l[0] + l[1]) * Q * SE * S - l[2] * CE * S, r: l[3] * S, c: rgb(l[4]).map(v => v / 255) }));
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, t = G.z[i]; if (t < -1e8) continue; const u = (x + .5 - ox) / S, v = (oy - y - .5) / S, P = [ISO.r[0] * u + ISO.u[0] * v + ISO.f[0] * t, ISO.r[1] * u + ISO.u[1] * v + ISO.f[1] * t, ISO.u[2] * v + ISO.f[2] * t], pr = G.pr[i], N = [G.nr[i * 3], G.nr[i * 3 + 1], G.nr[i * 3 + 2]];
+  const lit_ = (y0, y1) => { for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const i = y * W + x, t = G.z[i]; if (t < -1e8) continue; const u = (x + .5 - ox) / S, v = (oy - y - .5) / S, P = [ISO.r[0] * u + ISO.u[0] * v + ISO.f[0] * t, ISO.r[1] * u + ISO.u[1] * v + ISO.f[1] * t, ISO.u[2] * v + ISO.f[2] * t], pr = G.pr[i], N = [G.nr[i * 3], G.nr[i * 3 + 1], G.nr[i * 3 + 2]];
     let d = pr ? .62 : Math.max(0, dot(N, L.sun)), lit = 1; if (d > 0) { const a = Math.floor(SW / 2 + dot(P, cam.r) * sc), b = Math.floor(SH / 2 - dot(P, cam.u) * sc); if (a >= 0 && b >= 0 && a < SW && b < SH && sz[b * SW + a] > dot(P, L.sun) + (pr ? 1.6 : .16)) lit = pr ? .55 : 0; }
     const am = pr ? .92 : .62 + .38 * Math.max(0, N[2]) + .1 * N[0]; let k = [0, 1, 2].map(q => L.sky[q] * am + L.c[q] * d * lit);
     if (L.glow) for (const l of lm) { const dx = x - l.X, dy = (y - l.Y); if (Math.abs(dx) > l.r || Math.abs(dy) > l.r) continue; const w = [P[0] - l.p[0], P[1] - l.p[1], P[2] - l.p[2]], ds = Math.hypot(...w); if (ds > l.p[3]) continue; const f = pr ? .7 : Math.max(.12, -dot(N, w) / Math.max(.01, ds)); let e = Math.pow(1 - ds / l.p[3], 1.5) * 1.5 * f * L.glow; e = Math.floor(e * 7 + BAY[(y & 3) * 4 + (x & 3)] / 16) / 7; k = [k[0] + l.c[0] * e, k[1] + l.c[1] * e, k[2] + l.c[2] * e]; }
     const gl = G.gl[i] * L.glow; if (gl) k = k.map((q, z) => Math.max(q, gl * [1.12, 1.02, .9][z]));
     /* an edge: dark where something nearer ends, light along the top of a wall */
     let e = 1; if (x && y && x < W - 1 && y < H - 1) { const far = Math.max(t - G.z[i - 1], t - G.z[i + 1], t - G.z[i + W], t - G.z[i - W]), near = Math.max(G.z[i - 1] - t, G.z[i + 1] - t, G.z[i - W] - t); if (!pr) { if (far > .55) e = .72; else if (near > .8) e = .84; else if (N[2] > .9 && G.id[i + W] === G.id[i] && G.nr[(i + W) * 3 + 2] < .5) e = 1.16; else if (N[0] > .9 && G.nr[(i - 1) * 3 + 1] > .9 && G.id[i - 1] === G.id[i]) e = 1.13; } }
-    for (let q = 0; q < 3; q++) o[i * 4 + q] = Math.max(0, Math.min(255, G.al[i * 3 + q] * k[q] * e)); o[i * 4 + 3] = 255; }
+    for (let q = 0; q < 3; q++) o[i * 4 + q] = Math.max(0, Math.min(255, G.al[i * 3 + q] * k[q] * e)); o[i * 4 + 3] = 255; } };
+  for (let y = 0; y < H; y += ROWS) { lit_(y, Math.min(H, y + ROWS)); yield; }
   g.putImageData(im, 0, 0); return { c, G, z: G.z, W, H, ox, oy, L, hour };
 }
 const at = (B, x, y, z) => [B.ox + (x - y) * Q * S, B.oy + (x + y) * Q * SE * S - (z || 0) * CE * S];
@@ -97,5 +107,5 @@ function stand(g, B, spr, ax, ay, x, y, o) {
   for (let b = b0; b < b1; b++) { const lim = d + Math.max(0, fy - b) / S * SE / CE * .8 + front(b - fy), r = []; let on = false; for (let a = a0, i = b * B.W + a0; a < a1; a++, i++) { const v = B.z[i] <= lim; if (v !== on) { r.push(a); on = v; } } if (on) r.push(a1); const rk = r.join(); if (rk !== wk || b === b0) { if (b > b0) put(b); was = r; wk = rk; from = b; } } if (b1 > b0) put(b1);
   g.setTransform(m); g.globalAlpha = 1;
 }
-window.R3 = { box, hull, gable, ball, can, vault, bake, at, stand, chip, hash, GLOW, C, shade, HOURS, ISO, S, Q, SE, CE, raster };
+window.R3 = { box, hull, gable, ball, can, vault, bake, bakeIn, run, at, stand, chip, hash, GLOW, C, shade, HOURS, ISO, S, Q, SE, CE, raster };
 })();
