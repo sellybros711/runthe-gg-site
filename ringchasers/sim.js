@@ -17,8 +17,11 @@ const worlds = {}; function world(seed) {
   /* the class that first plays in year y */
   W.grow = y => { while (W.made < y) { const Y = ++W.made, r = rng(seed + ':class' + Y), from = 1976 + Math.floor(r() * 36), donors = REAL.filter(m => m.first === from), order = r.shuf([...new Set(REAL.filter(m => m.r[LAST]).map(m => m.r[LAST].t))]);
     donors.sort((a, b) => b.r[from].o - a.r[from].o).forEach((d, k) => { let n; do n = r.pick(FN) + ' ' + r.pick(LN); while (taken.has(n)); taken.add(n); const j = Math.round(r.n() * 1.6), rows = {}; for (const y0 in d.r) { const b = d.r[y0], o = clamp(b.o + j, 56, 97); rows[+y0 - from + Y] = { ...b, a: '', o, D: clamp(b.D + j, 40, 99), P: clamp(b.P + j, 40, 99), S: clamp(b.S + j, 40, 99), I: clamp(b.I + j, 40, 99), t: order[k % order.length] }; } W.extra.push({ i: 'n' + Y + '_' + k, n, dr: Y, col: r.pick(COLL), no: shirtNo(n), first: Y, r: rows, made: 1 }); }); } };
-  W.get = i => i[0] === 'r' ? REAL[+i.slice(1)] : W.extra.find(m => m.i === i); return worlds[seed] = W;
+  W.get = i => i[0] === 'r' ? REAL[+i.slice(1)] : i.startsWith('nf') ? fillIn(seed, i) : W.extra.find(m => m.i === i); return worlds[seed] = W;
 }
+/* A MAN TO FILL A GAP (fillers, under THE OFFICE). Made up, and never in the league's own list: his id says the year, the stretch, the spot and which one he is, and everything else comes from that.
+   He is under END and has nothing left to grow, so he is gone after his one year. FILL: how good they are. */
+const FILL = [59, 57], FILL_Y = 6; function fillIn(seed, i) { const [y, k, p, n] = i.slice(2).split('_').map(Number), r = rng(seed + ':' + i), big = p > 2, o = FILL[n % FILL.length], v = a => clamp(Math.round(o + a + r.n() * 3), 40, 68); return { i, n: r.pick(FN) + ' ' + r.pick(LN), dr: y - FILL_Y + 1, col: r.pick(COLL), no: 1 + Math.floor(r() * 54), first: y - FILL_Y + 1, made: 1, k, r: { [y]: { t: '', p: POS[p], also: [], o, D: v(2), P: v(big ? -9 : 3), S: v(big ? -8 : 3), I: v(big ? 5 : -7), pts: Math.round((2 + r() * 3) * 10) / 10, a: '' } } }; }
 /* HOW A PLAYER GROWS. The one model, for your men and everybody else's.
    Everybody has a POTENTIAL, the rating he could reach. It is set once per run, from the best season he really had plus a seeded swing: wide for a rookie, nothing for a veteran, who is what he is.
    Each summer: a share of the gap to his potential (SHARE, by seasons in the league), times his minutes, times your teacher, less for time he was hurt; minus what age takes (AGE), less with a trainer; plus a little luck.
@@ -44,7 +47,7 @@ function pot(S, m) { const e = m.y, w = e >= PRIME ? 0 : at_(WIDE, e), h = w * E
 const pub = (m, e) => Math.max(m.o, Math.round(m.pt + m.eye * .8 * (e >= PRIME ? 0 : at_(WIDE, e)))), eyes = m => m.mine ? m.pp : m.pt;
 /* WHEN HE GOES */
 const goes = (S, m) => { const l = lastOf(m), r = rng(S.seed + ':end' + m.i); if (l < LAST || m.made) return l + r.pick([-1, 0, 0, 1]); return Math.max(LAST + 1, m.first + Math.round(10 + (realPeak(m, 0) - 78) * .25 + r.n() * 2.5)); };
-const leaves = (S, i, o, e, y) => o < END && e > 4 || y > goes(S, world(S.seed).get(i)) && !(e < 10 && o >= GOOD);
+const leaves = (S, i, o, e, y) => i.startsWith('nf') || o < END && e > 4 || y > goes(S, world(S.seed).get(i)) && !(e < 10 && o >= GOOD);
 function endOdds(S, m) { const w = world(S.seed).get(m.i), l = lastOf(w), y = S.year, low = m.y > 4 && m.o - at_(AGE, m.y) < END + 1 ? .6 : 0; if (m.y < 10 && m.o >= GOOD) return 0; return Math.max(low, l < LAST || w.made ? y < l - 1 ? 0 : y === l - 1 ? .25 : y === l ? .67 : 1 : m.y > 15 ? .6 : m.y > 12 ? .35 : .1); }
 const nearEnd = (S, m) => m.y >= PRIME && endOdds(S, m) >= .5;
 /* WHAT HE DOES A GAME besides score, for a man of the league: [rebounds, assists, steals, blocks]. The real ones of the season being played, or of the real season nearest to it. A made up man gets them from his place and his ratings */
@@ -86,8 +89,8 @@ const GYM = [1, 1.1, 1.2], GYM$ = [400, 900], SEATS = [9000, 12000, 15000], SEAT
 const GATE = 4.8, GATE_UP = .32;   // tickets get dearer slower than players do, so a full house is not enough for ever
  const TIX = [{ n: 'Cheap', g: .74, f: 420 }, { n: 'Fair', g: 1, f: 0 }, { n: 'Steep', g: 1.28, f: -460 }];
 
-/* THE WAGE LINE. Every man has a deal: what he is paid a year, and for how many years. Together they have to fit under one line. Over it you may still
-   trade and keep your own, but nobody new will sign, and every dollar over costs TAX dollars more out of the bank. A new club is held under a lower line at first.
+/* THE PAYROLL AND THE CAP. Every man has a deal: what he is paid a year, and for how many years. Together that is the payroll, and it has to fit under the cap (the line, in here). Over it you may still
+   trade and keep your own, and fill a position nobody can play (fillers), but nobody else will sign, and every dollar over costs TAX dollars more out of the bank. A new club is held under a lower line at first.
    The league gets dearer: 4.5% a year, on the line and on every new deal. A deal already signed stays what it was, which is what makes a long one worth having. */
 const LINE = 2150, HOLD = [.6, .8, .92], TAX = 2, r5 = v => Math.max(40, Math.round(v / 5) * 5), dear = S => 1 + .045 * (S.n - 1), market = o => 100 * Math.exp((o - 70) / 11);
 const lineOf = S => Math.round(LINE * dear(S) * (HOLD[S.n - 1] || 1) / 10) * 10, payroll = S => S.roster.reduce((a, m) => a + (m.out ? 0 : m.pay || 0), 0), room = S => lineOf(S) - payroll(S), tax = S => Math.round(Math.max(0, -room(S)) * TAX);
@@ -506,10 +509,20 @@ function offers(S) {
 }
 const MOST = 12, full = S => S.roster.length >= MOST;
 const join = (S, m, pay, yrs) => { S.gone[m.i] = 1; delete S.at[m.i]; const { ask: _, t, ...q } = m; const n = shirt(S, { ...q, pay, yrs, f: flair(m), en: m.en || 100, pop: 0, st: 0, with: 1 }); S.roster.push(n); return n; };
-const canSign = (S, m, yrs) => !full(S) && m.ask[yrs > 1 ? 1 : 0] <= room(S);
-function sign(S, m, yrs) {
-  if (!canSign(S, m, yrs)) return null; const n = join(S, m, m.ask[yrs > 1 ? 1 : 0], yrs > 1 ? 3 : 1); n.fresh = S.year; return slotIn(S, n);
+/* Can he sign? The money fits in the cap space and there is a place for him. out: a man of yours who is released for him, in the same breath. A man who fills a gap (m.fill) signs whatever the payroll is */
+const canSign = (S, m, yrs, out) => { const w = out && man(S, out); if (out && !(w && S.cash >= waive$(w))) return false; return S.roster.length - (w ? 1 : 0) < MOST && (!!m.fill && yrs < 2 || m.ask[yrs > 1 ? 1 : 0] <= room(S) + (w && !w.out ? w.pay : 0)); };
+function sign(S, m, yrs, out) {
+  if (!canSign(S, m, yrs, out)) return null; if (out) waive(S, out); const n = join(S, m, m.ask[yrs > 1 ? 1 : 0], yrs > 1 ? 3 : 1); n.fresh = S.year; return slotIn(S, n);
 }
+/* A GAP: a position nobody fit can play. [{ k, p, why }], why: none (nobody plays it) or hurt (whoever does is hurt or out) */
+const gaps = S => SPOTS.map((p, k) => { const own = S.roster.filter(m => !steps(m, k)); return own.some(fit) ? null : { k, p, why: own.length ? 'hurt' : 'none' }; }).filter(Boolean);
+/* ...and there is always somebody to fill it: two men for every gap, for one cheap year. They sign over the cap, and with a full roster when somebody is released for them.
+   They are worth nothing to anybody else: under END, nothing to grow, not to be traded the year they sign, and out of the league after it (tools/gaps.js) */
+const FILL$ = 40, fillers = S => S.phase === 'over' ? [] : gaps(S).flatMap(g => { const W = world(S.seed), l = []; for (let n = 0; l.length < FILL.length; n++) { const i = ['nf' + S.year, S.stretch, g.k, n].join('_'); if (S.gone[i]) continue; const m = flat(S, W.get(i), S.year, arrive(S, W.get(i), S.year)), pay = r5(FILL$ * dear(S)); l.push({ ...m, pt: m.o, pp: m.o, sc: 5, f: flair(m), en: 100, pop: 0, fill: g.p, ask: [pay, pay] }); } return l; });
+/* WHAT IF. do_ is done to a copy of the club, by the very rules that would do it for real, and the copy comes back. So what a page says beforehand is what happens */
+const trial = (S, do_) => { const C = { ...S, dry: 1, roster: S.roster.slice(), five: S.five.slice(), gone: { ...S.gone }, lg: { ...S.lg }, at: { ...S.at }, cool: { ...S.cool }, picks: S.picks.map(p => ({ ...p })), phone: S.phone.slice() }; do_(C); return C; };
+/* the summer's list or the season's */
+const offseason = S => S.phase === 'over' || S.phase === 'plan' && !S.hist.length;
 /* a new man starts if the team is better for it, and the five sorts itself around him */
 function slotIn(S, n) { if (!fit(n) || S.five.includes(n.i)) return { k: -1 }; const f = pickFive(S, { from: [...five(S), n], must: [n.i] }), a = strainOf(S, f) - strainOf(S, S.five), old = five(S).find(m => !f.includes(m.i)); if (a > 0 || !a && myQ({ ...S, five: f }) <= myQ(S) + .01) return { k: -1 }; S.five = f; return { k: f.indexOf(n.i), old }; }
 /* let a man go. You still owe him two fifths of the deal, out of the bank, and his pay comes off the line */
@@ -517,7 +530,7 @@ const waive$ = m => r5(m.pay * m.yrs * .4);
 function waive(S, id) { const m = man(S, id); if (!m || S.roster.length <= MIN || S.cash < waive$(m)) return false; S.cash -= waive$(m); drop(S, m); mend(S); return true; }
 const drop = (S, m) => { S.roster.splice(S.roster.indexOf(m), 1); release(S, m); };
 /* he is on the market again, as he is now, not as he came */
-const release = (S, m, t) => { delete S.gone[m.i]; S.lg[m.i] = noted(m); if (t) S.at[m.i] = t; const d = DATA.men.find(q => q.i === m.i); if (d) { for (const k of ['o', 'D', 'P', 'S', 'I', 'pts']) d[k] = m[k]; if (t) d.t = t; } };
+const release = (S, m, t) => { if (S.dry || m.fill) return; delete S.gone[m.i]; S.lg[m.i] = noted(m); if (t) S.at[m.i] = t; const d = DATA.men.find(q => q.i === m.i); if (d) { for (const k of ['o', 'D', 'P', 'S', 'I', 'pts']) d[k] = m[k]; if (t) d.t = t; } };
 
 function upgrade(S, what) { const c = { gym: GYM$, arena: SEAT$ }[what][S[what]]; if (c == null || S.cash < c) return false; S.cash -= c - perk(S, 'build'); if (S.perk) S.perk.build = 0; S[what]++; learn(S); return true; }
 function nextStretch(S) { S.stretch++; openStretch(S); }
@@ -525,7 +538,7 @@ function nextStretch(S) { S.stretch++; openStretch(S); }
 /* TRADES. Every club on the phone wants something you can read, and it prices your men by that. A club that is winning pays for men who win now, a club that is
    losing pays for kids and picks, a club that pays too much wants the money off its books, and some just need a center. The same man is worth more in one city than the next.
    They know their own men, so a kid with a high ceiling costs more than he looks. Yours they judge by what everybody can see */
-const worth = x => 100 * Math.exp((x - 70) / 9), guess = m => comes(m), WANT = { now: 'good players now', kids: 'kids and draft picks', wages: 'to pay less in wages' };
+const worth = x => 100 * Math.exp((x - 70) / 9), guess = m => comes(m), WANT = { now: 'good players now', kids: 'kids and draft picks', wages: 'a smaller payroll' };
 const bargain = m => clamp((market(m.o) - m.pay) * .35 * Math.min(3, m.yrs), -160, 200), DEADLINE = 3, TRADES = 3, tradeOpen = S => S.stretch < DEADLINE && S.phase !== 'over' && (S.moves || 0) < TRADES;
 function value(m, want) { const n = worth(m.o), f = worth(guess(m)), k = want === 'kids' ? (m.y <= 4 ? .1 * n + 1.05 * f : .22 * n + .6 * f) : want === 'now' ? .95 * n + .1 * f : .62 * n + .38 * f; return Math.max(8, (m.p === want ? 1.35 : 1) * k + bargain(m)) * (m.hurt ? .7 : 1); }
 /* a club's own man carries the deal his club gave him */
@@ -559,6 +572,20 @@ function shop(S, id) {
     const p = picksOf(S, t), q = p.map(x => [x, pickWorth(S, x, want)]).sort((x, y) => y[1] - x[1]); if (sized(S, [m], [])) { let s = 0, g = []; for (const [x, w] of q) if (s + w <= v * 1.05) { s += w; g.push(x); } if (g.length) put('pick', s, { picks: g }); } }
   return ['help', 'kid', 'pick'].map(k => best[k]).filter(Boolean);
 }
+/* WHO CALLS. Two kinds, and both are priced by the same two sums above.
+   callsIn: clubs with a man for you. The four of the stretch, and one more when you have a gap: a club with a low man who can fill it.
+   asks: clubs that ask about one of yours. Up to WHOSE of your men, the better ones more often, each with the offers shop() has for him. They are the same offers as when you look for a trade yourself, so nobody gets more by waiting for a call */
+const WHOSE = 3; function callsIn(S) {
+  if (!tradeOpen(S)) return []; const L = S.phone.filter(c => theirs(S, c.m)), R = clubRank(S);
+  for (const g of gaps(S)) { const r = rng(S.tag + ':gap' + S.stretch + g.k), l = DATA.men.filter(m => m.p === g.p && !S.gone[m.i] && m.y > YOUNG && m.o < 68 && spare(S, m.t) && !S.cool[m.t] && !L.some(c => c.t === m.t)).sort((a, b) => a.o - b.o).slice(0, 5), m = l.length && r.pick(l); if (!m) continue; const c = { t: m.t, want: wantOf(S, m.t, r, R), m: m.i, fill: g.p }; if (prices(S, c).length) L.unshift(c); }
+  return L;
+}
+let askd = {}; function asks(S) {
+  if (!tradeOpen(S)) return []; const key = JSON.stringify([S.seed, S.tag, S.stretch, S.moves, S.cool, S.phone, S.roster.map(m => [m.i, m.o, m.pay, m.hurt, m.out])]); if (askd.key === key) return askd.l;
+  const at = S.n + '.' + S.stretch, roll = m => value(m) * (.25 + rng(S.tag + ':ask' + S.stretch + m.i)()); if (!S.asks || S.asks.at !== at) { const l = []; for (const m of S.roster.filter(m => !m.out && m.fresh !== S.year).sort((a, b) => roll(b) - roll(a))) { if (l.length === WHOSE) break; if (shop(S, m.i).length) l.push(m.i); } S.asks = { at, l }; }
+  askd = { key, l: S.asks.l.filter(i => man(S, i)).map(i => ({ m: i, offers: shop(S, i) })).filter(a => a.offers.length) }; return askd.l;
+}
+const calls = S => callsIn(S).length + asks(S).length;
 /* shake on it. Your men go to that club and stay there. They are cool on you for a year */
 function swap(S, t, out, picks, him, got) {
   if (!tradeOpen(S)) return null; for (const m of out) { S.roster.splice(S.roster.indexOf(m), 1); release(S, m, t); } for (const p of picks) S.picks.find(q => q.y === p.y && q.t === p.t && q.h === 'me').h = t; for (const p of got || []) S.picks.push({ ...p, h: 'me' });
@@ -654,5 +681,5 @@ function convert(o) {
 }
 
 root.SIM = { GAME: GM, hosts, summerFor, pot, pub, grow, outlook, nearEnd, endOdds, realPeak, inputs, EYE, WIDE, PRIME, SHARE, AGE, LUCK, END, OFF, steps, offPts, strain, strainOf, pickFive, lineup, setBest, whyOff, lineIf, wageRows, effO, MIN, YOUNG, GROW, CARE, SAFE, BROKEN, MOST, SAVE, lift, KEEP, START, XSPOT, KIND, topSkill, openExpansion, three, takeOne, xdeal, autoOf, autoDraft, pick, wages, dear, load, era, ERAS, FIRST, LAST, cut, ahead, dealsUp, loyal, HOMER, GLAD, PRIZE, statsOf, tally, nextLine, nextPay, nextSeason, closeSeason, bestFive, TITLE, world, CITY, FLOOR$, YEARS, DATA, SPOTS, GAMES, WHEN, CLUBS, WRITERS, GYM, GYM$, SEATS, SEAT$, TIX, tixDoes, hurtSay, REST_EN, rng, clamp, spotOff, shirt, newRun, man, five, bench, benchQ, clubMen, clubQ, myQ, practice, nights, slotsOf, MOST_SLOTS, LEG, KNOW, inGroup, suitedTo, caps, levels, clubSys, who, shape, shapeRaw, progress, preview, drillCats, bestCat, overall, honors, suits, choice, takes, foePlan, autoPlan, did, swung, gainOf, addLog, look, skill, roof, ways, opened, clubName, drilled, drilledSay, leansOn, perksOf, stepAt, AT, WORTH, CK, CATS, SYS, STEPS, SAT, convert, fearIn, runs, runsAll, clicks, fights, clashKey, wearOf, WEAR, legsOf, heavy, HEAVY_K, FIGHT, IDLE, live, knownC, metNeed, unlock, learn, has, count, teaches, teachers, SY, SYS, likes, showOf, CHANGE, GOT, HOT_MAN, bigNight, WATCH, playOne, themFor, usFor, verdict, closeStretch, standings, sign, canSign, full, waive, waive$, isKid, KID, upgrade, nextStretch, openPost, roundOf, tweaks, playTwo, watched, canEnd, courtNight, courtDone, endSeries, donePost, autoTweak, playoffs, RIDE_EN, DEEP_EN, draft, GIFT, LATE, perk, rookiePay, seasonScore, nm, byO,
-  lineOf, payroll, room, tax, TAX, market, ask, HEADS, JOBS, STAFF$, staffPay, upkeep, UPKEEP, lvl, hirable, hire, fire, fit, hurtRisk, chem, LINKS, knownFor, WANT, tradeOpen, DEADLINE, TRADES, value, guess, comes, myPicks, pickWorth, slotGuess, theirs, prices, shop, swap, promises, promiseAt, kidStarts, keepPromise, mend, quality };
+  lineOf, payroll, room, tax, TAX, market, ask, HEADS, JOBS, STAFF$, staffPay, upkeep, UPKEEP, lvl, hirable, hire, fire, fit, hurtRisk, chem, LINKS, knownFor, WANT, tradeOpen, DEADLINE, TRADES, value, guess, comes, myPicks, pickWorth, slotGuess, theirs, prices, shop, swap, gaps, fillers, FILL, trial, offseason, callsIn, asks, calls, clubRank, promises, promiseAt, kidStarts, keepPromise, mend, quality };
 })(typeof window !== 'undefined' ? window : globalThis);
