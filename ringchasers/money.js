@@ -11,7 +11,7 @@
      MONEY.page(how)     the money page */
 (function () {
 const U = UI, K = PARTS, { X, usd, name, show, on, open, back, bar, foot, onward, nextUp, deep } = U, B = BOOKS, cap1 = s => s[0].toUpperCase() + s.slice(1);
-const COIN = z => K.ic('coin', z || 1.1), CAP = z => K.ic(ART_MAP.front && ART_MAP.front.at.cap ? 'cap' : 'roster', z || 1.1);
+const COIN = z => K.ic('coin', z || 1.1), CAP = z => K.fic('cap', Math.round(18 * (z || 1.1)));
 const ENDS = ['November', 'January', 'February', 'April'], pc = v => Math.max(0, Math.min(100, v)).toFixed(1) + '%';
 /* a forecast is a guess, so it reads like one: two figures that count */
 const about = v => { const a = Math.abs(v), s = Math.pow(10, Math.max(0, Math.floor(Math.log10(a || 1)) - 1)); return usd(Math.round(a / s) * s); };
@@ -35,8 +35,8 @@ function cash(S, o = {}) {
 function both(S, o = {}) { const b = o.q ? o.q[1] : X.lineIf(o.after || S, o.add || 0, o.next); return `<section class="d-cap">${cap(S, o)}${b.over ? `<p class="dn">Costs ${usd(b.tax)} cash extra a year.</p>` : ''}${cash(S, o)}</section>`; }
 
 /* ---------- WHERE IT GOES ---------- */
-const NAME = { gate: 'Tickets', food: 'Food', league: 'League payment', season: 'Season tickets', loan: 'League loan', prize: 'Promise kept', other: 'Other', pay: 'Players', tax: 'Cap tax', staff: 'Staff', run: 'Upkeep', build: 'Building', fee: 'Hiring', release: 'Released players', back: 'Loan paid back', held: 'Promise broken', doors: 'Cheaper tickets', bills: 'Bills' };
-const PIC = { gate: 'fan', food: 'club', season: 'fan', league: 'league', loan: 'league', back: 'league', prize: 'talk', held: 'talk', pay: 'roster', tax: 'lock', staff: 'talk', run: 'club', build: 'club', fee: 'plus', release: 'x', doors: 'fan', bills: 'office', other: 'coin' };
+const pic_ = (n, z) => ART_MAP.icons.at[n] ? K.ic(n, z) : K.fic(n, Math.round(18 * z)), NAME = { gate: 'Tickets', food: 'Food', league: 'League payment', season: 'Season tickets', loan: 'League loan', prize: 'Promise kept', other: 'Other', pay: 'Players', tax: 'Cap tax', staff: 'Staff', run: 'Upkeep', build: 'Building', fee: 'Hiring', release: 'Released players', back: 'Loan paid back', held: 'Promise broken', doors: 'Cheaper tickets', bills: 'Bills' };
+const PIC = { gate: 'fan', food: 'a_food', season: 'fan', league: 'league', loan: 'league', back: 'league', prize: 'talk', held: 'talk', pay: 'roster', tax: 'lock', staff: 'talk', run: 'club', build: 'club', fee: 'plus', release: 'x', doors: 'fan', bills: 'office', other: 'coin' };
 const said = q => q.k === 'stretch' ? `Stretch ${q.n}` : q.k === 'build' ? q.who === 'gym' ? 'The gym' : (ARENA.P[q.who] || { n: 'The arena' }).n : q.k === 'fee' ? `Hired ${q.who}` : q.k === 'release' ? `Released ${q.who}` : NAME[q.k];
 /* when the cash runs out, or how much is left, in one line */
 const word = (S, F) => S.phase === 'over' ? 'The season is over.' : F.broke != null ? `You run out in ${ENDS[F.broke]}.` : `About ${about(F.end)} left by April.`;
@@ -46,7 +46,7 @@ function chart(S, F) {
   const L = B.of(S), was = [['Start', L.at0], ...(L.c || []).map((v, k) => [ENDS[k].slice(0, 3), v])].map((q, k, a) => k === a.length - 1 ? ['Now', S.cash] : q), l = [...was.map(q => [...q, '']), ...F.l.map(q => [ENDS[q.k].slice(0, 3), q.cash, q.cash < X.floorOf(S) ? 'no' : 'yet'])], top = Math.max(1, ...l.map(q => q[1]));
   return `<div class="mch" role="img" aria-label="Cash by stretch">${l.map(([m, v, c]) => `<div class="${c}"><b>${v < 0 ? '-' : ''}${c ? about(v) : usd(v)}</b><i style="height:${Math.max(3, Math.round(Math.max(0, v) / top * 58))}px"></i><small>${m}</small></div>`).join('')}</div>`;
 }
-const side = (t, l, sum, most, c) => l.length ? `<section class="mside ${c}"><h3>${t}<b>${usd(sum)}</b></h3>${l.map(([k, v]) => `<div>${K.ic(PIC[k], 1.1)}<span>${NAME[k]}</span><i class="cb"><u style="width:${pc(v / most * 100)}"></u></i><b>${usd(v)}</b></div>`).join('')}</section>` : '';
+const side = (t, l, sum, most, c) => l.length ? `<section class="mside ${c}"><h3>${t}<b>${usd(sum)}</b></h3>${l.map(([k, v]) => `<div>${pic_(PIC[k], 1.1)}<span>${NAME[k]}</span><i class="cb"><u style="width:${pc(v / most * 100)}"></u></i><b>${usd(v)}</b></div>`).join('')}</section>` : '';
 function page(how) {
   deep(); const S = U.S, N = nextUp(), F = B.ahead(S), Q = B.season(S), most = Math.max(1, ...Q.in.map(q => q[1]), ...Q.out.map(q => q[1])), log = B.since(S), fix = F.broke != null ? B.fixes(S) : [];
   const keys = { tix: f => ['data-fx="tix"', 'Raise ticket prices', `Up to ${about(f.v)} more by April. Fewer fans.`, 'fan'], staff: f => [`data-fx="staff"`, `Fire your ${X.JOBS[f.j].toLowerCase()}`, `Saves about ${about(f.v)} by April.`, 'talk'], trade: f => [`data-fx="trade" data-m="${f.m}"`, `Trade ${name(X.man(S, f.m))}`, `Saves up to ${about(f.v)} by April.`, 'swap'] };
