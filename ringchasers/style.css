@@ -89,7 +89,7 @@ button.r:active{background:rgba(255,255,255,.07)}.r.me{margin:7px -6px;width:cal
 #top{flex:none;position:relative;z-index:8;height:calc(var(--hud) + var(--st));padding:var(--st) 16px 8px 72px;display:flex;align-items:center;gap:16px;background:linear-gradient(#0000 calc(100% - 8px),var(--trim) 0 calc(100% - 5.500px),var(--club) 0 calc(100% - 2.500px),var(--trim) 0),var(--mat);font:800 17px/1 var(--t);white-space:nowrap}#top:empty,.full #top,.full #cap{display:none}
 .crest{position:absolute;left:9px;top:calc(var(--st) + 4px);width:52px;height:52px;display:grid;place-items:center;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}.crest:active{transform:translateY(2px)}.crest canvas{display:block}#top .cash{display:flex;align-items:center;gap:5px}#top .cash b,#top>#rec{font-weight:800}#rec{min-height:44px;min-width:44px}#top .day{margin-left:auto;font:600 14px/1 var(--t);color:var(--mute)}
 /* the wage line: always the same strip, in the same place */
-#cap{flex:none;display:grid;grid-template-columns:auto auto auto;justify-content:space-between;align-content:center;gap:0 6px;width:100%;height:44px;padding:0 14px 0 16px;background:var(--deep);color:var(--mute);font:600 13px/19px var(--t);white-space:nowrap;z-index:5}#cap[hidden]{display:none}#cap b{font:800 14px/19px var(--t);color:var(--cream)}#cap i{grid-column:1/4;display:block;height:8px;padding:2px;margin-top:3px;border-radius:4px;background:var(--ink);overflow:hidden}#cap u{display:block;height:100%;border-radius:2px;background:#59d178;transition:width .25s}#cap.near u{background:var(--gold)}#cap.over u{background:#ff5a3c}#cap.over .q,#cap.over .q b{color:#ffa592}.crest~*{z-index:0}
+.crest~*{z-index:0}
 #view{flex:1;min-height:0;position:relative;background:var(--deep)}
 /* the five rooms */
 #tabs{flex:none;display:none;height:calc(var(--nav) + var(--sb));padding:0 6px var(--sb);background:var(--mat);z-index:6}[data-nav=on] #tabs,[data-nav=lock] #tabs{display:flex}
@@ -380,3 +380,5 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 @media(max-height:740px){.gapk{top:14px;min-height:51px}}
 /* keeping a man, on its own page */
 .dlp .mid.dec{position:relative;padding:14px 14px 16px;overflow-y:auto}.dlp .mid.dec .ask3{position:static;padding:0}.dlp .mid.dec .walk{min-height:50px;margin-top:8px}
+.few small{color:#ffc83a!important}
+.roslow .nm{font-size:14px;padding-right:7px}.roslow .nm>span:not(.rmk):not(.ovp){min-width:52px}.roslow .nm>.ct{right:-3px;top:-13px}.roslow .ft{display:none}

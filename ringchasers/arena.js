@@ -26,7 +26,7 @@ function start(S) { if (!S.house || typeof S.house !== 'object') S.house = { ...
 const seats = S => BASE + fx(S, 'deck'), next = (S, k) => lv(S, k) < most(k) ? P[k].cost[lv(S, k)] : null, run = (S, k) => (k ? [k] : KEYS).reduce((a, k) => a + P[k].run.slice(0, lv(S, k)).reduce((x, y) => x + y, 0), 0), left = S => KEYS.filter(k => next(S, k) != null), worth = S => KEYS.reduce((a, k) => a + P[k].cost.slice(0, lv(S, k)).reduce((x, y) => x + y, 0), 0);
 /* what comes back on it from a promise that was kept: on the upper deck, which always costs at least that much */
 const back = (S, k) => { const v = (S.perk && S.perk.build) || 0; return k === 'deck' && v ? Math.min(v, next(S, k) || 0) : 0; }, price = (S, k) => next(S, k) == null ? null : next(S, k) - back(S, k);
-function buy(S, k) { const c = price(S, k); if (c == null || S.cash < c) return false; if (back(S, k)) S.perk.build = 0; S.cash -= c; S.house[k]++; settle(S); return true; }
+function buy(S, k) { const c = price(S, k); if (c == null || S.cash < c) return false; if (back(S, k)) S.perk.build = 0; root.BOOKS.put(S, 'build', -c, k); S.house[k]++; settle(S); return true; }
 /* the food a full night of people buys, over a stretch: about what is on the page is what the bank gets (sim.js, verdict) */
 const food = (S, people, nights, dear, at) => Math.round(people * nights / 1000 * fx(S, 'food', at) * dear);
 /* the number a page shows, from the one the game plays. crowd: { draw, home, dear } for the food, from the last stretch or what the next should bring */
