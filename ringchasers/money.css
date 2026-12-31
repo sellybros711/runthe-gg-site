@@ -1,0 +1,29 @@
+/* RING CHASERS: CASH AND THE CAP (money.js). Cash is gold with a coin, the cap is green with its own picture and a line to come up to. Nothing else in the game looks like either */
+.cb{position:relative;display:flex;align-items:stretch;height:12px;padding:2px;border-radius:4px;background:var(--ink)}
+.cb>u,.cb>s{display:block;flex:none;height:100%;text-decoration:none;transition:width .25s}.cb>u{border-radius:2px 0 0 2px}
+.capb,.cshb{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px;width:100%;font:600 13px/1.25 var(--t);color:var(--mut);text-align:left}
+.capb>.tx,.cshb>.tx{display:flex;justify-content:space-between;align-items:baseline;gap:4px 9px;white-space:nowrap}.capb b,.cshb b{font-weight:800;color:var(--fg)}.capb>.cb,.cshb>.cb{grid-column:2}.capb>.ic,.cshb>.ic{grid-row:1/3}.cshb>small{grid-column:2;color:var(--mut)}
+.capb u{background:#59d178}.capb s.more{background:repeating-linear-gradient(115deg,#fff 0 3px,#59d178 3px 6px)}.capb s.less{background:repeating-linear-gradient(115deg,#59d178 0 2px,#0000 2px 6px)}
+/* the cap line, and past it is red */
+.capb em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
+.capb.over u{background:#ff5a3c}.capb.over s.more{background:repeating-linear-gradient(115deg,#fff 0 3px,#ff5a3c 3px 6px)}.capb.over .q,.capb.over .q b,.capb .ov{color:var(--badc)}
+.cshb u,.mside.in .cb u{background:var(--gold)}.cshb s.less{background:repeating-linear-gradient(115deg,var(--gold) 0 2px,#0000 2px 6px)}.cshb.over b{color:var(--badc)}
+.capb.mini{grid-template-columns:auto 1fr;gap:1px 5px;width:max-content;margin-top:2px;font-size:13px}.capb.mini>.cb{grid-column:2;height:9px}.capb.mini>.ic{grid-row:1}.capb.mini>span{grid-column:1/3;white-space:nowrap}
+/* the strip under the top bar */
+#cap{--fg:var(--cream);--mut:var(--mute);--badc:#ffa592;display:block;flex:none;width:100%;min-height:46px;padding:5px 14px 6px 12px;background:var(--deep);z-index:5}#cap[hidden]{display:none}
+/* cash, in the bar on top */
+#top button.cash{min-height:44px;padding:0 9px 0 7px;margin:0 -9px 0 -7px}
+/* a decision: the cap, then the cash */
+#sheet .d-cap{display:grid;gap:9px;margin-top:10px;padding:10px 12px 11px;border-radius:12px;background:var(--well)}#sheet .d-cap>p{margin:0}
+.monk{width:100%;min-height:50px;margin:10px 0 0;padding:4px 14px 8px;gap:10px;justify-content:flex-start;text-align:left}.monk small{display:block;font-size:13px}
+.csh2{margin-top:13px;padding:11px 12px;border-radius:12px;background:var(--well)}.ovr2{margin-top:8px}
+.wl .capb{grid-column:1/3}
+/* ---------- the page ---------- */
+.mhd{padding:14px 13px 11px}.mhd .big{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 11px}.mhd .big .ic{grid-row:1/3}.mhd .big b{font:700 32px/1.05 var(--h);color:var(--gold)}.mhd .big span{font:800 16.5px/1.3 var(--t)}.mhd.bad .big span{color:var(--badc)}
+.mch{display:flex;align-items:flex-end;gap:7px;margin-top:13px}.mch>div{flex:1;min-width:0;text-align:center}.mch b{display:block;font:800 13px/1.2 var(--t);white-space:nowrap}.mch i{display:block;margin:4px 3px 0;border-radius:4px 4px 0 0;background:var(--gold)}.mch small{display:block;padding-top:4px;border-top:2px solid var(--hair);color:var(--mut)}
+.mch .yet i{background:repeating-linear-gradient(115deg,var(--gold) 0 3px,#0000 3px 7px)}.mch .yet b{color:var(--mut)}.mch .no i{background:#ff5a3c}.mch .no b{color:var(--badc)}
+.mfx{display:grid;gap:8px}.mfx .k{width:100%;min-height:50px;padding:4px 13px 8px;gap:11px;justify-content:flex-start;text-align:left}.mfx small{display:block;font-size:13px}
+.mlog{padding:3px 13px}.mlog>div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font:700 15px/1.25 var(--t)}.mlog>div+div{border-top:1px solid var(--hair)}.mlog b{white-space:nowrap;font-weight:800}
+.mbk{padding:11px 13px 13px}.mside+.mside{margin-top:15px;padding-top:12px;border-top:1px solid var(--hair)}.mside h3{display:flex;justify-content:space-between;font:800 16px/1.2 var(--t)}.mside>div{display:grid;grid-template-columns:22px 104px 1fr 62px;align-items:center;gap:8px;margin-top:8px;font:600 14px/1.2 var(--t)}.mside>div b{text-align:right;font-weight:800;white-space:nowrap}.mside .cb u{border-radius:2px}.mside.out .cb u{background:#c7ccd8}
+.mcap{padding:9px 13px 13px}.mcap .capb{--fg:var(--cream);--mut:var(--mute)}
+@media(max-width:379px){#sheet .d-cap,.csh2{padding-left:8px;padding-right:8px}.capb,.cshb{column-gap:5px;letter-spacing:-.03em}.capb>.tx,.cshb>.tx{gap:4px 6px}.mside>div{grid-template-columns:22px 96px 1fr 58px;gap:7px}}

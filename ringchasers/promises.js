@@ -154,7 +154,7 @@ const shutDrill = (S, r) => { const l = Object.keys(B.D).filter(i => !X.has(S, i
   /* what a thing of the town is called, from the club as it is that day. A club somebody made has its own arena, so the booth just calls it the House. A street keeps its name when the club gets another */
   called = (S, k) => k === 'nick' ? NICK[S.club.mark] || 'the House' : k === 'street' ? `${text(S.club.name)} Way` : '', lastSay = (k, nm) => LAST.find(l => l[0] === k)[3].replace('{}', nm || '');
 const FILMS = [4, 8, 14, 20], PAY = {
-  cash: { short: q => usd(q.v), make: (c, b) => ({ v: c.scale([60, 140, 300, 420][b]) }), say: q => `${usd(q.v)} in the bank`, on: (S, q) => { S.cash += q.v; }, big: q => usd(q.v), sub: 'in the bank', pic: 'coin', val: q => q.v },
+  cash: { short: q => usd(q.v), make: (c, b) => ({ v: c.scale([60, 140, 300, 420][b]) }), say: q => `${usd(q.v)} in the bank`, on: (S, q) => root.BOOKS.put(S, 'prize', q.v), big: q => usd(q.v), sub: 'in the bank', pic: 'coin', val: q => q.v },
   fans: { short: q => `${num(q.v)} new fans`, make: (c, b) => ({ v: [250, 550, 1100, 1500][b] }), say: q => `${num(q.v)} new fans`, on: (S, q) => { S.fans += q.v; }, big: q => num(q.v), sub: 'new fans', pic: 'fan', val: q => q.v * .22 },
   pick1: { short: () => 'an extra first round pick', make: (c, b, p) => b > 1 && c.n > 2 && c.row > 0 && (b > 2 || p.p <= .19) && {}, say: () => `An extra first round pick, ${X.GIFT}${ord(X.GIFT)} in the draft`, on: S => { S.extra = 1; }, big: () => `${X.GIFT}${ord(X.GIFT)} pick`, sub: 'an extra one', pic: 'star', val: () => 170 },
   pick2: { short: () => 'an extra late pick', make: (c, b, p) => b > 0 && c.n > 2 && p.p <= .42 && {}, say: () => `An extra late pick, ${X.LATE}${ord(X.LATE)} in the draft`, on: S => { if (S.extra !== 1) S.extra = 2; }, big: () => `${X.LATE}${ord(X.LATE)} pick`, sub: 'an extra one', pic: 'star', val: () => 45 },
@@ -275,7 +275,7 @@ function close(S) {
 const stays = (S, p) => { const m = man(S, p.d.m); return !!m && !m.out && (m.yrs > 1 || !!(S.keep || {})[m.i] && X.dealsUp(S).some(a => a.m === m)); };
 function summer(S) { const p = S.promise; if (p && p.wait && !p.done) settle(S, p, stays(S, p)); }
 /* a new season (sim.js, nextSeason, at its end): what a kept promise turned on, and what the owner keeps back. */
-function fall(S) { const V = mem(S), N = V.next || {}; S.perk = N; V.next = {}; if (N.trade) S.moves = (S.moves || 0) - N.trade; V.held = 0; if (V.hold) { V.held = Math.min(V.hold, Math.max(0, S.cash - X.FLOOR$)); S.cash -= V.held; V.hold = 0; } }
+function fall(S) { const V = mem(S), N = V.next || {}; S.perk = N; V.next = {}; if (N.trade) S.moves = (S.moves || 0) - N.trade; V.held = 0; if (V.hold) { V.held = Math.min(V.hold, Math.max(0, S.cash - X.FLOOR$)); root.BOOKS.put(S, 'held', -V.held); V.hold = 0; } }
 
 /* A HAND THAT IS NOT YOURS. What a promise is worth to somebody who reads the card: what it pays, what it costs, how likely, and what it takes out of the season */
 const TOIL = { kids: 60, rookie: 35, bench: 45, olds: 30, homers: 25, tix: 70, sorry: 40, notrade: 20, after: 90, bank: 60, same: 25, gym: 0, nostar: 20, bring: 15 };
