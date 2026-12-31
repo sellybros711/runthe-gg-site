@@ -106,13 +106,12 @@ jobs:
         run: |
           npm install --no-save playwright@1.47.2
           npx playwright install --with-deps chromium
-      - name: The ball, the rim and the net
+      - name: The ball, the rim and the net, then the arena and its crowd
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
-      - name: The arena's pieces, old saves, and a crowd that waits for the ball
-        run: node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
 
   season:
     runs-on: ubuntu-latest
