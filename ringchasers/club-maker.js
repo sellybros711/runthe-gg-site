@@ -19,9 +19,11 @@ const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 &
 /* ---------- THE COLORS. Each is two: as cloth (deep enough for a white number, and nowhere near the boards of a floor) and as trim (bright enough to be seen on any of the others). Picked by hand, held by tools/kits.mjs ---------- */
 const COLORS = {
   red: ['Red', '#b3262e', '#f2646b'], maroon: ['Maroon', '#7a2140', '#e08aa6'], rose: ['Rose', '#b03060', '#ffb3c9'], plum: ['Plum', '#8a2a78', '#f08ad8'], purple: ['Purple', '#5b3f92', '#c3a3f0'], indigo: ['Indigo', '#40307c', '#aea2f5'], navy: ['Navy', '#1f3560', '#93b0e0'],
-  royal: ['Blue', '#2150a8', '#84aef8'], sky: ['Sky blue', '#2a6ca3', '#8fd0f5'], teal: ['Teal', '#0f7f86', '#5fd6d3'], green: ['Green', '#1c7048', '#5ed092'], forest: ['Forest', '#1f4f35', '#8cc4a0'], lime: ['Lime', '#3f7a1d', '#b4e84e'], olive: ['Olive', '#5f6b1e', '#cdd65c'],
+  royal: ['Blue', '#2150a8', '#84aef8'], sky: ['Sky blue', '#2a6ca3', '#8fd0f5'], teal: ['Teal', '#0f7f86', '#5fd6d3'], green: ['Green', '#1c7048', '#5ed092'], forest: ['Forest', '#1f4f35', '#8cc4a0'], lime: ['Lime', '#3f7a1d', '#b4e84e'], neon: ['Neon green', '#12692c', '#39ff14'], olive: ['Olive', '#5f6b1e', '#cdd65c'],
   gold: ['Gold', '#7d540c', '#ffc83a'], orange: ['Orange', '#b84a10', '#ff9f45'], rust: ['Rust', '#96361a', '#f0956a'], brown: ['Brown', '#5f3d24', '#dcae7c'], black: ['Black', '#23242e', '#9da1b0'], silver: ['Silver', '#4a5464', '#d3dae2'], white: ['White', '#4a5464', '#fdfbf5']
-}, HUES = Object.keys(COLORS);
+}, HUES = Object.keys(COLORS),
+/* a neon is no color for a dark shirt, a floor or a panel: dark, it is another color. As the main one it is the home shirt itself, with a dark number, and it is the trim on everything else, which is the second color */
+  GLOW = ['neon'], swatch = (q, side) => side === 'm' && !GLOW.includes(q) ? COLORS[q][1] : COLORS[q][2];
 /* is it one of ours? A save can say anything, and every object knows a word like constructor */
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 /* the nearest shade that passes: as it is, or a little lighter, or a little darker, whichever comes first. far: how far it may go */
@@ -33,9 +35,15 @@ const CATS = Object.values((root.BOOK || (require('./drills.js'), root.BOOK)).CA
 const plain = (c, d) => { const p = panels(c, d); return Object.keys(WANT).every(k => p[k] >= WANT[k]); };
 /* when a second color cannot be a third shirt beside the main one, this is what the third shirt is */
 const KIN = { maroon: 'black', indigo: 'sky', navy: 'sky', forest: 'black', olive: 'black', rust: 'black', black: 'red', silver: 'black' };
+function glow(A, B, m, s) {
+  const away = B[1], c = K.paint(away), lit = A[2], third = q => body(q) && K.far(q, away) >= OTHER, alt = nearest(A[1], third, .32); if (!body(away) || !alt || K.contrast(lit, c) < 3 || K.contrast(c, lit) < K.RULE.number) return { no: K.contrast(lit, c) < K.RULE.number ? `${A[0]} needs a darker second color.` : `Too close to ${A[0].toLowerCase()}.` };
+  let d = mix(c, '#000000', .28); for (let i = 0; i < 20 && !plain(c, d); i++) d = mix(d, '#000000', .06);
+  return { c, d, t: lit, kit: [away, lit, alt, lit, 'm' + c, 'h' + lit], say: [`${A[0]} at home. ${s === 'white' || s === 'silver' ? 'Gray' : B[0]} on the road.`] };
+}
 const dressed = {}; function dress(m, s) {
   if (!has(COLORS, m) || !has(COLORS, s)) return { no: 'We do not have that color.' }; const key = m + '.' + s; if (dressed[key]) return dressed[key]; const A = COLORS[m], B = COLORS[s], no = w => dressed[key] = { no: w };
   if (m === 'white') return no('Your home shirt is white already.'); if (m === s) return no(`${A[0]} is your main color.`);
+  if (GLOW.includes(m)) return dressed[key] = glow(A, B, m, s);
   const say = [], away = A[1], c = K.paint(away), trim = nearest(B[2], q => K.contrast(q, away) >= TRIM && K.far(q, away) >= 34, .6), third = q => body(q) && K.far(q, away) >= OTHER, own = nearest(B[1], third, .32), kin = KIN[m], alt = own || kin && kin !== s && nearest(COLORS[kin][1], third, .2); if (!trim || !alt) return no(`Too close to ${A[0].toLowerCase()}.`);
   const back = nearest(A[2], q => K.contrast(q, alt) >= TRIM && K.far(q, alt) >= 34, .6) || WHITE, t = nearest(B[2], q => K.contrast(q, c) >= 3, .8) || '#ffffff'; if (!own) say.push(`The third shirt is ${COLORS[kin][0].toLowerCase()}. ${s === 'white' ? 'Home is white already.' : `A dark ${B[0].toLowerCase()} is too close to ${A[0].toLowerCase()}.`}`); else if (s === 'white') say.push('The third shirt is gray. Home is white already.'); else if (alt !== B[1]) say.push(`${B[0]} is a shade ${K.lab(alt)[0] > K.lab(B[1])[0] ? 'lighter' : 'darker'} on the third shirt, away from ${A[0].toLowerCase()}.`); else if (trim !== B[2]) say.push(`${B[0]} is a shade lighter here, to show on ${A[0].toLowerCase()}.`);
   let d = mix(c, '#000000', .28); for (let i = 0; i < 20 && !plain(c, d); i++) d = mix(d, '#000000', .06);
@@ -181,7 +189,7 @@ function step(k, how) {
   const L = STEPS(), id = L[k], next = L[k + 1], { bar, $, $$, on, show, flow } = UI; if (how !== 'none') note = ''; flow(true);
   const body_ = {
     names: () => `${where()}${field('name', 'Club name', 'Like Outriders or Undertow.')}${field('abbr', 'On the scoreboard', 'Three or four letters.')}`,
-    colors: () => { const no = q => side === 'm' ? q === 'white' && dress(q, D.s).no : dress(D.m, q).no; return `${PARTS.seg([['m', `Main: ${COLORS[D.m][0]}`], ['s', `Second: ${COLORS[D.s][0]}`]], side, 'data-side')}<div class="hues">${HUES.map(q => `<button class="hue${no(q) ? ' no' : ''}" data-h="${q}" aria-pressed="${D[side] === q}" aria-label="${COLORS[q][0]}${no(q) ? '. ' + no(q) : ''}" style="--a:${COLORS[q][side === 'm' ? 1 : 2]};--b:${COLORS[q][side === 'm' && q !== 'white' ? 1 : 2]}"></button>`).join('')}</div><p class="nt" role="status">${note || dress(D.m, D.s).say[0] || ''}</p>${shirts(drawn())}`; },
+    colors: () => { const no = q => side === 'm' ? q === 'white' && dress(q, D.s).no : dress(D.m, q).no; return `${PARTS.seg([['m', `Main: ${COLORS[D.m][0]}`], ['s', `Second: ${COLORS[D.s][0]}`]], side, 'data-side')}<div class="hues">${HUES.filter(q => side === 's' || q !== 'white').map(q => `<button class="hue${no(q) ? ' no' : ''}" data-h="${q}" aria-pressed="${D[side] === q}" aria-label="${COLORS[q][0]}${no(q) ? '. ' + no(q) : ''}" style="--a:${swatch(q, side)};--b:${swatch(q, q === 'white' ? 's' : side)}"></button>`).join('')}</div><p class="nt" role="status">${note || dress(D.m, D.s).say[0] || ''}</p>${shirts(drawn())}`; },
     crest: () => { tab = tab || EMBLEM[D.em][2]; return `${PARTS.seg(Object.entries(KIND), tab, 'data-kind')}<div class="ems">${SIGNS.filter(q => EMBLEM[q][2] === tab).map(q => `<button class="em" data-em="${q}" aria-pressed="${D.em === q}" aria-label="${EMBLEM[q][0]}"></button>`).join('')}</div><div class="lab">Extra</div><div class="rail lgr">${Object.keys(EXTRA).map(q => `<button class="em" data-ex="${q}" aria-label="${EXTRA[q]}"></button>`).join('')}</div><div class="lab">Ribbon</div>${PARTS.seg(Object.entries(LG.RIBBON), D.tx, 'data-tx')}`; },
     arena: () => field('arena', 'Arena', ''),
     review: () => { const cl = drawn(); return `<section class="mat rvw">${badge(cl, 76)}<div><h2>${cl.city} ${cl.name}</h2>${cl.arena ? `<p>Plays at ${cl.arena}</p>` : ''}</div></section>${shirts(cl)}`; }
