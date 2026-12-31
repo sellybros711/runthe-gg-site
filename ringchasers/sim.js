@@ -197,7 +197,7 @@ function newRun(seed, club, year, carry) {
 }
 /* STAFF. Four jobs, one clear thing each. Three years with you and a man goes up a level, and his pay does not */
 const JOBS = { head: 'Head coach', teacher: 'Assistant coach', trainer: 'Trainer', scouts: 'Scout' }, HELP = 'Ada Finch,Moe Castell,Ines Roy,Gil Marsh,Dee Ocampo,Sam Yarrow,Ola Brandt,Rex Tilley,Fay Moreno,Hugh Lowry,Tess Albright,Ike Dunbar'.split(',');
-const TOLL = 17, CHANGE = .12, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
+const TOLL = 14, CHANGE = .12, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
 const lvl = (S, k) => (S.staff[k] || {}).lv || 0;
 /* who is out there this year for one job: somebody you can afford, and somebody good. Now and then one of them is from your own club (ROLES.staff) */
 const hirable = (S, job) => RO.staff(S, job, hirable_(S, job)); function hirable_(S, job) { const r = rng(S.tag + ':hire' + job), now = S.staff[job], mk = (n, lv, x) => ({ n, lv, pay: r5(STAFF$[lv] * dear(S)), fee: r5(STAFF$[lv] * .5 * dear(S) * (1 - perk(S, 'hire'))), with: 0, ...x }); if (job === 'head') return r.shuf(Object.keys(HEADS).filter(n => n !== now.n)).slice(0, 2).map((n, k) => mk(n, k ? 2 + (r() < .25 ? 1 : 0) : 1)); return r.shuf(HELP.filter(n => !Object.values(S.staff).some(w => w && w.n === n))).slice(0, 2).map((n, k) => mk(n, k ? job === 'scouts' ? 2 : r() < .25 ? 3 : 2 : 1)); }
