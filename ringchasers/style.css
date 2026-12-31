@@ -381,4 +381,6 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 /* keeping a man, on its own page */
 .dlp .mid.dec{position:relative;padding:14px 14px 16px;overflow-y:auto}.dlp .mid.dec .ask3{position:static;padding:0}.dlp .mid.dec .walk{min-height:50px;margin-top:8px}
 .few small{color:#ffc83a!important}
-.roslow .nm{font-size:14px;padding-right:7px}.roslow .nm>span:not(.rmk):not(.ovp){min-width:52px}.roslow .nm>.ct{right:-3px;top:-13px}.roslow .ft{display:none}
+.spot{left:0;top:0;width:0;height:0;margin:0}.spot .nm{position:absolute;width:max-content}.nm .nn{font:inherit;display:block;overflow:hidden;text-overflow:ellipsis}.trunk{inset:0 2px}.trunk::after{content:"";position:absolute;inset:0 -2px}.nm .nn{line-height:1.15;margin:0}.nm .ln{margin-top:3px;height:13px}.roslow .nm{font-size:14px;padding:3px 7px 6px 4px;min-height:44px}.spot .rmk{top:-24px;right:-10px}.beside .spot[data-k="0"] .rmk{top:3px;right:-17px}.roslow .five{padding:4px 8px 8px 7px}.nm>span:not(.rmk):not(.ovp){min-width:46px}.tightnm.nm{font-size:13px;letter-spacing:-.7px}.roslow .five{top:6px}
+.floor .wood{opacity:.25;filter:saturate(.8)}
+.mup{display:flex;align-items:center;gap:10px;top:14px;padding:7px 8px 7px 11px}.roslow .mup{top:6px}.mup .who{flex:0 1 auto;min-width:0}.mup .who b{display:block;font:700 16px/1.1 var(--h);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mup .who small{display:block;margin-top:4px;color:var(--mut);white-space:nowrap}.mup .seg{flex:1 0 226px;margin:0}.mup p{flex:1;margin:0}
