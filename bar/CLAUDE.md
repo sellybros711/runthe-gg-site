@@ -774,7 +774,9 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
   with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The recipe book is 8. THE CRAFT is 9 (2026-12-29, `craft.test.mjs`, WHY.md "The craft"). The next change to a night takes 10.
 - `openOf` IS THE ONLY PLACE THAT SAYS WHAT IS OPEN, by level, by classic or with the cocktail station. Nothing a pub needs waits on a classic: levels go round every one.
 - WHAT A HIRE DOES GOES THROUGH `statsOf` AND WHAT THEY COST THROUGH `payOf` (careers, `CONFIG.careers`). `claimable` caps levels, classics and careers by the nights a pub has.
-- THE COMMANDS are `testmix`, `promote`, `choice`, `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
+- TRAINING IS WHOLE POINTS KEPT ON `career[role].t`, never on the ratings they came with (`CONFIG.training`, WHY.md). One a person a day, shop open only. `trainNot` says why not, `trainList` is the only list.
+- DRINKS NEVER HOLD A PUB BACK (`CONFIG.originals.cost`, WHY.md). Chapter 2 waits on money. Change a price there and run no drinks against careful over 48 seeds.
+- THE COMMANDS are `testmix`, `promote`, `train` (role, activity), `choice`, `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
 - THE WORK HAS ITS OWN DICE (`S.lw`), from the pub, the night and the drink. A night with a project is the same night to the dollar. Only the call rate rolls the night's dice.
 - THE WORK IS A SESSION AND NEVER HAPPENS IN A NIGHT (the owner, 2026-12-29: "a way for this to not interrupt the daily gameplay"). `craft` runs it while the shop is open, one for each drink a night number, 2 or 3 to a
   drink. All of it is `S.lw`, worked out at once, for the page to play. The question waits inside it, and no answer is a fine answer. One nobody ran runs by itself at the sign (`opening`), so nobody loses one.

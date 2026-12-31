@@ -5061,6 +5061,28 @@ A level is a little of every stat and a little on the wage. It was planned as 0.
 the old game for a pub that makes nothing (1172 for 1102, 24 seeds) and 16% over for one that makes drinks (1273). The old game was measured with no drinks made. What somebody could do when they were hired is not paid for twice: only levels above the ones they came with count. Never more than two points on a stat.
 A pub moved into an account can have no more points than its nights could have given.
 
+### Training
+
+The owner, on the restart: "I want to model staff training after game dev story". One training a person a day, on the clock the test mix has: after close, or before opening. It is `train` role, activity. The
+one-step training of rules 8 (`CONFIG.train`) is gone from rules 9, and whoever had it keeps its lift and its level.
+
+What it gives is whole points on speed, skill and charm, the three there are, kept beside their job (`career[role].t`) and not on the ratings they came with, because those say where a career starts. Three
+points at most on a skill. The luck has dice of its own, one set for each person, activity and day, so loading the page again gives the same. `S.tr` is the last one, for the page to play. It adds
+two points toward the next level of their job.
+
+The price goes up by half for every level and by 180% of the first price for every training they have had. At half the rise a crew that trained every day was at the top of everything by night 21 and earned 19% more.
+A whole crew at the top of all of it earns 24% more. The auto-player trains with money to spare (`--train`): a third of what it has at most, a sixth while it saves for the next chapter.
+Over 48 seeds of 28 nights, profit a night over nights 22 to 28, and chapter 5 by night 28:
+
+| | none | random | careful | expert |
+|---|---|---|---|---|
+| nobody trained | 1162 · 32 | 1326 · 37 | 1312 · 36 | 1316 · 39 |
+| trained | 1231 · 30 | 1406 · 15 | 1435 · 35 | 1441 · 35 |
+
+About 14 trainings each, 9% more by the last week, and the chapters on the same nights. `random` trains whoever it can pay for at once.
+
+Bought with every dollar there was, in chapter 2, training put the tables off by more than a night. That is the choice it is meant to be.
+
 ### Bartender's choice
 
 Who comes, when and what they ask for are on dice of their own, so the night is the same night without them. If you do not pick, the crew do, or the nearest thing on the menu is poured. A

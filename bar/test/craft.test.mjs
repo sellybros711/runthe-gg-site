@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, rulesIn, cashNow, goalOf, careerOf, payOf, asksNow } from '../sim.js';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, rulesIn, cashNow, goalOf, careerOf, payOf, asksNow, statsOf, trainList, trainNot } from '../sim.js';
 import * as LAB from '../lab.js';
 import { CLASSICS } from '../lore.js';
 import { makeBot } from '../bot.js';
@@ -326,7 +326,7 @@ test('A PUB MOVED IN with nonsense in its sessions plays on: nothing breaks, the
 });
 
 test('A PUB WITH EVERYTHING stays under what its table takes', () => {
-  const ids = Object.keys(O.choice.who), J = Object.keys(CONFIG.careers.jobs), b = { ...second(), night: 200, all: 1, built: Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1])), hires: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, 2])), crew: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { name: 'Bartholomew', look: 1048575, wage: 100, st: { speed: 10, skill: 10, charm: 10 } }])), career: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { j: 'host', p: Object.fromEntries(J.map(j => [j, 26])) }])),
+  const ids = Object.keys(O.choice.who), J = Object.keys(CONFIG.careers.jobs), b = { ...second(), night: 200, all: 1, built: Object.fromEntries(Object.keys(CONFIG.economy.upgrades).map(k => [k, 1])), hires: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, 2])), crew: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { name: 'Bartholomew', look: 1048575, wage: 100, st: { speed: 10, skill: 10, charm: 10 } }])), career: Object.fromEntries(Object.keys(CONFIG.hires).map(k => [k, { j: 'host', p: Object.fromEntries(J.map(j => [j, 26])), t: { speed: 3, skill: 3, charm: 3 }, n: 99, s: 199 }])),
     lab: { n: 142, from: 100, d: Array.from({ length: 140 }, (_, i) => H(i + 1, { nm: 'Sixteen Long ' + i, i: [['whiskey', 4], ['lemon', 1], ['syrup', 1], ['soda', 3]], sold: 4000, pf: 900, h: 'muddle', x: [180, 180, 180, 180], ...(i > 100 ? { o: 'h' + (i - 90) } : {}) })), cl: LAB.classicsOf(CONFIG), ch: Object.fromEntries(ids.map(i => [i, 3])), tr: [28, 56, 84, 112, 140, 168, 196], book: 'EaEH'.repeat(60), p: PJ('h141', { x: [400, 400, 400, 400] }), q: PJ('h142', { x: [400, 400, 400, 400] }) } };
   const s = JSON.stringify(pack(upgradeBar(b, CONFIG))).length; assert.ok(s < 32000 - 6000, s + ' bytes'); assert.deepEqual(unpack(pack(b)).lab.d, b.lab.d);
 });
@@ -339,4 +339,37 @@ test('A PLAYER WHO MAKES DRINKS: ten nights with every replay the same, nobody s
 test('MAKING DRINKS NEVER HOLDS A PUB BACK: chapter 3 comes as soon for somebody who makes them, over eight pubs', () => {
   const at = (craft) => { let sum = 0; for (let seed = 1; seed <= 8; seed++) { const r = runNights({ nights: 20, seed, craft }).results, k = r.find(o => o.chap.n >= 3); sum += k ? k.no : 21; } return sum; };
   const none = at(null), careful = at('careful'); assert.ok(careful <= none + 4, 'chapter 3 came on night ' + careful / 8 + ' and not ' + none / 8);
+});
+
+/* TRAINING (rules 9) */
+const M = CONFIG.training, staffed = (over = {}) => second({ night: 6, cash: 9000, chap: { n: 3, nights: 0, cheers: 0, season: 0 }, built: { kitchen: 1 }, ...crew(['server', 'cook', 'barback'], 4), ...over }), T = (role, act) => ['train', role, act], sum = (o) => Object.values(o).reduce((n, v) => n + v, 0);
+test('TRAINING: paid for, always worth something, for good, and once a day each: after close and again before opening', () => {
+  const b = upgradeBar(staffed(), CONFIG), plain = night(b), a = night(b, [T('server', 'laps'), T('server', 'lesson'), T('cook', 'cooking')]); assert.deepEqual(a.took, [true, false, true]);
+  const C = a.bar.career.server, up = C.t.speed; assert.ok(up >= 1 && up <= M.acts.laps.gain[2]); assert.equal(C.n, 1); assert.equal(C.s, 6); assert.equal(C.p.server, CONFIG.careers.shift + M.points); assert.equal(plain.bar.cash - a.bar.cash, M.acts.laps.cost + M.acts.cooking.cost);
+  assert.deepEqual(a.S.tr.role, 'cook'); assert.equal(sum(a.S.tr.up), sum(a.bar.career.cook.t)); assert.equal(a.S.result.checksum, plain.S.result.checksum, 'it touched the night that was over');
+  const n = begin(a.bar); assert.ok(Math.abs(statsOf(n.S, CONFIG, 'server').speed - 4 - up) < 1, 'gone the next day'); const was = statsOf(n.S, CONFIG, 'server').charm; assert.ok(did(n, ...T('server', 'lesson')), 'not again the next morning'); assert.ok(!did(n, ...T('server', 'laps')));
+  const V = n.S.staff.find(V => V.role === 'server'); assert.ok(V.st.charm >= was + 1, 'not better that same night'); assert.deepEqual(Object.keys(n.S.tr.up), ['charm']); assert.equal(n.S.tr.to.charm, V.st.charm); assert.ok(n.S.tr.paid > M.acts.lesson.cost, 'the second one costs more'); toShut(n); done(n);
+  /* the same luck however often the page is loaded */ const luck = () => { const n = toShut(begin(b)); did(n, ...T('server', 'laps')); return JSON.stringify(n.S.tr); }; assert.equal(luck(), luck());
+});
+test('TRAINING says why not, never sells a skill nobody has, and lists what is open first', () => {
+  const S = (over, morning) => { const n = begin(staffed(over)); if (!morning) toShut(n); return n; }, not = (n, ...c) => trainNot(n.S, CONFIG, ...c), n = S();
+  assert.equal(not(n, 'server'), ''); assert.equal(not(n, 'bartender'), 'none'); assert.equal(not(n, 'you'), 'none'); assert.equal(not(n, 'cook', 'laps'), ''); assert.equal(not(n, 'cook', 'lesson'), 'job'); assert.equal(not(n, 'server', 'cooking'), 'job'); assert.equal(not(n, 'server', 'juggling'), 'job'); assert.equal(not(n, 'server', 'toString'), 'job');
+  assert.equal(not(n, 'server', 'mic'), 'locked'); assert.equal(not(n, 'server', 'book'), 'locked'); assert.equal(not(n, 'server', 'velvet'), ''); assert.equal(not(S({ chap: { n: 2, nights: 0, cheers: 0, season: 0 } }), 'server', 'velvet'), 'locked'); assert.equal(not(S({ cash: 0 }, 1), 'server', 'velvet'), 'cash'); assert.equal(not(S({}, 1), 'server', 'laps'), '');
+  const full = { career: { server: { j: 'server', p: { server: 0 }, t: { speed: M.most }, n: 3, s: 2 } } }; assert.equal(not(S(full), 'server', 'laps'), 'top'); assert.equal(not(S(crew(['server'], 10)), 'server', 'laps'), 'top');
+  for (const role of ['server', 'cook', 'barback']) { const l = trainList(n.S, CONFIG, role), has = CONFIG.hires[role].stats; assert.ok(l.length > 3, role); assert.ok(l.every(a => a.skills.length && a.skills.every(k => has.includes(k)) && a.price > 0 && a.points === M.points && (a.open ? !a.need && a.not !== 'locked' : /^(Opens|Find|Needs) .+\.$/.test(a.need) && a.not === 'locked'))); assert.ok(l.every((a, i) => !i || l[i - 1].open >= a.open)); }
+  const a = trainList(n.S, CONFIG, 'server').find(a => a.id === 'velvet'), cash = cashNow(n.S); assert.ok(did(n, ...T('server', 'velvet'))); assert.equal(cash - cashNow(n.S), a.price); assert.equal(not(n, 'server'), 'done'); assert.equal(not(n, 'server', 'laps'), 'done'); assert.deepEqual(trainList(n.S, CONFIG, 'bartender'), []);
+  const o = begin(staffed()), bot = makeBot(); while (o.S.phase !== 'service') { bot(o.S, o.ctx); step(o.S, o.ctx); } assert.equal(not(o, 'server'), 'shut'); assert.ok(!did(o, ...T('server', 'laps'))); assert.ok(!did(S(), 'train', 'server'), 'the old one-step training is still sold');
+});
+test('EVERY TRAINING there is can be had by somebody, and no skill goes past the cap or past ten however much is spent', () => {
+  const all = { layout: { ...newBar(CONFIG, 91).layout }, lab: { n: 0, d: [], cl: LAB.classicsOf(CONFIG) }, ...crew(['server', 'bartender', 'security', 'cook', 'barback'], 8) }; all.layout.items = all.layout.items.concat({ uid: 900, id: 'stage', gx: 5, gy: 0, r: 0 });
+  const n0 = begin(staffed(all)), can = new Set(Object.keys(all.hires).flatMap(r => trainList(n0.S, CONFIG, r).filter(a => a.open).map(a => a.id))); assert.deepEqual([...can].sort(), Object.keys(M.acts).sort()); assert.equal(trainList(n0.S, CONFIG, 'security').some(a => a.id === 'door'), true);
+  let b = staffed(all), last = 0; for (let k = 0; k < 14; k++) { b.cash = 90000; const n = begin(b); for (const r in all.hires) { const a = trainList(n.S, CONFIG, r).find(a => !a.not); if (a) { const was = statsOf(n.S, CONFIG, r); assert.ok(did(n, ...T(r, a.id))); assert.ok(sum(n.S.tr.up) > 0); for (const s in n.S.tr.up) assert.ok(n.S.tr.to[s] > was[s] && n.S.tr.to[s] <= 10); if (r === 'server') { assert.ok(n.S.tr.paid > last); last = n.S.tr.paid; } } } toShut(n); b = done(n); }
+  for (const r in all.hires) { assert.ok(Object.values(b.career[r].t).every(v => v >= 1 && v <= M.most)); assert.ok(trainList(begin(b).S, CONFIG, r).every(a => !a.open || a.not === 'top'), r); }
+});
+test('TRAINING IS KEPT on the server and by an older pub, goes with whoever leaves, and nobody can move in with more than the nights allow', async () => {
+  const b = upgradeBar(staffed(), CONFIG), n = toShut(begin(b)); did(n, ...T('server', 'laps')); did(n, ...T('barback', 'tasting')); const page = done(n), D = memoryDb(); D.bars.set('u1', { bar: copy(b), nights_filed: 5, claimed: false });
+  const f = await handle({ method: 'POST', sub: 'night', body: { no: 6, v: CONFIG.version, checksum: n.S.result.checksum, log: copy(n.S.log) }, query: {}, uid: 'u1' }, D); assert.equal(f.status, 200); assert.ok(f.json.match); assert.deepEqual(copy(f.json.bar.career), copy(page.career)); assert.deepEqual(upgradeBar(copy(page), CONFIG).career, page.career);
+  assert.deepEqual(claimable(copy(page), CONFIG).career, page.career); for (const bad of [{ n: 99 }, { s: 99 }, { t: { speed: 3, skill: 3, charm: 3 }, n: 1 }]) assert.ok(!claimable({ ...copy(page), career: { ...copy(page.career), server: { ...copy(page.career.server), ...bad } } }, CONFIG).career.server.t, JSON.stringify(bad));
+  assert.deepEqual(upgradeBar({ ...copy(page), career: { server: { j: 'server', p: { server: 3 }, t: { speed: 99, skill: -4, charm: 'x', luck: 3 }, n: 5, s: 'y' } } }, CONFIG).career.server, { j: 'server', p: { server: 3 }, t: { speed: M.most }, n: 5, s: 0 });
+  assert.ok(!night(page, [['fire', 'server']]).bar.career.server); const r = runNights({ nights: 12, seed: 4, craft: 'random', train: true, check: true }); assert.ok(Object.values(r.bar.career).some(c => c.n > 0)); assert.equal(r.results.reduce((n, o) => n + o.stuck, 0), 0);
 });
