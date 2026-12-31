@@ -100,7 +100,7 @@ function keep(bye) { const S = U.S; if (!S || !S.phase) return; if (!own(S)) { h
 const free = () => { held = null; }, spot = h => { const S = U.S; if (!S) return; free(); S.here = h; keep(); }, hold = h => { const S = U.S; spot(h); held = { of: S, was: JSON.parse(JSON.stringify(S)) }; };
 /* the app is put away, the tab is closed, the page is loaded again */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(1); }); addEventListener('pagehide', () => keep(1));
-KEEP.tell = k => toast(k === 'tab' ? 'Your club is open in another tab. This tab is not saved.' : 'Your club is not being saved. This phone is full, or saving is off.', 7000);
+KEEP.tell = k => toast(k === 'tab' ? 'Your club is open in another tab. This tab is not saved.' : 'Your club is not being saved. This phone is full or blocks it.', 7000);
 /* THE RECORD AS FAR AS YOU HAVE SEEN IT. The games of a stretch go in the book when the papers are out, but each one counts here the moment it is shown. now(S): the same club, with the table along with it, for a page that reads both */
 const rec = S => { const d = S.day, l = d && d.N ? d.N.list.slice(0, d.seen || 0) : [], w = l.filter(g => g.w).length + (d && d.big > 0 ? 1 : 0); return { W: S.W + w, L: S.L + l.length + (d && d.big ? 1 : 0) - w, n: l.length + (d && d.big ? 1 : 0) }; };
 const now = S => { const r = rec(S), d = S.day; if (!r.n) return S; const G = d.N.list.length + 1, table = Object.fromEntries(Object.entries(S.table).map(([t, q]) => { const w = Math.round((d.tab && d.tab[t] || 0) * r.n / G); return [t, { W: q.W + w, L: q.L + r.n - w }]; })); return { ...S, W: r.W, L: r.L, table }; };
