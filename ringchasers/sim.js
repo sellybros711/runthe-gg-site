@@ -197,7 +197,7 @@ function newRun(seed, club, year, carry) {
 }
 /* STAFF. Four jobs, one clear thing each. Three years with you and a man goes up a level, and his pay does not */
 const JOBS = { head: 'Head coach', teacher: 'Assistant coach', trainer: 'Trainer', scouts: 'Scout' }, HELP = 'Ada Finch,Moe Castell,Ines Roy,Gil Marsh,Dee Ocampo,Sam Yarrow,Ola Brandt,Rex Tilley,Fay Moreno,Hugh Lowry,Tess Albright,Ike Dunbar'.split(',');
-const TOLL = 14, CHANGE = .12, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
+const TOLL = 11, CHANGE = .12, CARE = 4, SAFE = .25, BROKEN = .07;   // a trainer's level is worth this much energy a stretch, and this much less risk.
 const lvl = (S, k) => (S.staff[k] || {}).lv || 0;
 /* who is out there this year for one job: somebody you can afford, and somebody good. Now and then one of them is from your own club (ROLES.staff) */
 const hirable = (S, job) => RO.staff(S, job, hirable_(S, job)); function hirable_(S, job) { const r = rng(S.tag + ':hire' + job), now = S.staff[job], mk = (n, lv, x) => ({ n, lv, pay: r5(STAFF$[lv] * dear(S)), fee: r5(STAFF$[lv] * .5 * dear(S) * (1 - perk(S, 'hire'))), with: 0, ...x }); if (job === 'head') return r.shuf(Object.keys(HEADS).filter(n => n !== now.n)).slice(0, 2).map((n, k) => mk(n, k ? 2 + (r() < .25 ? 1 : 0) : 1)); return r.shuf(HELP.filter(n => !Object.values(S.staff).some(w => w && w.n === n))).slice(0, 2).map((n, k) => mk(n, k ? job === 'scouts' ? 2 : r() < .25 ? 3 : 2 : 1)); }
@@ -552,7 +552,7 @@ const hurtSay = (S, m, more) => { const from = S.stretch + (more || 0), g = S.ph
 const PLAYS = ['November', 'December', 'January', 'March'], backSay = (S, m, more) => { const at = S.stretch + (more || 0) + m.hurt, next = at - GAMES.length - SUMMER_OFF; return S.phase !== 'over' && at < GAMES.length ? `Back in ${PLAYS[at]}` : S.phase !== 'over' && at === GAMES.length ? 'Back for the playoffs' : next > 0 ? `Back ${next < GAMES.length ? 'in ' + PLAYS[next] + ' next season' : 'in two years'}` : 'Back next season'; };
 /* AN INJURY ALWAYS MATTERS (the owner's call): there are no small ones. The least is a whole stretch, about 20 games, long enough to need another man. At most one of yours gets hurt in a stretch, the one who ran the biggest risk. A tired man is not hurt: that is what minutes and rest are for.
    LONG: how often, and how many stretches. A long one runs into next season, and from WEAR_OFF stretches on he may never be quite as good. A summer heals as much as SUMMER_OFF stretches */
-const LONG = [[.4, 1], [.3, 2], [.18, 3], [.12, 5]], WEAR_OFF = 5, SUMMER_OFF = 2;
+const LONG = [[.5, 1], [.3, 2], [.13, 3], [.07, 5]], WEAR_OFF = 5, SUMMER_OFF = 2;
 const SAT = 6;   // a team ten deep: its starters spend this much less a stretch
 /* the chance a man of the ten gets hurt over a stretch */
 const hurtRisk = (S, m, place, lv) => (place === 'sub' ? TE.RISK_SUB : 1) * TE.RISK[lv == null ? lvOf(m) : lv] * clamp(.028 + Math.max(0, 60 - m.en) / 65 + (m.y > 11 ? .03 : 0), 0, .5) * (1 - SAFE * lvl(S, 'trainer'));

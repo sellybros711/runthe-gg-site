@@ -36,7 +36,7 @@ function seats(men, val) {
 const ten = (men, o) => { o = o || (m => m.o); const five = seats(men, (m, k) => o(m) - off(m, k)), rest = men.filter(m => !five.includes(m)); return { five, sub: share(rest, (m, g) => o(m) - offIn(m, g), ROOM).flat() }; };
 
 /* ENERGY. What a stretch takes out of a man, or gives him, before the drills. toll: what it takes out of a starter on normal minutes. care: what a trainer gives everybody. Legs come back a little by themselves (BACK of what is gone) */
-const ON = { '-1': 30, 0: -7, 1: -16 }, OFF = { '-1': 34, 0: 26, 1: 18 }, OUT = 36, BACK = .35;
+const ON = { '-1': 30, 0: -8, 1: -24 }, OFF = { '-1': 34, 0: 26, 1: 18 }, OUT = 36, BACK = .35;
 const drain = (en, place, lv, toll, care) => (place === 'five' ? ON[lv] - toll : place === 'sub' ? OFF[lv] - toll : OUT - toll) + BACK * (100 - en) + care;
 /* the chance to get hurt goes with the minutes too */
 const RISK = { '-1': .6, 0: 1, 1: 1.35 }, RISK_SUB = .4;
