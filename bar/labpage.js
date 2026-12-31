@@ -3,9 +3,9 @@
  * Its own file: it comes with the rest of the shop, or before the first look inside for a pub that has a drink of its own. `lent` is the night and the page's helpers.
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
-import { late } from './late.js?v=7';
-import { command, cashNow, nameOk, cleanName, lineOpen, menuOf, shopNow } from './sim.js?v=138';
-const R = await late('./lab.js?v=24');
+import { late } from './late.js?v=8';
+import { command, cashNow, nameOk, cleanName, lineOpen, menuOf, shopNow } from './sim.js?v=139';
+const R = await late('./lab.js?v=25');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -135,7 +135,7 @@ const CSS = String.raw`
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=16');   // here before a win can need it
+  late('./lantern.js?v=17');   // here before a win can need it
   /* THE DRAWN SCENES (making.js) go in here: the making watched, the tasting, the cards. Until it is set everything has a plain way of its own */
   let show = null;
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
@@ -290,7 +290,7 @@ export function createLabpage(lent) {
     MK.card({ art: drinkArt(CONFIG, m.d), small: 'A classic, found', head: 'You found the ' + CONFIG.drinks[m.d].name + '!', line: (LORE[m.d] || {}).lore || '', got: open.length ? 'New: ' + listOf(open.map(x => nameOf(x).toLowerCase())) + '.' : '' }, then);
   }
   const listOf = (w) => (w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]);
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=9').then((M) => { RB = M.createRecipes(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(mine()), stands: { value: stands }, houses: { value: houses }, cap: { value: cap }, capSays: { value: capSays }, next: { value: next }, lore: { value: (id) => LORE[id] || {} }, canMix: { value: canMix }, make: { value: make }, both: { value: both } })); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=10').then((M) => { RB = M.createRecipes(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(mine()), stands: { value: stands }, houses: { value: houses }, cap: { value: cap }, capSays: { value: capSays }, next: { value: next }, lore: { value: (id) => LORE[id] || {} }, canMix: { value: canMix }, make: { value: make }, both: { value: both } })); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
