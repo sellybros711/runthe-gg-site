@@ -3,7 +3,7 @@
  * page (`labpage.js`), which asks for this file the first time it is looked at and lends it all it needs (`lent`).
  *
  * It keeps nothing of its own: the book is `lab.d`, and `lab.book` is the pairs that were tried. It sends the menu's own command and draws what that did. */
-import { command, cashNow, menuOf, lineOpen, needsOf, unlockInfo, played } from './sim.js?v=140';
+import { command, cashNow, menuOf, lineOpen, needsOf, unlockInfo, played } from './sim.js?v=141';
 
 const CSS = String.raw`
 /* a leather cover, its pages, and a row of tabs cut into the edge */
@@ -51,7 +51,8 @@ const CSS = String.raw`
 .og .rbk .rbO{display:grid;gap:8px}
 /* what mixes well */
 .rbM{overflow-x:auto;margin:0 -4px}.rbM table{border-collapse:collapse;font-size:15px;width:100%}.rbM th{font-weight:800;text-align:left;padding:3px 6px 3px 2px;white-space:nowrap}.rbM thead th{writing-mode:vertical-rl;rotate:180deg;padding:4px 2px;text-align:left}.rbM td{text-align:center;width:30px;height:28px;border:1px solid rgba(80,50,20,.22);font-weight:900}.rbM td.u{color:#23803f}.rbM td.d{color:#c0341e}.rbM td.q{opacity:.35}
-@media (orientation:landscape) and (max-height:520px){.og .rbk{padding-top:7px}.rbT{padding-bottom:6px}.rbT b{font-size:20px}.rbk.one .rbS{display:none}.rbP{padding-top:11px;gap:10px}.rbH .rbPic{width:66px;height:66px}.rbH .rbPic svg{width:48px;height:48px}.rbH b{font-size:21px}}
+@media (orientation:landscape) and (max-height:520px){.og .rbk{padding-top:7px}.rbT{padding-bottom:6px}.rbT b{font-size:20px}.rbk.one .rbS{display:none}
+  .rbk:not(.one)::before{display:none}.rbk:not(.one) .rbT{position:absolute;right:6px;top:5px;z-index:1;padding:0}.rbk:not(.one) .rbT b{display:none}.og .rbk:not(.one) .rbT button{width:44px;padding:0;font-size:0;text-align:center}.rbk:not(.one) .rbT button::after{content:"✕";font-size:19px}.og .rbk:not(.one) .rbS button{padding:4px 7px}.rbP{padding-top:11px;gap:10px}.rbH .rbPic{width:66px;height:66px}.rbH .rbPic svg{width:48px;height:48px}.rbH b{font-size:21px}}
 @media (min-width:1100px) and (min-height:700px){.rbG{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.rcd b{font-size:17px}.og .rbk .rcd small,.rcd em,.og .rbk .rbA small,.rbC span,.rbK span,.rbF u,.rbV em,.rbV small,.og .rbk .rbL button small{font-size:15px}.rbP{padding:20px 22px 24px}.rbT b{font-size:28px}.rbH b{font-size:31px}.rbM table{font-size:16px}.og .rbk button{cursor:pointer}.og .rbk .rcd:hover{translate:0 -2px}}
 /* on a phone held upright the sheet is taller while the book is open: up to the plaques, so four cards show at once */
 @media (orientation:portrait) and (max-width:699px){#deco.mn{transition:transform .3s cubic-bezier(.2,.9,.3,1.05),height .3s cubic-bezier(.3,.8,.3,1),visibility .3s}#deco.mn.tall{height:calc(100% - var(--sb) - var(--dock,0px) - var(--st) - 66px)}
