@@ -1,6 +1,6 @@
 /* Run The Pub: CREW CAREERS on the Staff page and the night card. What somebody's job is, how far along they are, what else they could be, and a line when they went up.
  * The rules are `careerOf` and the `promote` command in sim.js. This only says it, and every number in it is the game's own. `staff.js` asks for this file and lends it what it has. */
-import { command, careerOf, payOf, jobOf } from './sim.js?v=140';
+import { command, careerOf, payOf, jobOf } from './sim.js?v=141';
 
 /* what the five first jobs do, and what learning one on the side is like: what somebody does on the floor is still the job they were hired for */
 const DOES = { server: 'Takes orders and looks after the tables.', bartender: 'Pours the drinks and looks after the bar.', security: 'Keeps the peace and calls the cabs.', cook: 'Runs the kitchen and the food window.', barback: 'Clears up, and keeps clean glasses coming.' };

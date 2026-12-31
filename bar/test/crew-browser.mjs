@@ -30,7 +30,7 @@ function trainDo_(S, cfg, role, act) { if (trainNot(S, cfg, role, act)) return f
 
 export async function crew({ browser, base, ok, notes }, only) {
   for (const [size, vp] of SIZES) {
-    if (only && !size.includes(only)) continue;
+    if (only && !size.split(' ')[1].startsWith(only)) continue;
     const name = 'the staff tab, ' + size, wide = !vp.hasTouch, context = await browser.newContext(vp), page = await context.newPage(); page.on('pageerror', e => ok(false, name + ': ' + (e.stack || e.message))); await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
     const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8'), real = /export (const|function) trainList/.test(src);
     if (!real) await page.route(/\/bar\/sim\.js/, r => r.fulfill({ contentType: 'text/javascript', body: src.replace("case 'train': {", "case 'train': { if (S.rules > 8) return trainDo_(S, cfg, a, b);") + MADE_UP }));

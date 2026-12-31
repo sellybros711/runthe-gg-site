@@ -3,7 +3,7 @@
  * their job and level, their skills, their pay, then what you can do. TRAINING is on that page: pick one thing, pay, watch, and their skills go up.
  *
  * `staff.js` asks for this file and lends it what it has. Every number is the game's own. `training` below is the only place that knows the rules of it. */
-import * as SIM from './sim.js?v=140';
+import * as SIM from './sim.js?v=141';
 const { command, statsOf, careerOf, payOf, jobOf } = SIM;
 
 /* THE RULES OF TRAINING (api.md): what fits them, why not, and the last one sent. A pub on older rules has the one class there used to be, and `list` is null */
