@@ -1,5 +1,5 @@
 /* Run The Pub (WHY.md) */
-import { cellsOf } from './map.js?v=69';
+import { cellsOf } from './map.js?v=71';
 import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=63';
 
 const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 0xc7ccd1;

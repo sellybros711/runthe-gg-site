@@ -1,11 +1,11 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, crewStats, payOf, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=141';
-import { late } from './late.js?v=7';
+import { command, crewStats, payOf, trainList, trainNot, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=141';
+import { late } from './late.js?v=9';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { glassArt } = await late('./icons.js?v=42');
-const { LOOKS } = await late('./acts.js?v=73');
+const { glassArt } = await late('./icons.js?v=44');
+const { LOOKS } = await late('./acts.js?v=74');
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, juneIn } = lent;
@@ -46,7 +46,9 @@ export function createStaff(lent) {
           out.push('<p class="note">' + (lent.S.door.length ? 'A friendly face on the door means better tips. Best on a busy night.' : 'Tick the nights you want them on the door.') + '</p>');
         }
         const T = CONFIG.train[id], acts = [];
-        if (T) { const done = lent.S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
+        /* TRAINING (rules 9): plain rows, one for each thing this person can do */
+        if (lent.S.rules > 8) for (const a of trainList(lent.S, CONFIG, id)) { const done = trainNot(lent.S, CONFIG, id) === 'done'; acts.push(row(a.name, a.open ? a.blurb : a.need, done ? 'Done' : a.not === 'top' ? 'Top' : a.open ? money(a.price) : 'Locked', 'data-train="' + id + ':' + a.id + '"', !!a.not)); }
+        else if (T) { const done = lent.S.hires[id] > 1; acts.push(row(done ? 'Trained' : 'Train ' + (c ? c.name : 'them'), T.blurb, done ? 'Trained' : money(T.cost), 'data-train="' + id + '"', done || cash() < T.cost)); }
         acts.push(row(lent.letGo === id ? 'Tap again to let them go' : 'Let ' + (c ? c.name : 'them') + ' go', 'Opens the job up again. You won\'t get the hiring fee back.', lent.letGo === id ? 'Sure?' : 'Let go', 'data-fire="' + id + '"', false));
         out.push('<div class="acts">' + acts.join('') + '</div>');
         continue;

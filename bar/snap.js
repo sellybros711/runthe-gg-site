@@ -8,12 +8,12 @@
  * for the visit. */
 import * as THREE from './three.min.js?v=1';
 import { createPeople, peopleReady } from './people.js?v=65';
-import { studio, chrome } from './look.js?v=40';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=143';
+import { studio, chrome } from './look.js?v=42';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=144';
 import { createBottleSet, stockOf } from './bottles.js?v=37';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=199';
-import { buildMap, defaultLayout } from './map.js?v=69';
-import { late } from './late.js?v=7';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=200';
+import { buildMap, defaultLayout } from './map.js?v=71';
+import { late } from './late.js?v=9';
 
 const { finisher } = await late('./ready.js?v=13');
 export function createSnap(cfg) {
@@ -38,7 +38,7 @@ export function createSnap(cfg) {
   }
   /* one of the cast (cast.js, asked for the first time one is wanted), with what they carry: the waist up, or `full`. `prop` is the thing alone */
   let castIn = null, castComing = null, stage = null;
-  const loadCast = () => (castComing = castComing || late('./cast.js?v=49').then((M) => { castIn = M; }));
+  const loadCast = () => (castComing = castComing || late('./cast.js?v=50').then((M) => { castIn = M; }));
   function member(id, how) {
     if (!castIn) { loadCast(); return null; } const c = castIn.castOf(id); if (!c || !init()) return '';
     if (how === 'prop') { const g = new THREE.Group(); g.add(c.build().mesh(painted({ roughness: 0.6 }))); return take(g, [0.5, 0.5, 1.6]); }
