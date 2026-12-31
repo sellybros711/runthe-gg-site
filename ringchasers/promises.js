@@ -273,6 +273,8 @@ function close(S) {
 }
 /* what only the summer knows: is he still here when the deals are done (sim.js, nextSeason, before anybody goes) */
 const stays = (S, p) => { const m = man(S, p.d.m); return !!m && !m.out && (m.yrs > 1 || !!(S.keep || {})[m.i] && X.dealsUp(S).some(a => a.m === m)); };
+/* the same, before it is settled: { t, ok }, for the page after it (SIM.turn keeps it) */
+const waited = S => { const p = S.promise; return p && p.wait && !p.done ? { p: JSON.parse(JSON.stringify(p)), ok: stays(S, p) ? 1 : 0, lost: Math.round(S.fans * p.cost.fans) } : null; };
 function summer(S) { const p = S.promise; if (p && p.wait && !p.done) settle(S, p, stays(S, p)); }
 /* a new season (sim.js, nextSeason, at its end): what a kept promise turned on, and what the owner keeps back. */
 function fall(S) { const V = mem(S), N = V.next || {}; S.perk = N; V.next = {}; if (N.trade) S.moves = (S.moves || 0) - N.trade; V.held = 0; if (V.hold) { V.held = Math.min(V.hold, Math.max(0, S.cash - X.FLOOR$)); root.BOOKS.put(S, 'held', -V.held); V.hold = 0; } }
@@ -285,7 +287,7 @@ const pickFor = (S, how, r) => { const L = offers(S); return how === 'bold' ? L.
 const ON = { scout: () => 'A closer guess at what men could reach', slot: () => 'One more drill in the first practice', hire: v => `${Math.round(v * 100)}% off your next hire`, build: v => v && `${usd(v)} back on a gym or upper deck`, crowd: () => 'Big nights sell out', legs: v => `Starters lose ${v} less energy a stretch`, trade: () => 'One more trade than usual', quiet: () => 'A calm owner' };
 const running = S => Object.keys(S.perk || {}).map(k => ON[k] && S.perk[k] && ON[k](S.perk[k])).filter(Boolean);
 
-root.PROMISES = { P, M, PAY, LAST, CAP, SPAN, BANDS, SAY, STR, NICK, tally, stand, offers, make, any, build, state, at, close, summer, fall, modern, word, stays, pickFor, sense, paySay, payVal, costSay, costMore, costFull, mem, FIT, FORGIVE, LIKE, FILMS, lastSay, usd, num, whole, soft, prize, running, ord };
+root.PROMISES = { waited, P, M, PAY, LAST, CAP, SPAN, BANDS, SAY, STR, NICK, tally, stand, offers, make, any, build, state, at, close, summer, fall, modern, word, stays, pickFor, sense, paySay, payVal, costSay, costMore, costFull, mem, FIT, FORGIVE, LIKE, FILMS, lastSay, usd, num, whole, soft, prize, running, ord };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ---------- THE PAGES. Built from parts.js like everything else. office.js, ui.js, yearend.js and flow.js ask for one of these and hold nothing about promises themselves ---------- */
@@ -298,7 +300,7 @@ const face = p => { const q = PM.PAY[p.pay.k]; return `<span class="pz">${PARTS.
 const yearOf = k => `Season ${k} of 3`;
 /* ONE A YEAR: three cards, and what each is, how hard it looks, what it pays and what breaking it costs is all on the card */
 function page() {
-  const U = UI, S = U.S; U.flow(false); U.deep = true; const L = PM.offers(S), V = mem(S), R = PM.word(S), long = PM.modern(S, V.long); let k = -1;
+  const U = UI, S = U.S; U.flow(U.summer && U.summer() ? 'lock' : false); U.deep = true; const L = PM.offers(S), V = mem(S), R = PM.word(S), long = PM.modern(S, V.long); let k = -1;
   const art = () => U.pic(PLACES.steps(215, small() ? 88 : 112, S.club, PPL.suited(U.youLook(), '#2f3b52', S.club.t), [U.you, small()].join()), 430);
   const draw = how => { const p = L[k]; U.show('prm1', `${U.bar('Promise the town')}<div class="twn">${art()}</div><div class="scroll">${long ? `<div class="stl"><b>${long.t}</b><small>${yearOf(long.k + 1)}: ${long.chk}.</small></div>` : ''}${L.map((p, i) => `<button class="k prm" data-p="${i}" aria-pressed="${i === k}"><span><em>${tag(p)}</em><b>${p.t}</b>${i === k ? `<small>${p.how}</small>` : ''}<small class="hr">${hard(p)}</small><small>Break it: lose ${costSay(p.cost)}</small></span>${face(p)}</button>`).join('')}<button class="k quiet wide" data-word>Your word so far<small>${R.kept + R.broke ? `${R.kept} kept, ${R.broke} broken` : 'No promise yet'}</small></button></div><div class="foot">${p ? '<button class="k" data-more>Details</button>' : ''}${PARTS.go(p ? 'Say it out loud' : 'Pick one', p ? ' ' : 'One a season', 'talk', 'data-go', !p)}</div>`, how); U.back(); U.on('[data-p]', d => { const y = U.$('.scroll').scrollTop; k = +d.p; draw('none'); U.$('.scroll').scrollTop = y; }); U.on('[data-word]', sheet); U.on('[data-more]', () => details(p)); U.on('[data-go]', () => U.sure({ ask: 'Promise the town this?', rows: [['You promise', p.t, p.how], ['How hard it looks', SAY[p.band]], ['Keep it and you get', paySay(p.pay)], ['Break it and you lose', costSay(p.cost), costMore(p.cost)]], undo: p.years ? 'It runs for three seasons, and you cannot undo it.' : 'You cannot undo this.', yes: 'Say it out loud', fn: () => { PM.make(S, L[k]); U.shut(); FXS.fx('cheer'); U.goTab('club', 'pop'); } })); }; draw('push');
 }
@@ -327,7 +329,7 @@ function verdict(S) {
 }
 const costDone = p => `You lose ${num(p.lost)} fans.${p.cost.hold ? ` The owner keeps back ${UI.usd(p.cost.hold)}.` : ''}${p.cost.glad ? ` ${p.cost.s} will ask for more.` : ''}`;
 /* the one only the summer knows */
-const summerRow = S => { const p = S.promise; if (!p || !p.wait || p.done) return ''; const ok = PM.stays(S, p); return row1(ok, ok ? 'You kept your word' : 'You broke your word', `${p.t}. ${ok ? `You get: ${PM.soft(paySay(p.pay), p.pay)}.` : costDone({ ...p, lost: Math.round(S.fans * p.cost.fans) })}`); };
+const summerRow = S => { const w = (S.off || {}).word, p = w && w.p; if (!p) return ''; const ok = !!w.ok; return row1(ok, ok ? 'You kept your word' : 'You broke your word', `${p.t}. ${ok ? `You get: ${PM.soft(paySay(p.pay), p.pay)}.` : costDone({ ...p, lost: w.lost })}`); };
 /* what stays: the second shirt on big nights when it can be told from theirs and from the floor, a name for the building, and a line in the paper */
 const dress = (S, N) => { const alt = KITS.of(S.club, S.year).alt; return mem(S).got.alt && KITS.apart(alt, N.away) && KITS.clear(alt, KITS.floor(S.club, S.year)) ? { ...N, home: alt } : N; }, nick = S => mem(S).got.nick || null, paper = S => { const R = PM.word(S); return mem(S).got.paper && R.kept ? `Kept ${R.kept} of ${R.kept + R.broke} promises.` : ''; };
 Object.assign(PM, { page, sheet, strip, wire, verdict, summerRow, dress, nick, paper });

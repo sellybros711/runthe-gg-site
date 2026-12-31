@@ -10,6 +10,7 @@ export const GLOSSARY = [
   ['identity', 'what practice makes a team: Runners, Clockwork, The wall. The second one is the second identity', 'name, play style, side'],
   ['Forming, Well known, Feared', 'the three steps of an identity', 'Known for it, level'],
   ['team strengths', 'the eight bars. In words: Weak, OK, Strong', 'team shape, Thin, Fine'],
+  ['XP', 'what a man earns in a drill. 100 is one point of a skill, and the words say so where it first shows', 'points, progress, experience'],
   ['Shooting, Inside, Playmaking, Speed, Defense, Rebounds, Stamina, Clutch', 'the eight, for a drill, a strength and a skill', 'Plays, Glass, Legs'],
   ['season, stretch', 'a season has four stretches: one practice, about 20 games and a big night', 'month, period, spell, year one'],
   ['practice, drill, combo', 'a practice is one session. Drills go in its slots. Drills that work together are a combo', 'session, day, click, trick'],
