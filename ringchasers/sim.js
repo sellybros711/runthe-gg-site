@@ -17,8 +17,11 @@ const worlds = {}; function world(seed) {
   /* the class that first plays in year y */
   W.grow = y => { while (W.made < y) { const l = [], Y = ++W.made, r = rng(seed + ':class' + Y), from = 1976 + Math.floor(r() * 36), donors = REAL.filter(m => m.first === from), order = r.shuf([...new Set(REAL.filter(m => m.r[LAST]).map(m => m.r[LAST].t))]);
     donors.sort((a, b) => b.r[from].o - a.r[from].o).forEach((d, k) => { let n; do n = r.pick(FN) + ' ' + r.pick(LN); while (taken.has(n)); taken.add(n); const j = Math.round(r.n() * 1.6), rows = {}; for (const y0 in d.r) { const b = d.r[y0], o = clamp(b.o + j, 56, 97); rows[+y0 - from + Y] = { ...b, a: '', o, D: clamp(b.D + j, 40, 99), P: clamp(b.P + j, 40, 99), S: clamp(b.S + j, 40, 99), I: clamp(b.I + j, 40, 99), t: order[k % order.length] }; } const was = CR.age(d, from), m = { i: 'n' + Y + '_' + k, n, dr: Y, col: r.pick(COLL), no: shirtNo(n), first: Y, r: rows, made: 1, was }; if (was > 25 || d.dr && d.dr < from - 1) m.hid = 1; l.push(m); }); CR.invent(seed, Y, l, taken, FN); for (const m of l) { W.extra.push(m); W.by.set(m.i, m); } for (const m of W.extra) if (m.first === Y - 45) taken.delete(m.n); } };   // hid: a grown man of another league is no rookie
-  W.get = i => i[0] === 'r' ? REAL[+i.slice(1)] : W.by.get(i); return worlds[seed] = W;
+  W.get = i => i[0] === 'r' ? REAL[+i.slice(1)] : i.startsWith('nf') ? fillIn(seed, i) : W.by.get(i); return worlds[seed] = W;
 }
+/* A MAN TO FILL A GAP (fillers, under THE OFFICE). Made up, and never in the league's own list: his id says the year, the stretch, the spot, which one he is and how much worse than FILL, and everything else comes from that.
+   He is under END and has nothing left to grow, so he is gone after his one year. FILL: how good they are. */
+const FILL = [59, 57], FILL_Y = 6; function fillIn(seed, i) { const [y, k, p, n, less = 0] = i.slice(2).split('_').map(Number), r = rng(seed + ':' + i), big = p > 2, o = FILL[n % FILL.length] - less, v = a => clamp(Math.round(o + a + r.n() * 3), 40, 68); return { i, n: r.pick(FN) + ' ' + r.pick(LN), dr: y - FILL_Y + 1, col: r.pick(COLL), no: 1 + Math.floor(r() * 54), first: y - FILL_Y + 1, made: 1, k, r: { [y]: { t: '', p: POS[p], also: [], o, D: v(2), P: v(big ? -9 : 3), S: v(big ? -8 : 3), I: v(big ? 5 : -7), pts: Math.round((2 + r() * 3) * 10) / 10, a: '' } } }; }
 /* HOW A PLAYER GROWS. The one model, for your men and everybody else's, is in careers.js. Here is what goes into it.
    Everybody has a POTENTIAL, the rating he could reach. It is set once per run, from the best season he really had plus a seeded swing: wide for a rookie, nothing for a veteran, who is what he is.
    Each summer: a share of the gap to his potential, by his age, times his minutes, times your teacher, less for time he was hurt; minus what age takes, less with a trainer; plus a little luck.
@@ -46,7 +49,7 @@ function pot(S, m) { const e = m.y, w = e >= PRIME ? 0 : at_(WIDE, e), h = w * E
 const pub = (m, e) => Math.max(m.o, Math.round(m.pt + m.eye * .8 * (e >= PRIME ? 0 : at_(WIDE, e)))), eyes = m => m.mine ? m.pp : m.pt;
 /* WHEN HE GOES. best: the best he had in him, as far as anybody could know it. A star is only ever gone after a season he said would be his last (S.last, farewell) */
 const best = (S, m, top) => Math.min(97, top, m.made || seasonOf(m, S.y0) < PRIME ? 97 : realPeak(m, 0) + 5), told = (S, i, y) => (S.last || {})[i] === y;
-function leaves(S, m, o, top, y, o0) { const b = best(S, m, top), a = CR.age(m, y); if (told(S, m.i, y - 1)) return true; if (CR.star(Math.max(o, o0 || 0), b)) return false; return o < END && seasonOf(m, y) > 5 || rng(S.seed + ':quit' + m.i + y)() < CR.quits(a, o, b, CR.shape(S.seed, m).end); }
+function leaves(S, m, o, top, y, o0) { if (m.i.startsWith('nf')) return true; const b = best(S, m, top), a = CR.age(m, y); if (told(S, m.i, y - 1)) return true; if (CR.star(Math.max(o, o0 || 0), b)) return false; return o < END && seasonOf(m, y) > 5 || rng(S.seed + ':quit' + m.i + y)() < CR.quits(a, o, b, CR.shape(S.seed, m).end); }
 /* who will stop after this season, said before it starts. Seeded, and kept, so it is known all year */
 function farewell(S) { const W = world(S.seed), y = S.year; S.last = S.last || {}; for (const i in S.last) if (S.last[i] < y) delete S.last[i]; for (const i in S.lg) { const g = S.lg[i]; if (!g) continue; const m = W.get(i), a = CR.age(m, y); if (a < 31) continue; const q = S.gone[i] && man(S, i), o = q ? q.o : g[0], b = best(S, m, (q ? q.top || q.pt : g[7] || g[1]) || o), h = CR.shape(S.seed, m); if (CR.star(o, b) && rng(S.seed + ':bye' + i + y)() < CR.quits(a + 1, o - CR.fall(a + 1 - h.tn, h.tk) + CR.fall(a - h.tn, h.tk), b, h.end)) S.last[i] = y; } }
 function endOdds(S, m) { const w = world(S.seed).get(m.i), a = CR.age(w, S.year), b = best(S, w, m.top || Math.max(m.o, m.pt)); if (told(S, m.i, S.year)) return 1; if (CR.star(m.o, b)) return 0; const o = m.o - CR.fall(a + 1 - CR.TURN[m.p], 1) + CR.fall(a - CR.TURN[m.p], 1); return Math.max(m.y > 4 && o < END + 1 ? .6 : 0, CR.quits(a + 1, o, b, 0)); }
@@ -109,8 +112,8 @@ const GYM = [1, 1.1, 1.2], GYM$ = [400, 900], SEATS = [9000, 12000, 15000], SEAT
 const GATE = 4.8, GATE_UP = .32;   // tickets get dearer slower than players do, so a full house is not enough for ever
  const TIX = [{ n: 'Cheap', g: .74, f: 420 }, { n: 'Fair', g: 1, f: 0 }, { n: 'Steep', g: 1.28, f: -460 }];
 
-/* THE WAGE LINE. Every man has a deal: what he is paid a year, and for how many years. Together they have to fit under one line. Over it you may still
-   trade and keep your own, but nobody new will sign, and every dollar over costs TAX dollars more out of the bank. A new club is held under a lower line at first.
+/* THE PAYROLL AND THE CAP. Every man has a deal: what he is paid a year, and for how many years. Together that is the payroll, and it has to fit under the cap (the line, in here). Over it you may still
+   trade and keep your own, and fill a position nobody can play (fillers), but nobody else will sign, and every dollar over costs TAX dollars more out of the bank. A new club is held under a lower line at first.
    The league gets dearer: 4.5% a year, on the line and on every new deal. A deal already signed stays what it was, which is what makes a long one worth having. */
 const LINE = 2150, HOLD = [.6, .8, .92], TAX = 2, r5 = v => Math.max(40, Math.round(v / 5) * 5), dear = S => 1 + .045 * (S.n - 1), market = o => 100 * Math.exp((o - 70) / 11);
 const lineOf = S => Math.round(LINE * dear(S) * (HOLD[S.n - 1] || 1) / 10) * 10, payroll = S => S.roster.reduce((a, m) => a + (m.out ? 0 : m.pay || 0), 0), room = S => lineOf(S) - payroll(S), tax = S => Math.round(Math.max(0, -room(S)) * TAX);
@@ -517,7 +520,8 @@ function closeStretch(S, P, V) {
   mend(S); S.offers = offers(S); learn(S, 'stretch');
 }
 /* how long he is out, in words: about how many games are in it. more: the stretch he was hurt in is just over */
-const hurtSay = (S, m, more) => { const from = S.stretch + (more || 0), g = S.phase === 'over' ? 0 : GAMES.slice(from, from + m.hurt).reduce((a, b) => a + b, 0); return g ? `Out for about ${g} games.` : 'His season is over.'; };
+const outFor = (S, m, more) => { const from = S.stretch + (more || 0); return S.phase === 'over' ? 0 : GAMES.slice(from, from + m.hurt).reduce((a, b) => a + b, 0); };   // the games he misses
+const hurtSay = (S, m, more) => { const g = outFor(S, m, more); return g ? `Out for about ${g} games.` : 'His season is over.'; };
 const LONG = [.05, 5], SUMMER_OFF = 2;   // one hurt in twenty is a long one: that many stretches, some of them next season, and he may never be quite as good. A summer heals as much as this many stretches
 const SAT = 6;   // a team ten deep: its starters spend this much less a stretch
 /* the chance a starter gets hurt over a stretch */
@@ -532,20 +536,37 @@ function offers(S) {
   for (const [lo, hi] of summer ? [[69, 73], [74, 78], [79, 83], [84, 88], ...(S.n > 1 ? [[89, 97]] : [])] : [[63, 67], [68, 72], [73, 77]]) { const left = {}, l = DATA.men.filter(m => !S.gone[m.i] && !m.hurt && m.o >= lo && m.o <= hi && (m.t in left ? left[m.t] : left[m.t] = spare(S, m.t)) && !out.some(o => o.p === m.p)); if (!l.length) continue; const m = r.pick(l); out.push({ ...m, f: flair(m), en: 100, pop: 0, ask: [ask(S, m, 1), ask(S, m, 3)] }); }
   return out;
 }
-const MOST = 12, full = S => S.roster.length >= MOST;
+/* A MAN OUT HURT, AND THE MAN IN HIS PLACE (q.for: the id of the hurt one). A hurt man takes no place on the roster as long as somebody plays for him, so nobody has to go for that. One for each man out, and he is gone when the season is over.
+   subOf: who plays for him. outs: the men out with nobody in their place, the best first. places: how many places are taken. tooMany: the men to choose from when the hurt one is back and there is one too many, the ones who came for somebody first */
+const MOST = 12, subOf = (S, i) => S.roster.find(q => q.for === i), outs = S => S.phase === 'over' ? [] : S.roster.filter(m => m.hurt > 0 && !m.out && !subOf(S, m.i)).sort(byO);
+const places = (S, l) => (l || S.roster).length - (l || S.roster).filter(m => m.hurt > 0 && (l || S.roster).some(q => q.for === m.i)).length, full = S => places(S) >= MOST;
+const spareMan = (S, q) => !!q.for && !((man(S, q.for) || {}).hurt > 0), tooMany = S => S.phase === 'over' || places(S) <= MOST ? null : S.roster.filter(m => spareMan(S, m) || !m.hurt && S.cash >= waive$(m)).sort((a, b) => spareMan(S, b) - spareMan(S, a) || a.o - b.o);
+/* who could play for him: the free agents of his position who fit under the cap, and two men who fill in */
+const standIns = (S, m) => { const k = SPOTS.indexOf(m.p); return { real: S.offers.filter(o => !steps(o, k) && !S.roster.some(q => q.i === o.i) && canSign(S, o, 1, null, m.i)), fill: fillMen(S, k) }; };
 const join = (S, m, pay, yrs) => { S.gone[m.i] = 1; delete S.at[m.i]; const { ask: _, t, ...q } = m; const n = shirt(S, { ...q, pay, yrs, f: flair(m), en: m.en || 100, pop: 0, st: 0, with: 1 }); S.roster.push(n); return n; };
-const canSign = (S, m, yrs) => !full(S) && m.ask[yrs > 1 ? 1 : 0] <= room(S);
-function sign(S, m, yrs) {
-  if (!canSign(S, m, yrs)) return null; const n = join(S, m, m.ask[yrs > 1 ? 1 : 0], yrs > 1 ? 3 : 1); n.fresh = S.year; return slotIn(S, n);
+/* Can he sign? The money fits in the cap space and there is a place for him. out: a man of yours who is released for him, in the same breath. A man who fills a gap (m.fill) signs whatever the payroll is */
+const canSign = (S, m, yrs, out, rep) => { if (rep) { const h = man(S, rep); return yrs < 2 && S.phase !== 'over' && !!h && h.hurt > 0 && !subOf(S, rep) && places(S) <= MOST && (!!m.fill || m.ask[0] <= room(S)); } const w = out && man(S, out); if (out && !(w && S.cash >= waive$(w))) return false; return places(S, w ? S.roster.filter(q => q !== w) : null) < MOST && (!!m.fill && yrs < 2 || m.ask[yrs > 1 ? 1 : 0] <= room(S) + (w && !w.out ? w.pay : 0)); };
+/* rep: the hurt man he plays for */
+function sign(S, m, yrs, out, rep) {
+  if (!canSign(S, m, yrs, out, rep)) return null; if (out) waive(S, out); const n = join(S, m, m.ask[yrs > 1 ? 1 : 0], yrs > 1 ? 3 : 1); n.fresh = S.year; if (rep) n.for = rep; return slotIn(S, n);
 }
+/* A GAP: a position nobody fit can play. [{ k, p, why }], why: none (nobody plays it) or hurt (whoever does is hurt or out) */
+const gaps = S => SPOTS.map((p, k) => { const own = S.roster.filter(m => !steps(m, k)); return own.some(fit) ? null : { k, p, why: own.length ? 'hurt' : 'none' }; }).filter(Boolean);
+/* ...and there is always somebody to fill it: two men for every gap, for one cheap year. They sign over the cap, and with a full roster when somebody is released for them.
+   They are worth nothing to anybody else: under END, nothing to grow, not to be traded the year they sign, and out of the league after it (tools/gaps.js) */
+const FILL$ = 40, fillers = S => S.phase === 'over' ? [] : gaps(S).flatMap(g => fillMen(S, g.k)); function fillMen(S, k_) { const W = world(S.seed), l = [], q = bench(S).slice(0, 3), less = q.length ? clamp(Math.ceil(FILL[0] + 6 - q.reduce((a, m) => a + m.o, 0) / q.length), 0, 14) : 0; /* a weak bench gets a weaker man: he is always well below it */ for (let n = 0; l.length < FILL.length; n++) { const id = ['nf' + S.year, S.stretch, k_, n, ''].join('_'), i = id + less; if (Object.keys(S.gone).some(k => k.startsWith(id))) continue; const m = flat(S, W.get(i), S.year, arrive(S, W.get(i), S.year)), pay = r5(FILL$ * dear(S)); l.push({ ...m, pt: m.o, pp: m.o, sc: 5, f: flair(m), en: 100, pop: 0, fill: SPOTS[k_], ask: [pay, pay] }); } return l; }
+/* WHAT IF. do_ is done to a copy of the club, by the very rules that would do it for real, and the copy comes back. So what a page says beforehand is what happens */
+const trial = (S, do_) => { const C = { ...S, dry: 1, roster: S.roster.slice(), five: S.five.slice(), gone: { ...S.gone }, lg: { ...S.lg }, at: { ...S.at }, cool: { ...S.cool }, picks: S.picks.map(p => ({ ...p })), phone: S.phone.slice() }; do_(C); return C; };
+/* the summer's list or the season's */
+const offseason = S => S.phase === 'over' || S.phase === 'plan' && !S.hist.length;
 /* a new man starts if the team is better for it, and the five sorts itself around him */
 function slotIn(S, n) { if (!fit(n) || S.five.includes(n.i)) return { k: -1 }; const f = pickFive(S, { from: [...five(S), n], must: [n.i] }), a = strainOf(S, f) - strainOf(S, S.five), old = five(S).find(m => !f.includes(m.i)); if (a > 0 || !a && myQ({ ...S, five: f }) <= myQ(S) + .01) return { k: -1 }; S.five = f; return { k: f.indexOf(n.i), old }; }
 /* let a man go. You still owe him two fifths of the deal, out of the bank, and his pay comes off the line */
-const waive$ = m => r5(m.pay * m.yrs * .4);
+const waive$ = m => m.for ? 0 : r5(m.pay * m.yrs * .4);   // who came for a hurt man costs nothing to let go
 function waive(S, id) { const m = man(S, id); if (!m || S.roster.length <= MIN || S.cash < waive$(m)) return false; S.cash -= waive$(m); drop(S, m); mend(S); return true; }
 const drop = (S, m) => { S.roster.splice(S.roster.indexOf(m), 1); release(S, m); };
 /* he is on the market again, as he is now, not as he came */
-const release = (S, m, t) => { delete S.gone[m.i]; S.lg[m.i] = noted(m); const d = DATA.men.find(q => q.i === m.i); if (d && !t) t = d.t; if (t) S.at[m.i] = t; if (d) { for (const k of ['o', 'D', 'P', 'S', 'I', 'pts']) d[k] = m[k]; if (t) d.t = t; } };
+const release = (S, m, t) => { if (S.dry || m.fill) return; delete S.gone[m.i]; S.lg[m.i] = noted(m); const d = DATA.men.find(q => q.i === m.i); if (d && !t) t = d.t; if (t) S.at[m.i] = t; if (d) { for (const k of ['o', 'D', 'P', 'S', 'I', 'pts']) d[k] = m[k]; if (t) d.t = t; } };
 
 function upgrade(S, what) { const c = { gym: GYM$, arena: SEAT$ }[what][S[what]]; if (c == null || S.cash < c) return false; S.cash -= c - perk(S, 'build'); if (S.perk) S.perk.build = 0; S[what]++; learn(S); return true; }
 function nextStretch(S) { S.stretch++; if (S.stretch === DEADLINE) WO.deadline(S); openStretch(S); }
@@ -553,7 +574,7 @@ function nextStretch(S) { S.stretch++; if (S.stretch === DEADLINE) WO.deadline(S
 /* TRADES. Every club on the phone wants something you can read, and it prices your men by that. A club that is winning pays for men who win now, a club that is
    losing pays for kids and picks, a club that pays too much wants the money off its books, and some just need a center. The same man is worth more in one city than the next.
    They know their own men, so a kid with a high ceiling costs more than he looks. Yours they judge by what everybody can see */
-const worth = x => 100 * Math.exp((x - 70) / 9), guess = m => comes(m), WANT = { now: 'good players now', kids: 'kids and draft picks', wages: 'to pay less in wages' };
+const worth = x => 100 * Math.exp((x - 70) / 9), guess = m => comes(m), WANT = { now: 'good players now', kids: 'kids and draft picks', wages: 'a smaller payroll' };
 const bargain = m => clamp((market(m.o) - m.pay) * .35 * Math.min(3, m.yrs), -160, 200), DEADLINE = 3, TRADES = 3, tradeOpen = S => S.stretch < DEADLINE && S.phase !== 'over' && (S.moves || 0) < TRADES;
 function value(m, want) { const n = worth(m.o), f = worth(guess(m)), k = want === 'kids' ? (m.y <= 4 ? .1 * n + 1.05 * f : .22 * n + .6 * f) : want === 'now' ? .95 * n + .1 * f : .62 * n + .38 * f; return Math.max(8, (m.p === want ? 1.35 : 1) * k + bargain(m)) * (m.hurt ? .7 : 1); }
 /* a club's own man carries the deal his club gave him */
@@ -572,7 +593,7 @@ function openPhone(S) {
 }
 const theirs = (S, id) => { const m = DATA.men.find(q => q.i === id); return m && !m.hurt && !S.gone[id] && spare(S, m.t) ? deal(S, m) : null; };
 /* over the line you may only take back about what you send */
-const legal = (S, out, inn) => { const a = out.reduce((x, m) => x + m.pay, 0), b = inn.reduce((x, m) => x + m.pay, 0); return payroll(S) - a + b <= lineOf(S) || b <= a * 1.2 + 40; }, sized = (S, out, inn) => { const n = S.roster.length - out.length + inn.length; return n >= MIN && n <= MOST; };
+const legal = (S, out, inn) => { const a = out.reduce((x, m) => x + m.pay, 0), b = inn.reduce((x, m) => x + m.pay, 0); return payroll(S) - a + b <= lineOf(S) || b <= a * 1.2 + 40; }, sized = (S, out, inn) => { const l = S.roster.filter(m => !out.includes(m)); return l.length + inn.length >= MIN && places(S, l) + inn.length <= MOST; };
 /* what they would take for him. Two answers when there are two: one that hurts now, and one that hurts later */
 function prices(S, call) {
   const him = theirs(S, call.m); if (!him) return []; const men = S.roster.filter(m => !m.out && m.fresh !== S.year), pk = myPicks(S), base = cost(S, call.t, him, call.want), found = {}, bits = [...men.map(m => ({ m, v: value(m, call.want), h: value(m) })), ...pk.map(p => ({ p, v: pickWorth(S, p, call.want), h: pickWorth(S, p) }))];
@@ -587,6 +608,20 @@ function shop(S, id) {
     const p = picksOf(S, t), q = p.map(x => [x, pickWorth(S, x, want)]).sort((x, y) => y[1] - x[1]); if (sized(S, [m], [])) { let s = 0, g = []; for (const [x, w] of q) if (s + w <= v * 1.05) { s += w; g.push(x); } if (g.length) put('pick', s, { picks: g }); } }
   return ['help', 'kid', 'pick'].map(k => best[k]).filter(Boolean);
 }
+/* WHO CALLS. Two kinds, and both are priced by the same two sums above.
+   callsIn: clubs with a man for you. The four of the stretch, and one more when you have a gap: a club with a low man who can fill it.
+   asks: clubs that ask about one of yours. Up to WHOSE of your men, the better ones more often, each with the offers shop() has for him. They are the same offers as when you look for a trade yourself, so nobody gets more by waiting for a call */
+const WHOSE = 3; function callsIn(S) {
+  if (!tradeOpen(S)) return []; const L = S.phone.filter(c => theirs(S, c.m)), R = clubRank(S);
+  for (const g of gaps(S)) { const r = rng(S.tag + ':gap' + S.stretch + g.k), l = DATA.men.filter(m => !steps(m, g.k) && !m.hurt && !S.gone[m.i] && m.y > YOUNG && m.o < 68 && spare(S, m.t) && !S.cool[m.t] && !L.some(c => c.t === m.t)).sort((a, b) => a.o - b.o).slice(0, 5), m = l.length && r.pick(l); if (!m) continue; const c = { t: m.t, want: wantOf(S, m.t, r, R), m: m.i, fill: g.p }; if (prices(S, c).length) L.unshift(c); }
+  return L;
+}
+let askd = {}; function asks(S) {
+  if (!tradeOpen(S)) return []; const key = JSON.stringify([S.seed, S.tag, S.stretch, S.moves, S.cool, S.phone, S.roster.map(m => [m.i, m.o, m.pay, m.hurt, m.out])]); if (askd.key === key) return askd.l;
+  const at = S.n + '.' + S.stretch, roll = m => value(m) * (.25 + rng(S.tag + ':ask' + S.stretch + m.i)()); if (!S.asks || S.asks.at !== at) { const l = []; for (const m of S.roster.filter(m => !m.out && m.fresh !== S.year).sort((a, b) => roll(b) - roll(a))) { if (l.length === WHOSE) break; if (shop(S, m.i).length) l.push(m.i); } S.asks = { at, l }; }
+  askd = { key, l: S.asks.l.filter(i => man(S, i)).map(i => ({ m: i, offers: shop(S, i) })).filter(a => a.offers.length) }; return askd.l;
+}
+const calls = S => callsIn(S).length + asks(S).length;
 /* shake on it. Your men go to that club and stay there. They are cool on you for a year */
 function swap(S, t, out, picks, him, got) {
   if (!tradeOpen(S)) return null; for (const m of out) { S.roster.splice(S.roster.indexOf(m), 1); release(S, m, t); } for (const p of picks) S.picks.find(q => q.y === p.y && q.t === p.t && q.h === 'me').h = t; for (const p of got || []) S.picks.push({ ...p, h: 'me' });
@@ -644,7 +679,7 @@ function ahead(S) { const W = world(S.seed), y = S.year + 1; return S.roster.map
 function because(S, m, g, q, d) { const st = m.st || 0, l = d > 0 ? [[g.luck, 'A good summer'], [g.up * (st > 2 ? .9 : .5), st ? `A starter in ${st} of ${GAMES.length} stretches` : 'Learned from the bench'], [lvl(S, 'teacher') && isKid(m) ? g.up * .25 * lvl(S, 'teacher') : 0, S.staff.teacher ? `${S.staff.teacher.n.split(' ')[0]} taught him well` : ''], [(m.proud || 0) * PROUD, 'Hit a big shot and got better']] : [[-g.luck, 'A bad summer'], [g.down, 'Lost a step'], [q.off, 'What the gym gave him wore off'], [g.up < 0 ? -g.up : 0, 'Came back to earth'], [m.y < PRIME && !st && m.pt - m.o > 3 ? 2.2 : 0, 'Sat too much'], [m.miss ? m.miss * 1.2 : 0, 'Hurt too long']]; if (!d) return m.y >= PRIME ? 'Held on' : m.pt - m.o < 2 ? 'This is what he is' : 'Stood still'; return l.sort((a, b) => b[0] - a[0])[0][1]; }
 /* WHOSE DEAL IS UP. He asks by what he is and what people think he could be. A man who started for you takes a little less, and a man who grew up here takes a lot less. glad: how you kept your word to him (voices.js). prize: what he has won since his last deal (awards.js). Keep him, one year or three, or let him walk */
 const HOMER = .72, GLAD = .04, PRIZE = .04, loyal = m => m.home ? HOMER : (m.st || 0) >= 3 ? .93 : 1;
-function dealsUp(S) { const next = { ...S, n: S.n + 1 }; return ahead(S).filter(a => a.m.yrs <= 1 && a.row && !(S.rookies || []).includes(a.m.i)).map(a => { const q = a.m, k = loyal(a.m) * (1 - GLAD * (a.m.glad || 0)) * (1 + PRIZE * (a.m.prize || 0)); return { ...a, ask: [ask(next, q, 1, k), ask(next, q, 3, k)] }; }).sort((a, b) => b.m.o - a.m.o); }
+function dealsUp(S) { const next = { ...S, n: S.n + 1 }; return ahead(S).filter(a => a.m.yrs <= 1 && a.row && !a.m.for && !(S.rookies || []).includes(a.m.i)).map(a => { const q = a.m, k = loyal(a.m) * (1 - GLAD * (a.m.glad || 0)) * (1 + PRIZE * (a.m.prize || 0)); return { ...a, ask: [ask(next, q, 1, k), ask(next, q, 3, k)] }; }).sort((a, b) => b.m.o - a.m.o); }
 const nextLine = S => lineOf({ ...S, n: S.n + 1 }), nextPay = S => { const up = dealsUp(S); return S.roster.reduce((t, m) => { const u = up.find(q => q.m === m), k = (S.keep || {})[m.i]; return t + (u ? k ? u.ask[k > 1 ? 1 : 0] : 0 : m.yrs > 1 || (S.rookies || []).includes(m.i) ? m.pay : 0); }, 0); };   // who retires is not known until the summer
 /* he is yours: off everyone else's list, and in one of your shirts */
 function pick(S, m) { S.gone[m.i] = 1; delete S.at[m.i]; const n = shirt(S, { ...m, with: 0, home: 1 }); S.roster.push(n); S.rookie = n; (S.rookies = S.rookies || []).push(n.i); return n; }
@@ -653,9 +688,9 @@ function nextSeason(S) {
   if (PR()) PR().summer(S);
   const A = ahead(S), up = dealsUp(S), keep = S.keep || {}, rk = S.rookies || []; W_ = world(S.seed); for (const { m, o, row } of A) { const w = W_.get(m.i), h = CR.shape(S.seed, w); S.lg[m.i] = row ? rk.includes(m.i) ? noted(m) : ripe(moved(noted(m), o), m.y, o, CR.fall(CR.age(w, S.year) - h.tn, h.tk)) : 0; if (!row && (m.o >= WO.NEWS || CR.star(m.o, best(S, w, m.top || m.pt)))) WO.tell(S, ['r', S.year + 1, 0, 'me', '', [m.i], m.o]); } summerFor(S, new Set(S.roster.map(m => m.i))); RO.retire(S, A.filter(a => !a.row).map(a => a.m)); FILM.summer(S); const T_ = S.table;
   /* who leaves you goes on the market with everybody else, and then the clubs have their summer */
-  for (const { m, row } of A) { const u = up.find(q => q.m === m); if (!row || u && !keep[m.i]) { delete S.gone[m.i]; if (row) S.at[m.i] = '-'; else delete S.at[m.i]; } }
+  for (const { m, row } of A) { const u = up.find(q => q.m === m); if (!row || m.for || u && !keep[m.i]) { delete S.gone[m.i]; if (row) S.at[m.i] = '-'; else delete S.at[m.i]; } }
   S.year++; S.n++; S.tag = S.seed + ':' + S.year; W_.grow(S.year + 1); enter(S, [...REAL, ...W_.extra]); settleIn(S); WO.summer(S, T_); sweep(S); load(S); const stay = [];
-  for (const { m, row } of A) { const u = up.find(q => q.m === m), k = keep[m.i], yrs = rk.includes(m.i) ? m.yrs : m.yrs - 1; if (!row || u && !k) continue; const d = u ? { pay: u.ask[k > 1 ? 1 : 0], yrs: k > 1 ? 3 : 1 } : { pay: m.pay, yrs }, z = { en: 100, pop: 0, st: 0, got: 0, sg: {}, sx: {}, hurt: Math.max(0, (m.hurt || 0) - SUMMER_OFF), miss: 0, proud: 0, with: (m.with || 0) + 1, was: m.o, ...d }, f = DATA.men.find(q => q.i === m.i) || m, n = { ...m, ...f, t: undefined, no: m.no, out: 0, ...z }; n.f = flair(n); stay.push(n); }
+  for (const { m, row } of A) { const u = up.find(q => q.m === m), k = keep[m.i], yrs = rk.includes(m.i) ? m.yrs : m.yrs - 1; if (!row || m.for || u && !k) continue; const d = u ? { pay: u.ask[k > 1 ? 1 : 0], yrs: k > 1 ? 3 : 1 } : { pay: m.pay, yrs }, z = { en: 100, pop: 0, st: 0, got: 0, sg: {}, sx: {}, hurt: Math.max(0, (m.hurt || 0) - SUMMER_OFF), miss: 0, proud: 0, with: (m.with || 0) + 1, was: m.o, ...d }, f = DATA.men.find(q => q.i === m.i) || m, n = { ...m, ...f, t: undefined, no: m.no, out: 0, ...z }; n.f = flair(n); stay.push(n); }
   S.roster = stay; S.tickets = Math.round((60 + Math.min(20000, S.fans) * .012) * dear(S)); const owed = Math.min(S.debt, S.tickets); S.debt -= owed; S.paidBack = owed; S.cash = Math.max(S.cash + S.tickets - owed, FLOOR$);
   S.roster.sort(byO); while (S.roster.length > MOST) { const m = S.roster.pop(); delete S.gone[m.i]; }
   /* short of men who can play, some come to camp. With no place free, a man who is out for the year goes first: letting the new one go again would never end */
@@ -679,5 +714,5 @@ function convert(o) {
 }
 
 root.SIM = { GAME: GM, tableAt, hosts, gameMargin, summerFor, pot, pub, grow, outlook, nearEnd, leaves, endOdds, realPeak, inputs, EYE, WIDE, PRIME, SHARE, LUCK, END, OFF, steps, offPts, strain, strainOf, pickFive, lineup, setBest, whyOff, lineIf, wageRows, effO, MIN, YOUNG, GROW, CARE, SAFE, BROKEN, MOST, SAVE, lift, KEEP, START, XSPOT, KIND, topSkill, openExpansion, three, takeOne, xdeal, autoOf, autoDraft, pick, wages, dear, load, era, ERAS, FIRST, LAST, cut, ahead, dealsUp, loyal, HOMER, GLAD, PRIZE, statsOf, tally, nextLine, nextPay, nextSeason, closeSeason, bestFive, TITLE, world, CITY, FLOOR$, YEARS, DATA, SPOTS, GAMES, WHEN, CLUBS, WRITERS, GYM, GYM$, SEATS, SEAT$, TIX, tixDoes, hurtSay, REST_EN, rng, clamp, spotOff, shirt, newRun, man, five, bench, benchQ, clubMen, clubQ, myQ, practice, nights, slotsOf, MOST_SLOTS, LEG, KNOW, inGroup, suitedTo, caps, levels, clubSys, who, shape, shapeRaw, progress, preview, drillCats, bestCat, overall, honors, suits, choice, takes, foePlan, autoPlan, did, swung, gainOf, addLog, look, skill, roof, ways, opened, clubName, drilled, drilledSay, leansOn, perksOf, stepAt, AT, WORTH, CK, CATS, SYS, STEPS, SAT, convert, fearIn, runs, runsAll, clicks, fights, clashKey, wearOf, WEAR, legsOf, heavy, HEAVY_K, FIGHT, IDLE, live, knownC, metNeed, unlock, learn, has, count, teaches, teachers, SY, SYS, likes, showOf, CHANGE, GOT, HOT_MAN, bigNight, WATCH, playOne, themFor, usFor, verdict, closeStretch, standings, sign, canSign, full, waive, waive$, isKid, KID, upgrade, nextStretch, openPost, roundOf, tweaks, playTwo, watched, canEnd, courtNight, courtDone, endSeries, donePost, autoTweak, playoffs, RIDE_EN, DEEP_EN, draft, lottery, offer, flat, codesOf, seasonOf, shown, tableOf, farewell, GIFT, LATE, perk, rookiePay, seasonScore, nm, byO,
-  lineOf, payroll, room, tax, TAX, market, ask, HEADS, JOBS, STAFF$, staffPay, upkeep, UPKEEP, lvl, hirable, hire, fire, fit, hurtRisk, chem, LINKS, knownFor, WANT, tradeOpen, DEADLINE, TRADES, value, guess, comes, myPicks, pickWorth, slotGuess, theirs, prices, shop, swap, promises, promiseAt, kidStarts, keepPromise, mend, quality };
+  lineOf, payroll, room, tax, TAX, market, ask, HEADS, JOBS, STAFF$, staffPay, upkeep, UPKEEP, lvl, hirable, hire, fire, fit, hurtRisk, chem, LINKS, knownFor, WANT, tradeOpen, DEADLINE, TRADES, value, guess, comes, myPicks, pickWorth, slotGuess, theirs, prices, shop, swap, gaps, fillers, FILL, subOf, outs, places, tooMany, standIns, outFor, trial, offseason, callsIn, asks, calls, clubRank, promises, promiseAt, kidStarts, keepPromise, mend, quality };
 })(typeof window !== 'undefined' ? window : globalThis);

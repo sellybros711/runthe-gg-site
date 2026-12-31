@@ -53,7 +53,7 @@ function report(S, m, o) {
   }; draw(); if (!SCOUT.facts(S, m).ready) SCOUT.load().then(ok => { if (ok && document.querySelector('#sheet.on.rep')) draw(); });
 }
 /* he is asked once, with what the scouts know and what he costs */
-function sure(S, m, q, o) { const z = X.lineIf(S, m.pay, true); U.sure({ ask: `Draft ${m.n}?`, rows: [['You get', m.n, `OVR ${q.rating[0]} to ${q.rating[1]} now. Could reach ${grade(q)}.`, U.face(grayKit(m), '#4d4f5a')], ['You pay', `${usd(m.pay)} a year for ${YR(m.yrs)}`, z.over ? `${usd(z.over)} over the wage line. That costs ${usd(z.tax)} extra a year.` : `${usd(z.room)} wage room left.`]], yes: `Draft ${name(m)}`, fn: () => { U.shut(); o.take(m); } }); }
+function sure(S, m, q, o) { const z = X.lineIf(S, m.pay, true); U.sure({ ask: `Draft ${m.n}?`, rows: [['You get', m.n, `OVR ${q.rating[0]} to ${q.rating[1]} now. Could reach ${grade(q)}.`, U.face(grayKit(m), '#4d4f5a')], ['You pay', `${usd(m.pay)} a year for ${YR(m.yrs)}`, z.over ? `${usd(z.over)} over the cap. That costs ${usd(z.tax)} extra a year.` : `${usd(z.room)} cap space left.`]], yes: `Draft ${name(m)}`, fn: () => { U.shut(); o.take(m); } }); }
 
 /* ---------- THE CLASS IN THE SEASON: who comes out next summer, and a few trips to see them ---------- */
 const door = () => { const S = U.S; if (FL.drafted(S)) return ''; const n = SCOUT.looksLeft(S), m = X.DATA.rookies.slice().sort((a, b) => a.rank - b.rank)[0]; return m ? `<button class="k quiet place" data-scout><span class="pf pw">${bust(grayKit(m), 'hips', 4, 96)}</span><span>The ${S.year + 1} draft<small>${n ? `${many(n, 'scouting trip')} left` : 'No scouting trips left'}</small></span></button>` : ''; };
