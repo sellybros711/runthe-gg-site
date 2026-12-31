@@ -34,6 +34,14 @@ const duel = (a, b, na, nb) => `<div class="duel"><div class="hd"><b>${na}</b><b
 const ovp = (n, s, c, t, word) => { let q = c || 'var(--club)', e = t || (c ? '#ffffff' : 'var(--trim)'); if (c && bright(c) > .26) q = mix(c, INK, bright(c) > .55 ? .55 : .35); return `<b class="ovp" style="--s:${s || 24}px;--c:${q};--t:${e}">${n}${word === 0 ? '' : `<small>${word || 'OVR'}</small>`}</b>`; };
 
 /* ---------- ICONS. The names are in tools/art.py. z: how large, 18 points to one ---------- */
+/* A PAINTER'S PALETTE: a board with a hole for the thumb, five paints and a brush. For the keys that open the club maker. w: how wide on the page */
+let pal_ = ''; const palette = w => { if (!pal_) { const W = 26, H = 22, c = PPL.cv(W, H), g = c.getContext('2d'), P = (x, y, q, w, h) => { g.fillStyle = q; g.fillRect(x, y, w || 1, h || 1); }, dark = '#2a1720';
+  const on = (x, y) => { const a = (x - 11) / 11.4, b = (y - 12.5) / 9.2; return a * a + b * b < 1 && Math.hypot(x - 15.5, (y - 16) * 1.1) > 2.3 && Math.hypot(x - 21.5, y - 21) > 4.6; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) P(x, y, !on(x, y - 1) || !on(x - 1, y) || !on(x + 1, y) || !on(x, y + 1) ? dark : !on(x, y - 2) ? '#ffe2a8' : !on(x, y + 2) ? '#b26a30' : '#eab05e');
+  for (const [x, y, q, l] of [[2, 11, '#d8303c', '#ff9a94'], [5, 6, '#f7a51e', '#fff0a0'], [10, 5, '#2fa84f', '#a8f4a8'], [6, 16, '#8a45c8', '#dcb0ff'], [9, 11, '#2b74d8', '#a4d2ff']]) { P(x, y, q, 4, 2); P(x + 1, y - 1, q, 2, 4); P(x + 1, y, l); }
+  /* the brush lies across it: a red handle, a silver band, a tip with paint on it */
+  for (const k of [0, 1]) for (let i = 0; i < 12; i++) { const x = 23 - i, y = i; if (!k) { P(x - 1, y, dark, 4, 2); P(x, y + 2, dark, 2, 1); } else P(x, y + 1, i < 7 ? i % 7 < 2 ? '#ff7a3a' : '#e8420e' : i < 9 ? '#f2f5fa' : '#2b74d8', 2, 1); }
+  pal_ = c.toDataURL(); } return `<i class="pal" aria-hidden="true" style="width:${w}px;background-image:url(${pal_})"></i>`; };
 const url = c => c.toDataURL(), ic = (n, z) => shot(n, Math.round(18 * (z || 1.5)), 'ic'), fic = (n, z) => `<i class="ic ${ART.front(n, z)}" style="--z:${z}px" aria-hidden="true"></i>`;
 
 /* ---------- DRILLS: the few chalk words in drills.js, drawn a pixel at a time. tile: ink on the drill's own color, for a row or a slot. Without it a floor from above, hardwood for what is run and the chalkboard for what is said. ghost: the faint chalk of one you do not know ---------- */
@@ -90,5 +98,5 @@ function rays(w, h, a, b, cx, cy) { const c = mk(w, h), g = c.getContext('2d'); 
 /* WHOSE ROOM IS THIS. Every panel, tab and rail is mixed from the player's own club. Orange, gold and cream never change, so a key means the same thing in every town */
 function wear(cl) { const r = document.documentElement.style, mat = mix(cl.d, INK, .5), set = (k, v) => r.setProperty('--' + k, v); set('club', cl.c); set('clubD', cl.d); set('trim', cl.t); set('mat', mat); set('mat2', mix(cl.d, INK, .28)); set('deep', mix(cl.d, INK, .74)); set('line', mix(cl.c, mat, .45)); set('mute', mix(cl.c, '#ffffff', .76)); }
 
-window.PARTS = { INK, COL, CK, mix, nameOf, mark, chip, way, wayPill, pill, pillYet, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, fic, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
+window.PARTS = { palette, INK, COL, CK, mix, nameOf, mark, chip, way, wayPill, pill, pillYet, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, fic, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
 })();
