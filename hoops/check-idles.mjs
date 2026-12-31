@@ -27,6 +27,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launch } from './build/browser.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const B = require('./baller.js'), CAT = require('./catalog.js'), I = require('./idles.js'), X = require('./economy.js');
@@ -147,8 +148,6 @@ for (const id of KEYED) {
 
 /* 11 */
 async function browser(){
-  const pw = (() => { try { return require('playwright'); } catch (e) { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.woff2': 'font/woff2' };
   async function serve(route){
     const u = new URL(route.request().url());
@@ -160,7 +159,7 @@ async function browser(){
     if (!fs.existsSync(f)) return route.abort();
     await route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   }
-  const b = await pw.chromium.launch(fs.existsSync(CHROME) ? { executablePath: CHROME } : {});
+  const b = await launch();
   for (const reduced of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     const page = await ctx.newPage(), boom = [];

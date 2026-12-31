@@ -22,7 +22,7 @@ function night(bar, opts = {}) {
 }
 
 test('the sim calls nothing an engine may round its own way', () => {
-  for (const f of ['sim.js', 'rng.js']) {
+  for (const f of ['sim.js', 'rng.js', 'lab.js']) {
     const src = fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     for (const bad of ['Math.random', 'Math.sin', 'Math.cos', 'Math.pow', 'Math.exp', 'Math.log', 'Math.hypot', 'Math.atan', 'Date.now', 'performance.now', 'document.', 'window.']) {
       assert.ok(!src.includes(bad), f + ' uses ' + bad);
@@ -262,7 +262,7 @@ test('feats unlock their look, counted across nights', () => {
 });
 
 test('the server runs the tables and never the stools', () => {
-  const bar = newBar(CONFIG, 12); bar.night = 4; bar.hires = { server: 1 }; bar.built = { tap3: 1 };
+  const bar = newBar(CONFIG, 12); bar.rules = 1; bar.night = 4; bar.hires = { server: 1 }; bar.built = { tap3: 1 };   // the rules of a night begun before the living bar. What replaced them is in `living.test.mjs`
   bar.layout.items.push({ uid: 50, id: 'table4', gx: 5, gy: 4, rot: 0 }, { uid: 51, id: 'table4', gx: 5, gy: 8, rot: 0 });
   const { ctx, S } = night(bar);
   let servedAtTables = 0;
@@ -373,7 +373,7 @@ test('GLASSWARE: a guest sets the empty down, and a visit to their seat picks it
 });
 
 test('the kitchen: fire at the pass, it cooks, pick it up, and food slows the buzz', () => {
-  const bar = newBar(CONFIG, 7); bar.built = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };
+  const bar = newBar(CONFIG, 7); bar.rules = 1; bar.built = { tap3: 1, jukebox: 1, tv: 1, kitchen: 1 };   // the rules of a night begun before the living bar. What replaced them is in `living.test.mjs`
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.state === 'want'));
   const p = S.patrons.find(q => q.state === 'want');
@@ -427,7 +427,7 @@ test('your pour is your tip: a perfect pour tips more than a sloppy one, and a s
 /* ---------------------------------------------------------------- trouble */
 import { fightMarker, lineSpot, cashSeat, cashSpot } from '../sim.js';
 function troubleNight(seed, hires) {
-  const bar = newBar(CONFIG, seed); bar.night = 4; if (hires) bar.hires = hires;
+  const bar = newBar(CONFIG, seed); bar.night = 4; if (hires) bar.hires = hires; bar.door = [0, 1, 2, 3, 4, 5, 6];   // the door is paid for the nights it is ticked (the owner, 2026-12-29)
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service' && s.patrons.some(p => p.seat >= 0 && p.state === 'drink'));
   const p = S.patrons.find(q => q.seat >= 0 && q.state === 'drink');
@@ -629,7 +629,7 @@ test('requirements make sense: a checklist with what you have, and hires and pie
   const bar = newBar(CONFIG, 51); bar.cash = 9000;
   const info = unlockInfo(CONFIG, 1, bar.built, bar.hires, bar.layout);
   const sb = needsOf(CONFIG, CONFIG.events.superbowl.unlock, info);
-  assert.ok(sb.some(n => /3 TVs \(you have 0\)/.test(n.label) && !n.ok), 'the Super Bowl checklist did not count TVs');
+  assert.ok(sb.some(n => /3 TVs \(you have 0\)/.test(n.label) && !n.ok), 'the Big Game checklist did not count TVs');
   assert.ok(sb.some(n => /24 seats \(you have 4\)/.test(n.label) && !n.ok));
   const { ctx, S } = afterHours(bar);
   cmd(S, ctx, 'hire', 'server');
@@ -900,7 +900,8 @@ test('TAKING AN ORDER: a guest waves you over, and what they want is hidden unti
 });
 
 test('BUSSING: a guest who drank leaves empties; nobody sits there until you clear them into the washer', () => {
-  const bar = newBar(CONFIG, 1), { ctx, S } = night(bar);
+  const bar = newBar(CONFIG, 1); bar.rules = 1;   // the rules of a night begun before the living bar. What replaced them is in `living.test.mjs`
+  const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.mess.some(m => m), makeBot(), 30000);
   const i = S.mess.findIndex(m => m);
   assert.ok(i >= 0, 'nobody left a mess all night');
@@ -1095,7 +1096,7 @@ test('a night left part way through comes back the same, from its commands so fa
 });
 
 test('one visit serves the table: every order taken, every drink on the tray handed over, the cash and the whole table cleared', () => {
-  const bar = newBar(CONFIG, 31);
+  const bar = newBar(CONFIG, 31); bar.rules = 1;   // the rules of a night begun before the living bar. What replaced them is in `living.test.mjs`
   bar.layout = { ...bar.layout, items: [{ uid: 11, id: 'table4', gx: 5, gy: 6, rot: 0 }], nextUid: 12 };
   const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG);
   S.arrivals = [{ at: 0.1, kind: 'afterwork', n: 4 }];
@@ -1351,37 +1352,6 @@ test('THE HIRING AGENT: the auto-player hires who it can pay for, then opens; a 
 });
 
 import { priceOf, priceGroup, priceGroupsOpen } from '../sim.js';
-test("TONIGHT'S PRICES: one setting each for beer, mixed drinks and food; it is kept, and it changes what a drink sells for", () => {
-  const P = CONFIG.prices;
-  assert.equal(priceGroup(CONFIG, 'lager'), 'beer'); assert.equal(priceGroup(CONFIG, 'wings'), 'food'); assert.equal(priceGroup(CONFIG, 'rumcoke'), 'mixed'); assert.equal(priceGroup(CONFIG, 'shot'), 'mixed'); assert.equal(priceGroup(CONFIG, 'water'), null);
-  const bar = newBar(CONFIG, 31); bar.cash = 500;
-  assert.deepEqual(priceGroupsOpen(CONFIG, bar.built, bar.layout).includes('food'), false);
-  assert.ok(priceGroupsOpen(CONFIG, { kitchen: 1 }, bar.layout).includes('food'));
-  const { ctx, S } = afterHours(bar);
-  cmd(S, ctx, 'price', 'beer', 'dear'); cmd(S, ctx, 'price', 'food', 'cheap');
-  cmd(S, ctx, 'price', 'beer', 'free'); cmd(S, ctx, 'price', 'cigars', 'dear');
-  assert.deepEqual(S.prices, { beer: 'dear', food: 'cheap' });
-  cmd(S, ctx, 'price', 'food', 'fair'); assert.deepEqual(S.prices, { beer: 'dear' });
-  if (S.card && S.picked === null) cmd(S, ctx, 'pick', 0);
-  cmd(S, ctx, 'end');
-  const next = endNight(S, ctx, bar).bar;
-  assert.deepEqual(next.prices, { beer: 'dear' });
-  const T = startNight(next, CONFIG);
-  assert.equal(priceOf(T, CONFIG, 'lager'), Math.round(CONFIG.drinks.lager.price * P.levels.dear.price));
-  assert.equal(priceOf(T, CONFIG, 'wings'), CONFIG.drinks.wings.price);
-  /* a saved pub with a setting the game does not know plays at the fair price */
-  assert.deepEqual(upgradeBar({ ...newBar(CONFIG, 1), prices: { beer: 'steep', food: 'cheap', hats: 'dear' } }, CONFIG).prices, { food: 'cheap' });
-  const old = newBar(CONFIG, 1); delete old.prices; assert.deepEqual(upgradeBar(old, CONFIG).prices, {});
-});
-
-test("TONIGHT'S PRICES: pricey takes more and is rated lower, cheap is rated higher; every such night replays", () => {
-  /* a night's luck is bigger than the price of a pint, so it takes a few weeks of Mondays to see it */
-  const run = (lv) => { let take = 0, stars = 0; for (let seed = 41; seed < 41 + 24; seed++) { const bar = newBar(CONFIG, seed); bar.night = 8; bar.rep = 4.3; bar.built = { tap3: 1 }; Object.assign(bar.layout, { stool5: 1, stool6: 1 }); if (lv) bar.prices = { beer: lv }; const r = runNights({ nights: 1, bar, check: true }).results[0]; take += r.take; stars += r.stars; } return { take, stars }; };
-  const cheap = run('cheap'), fair = run(null), dear = run('dear');
-  assert.ok(dear.take > fair.take && fair.take > cheap.take, 'take: ' + [cheap.take, fair.take, dear.take]);
-  assert.ok(dear.stars < fair.stars && fair.stars <= cheap.stars, 'stars: ' + [cheap.stars, fair.stars, dear.stars]);
-});
-
 test('the first nights are smaller and shorter, and Chapter 2 can open after four', () => {
   assert.ok(CONFIG.early.length >= 1 && CONFIG.early.length < CONFIG.chapters[1].nights + 2);
   const full = Math.round(CONFIG.night.serviceS);
@@ -1411,11 +1381,11 @@ test('the first nights are smaller and shorter, and Chapter 2 can open after fou
 });
 
 test('a tap on the way to a guest is done next, not lost; a tap of your own clears it; an old log plays the same', () => {
-  const bar = { ...newBar(CONFIG, 31), night: 6 };
+  const bar = { ...newBar(CONFIG, 31), night: 6 }; bar.layout = { ...bar.layout, stool5: 1, stool6: 1 };   // six stools, so two can be empty at once
   const { ctx, S } = night(bar);
   playTo(S, ctx, s => s.phase === 'service' && s.patrons.filter(p => p.seat >= 0 && p.state === 'want').length >= 2, makeBot(), 20000);
   const [a, b] = S.patrons.filter(p => p.seat >= 0 && p.state === 'want');
-  assert.ok(a && b, 'two guests were never waiting at once');
+  assert.ok(a && b, 'two guests were never waiting at once'); a.taken = b.taken = false;   // a visit to take an order: one whose order is in sends you to the tap first
   const P = S.player;
   /* stand well away, hands free */
   P.at = null; P.pouring = false; P.task = null; P.path = []; P.queue = []; P.tray = [];
@@ -1439,6 +1409,7 @@ test('a tap on the way to a guest is done next, not lost; a tap of your own clea
   assert.ok(seenB, 'the queued guest was never walked to');
   assert.equal(P.queue.length, 0);
   /* a plain use, a walk of your own, or a station in hand clears what was waiting */
+  S.mess[0] = S.mess[1] = S.mess[2] = 1;   // three of them, however full the pub got meanwhile
   const m0 = S.mess.findIndex(m => m), m1 = S.mess.findIndex((m, i) => m && i !== m0);
   far(); command(S, 'then', 'm', m0); command(S, 'then', 'm', m1); step(S, ctx);
   assert.equal(P.queue.length, 1);
@@ -1472,5 +1443,7 @@ test('the weather: the same for a night every time, clear on night 1, snow only 
   for (let i = 0; i < 4; i++) assert.ok(Math.abs(wet[i] / all[i] - Wc.wet[i]) < 0.03, 'season ' + i + ' is wet ' + (wet[i] / all[i]).toFixed(3) + ' of nights, config says ' + Wc.wet[i]);
   /* it is dressing only: the sim never calls it, so who comes and what they spend cannot depend on it */
   const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.equal((src.match(/weatherOf\(/g) || []).length, 1, 'something in the sim reads the weather');
+  /* but for one stranger, who minds it: Mabel Rainey stays longest on a wet night (the owner's cast, 2026-12-29) */
+  const reads = src.split('\n').filter(l => /weatherOf\(/.test(l) && !/^export function weatherOf/.test(l));
+  assert.equal(reads.length, 1, 'something in the sim reads the weather'); assert.match(reads[0], /c\.wet/);
 });

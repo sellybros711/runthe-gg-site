@@ -27,6 +27,9 @@
   // MO is set only while menu() draws: the menu golfer (profileModel) at K cells a unit, camera EL degrees,
   // breathing phase, and only one item when only is 'hat', 'ew', 'club' or 'shoe'. Null draws the course golfer.
   let MO=null;
+  // HD is set only while swing() draws (the playable round, golf/play): the course golfer at K cells a unit from camera
+  // EL, in any pose. Null leaves the course golfer exactly as he was.
+  let HD_=null;
   let ce=Math.cos(26*D2R), se=Math.sin(26*D2R);
   const setEl=d=>{ce=Math.cos(d*D2R);se=Math.sin(d*D2R)};
   const cam=p=>[p[0],-p[1]*ce+p[2]*se,p[1]*se+p[2]*ce], camv=cam;
@@ -92,9 +95,9 @@
       let n=[0,0,0]; for(let i=0;i<3;i++) n=add(n,sc(P.u[i],l[i]/P.r[i])); return {D:1000-t,n:norm(n)}; }
     return null; }
   function hitC(P,x,y){ const ax=P.b[0]-P.a[0],ay=P.b[1]-P.a[1],L=ax*ax+ay*ay; let best=null;
-    const tryAt=t=>{ const q=[P.a[0]+t*(P.b[0]-P.a[0]),P.a[1]+t*ay,P.a[2]+t*(P.b[2]-P.a[2])]; q[1]=P.a[1]+t*ay;
-      const dx=x-q[0],dy=y-q[1],d2=dx*dx+dy*dy; if(d2>P.r*P.r) return; const dz=Math.sqrt(P.r*P.r-d2);
-      const h={D:q[2]+dz,n:[dx/P.r,dy/P.r,dz/P.r]}; if(!best||h.D>best.D) best=h; };
+    const tryAt=t=>{ const R=P.r1==null?P.r:P.r+(P.r1-P.r)*t, q=[P.a[0]+t*(P.b[0]-P.a[0]),P.a[1]+t*ay,P.a[2]+t*(P.b[2]-P.a[2])]; q[1]=P.a[1]+t*ay;
+      const dx=x-q[0],dy=y-q[1],d2=dx*dx+dy*dy; if(d2>R*R) return; const dz=Math.sqrt(R*R-d2);   // r1: narrower at its far end
+      const h={D:q[2]+dz,n:[dx/R,dy/R,dz/R]}; if(!best||h.D>best.D) best=h; };
     tryAt(Math.max(0,Math.min(1,L>1e-6?((x-P.a[0])*ax+(y-P.a[1])*ay)/L:.5))); tryAt(0); tryAt(1); return best; }
 
   // the poses. phi: arms round the swing plane (+ is away from the target). hinge: wrists. turn: shoulders.
@@ -315,22 +318,62 @@
       return; }
   }
 
+  /* THE COURSE GOLFER'S TOPS AND LEGWEAR WEAR THEIR TRIM. The menu models each garment, but on the course most were one plain
+     colour: a Reindeer Sweater was a navy shirt and the Candy Tights were white trousers. TRIM is the marks each is known by, laid
+     over the torso: [the colour's key in the item's palette, where it shows], l being front, up and side on the torso from -1 to 1.
+     LONG_SLEEVE is worn to the wrist, as the menu's is, and a vest shows the shirt's own sleeves. */
+  const vNeck=(lo,w)=>l=>l[0]>0.25&&l[1]>lo&&Math.abs(l[2])<w*(l[1]-lo), line=(w,lo,hi)=>l=>l[0]>0.25&&Math.abs(l[2])<w&&l[1]>lo&&l[1]<hi, round=(lo,hi)=>l=>l[1]>lo&&l[1]<hi;
+  const TRIM={
+    windbreaker:[['3',round(-0.12,0.42)],['4',round(-0.02,0.34)]],
+    skijacket:[['8',round(-1,-0.16)],['7',round(-0.16,-0.02)],['6',round(-0.02,0.16)]],
+    sweatervest:[['4',vNeck(0.02,0.62)],['polo',vNeck(0.16,0.56)]],
+    puffervest:[['5',l=>Math.sin(l[1]*13)>0.72],['3',line(0.07,-1,1)]],
+    argyle:[['4',l=>{ const a=Math.atan2(l[2],l[0])*2.2, b=l[1]*3.4, f=v=>Math.abs(v-Math.round(v)); return f(a)+f(b)<0.34; }]],
+    reindeersweater:[['4',l=>round(0.4,0.54)(l)||round(-0.72,-0.58)(l)],['5',l=>l[0]>0.4&&Math.hypot(l[2]/0.3,(l[1]+0.1)/0.38)<1],['7',l=>l[0]>0.4&&Math.hypot(l[2]/0.13,(l[1]+0.26)/0.15)<1]],
+    santacoat:[['4',l=>line(0.13,-1,1)(l)||l[1]>0.6||l[1]<-0.74],['5',round(-0.56,-0.34)],['6',line(0.13,-0.6,-0.3)]],
+    elftunic:[['3',l=>l[1]>0.42+0.16*Math.sin(Math.atan2(l[2],l[0])*7)],['5',round(-0.56,-0.36)],['4',line(0.12,-0.6,-0.32)]],
+    pilgrimcoat:[['4',l=>l[1]>0.4],['3',l=>line(0.07,-0.9,0.4)(l)&&Math.sin(l[1]*17)>0]],
+    midnighttux:[['8',vNeck(-0.3,0.62)],['6',vNeck(-0.2,0.36)],['4',l=>l[0]>0.25&&Math.abs(l[2])<0.24&&l[1]>0.5&&l[1]<0.72]],
+    quarterzip:[['5',line(0.06,0,1)]], rainjacket:[['5',line(0.07,-1,1)]], hoodie:[['2',l=>l[0]>0.3&&Math.abs(l[2])<0.42&&l[1]>-0.62&&l[1]<-0.2]] };
+  const LONG_SLEEVE={ ppspacesuit:1, cardigan:1, blazer:1, ppchampjacket:1, quarterzip:1, windbreaker:1, hoodie:1, rainjacket:1, argyle:1, pilgrimcoat:1, skijacket:1, midnighttux:1, santacoat:1, elftunic:1, reindeersweater:1 },
+    VEST={ sweatervest:1, puffervest:1 }, LEG_CHECK={ tartan:1, pjbottoms:1 };
+  const BIB_OVER={ mockneck:1, cape:1, duckfloatie:1 };
+  /* THE PLAYABLE ROUND'S TRUNK (golf/play). The course golfer's is an ellipsoid nearly as wide as it is tall: at one cell a unit it reads
+     as a shirt, drawn big it reads as a ball. These keep his head, legs, arms and height, and change only the trunk: half its width (w)
+     and half its depth (d) at the belt, the waist, the chest, the shoulders and the collar. 1 slight, 2 medium, 3 strong. */
+  const TKU=[-6.4,-3.4,2.6,5.0,7.1], TKN=2.7, TRUNK={ 1:{w:[7.4,7.4,8.2,7.9,5.2],d:[5.0,5.1,5.4,4.9,3.4]}, 2:{w:[6.4,6.5,8.0,7.9,5.0],d:[4.5,4.5,5.05,4.7,3.3]}, 3:{w:[5.5,5.4,8.0,8.2,5.0],d:[4.1,4.0,4.8,4.6,3.2]} };
+  const tkAt=(k,u)=>{ let i=0; while(i<3&&u>TKU[i+1]) i++; let t=(u-TKU[i])/(TKU[i+1]-TKU[i]); t=t<0?0:t>1?1:t; t=t*t*(3-2*t); return [k.w[i]+(k.w[i+1]-k.w[i])*t,k.d[i]+(k.d[i+1]-k.d[i])*t]; };
+  /* HIS ARMS IN THE PLAYABLE ROUND (golf/play), where he is drawn big. Two bones and a real elbow: the elbow is where the lengths put it,
+     and it hangs (down, a little out, a little behind). A sleeve that ends in a hem with the arm showing under it, or one that runs to a
+     cuff at the wrist; a forearm that narrows; a hand that is a hand. Every part is marked arm, and what is behind an arm is shaded
+     along its edge (draw), so a white sleeve reads on a white shirt. */
+  const ARM_L=6.75, taper=(push,a,b,r0,r1,m,o)=>push(Object.assign(capsule(a,b,r0,m,Object.assign({arm:1},o||{})),{r1}));
+  const elbowOf=(sh,wr,pole)=>{ const v=sub(wr,sh), d=Math.max(.1,Math.hypot(...v)), n=sc(v,1/d), L=Math.max(ARM_L,d/2*1.004), h=Math.sqrt(Math.max(0,L*L-d*d/4)), p=norm(sub(pole,sc(n,dot(pole,n)))); return add(sh,sc(n,d/2),sc(p,h)); };
+  const armParts=(push,sh,elb,wr,upper,fore)=>{ const at=(a,b,t)=>add(sc(a,1-t),sc(b,t)), long=fore!=='skin';
+    if(long){ taper(push,sh,elb,2.6,2.15,upper); taper(push,elb,at(elb,wr,.86),2.15,1.65,fore); push(capsule(at(elb,wr,.80),at(elb,wr,.90),1.82,fore,{arm:1,dt:-1})); push(capsule(at(elb,wr,.9),wr,1.2,'skin',{arm:1})); }
+    else { taper(push,sh,at(sh,elb,.66),2.55,2.5,upper); push(capsule(at(sh,elb,.66),at(sh,elb,.72),2.55,upper,{arm:1,dt:-1})); push(capsule(at(sh,elb,.72),elb,1.75,'skin',{arm:1})); taper(push,elb,wr,1.95,1.2,'skin'); } };
+  // a fist: the back of the hand, the knuckles and the thumb. ax: the way the forearm comes in
+  const fistParts=(push,c,ax,o1,mat)=>{ const o2=norm(cross(ax,o1)); push(ellipsoid(c,[ax,o1,o2],[1.95,1.75,1.7],mat,{arm:1})); push(ellipsoid(add(c,sc(ax,.75),sc(o1,.35)),[ax,o1,o2],[1.2,1.35,1.6],mat,{arm:1,dt:-1})); push(capsule(add(c,sc(o1,1.2),sc(ax,-.4)),add(c,sc(o1,1.25),sc(ax,.9)),.62,mat,{arm:1})); };
   function model(aimV,lefty,kind,pose,gear){
     gear=gear||{};
     /* WALKING the golfer faces the way he goes (F), so T is his carrying side, and the frame's phase (pose.ph,
        0 to 1 over two steps) swings the legs, the arms and the hips and lifts the body at each passing step */
     const walk=kind==='walk', ph=walk?pose.ph*2*Math.PI:0, cyc=pose.stand?0:Math.cos(ph), syc=pose.stand?0:Math.sin(ph);   // ws stands, feet together
-    const yb=walk?0.75*Math.abs(syc)-0.3:0;
+    const yb=walk?0.75*Math.abs(syc)-0.3+(pose.y||0):(pose.y||0);
+    // the playable round's rig (swing()): sway moves his weight along the line over still feet, y sinks and lifts him, up
+    // straightens him out of his posture, ht is how far the head goes round with the chest. A POSES row has none of them.
+    const sway=walk?0:(pose.sway||0);
     const U=V(0,1,0);
     let T,F; if(walk){ F=norm(aimV); T=lefty?norm(cross(U,F)):norm(cross(F,U)); }
     else { T=norm(aimV); F=lefty?norm(cross(U,T)):norm(cross(T,U)); }   // the chest. A righty's lead shoulder points down the line.
     const P0=(f,u,t)=>add(sc(F,f),sc(U,u),sc(T,t));
-    const P=(f,u,t)=>P0(f,u>8?u+yb:u,t);
+    const P=(f,u,t)=>P0(f,u>8?u+yb:u,sway&&u>8?t+sway*Math.min(1,(u-8)/6):t);
+    const TK=HD_&&TRUNK[HD_.trunk]||null;   // the playable round's trunk (see TRUNK). Null is the course golfer, every number as it was
     // the swing's coordinates above the hips assume a forward bend; walking is nearly upright
     const Pu=walk?(f,u,t)=>P(f-(u-23)*0.44,u,t):P;
     const parts=[]; const push=p=>parts.push(p);
-    const club=kind==='putt'?CLUBS.putter:kind==='chip'?CLUBS.iron:CLUBS.driver;
-    const lean=(walk?5:kind==='putt'?22:28)*D2R, spine=norm(add(sc(F,Math.sin(lean)),sc(U,Math.cos(lean))));
+    const ck=pose.ck||kind, club=ck==='putt'?CLUBS.putter:ck==='chip'?CLUBS.iron:CLUBS.driver;   // pose.ck: the club, when it is not the kind's own (an iron, swung full)
+    const lean=(walk?5:(kind==='putt'?22:28)-(pose.up||0))*D2R, spine=norm(add(sc(F,Math.sin(lean)),sc(U,Math.cos(lean))));
     // a turn moves the chest away from the target: pick the sign that does
     const sgn=dot(rot(F,U,0.1),T)<0?1:-1, turnA=a=>a*D2R*sgn;
     // legs, hips, shoes. A leg bends at the knee, which is where plus fours end.
@@ -345,30 +388,53 @@
       if(lg&&(!gear.leg||gear.leg==='plusfours')){ push(capsule(hip,knee,3.05,'pants')); push(ellipsoid(add(knee,sc(U,-0.8)),[F,U,T],[3.2,1.6,3.2],'pants',{dt:-1}));
         push(capsule(add(knee,sc(U,-1.4)),ank,2.35,'sock')); }
       else if(gear.leg==='shorts'){ push(capsule(hip,add(knee,sc(U,1.2)),2.95,'pants')); push(capsule(add(knee,sc(U,1.0)),ank,2.0,'skin')); push(capsule(add(sc(add(knee,ank),0.5),sc(U,-1.2)),ank,2.1,'x:'+((gear.legPal||{}).w||'#f4f4f0'))); }   // shorts: bare from the knee, plain white socks
-      else { push(capsule(hip,knee,2.7,'pants')); push(capsule(knee,ank,2.7,'pants')); }
+      else if(gear.leg==='breeches'){ push(capsule(hip,knee,2.8,'pants')); push(capsule(knee,ank,2.2,'x:'+lg.w)); }   // white stockings from the knee
+      else if(gear.leg==='candytights'){ for(let i=0;i<8;i++){ const at=t=>t<0.5?add(sc(hip,1-2*t),sc(knee,2*t)):add(sc(knee,2-2*t),sc(ank,2*t-1)); push(capsule(at(i/8),at((i+1)/8),2.55,'x:'+lg[i%2?'1':'2'])); } }   // striped, hip to ankle
+      else { const pm=LEG_CHECK[gear.leg]?'legcheck':'pants'; push(capsule(hip,knee,2.7,pm)); push(capsule(knee,ank,2.7,pm));
+        if(gear.leg==='skibibs'){ const at=t=>add(sc(hip,1-t),sc(ank,t)), o=sc(T,1.5*s);   // the white stripe down the outside, and a dark cuff
+          push(capsule(add(hip,o),add(knee,o),1.75,'x:'+lg['3'])); push(capsule(add(knee,o),add(at(0.82),o),1.75,'x:'+lg['3'])); push(capsule(at(0.8),at(0.86),2.95,'x:'+lg['2'])); }
+        if(gear.leg==='santatrousers') push(ellipsoid(add(sc(ank,0.85),sc(knee,0.15)),[F,U,T],[3.2,1.5,3.2],'x:'+lg['3'])); }   // the white fur at the foot
       const tip=walk?(lift>0?-0.12*lift:fw<0?0.22*(-fw/5.2):0):0;   // a lifted foot toes down, the trailing one rolls onto its toe
       const sF=walk?rot(F,T,tip):F, sU=walk?rot(U,T,tip):U;
       const sc0=walk?add(ank,sc(sF,1.0),sc(sU,-1.7)):add(P(1.4,1.5+heel*1.2,l),sc(T,heel*1.4)), sax=[sF,sU,T], sr=[4.6,1.7,2.5];
       if(cl&&CLEAT_COURSE[cl.id]){ CLEAT_COURSE[cl.id](push,sc0,sax,sr,cl.pal,ank); continue; }
       push(ellipsoid(sc0,sax,sr,'shoe',{gloss:2,bias:.15}));
       push(over(sc0,sax,sr,cl?'x:'+cl.sole:'sole',l=>l[1]<-0.5));
+      if(TK&&!cl) push(over(sc0,sax,sr,'x:'+gear.saddleHex,l=>l[0]>-0.3&&l[0]<0.22&&l[1]>-0.45,{gloss:1}));   // the saddle, as his shoes have on the menu
       if(cl&&cl.acc) push(over(sc0,sax,sr,'x:'+cl.acc,l=>l[0]>-0.38&&l[0]<0.08&&l[1]>-0.5,{gloss:1})); }
-    push(ellipsoid(hipC,[hipAx(F),U,hipAx(T)],[4.8,4.2,7.2],'pants'));
-    push(ellipsoid(add(hipC,P(0.6,2.4,0)),[hipAx(F),spine,hipAx(T)],[5.3,1.15,7.7],'belt',{gloss:1}));
+    push(ellipsoid(hipC,[hipAx(F),U,hipAx(T)],[4.8,4.2,7.2],LEG_CHECK[gear.leg]?'legcheck':'pants'));
+    push(ellipsoid(add(hipC,P(0.6,2.4,0)),[hipAx(F),spine,hipAx(T)],TK?[TK.d[0]+0.5,1.1,TK.w[0]+0.5]:[5.3,1.15,7.7],'belt',{gloss:1}));
     // the torso turns about the spine
     const tc=walk?P(0.4,23,0):P(1.2,23,0), tr=v=>rot(v,spine,turnA(pose.turn)), tp=p=>rotAbout(p,tc,spine,turnA(pose.turn));
     const TAX=[tr(F),spine,tr(T)], TR=[5.6,7.6,8.3], top=gear.top, tpal=gear.topPal||{};
     const body=top==='shacket'?'plaid':'shirt', blz=top==='blazer'||top==='ppchampjacket';
-    const tsurf=(v,z)=>add(tc,sc(TAX[0],5.6*1.04*Math.sqrt(Math.max(0,1-v*v-(z/8.3)*(z/8.3)))),sc(TAX[1],7.6*v),sc(TAX[2],z));
+    const tsurf=TK?(v,z)=>{ const h=tkAt(TK,v*7), q=Math.min(0.96,Math.abs(z)/h[0]); return add(tc,sc(TAX[0],h[1]*1.05*Math.pow(1-Math.pow(q,TKN),1/TKN)),sc(TAX[1],7*v),sc(TAX[2],z)); }:(v,z)=>add(tc,sc(TAX[0],5.6*1.04*Math.sqrt(Math.max(0,1-v*v-(z/8.3)*(z/8.3)))),sc(TAX[1],7.6*v),sc(TAX[2],z));
+    /* the trunk as one surface: a rounded box that tapers from the chest to the belt, flat in front. What was painted on the ball
+       (stripes, lapels, a vest's opening) is read off it the same way, by how far across, up and out. It twists: the belt goes round
+       with the hips, the chest with the shoulders. */
+    const iT=parts.length, reshape=()=>{ const a=turnA(pose.turn), b=turnA(pose.turn*0.35+(pose.hip||0)*0.65), rules=[], keep=[];
+      for(let i=iT;i<parts.length;i++){ const p=parts[i], q=p.k==='e'?p.r[1]/7.6:0, own=q>0.99&&q<1.09&&Math.abs(p.r[2]/8.3-q)<0.02&&Math.hypot(...sub(p.c,cam(tc)))<0.01; if(!own){ keep.push(p); continue; } if(i>iT) rules.push(p); }
+      parts.length=iT; const S0=spine, F1=norm(sub(F,sc(S0,dot(F,S0)))), T1=cross(S0,F1), tw=dot(T1,T)<0?-1:1, loc=p=>{ const v=sub(p,tc), u=dot(v,S0), k=clamp01((u+5)/8), an=b+(a-b)*k*k*(3-2*k), c=Math.cos(an), n=Math.sin(an), x=dot(v,F1), y=dot(v,T1); return [x*c+y*n,u,(-x*n+y*c)*tw]; };
+      const g=q=>{ const h=tkAt(TK,q[1]), e=Math.pow(Math.pow(Math.abs(q[0])/h[1],TKN)+Math.pow(Math.abs(q[2])/h[0],TKN),1/TKN); const side=(e-1)*Math.min(h[0],h[1])*0.9, end=Math.abs(q[1]-0.35)-6.75, R=2.3, x=Math.max(side+R,0), y=Math.max(end+R,0); return Math.min(Math.max(side,end)+R,0)+Math.hypot(x,y)-R; };
+      const C0=cam(add(tc,sc(S0,0.35))), ex=[F1,T1,S0].map((v,i)=>camv(sc(v,i<2?8.5:6.9))), X=[0,1,2].map(i=>Math.hypot(ex[0][i],ex[1][i])+Math.abs(ex[2][i]));   // the box it fits in, worked out, not searched for
+      push({k:'f',c:C0,R:11,f:p=>g(loc(p)),mat:body,box:[C0[0]-X[0],C0[1]-X[1],C0[0]+X[0],C0[1]+X[1],C0[2]-X[2],C0[2]+X[2]],o:{mf:p=>{ const q=loc(p), h=tkAt(TK,q[1]), l=[q[0]/h[1],Math.max(-0.99,Math.min(0.99,q[1]/7.1)),q[2]/h[0]]; let m=null; for(const o of rules){ if(o.o.paint){ const z=o.o.paint(l); if(z) m=typeof z==='string'?[z,0]:[z.m,z.dt||0]; } else if(!o.o.cut||o.o.cut(l)) m=[o.mat,o.o.dt||0]; } return m; }}});
+      for(const s of [1,-1]) push(capsule(tp(Pu(2.7,28.6,1.8*s)),tp(Pu(2.2,27.7,6.2*s)),2.35,body)); parts.push(...keep); };   // and the slope of his shoulders
     push(ellipsoid(tc,TAX,TR,body));
+    (TRIM[top]||[]).forEach((q,i)=>push(over(tc,TAX,TR.map(v=>v*(1+0.004*i)),q[0]==='polo'?'polo':'x:'+(tpal[q[0]]||'#4a4f5c'),q[1],{noCast:1})));
+    const upper=VEST[top]?'polo':body, fore=LONG_SLEEVE[top]?body:'skin';
     // THE PUFFER JACKET (the Winter Shop): down baffles. Each is a rounded tube standing off the body, lit along its top and
     // dark where it meets the one below; the sleeves are the same, bead by bead, to the wrist.
     const puffy=top==='pufferjacket', puffArm=(a,b,r,n)=>{ const d=sub(b,a), L=Math.hypot(...d), ax=norm(d), o1=norm(cross(ax,Math.abs(ax[1])>0.9?[1,0,0]:[0,1,0])), o2=cross(ax,o1);
       for(let i=0;i<n;i++) push(ellipsoid(add(a,sc(d,(i+.5)/n)),[ax,o1,o2],[L/n*0.66,r,r],body,{paint:l=>({m:body,dt:l[0]<-0.3?1:l[0]>0.62?-1:0})})); };
-    if(puffy) for(let i=0;i<5;i++){ const v=-0.74+i*0.37, w=Math.sqrt(Math.max(0.1,1-v*v*0.85));
-      push(ellipsoid(add(tc,sc(TAX[1],7.6*v)),TAX,[5.6*w+0.7,1.9,8.3*w+0.7],body,{paint:l=>({m:body,dt:l[1]>0.3?1:l[1]<-0.62?-1:0})})); }
+    if(puffy) for(let i=0;i<5;i++){ const v=-0.74+i*0.37, w=Math.sqrt(Math.max(0.1,1-v*v*0.85)), h=TK&&tkAt(TK,7.6*v);
+      push(ellipsoid(add(tc,sc(TAX[1],7.6*v)),TAX,h?[h[1]+0.55,1.9,h[0]+0.55]:[5.6*w+0.7,1.9,8.3*w+0.7],body,{paint:l=>({m:body,dt:l[1]>0.3?1:l[1]<-0.62?-1:0})})); }
     push(capsule(tp(Pu(3.2,28.8,0)),tp(Pu(4.2,30.4,0)),2.6,'skin',{dt:-1}));
     push(ellipsoid(tp(Pu(3.0,28.6,0)),TAX,[3.6,1.3,4.3],body,{dt:1}));
+    // THE SKI BIBS' BIB: a panel up the chest, a strap over each shoulder down to the back of the waist, a white zip and two buckles.
+    // A jacket or a knit is worn over them, so there only the trousers show.
+    if(gear.leg==='skibibs'&&(!top||BIB_OVER[top])){ const red='x:'+(lg||{})['1'], BR=TR.map(v=>v*1.03);
+      push(over(tc,TAX,BR,red,l=>l[0]>0?l[1]<0.36&&Math.abs(l[2])<0.56||Math.abs(Math.abs(l[2])-0.42)<0.13&&l[1]>=0.36:l[1]<-0.3||Math.abs(Math.abs(l[2])-(0.42-0.3*(0.9-l[1])*0.5))<0.13));
+      push(over(tc,TAX,BR.map(v=>v*1.01),'x:'+(lg||{})['3'],l=>l[0]>0.2&&(Math.abs(l[2])<0.07&&l[1]<0.36||Math.abs(l[1]-0.36)<0.09&&Math.abs(Math.abs(l[2])-0.42)<0.12),{noCast:1})); }
     // the outerwear, over the torso
     if(top==='cardigan'||top==='shacket'){ push(over(tc,TAX,TR,'polo',l=>l[0]>0.3&&Math.abs(l[2])<0.15+0.1*Math.max(0,l[1])));
       for(const v of [-0.35,0.05,0.42]) push(ellipsoid(tsurf(v,1.9),TAX,[0.55,0.55,0.55],'x:'+(tpal['4']||'#5f4c2e'),{gloss:2})); }
@@ -397,15 +463,17 @@
       push(capsule(add(rp,sc(U,1.2)),hd,1.45,'x:'+tpal['1'],{gloss:1})); push(ellipsoid(hd,[out,U,norm(cross(out,U))],[2.9,2.7,2.7],'x:'+tpal['1'],{gloss:1}));
       push(ellipsoid(add(hd,sc(out,2.9),sc(U,-0.5)),[out,U,norm(cross(out,U))],[1.7,0.7,1.1],'x:'+tpal['4'],{gloss:1}));
       for(const s of [1,-1]) push(ellipsoid(add(hd,sc(out,2.1),sc(U,0.9),sc(norm(cross(out,U)),1.35*s)),[out,U,T],[0.55,0.6,0.55],'x:'+tpal['5'])); }
-    let head0=null;
+    if(TK) reshape();
+    let head0=null, headW=null; const hands=[];   // hands: each wrist and the way to its elbow, for a skin's cuffs
     if(walk){
       // the arms swing against the legs, and the putter rides in the carrying hand, its head off the grass
-      for(const s of [1,-1]){ const carry=s>0, ang=-s*cyc*(carry?0.32:0.55), sh=tp(Pu(2.2,27.6,6.2*s));
-        const hand=add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
-        push(capsule(sh,elb,2.6,body)); push(capsule(elb,hand,1.75,top==='ppspacesuit'?body:'skin'));
+      for(const s of [1,-1]){ const carry=s>0, ang=-s*cyc*(carry?0.32:0.55), sh=tp(Pu(2.2,27.6,6.2*s)), pa=pose.arms&&pose.arms[carry?0:1];   // pose.arms: a reaction's own hands and elbows
+        const hand=pa?tp(Pu(pa[0],pa[1],pa[2]*s)):add(sh,rot(sc(U,-12.2),T,ang),sc(T,s*0.9)), elb=TK?elbowOf(sh,hand,pa?sub(tp(Pu(pa[3],pa[4],pa[5]*s)),sc(add(sh,hand),.5)):add(sc(F,-.8),sc(T,s*.5),sc(U,-.2))):pa?tp(Pu(pa[3],pa[4],pa[5]*s)):add(sc(add(sh,hand),0.5),sc(F,-0.7+Math.max(0,ang)*1.6),sc(T,s*0.5));
+        if(TK) armParts(push,sh,elb,hand,upper,fore); else { push(capsule(sh,elb,2.6,upper)); push(capsule(elb,hand,1.75,fore)); } hands.push([hand,elb]);
         if(puffy){ puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(hand,elb),0.8)),2.5,2); }
-        push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],carry&&top!=='ppspacesuit'?'skin':'glove'));
-        if(carry){ const cdir=norm(rot(norm(add(sc(U,-0.86),sc(F,0.5))),T,ang*0.8)), head=add(hand,sc(cdir,14.2));
+        if(TK){ const ax=norm(sub(hand,elb)), o=Math.abs(dot(ax,F))>.9?U:F; fistParts(push,add(hand,sc(ax,.9)),ax,norm(sub(o,sc(ax,dot(o,ax)))),carry&&top!=='ppspacesuit'?'skin':'glove'); }
+        else push(ellipsoid(hand,[F,U,T],[2.1,2.1,2.1],carry&&top!=='ppspacesuit'?'skin':'glove'));
+        if(carry){ const cdir=pose.cdir?norm(P0(...pose.cdir)):norm(rot(norm(add(sc(U,-0.86),sc(F,0.5))),T,ang*0.8)), head=add(hand,sc(cdir,14.2));
           clubParts(push,add(hand,sc(cdir,0.6)),cdir,F,head,'putt',gear.club||'',gear.clubPal||{}); } }
     } else {
     // the swing plane holds the address club and the target line
@@ -413,39 +481,122 @@
       let ax=norm(cross(sub(head0,hand0),T)); if(dot(rot(sub(head0,hand0),ax,0.1),T)>dot(sub(head0,hand0),T)) ax=sc(ax,-1);
       const handsW=rotAbout(rotAbout(P(club.hand[0],club.hand[1]+26.4,0),P(3.4,26.4,0),ax,pose.phi*D2R),tc,spine,turnA(pose.turn)*0.35);
       const cvec=rot(rot(sub(head0,hand0),ax,(pose.phi+pose.hinge)*D2R),spine,turnA(pose.turn)*0.35);
-      const head=add(handsW,cvec), cdir=norm(cvec);
+      const head=add(handsW,cvec), cdir=norm(cvec); headW=head;
       for(const s of [1,-1]){ const sh=tp(P(2.2,27.6,6.6*s)); const toH=sub(handsW,sh);
-        const elb=add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
-        push(capsule(sh,elb,2.6,body)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,top==='ppspacesuit'?body:'skin'));
+        /* TK: each wrist stands off the grip on its own side, so the two forearms are two and cross where they really do. In the finish the elbows are held up and
+           out, either side of his chest. The lead arm is
+           as straight as the reach asks, the trail elbow drops toward the hip and folds as the hands come to him at the top. */
+        const wrT=TK?add(handsW,sc(cdir,-1.25*s),sc(norm(sub(sh,handsW)),1.5)):null, elb=TK?elbowOf(sh,wrT,add(sc(U,-1),sc(T,s*.4),sc(F,s>0?.1:-.35),sc(TAX[2],s*.75*clamp01((-pose.phi-60)/60)))):add(sh,sc(toH,.5),sc(norm(cross(toH,spine)),-1.0*s));
+        if(TK){ armParts(push,sh,elb,wrT,upper,fore); hands.push([wrT,elb]); }
+        else { push(capsule(sh,elb,2.6,upper)); push(capsule(elb,add(handsW,sc(cdir,-1.2*s)),1.75,fore)); hands.push([add(handsW,sc(cdir,-1.2*s)),elb]); }
         if(puffy){ const wr=add(handsW,sc(cdir,-1.2*s)); puffArm(sh,elb,3.1,2); puffArm(elb,add(elb,sc(sub(wr,elb),0.8)),2.5,2); } }   // a space suit's sleeves run to the gloves
-      push(ellipsoid(add(handsW,sc(cdir,-1.0)),[F,U,T],[2.4,2.4,2.4],'glove'));
-      push(ellipsoid(add(handsW,sc(cdir,1.2)),[F,U,T],[2.1,2.1,2.1],'skin'));
+      if(TK){ // the glove at the butt and the bare hand under it, both wrapped round the grip, a thumb down the shaft from each
+        for(const [s,m] of [[1,'glove'],[-1,'skin']]){ const c=add(handsW,sc(cdir,-1.3*s)), sh=tp(P(2.2,27.6,6.6*s)), v=sub(sh,c), o1=norm(sub(v,sc(cdir,dot(v,cdir)))), o2=norm(cross(cdir,o1)); push(ellipsoid(add(c,sc(o1,.25)),[cdir,o1,o2],[1.45,2.0,1.75],m,{arm:1})); push(capsule(add(c,sc(o1,-1.1),sc(o2,-.9*s)),add(c,sc(o1,-1.2),sc(cdir,1.1)),.72,m,{arm:1,dt:-1})); } }
+      else { push(ellipsoid(add(handsW,sc(cdir,-1.0)),[F,U,T],[2.4,2.4,2.4],'glove'));
+        push(ellipsoid(add(handsW,sc(cdir,1.2)),[F,U,T],[2.1,2.1,2.1],'skin')); }
       const face=norm(rot(T,ax,(pose.phi+pose.hinge)*D2R));
-      clubParts(push,handsW,cdir,face,head,kind,gear.club||'',gear.clubPal||{});
+      clubParts(push,handsW,cdir,face,head,ck,gear.club||'',gear.clubPal||{});
     }
     // head
-    const hc=tp(Pu(kind==='putt'?6.2:5.4,34.2,0));
-    let gaze=walk?norm(add(F,sc(U,-0.14))):norm(add(sc(F,.72),sc(U,kind==='putt'?-.69:-.6)));
+    const hc=pose.ht!=null&&!walk?rotAbout(Pu((kind==='putt'?6.2:5.4)-(pose.up||0)*0.13,34.2+(pose.up||0)*0.03,0),tc,spine,turnA(pose.ht)):tp(Pu(kind==='putt'?6.2:5.4,34.2,0));
+    let gaze=walk?norm(add(F,sc(U,pose.look!=null?pose.look:-0.14))):norm(add(sc(F,.72),sc(U,kind==='putt'?-.69:-.6)));
     if(pose.head) gaze=norm(rot(gaze,U,-turnA(pose.head)));
     if(pose.head>30) gaze=norm(add(gaze,sc(U,.55)));
     const hup=norm(cross(cross(gaze,U),gaze)), side=norm(cross(hup,gaze)), hr=8.3;
+    const skinOf=COURSE_SKIN[gear.body], ballAt=walk?V(0,0,0):add(head0,sc(T,ck==='putt'?4.3:ck==='chip'?3.3:5.0),sc(U,kind==='putt'?0.6:0));
+    if(skinOf){ const z=gear.bodyPal||{}, B={gaze,hup,P,F,U,T,TAX,tsurf,tp,Pu,walk,hands};
+      // bareheaded, the face is turned up to the camera, which looks down on him; under a hat it stays nearer where the hat sits.
+      // Glasses are worn on that face, turned a little more, over its eyes
+      const up=(gear.bareHead?(walk?22:kind==='putt'?34:28):walk?8:12)*D2R, turn=a=>[add(sc(gaze,Math.cos(a)),sc(hup,Math.sin(a))),add(sc(hup,Math.cos(a)),sc(gaze,-Math.sin(a)))], [g2,u2]=turn(up), [g3,u3]=turn(up+10*D2R);
+      if(z.keep){ push(ellipsoid(hc,[gaze,hup,side],[hr,hr*1.04,hr*0.98],'skin',{bias:.06})); for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)),[gaze,hup,side],[1.4,1.9,1.2],'skin')); }
+      else for(const q of parts) if(q.mat==='skin') q.mat='x:'+(z.straw||z.skin);
+      skinOf(push,hc,g2,u2,side,hr,z,B);
+      return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:ballAt,tc,headW,noHair:!z.keep,noFace:true, face:{look:g3,hup:u3}, brow:{look:g2,hup:u2}}; }
     push(ellipsoid(hc,[gaze,hup,side],[hr,hr*1.04,hr*0.98],'skin',{bias:.06}));
     for(const s of [1,-1]) push(ellipsoid(add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)),[gaze,hup,side],[1.4,1.9,1.2],'skin'));
     if(gear.body==='elfgolfer') for(const s of [1,-1]){ const e=add(hc,sc(side,hr*0.95*s),sc(gaze,-0.6)), m=add(e,sc(side,2.0*s),sc(hup,2.0)), t=add(e,sc(side,3.8*s),sc(hup,4.6));
       push(capsule(e,m,1.15,'skin')); push(capsule(m,t,0.55,'skin')); }   // the Elf's pointed ears, on the course too
-    const head0Ball=walk?V(0,0,0):add(head0,sc(T,kind==='putt'?4.3:kind==='chip'?3.3:5.0),sc(U,kind==='putt'?0.6:0));
-    return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:head0Ball,tc};
+    return {parts,hc,look:gaze,hup,Lf:side,hr,F,U,T,ball:ballAt,tc,headW};
   }
 
+  /* THE BODY SKINS ON THE COURSE. The menu models are made of parts a third of a cell wide here, so on the course each was a plain ball. These
+     are the same heads drawn for one cell a unit: the marks each is known by, painted on the head no thinner than a cell, and only what stands off
+     it (a beak, a carrot, horns, a beard, a scarf) as a part of its own. gz, up and sd are the face's own axes. The clothes stay the player's. */
+  const sX=h=>'x:'+h, inE=(l,s,u,rs,ru)=>Math.hypot((Math.abs(l[2])-s)/rs,(l[1]-u)/ru)<1;
+  const headAt=(c,gz,up,sd,R)=>(u,s,k)=>add(c,sc(gz,R[0]*Math.sqrt(Math.max(0,1-u*u-s*s))*(k||1)),sc(up,R[1]*u),sc(sd,R[2]*s));
+  const COURSE_SKIN={
+    // black, a white face in two lobes, black eyes, pink cheeks and an orange beak
+    penguingolfer(push,hc,gz,up,sd,hr,z,B){ const AX=[gz,up,sd], R=[hr*1.04,hr*1.04,hr*1.06], fp=headAt(hc,gz,up,sd,R), blk=sX(z.skin), wh=sX('#f6f6f2');
+      push(ellipsoid(hc,AX,R,blk,{gloss:1,bias:.08,paint:l=>l[0]<0.1?blk:inE(l,0.3,0.14,0.12,0.17)?sX('#14161c'):inE(l,0.52,-0.2,0.12,0.12)?sX('#ffc8c0'):
+        inE(l,0.3,0.12,0.36,0.42)||l[1]<0.14&&Math.hypot(l[2]/0.66,(l[1]+0.26)/0.62)<1?wh:blk}));
+      const b=fp(-0.12,0,0.96), o=norm(add(B.gaze,sc(B.hup,-0.3))); push(capsule(b,add(b,sc(o,1.6)),1.55,sX('#f59a2a'),{gloss:2})); push(capsule(add(b,sc(o,1.6)),add(b,sc(o,3.2)),0.85,sX('#e8801c'),{gloss:2})); },
+    // white fur in tufts all round, a bare blue face, a dark brow, a fanged mouth and two horns
+    yetigolfer(push,hc,gz,up,sd,hr,z){ const AX=[gz,up,sd], R=[hr*1.02,hr*1.04,hr*1.04], fur=sX(z.skin), sh=sX('#cfdeee'), face=sX('#8fb6dc');
+      push(ellipsoid(hc,AX,R,fur,{bias:.08,paint:l=>{ if(l[0]>0.15&&Math.hypot(l[2]/0.68,(l[1]-0.02)/0.56)<1&&!(l[1]>0.34&&Math.abs(l[2])<0.1)){
+          if(Math.abs(l[1]-0.38-0.25*(Math.abs(l[2])-0.3))<0.075&&Math.abs(l[2])>0.1&&Math.abs(l[2])<0.55) return sX('#3a5a84');
+          if(inE(l,0.31,0.16,0.1,0.13)) return sX('#14161c');
+          if(Math.abs(l[1]+0.3)<0.085&&Math.abs(l[2])<0.37) return Math.abs(l[2])>0.24?sX('#ffffff'):sX('#26344e');
+          return face; }
+        return {m:fur,dt:Math.sin(Math.atan2(l[2],l[1])*9+l[0]*5)>0.5?-1:0}; }}));
+      for(let i=0;i<14;i++){ const a=(i+0.5)/14*2*Math.PI, d=add(sc(up,Math.sin(a)),sc(sd,Math.cos(a))), p=add(hc,sc(d,hr*0.94),sc(gz,-0.8)); push(capsule(p,add(p,sc(d,2.0),sc(up,-0.8)),0.85,i%2?fur:sh,{noCast:1})); }
+      for(const k of [1,-1]){ const h0=add(hc,sc(up,R[1]*0.8),sc(sd,k*R[2]*0.5)), h1=add(h0,sc(up,2.6),sc(sd,k*1.5)); push(capsule(h0,h1,1.25,sX('#9ab8d8'),{gloss:2,noCast:1})); push(capsule(h1,add(h1,sc(up,2.0),sc(sd,-k*0.4)),0.75,sX('#c8dcee'),{gloss:2,noCast:1})); } },
+    // a baked biscuit iced by hand: a zigzag of icing for hair, a smile, pink cheeks, a red bow tie, gumdrop buttons, icing at the wrists
+    gingergolfer(push,hc,gz,up,sd,hr,z,B){ const AX=[gz,up,sd], R=[hr*0.94,hr*1.04,hr*1.06], gb=sX(z.skin), ice=sX('#fbf8f2');
+      push(ellipsoid(hc,AX,R,gb,{bias:.08,paint:l=>{ const s=Math.abs(l[2]), zz=0.56+0.09*(Math.abs(((s*8.3/1.0)%4)-2)-1);
+        if(l[0]>0&&s<0.66&&Math.abs(l[1]-zz)<0.075) return ice;
+        if(l[0]>0.1){ if(inE(l,0.36,0.16,0.13,0.16)) return sX('#2a1a12'); if(inE(l,0.62,-0.16,0.13,0.13)) return sX('#f08aa0'); if(s<0.42&&Math.abs(l[1]+0.36-0.75*s*s)<0.075) return ice; }
+        return {m:gb,dt:Math.sin(l[1]*37+l[2]*29)*Math.sin(l[2]*41)>0.85?-1:0}; }}));
+      const {TAX,tsurf,hands}=B; for(const k of [1,-1]) push(ellipsoid(add(tsurf(0.52,1.7*k),sc(TAX[0],0.8)),TAX,[0.9,1.1,1.5],sX('#d42a2e'),{gloss:1}));
+      [[0.18,'#d42a2e'],[-0.12,'#3aa84a'],[-0.42,'#f2c53d']].forEach(([v,c])=>push(ellipsoid(tsurf(v,0),TAX,[0.9,0.85,1.05],sX(c),{gloss:2,noCast:1})));
+      for(const [h,e] of hands){ const d=norm(sub(e,h)); push(capsule(add(h,sc(d,2.2)),add(h,sc(d,2.8)),2.35,ice,{noCast:1})); } },
+    // a snowball: coal eyes, a carrot, a coal smile, a red scarf with a white stripe and its tail down the chest. The arms are twigs
+    snowgolfer(push,hc,gz,up,sd,hr,z,B){ const AX=[gz,up,sd], R=[hr*1.02,hr*1.0,hr*1.04], fp=headAt(hc,gz,up,sd,R), snow=sX(z.skin), coal=sX(z.eye), car=sX(z.nose), red=sX(z.scarf), pale=sX(mix2(z.scarf,'#ffffff',0.7));
+      push(ellipsoid(hc,AX,R,snow,{gloss:1,bias:.1,paint:l=>l[0]>0.1&&(inE(l,0.32,0.22,0.12,0.14)||[0,0.23,0.44].some(s=>inE(l,s,-0.36+0.6*s*s,0.08,0.08)))?coal:snow}));
+      const b=fp(0.02,0,0.96), o=norm(add(B.gaze,sc(B.hup,-0.35))); push(capsule(b,add(b,sc(o,1.6)),1.2,car,{gloss:1})); push(capsule(add(b,sc(o,1.6)),add(b,sc(o,3.8)),0.8,car,{gloss:1}));
+      const {TAX,tp,Pu,tsurf}=B, n=tp(Pu(2.4,27.4,0)), ring=a=>add(n,sc(TAX[0],Math.cos(a)*5.6),sc(TAX[2],Math.sin(a)*7.0));
+      for(let i=0;i<16;i++) push(capsule(ring(i*Math.PI/8),ring((i+1)*Math.PI/8),1.7,i%4===1?pale:red,{gloss:1}));
+      const t=tsurf(0.5,3.6), t1=tsurf(-0.2,4.0); push(capsule(add(t,sc(TAX[0],0.7)),add(t1,sc(TAX[0],0.7)),1.35,red,{gloss:1})); push(ellipsoid(add(t1,sc(TAX[0],0.9)),TAX,[1.4,0.7,1.6],pale,{noCast:1})); },
+    // painted wood: white wool hair down the sides and round the back, black brows and moustache, red cheeks, a block of teeth, gold epaulettes
+    nutgolfer(push,hc,gz,up,sd,hr,z,B){ const AX=[gz,up,sd], R=[hr*0.98,hr*1.08,hr*0.98], fp=headAt(hc,gz,up,sd,R), wood=sX(z.skin), blk=sX('#1c1c22'), wh=sX('#f6f4ee'), wd=sX('#dcd8d0');
+      push(ellipsoid(hc,AX,R,wood,{gloss:2,bias:.08,paint:l=>{ const s=Math.abs(l[2]);
+        if(l[0]<0.05&&l[1]<0.42) return {m:Math.sin(l[1]*16)>0.4?wd:wh,gloss:0};
+        if(l[0]>0.1){ if(s>0.12&&s<0.52&&Math.abs(l[1]-0.39-0.2*(s-0.12))<0.07) return blk;
+          if(inE(l,0.32,0.18,0.13,0.14)) return s<0.33?sX('#3a7bd6'):sX('#ffffff'); if(inE(l,0.6,-0.1,0.15,0.15)) return sX('#e0564e');
+          if(s<0.5&&Math.abs(l[1]+0.26-0.6*Math.max(0,s-0.28))<0.085) return blk;
+          if(s<0.34&&l[1]<-0.38&&l[1]>-0.62) return Math.abs(s-0.17)<0.05?blk:sX('#ffffff'); }
+        return {m:wood,gloss:2}; }}));
+      for(const k of [1,-1]) for(let i=0;i<4;i++) push(ellipsoid(add(hc,sc(sd,k*hr*0.98),sc(up,hr*(0.24-i*0.3)),sc(gz,-1.0)),AX,[2.4,1.7,1.7],i%2?wd:wh,{}));
+      push(ellipsoid(fp(-0.8,0,1.04),AX,[1.5,1.7,2.1],wh,{}));
+      const {TAX,tp,Pu}=B; for(const k of [1,-1]){ const e=tp(Pu(1.4,29.4,7.3*k)); push(ellipsoid(e,TAX,[3.2,1.3,2.9],sX('#e8c04a'),{gloss:3})); push(ellipsoid(add(e,sc(TAX[2],0.7*k),sc(TAX[1],-1.3)),TAX,[3.2,1.2,2.9],sX('#b8902e'),{gloss:2,paint:l=>sX(Math.sin(Math.atan2(l[2],l[0])*9)>0?'#e8c04a':'#b8902e')})); } },
+    // the golfer's own face behind a full white beard and moustache, with white brows, rosy cheeks and white hair over the ears
+    santagolfer(push,hc,gz,up,sd,hr,z,B){ const AX=[gz,up,sd], R=[hr,hr*1.04,hr*0.98], fp=headAt(hc,gz,up,sd,R), wh=sX('#f6f4ee'), sh=sX('#dcd8d0');
+      const fluff=l=>({m:wh,dt:Math.sin(l[2]*12)*Math.sin(l[1]*5+l[2]*3)>0.6?-1:0});
+      push(over(hc,AX,R,wh,l=>l[0]>0.1&&Math.abs(l[2])>0.1&&Math.abs(l[2])<0.56&&Math.abs(l[1]-0.42)<0.085,{noCast:1}));
+      push(over(hc,AX,R,sX('#2a1a18'),l=>l[0]>0.1&&inE(l,0.31,0.17,0.1,0.14),{noCast:1}));
+      push(over(hc,AX,R,sX('#f08a8a'),l=>l[0]>0.1&&inE(l,0.54,-0.06,0.15,0.13),{noCast:1}));
+      push(ellipsoid(add(hc,sc(gz,hr*0.46),sc(up,-hr*0.78)),AX,[hr*0.58,hr*0.52,hr*0.76],wh,{paint:fluff}));
+      push(ellipsoid(add(hc,sc(gz,hr*0.72),sc(up,-hr*1.2)),AX,[hr*0.42,hr*0.5,hr*0.5],wh,{paint:fluff}));
+      for(const k of [1,-1]){ push(ellipsoid(add(fp(-0.24,0.24*k,1.03)),AX,[1.1,1.0,2.2],wh,{gloss:1})); push(ellipsoid(add(hc,sc(gz,hr*0.2),sc(up,-hr*0.45),sc(sd,k*hr*0.8)),AX,[hr*0.34,hr*0.5,hr*0.28],wh,{paint:fluff})); }
+      push(ellipsoid(fp(0.0,0,1.0),AX,[1.2,1.0,1.1],'skin',{dt:1,gloss:1})); } };
 
+  /* THE HAIRLINE, one for the menu golfer and the course golfer: how high up the head the hair starts, for a point of the head
+     (ahead, up, side). Above the brows in front, down in front of the ears, down to the nape behind. */
+  function hairline(l){ const f=l[0];
+    if(Math.abs(l[2])>0.78&&f>-0.15&&f<0.32) return -0.34;                                           // sideburns, in front of the ear
+    return f>=0?-0.12+0.56*Math.pow(Math.min(1,f/0.85),1.3):-0.12-0.62*Math.min(1,-f/0.9); }
+  // the course golfer's: the same line from the ears forward, and all of the back of the head. The camera looks down on him, so
+  // hair cut straight across the top of the head there read as a bald brow. In front it is a touch higher than the menu's, which leaves
+  // one cell of forehead over the eyes when he is seen from above, and the strap of an eyepatch in sight at the temples. The afro stands
+  // so far out from the head that it starts higher still, as the menu's does
+  const courseLine=k=>l=>l[0]>=0?l[1]>hairline(l)+k*Math.min(1,l[0]/0.2):!(l[0]>-0.3&&l[1]<-0.3), courseHair=courseLine(0.16), courseAfro=courseLine(0.26);
+  // a pumpkin's leaves and a scarecrow's straw are not hair and have no hairline: they stay on the back of the head, off the face
+  const OWN_HEAD={ pumpkinhead:1, scarecrow:1 };
   /* THE MENU GOLFER'S HAIR, seen from the front. It covers the top of the head down to a hairline: the forehead
      at the front, the temples above the ears at the sides (with short sideburns), the nape at the back. Under a cap
      or a closed hat only what is below the hat band shows. Each style is that base plus its own shape. */
   function profileHair(M,style,under,cap){ const {hc,look,hup,Lf,hr}=M, out=[], AXh=[look,hup,Lf];
-    const thr=(l)=>{ const f=l[0];   // the hairline's height on the head, as the local up coordinate
-      if(Math.abs(l[2])>0.78&&f>-0.15&&f<0.32) return -0.34;                                           // sideburns, in front of the ear
-      return f>=0?-0.12+0.56*Math.pow(Math.min(1,f/0.85),1.3):-0.12-0.62*Math.min(1,-f/0.9); };
-    const capTop=under?0.24:9;
+    const thr=hairline;
+    const capTop=under?(M.hairUp||0.24):9;
     const base=(R,c,o)=>out.push(ellipsoid(c||hc,AXh,R,'hair',Object.assign({gloss:1,bias:-.08,cut:l=>l[1]>thr(l)&&l[1]<capTop},o||{})));
     const S=hr;
     // CURLS: one head of hair with the curls carved into it, so they run into each other as hair does. Each curl is
@@ -457,13 +608,14 @@
       out.push(field(c,Math.max(...R)+amp+1,p=>{ const q=sub(p,c), l=loc(p);
           return Math.max(sdE(p,c,AXh,R)-wave(q),(thr(l)+lo-l[1])*R[1]); },'hair',
         {gloss:1,bias:-.08,mf:p=>{ const d=wave(sub(p,c)); return ['hair',d<amp2?-1:d>amp*0.9?1:0]; }})); };
-    if(style==='afro'){ if(under) base([S*1.13,S*1.1,S*1.15]); else curls([S*1.26,S*1.22,S*1.3],add(hc,sc(hup,1.4)),7,1.3,-0.08); }
+    if(style==='afro'){ if(under){ base([S*1.13,S*1.1,S*1.15],null,{cut:l=>l[1]>thr(l)&&l[1]<Math.min(capTop,0.24)}); if(capTop>0.24) base([S*1.045,S*1.07,S*1.045],null,{cut:l=>l[1]>0.2&&l[1]>thr(l)&&l[1]<capTop}); }   // pressed flat where it runs up inside the hat
+      else curls([S*1.26,S*1.22,S*1.3],add(hc,sc(hup,1.4)),7,1.3,-0.08); }
     else if(style==='buzz') base([S*1.025,S*1.065,S*1.022],null,{dt:-1});
     else if(style==='mohawk'){ if(!under){ base([S*1.03,S*1.065,S*1.03],null,{dt:-1,cut:l=>l[1]>thr(l)+0.05&&Math.abs(l[2])<0.2});
         out.push(ellipsoid(add(hc,sc(hup,hr*0.98),sc(look,-0.2)),AXh,[hr*1.0,4.4,1.75],'hair',{gloss:1,cut:l=>l[1]>-0.55})); } else base([S*1.025,S*1.065,S*1.022],null,{dt:-1}); }
     else if(style==='curly'&&!under) curls([S*1.04,S*1.07,S*1.04],hc,6,1.5,0);
     else { const vol=style==='curly'?1.08:1.045; base([S*vol,S*(vol+0.025),S*vol]);
-      if(style==='swoop'&&!under) out.push(ellipsoid(add(hc,sc(look,hr*0.55),sc(hup,hr*0.74),sc(Lf,hr*0.2)),AXh,[hr*0.6,hr*0.32,hr*0.72],'hair',{gloss:1,bias:-.05}));
+      if(style==='swoop'&&!under) out.push(ellipsoid(add(hc,sc(look,hr*(M.ringOn?0.2:0.55)),sc(hup,hr*(M.ringOn?0.88:0.74)),sc(Lf,hr*0.2)),AXh,[hr*0.6,hr*0.32,hr*0.72],'hair',{gloss:1,bias:-.05}));
       if(style==='spiky'&&!under) for(let i=0;i<7;i++){ const a=(i/7)*2*Math.PI, d=norm(add(sc(hup,1),sc(look,0.5*Math.cos(a)),sc(Lf,0.5*Math.sin(a))));
         out.push(ellipsoid(add(hc,sc(d,hr*1.0)),[d,norm(cross(d,Lf)),norm(cross(d,cross(d,Lf)))],[2.6,1.1,1.1],'hair',{gloss:1})); }
       if(style==='topknot'&&!under) out.push(ellipsoid(add(hc,sc(look,-hr*0.35),sc(hup,hr*1.02)),AXh,[2.7,2.5,2.7],'hair',{gloss:1}));
@@ -472,18 +624,23 @@
       if(style==='mullet') out.push(capsule(add(hc,sc(look,-hr*0.8),sc(hup,hr*0.05)),add(hc,sc(look,-hr*0.9),sc(hup,-hr*0.95)),hr*0.55,'hair',{gloss:1}));
       if(style==='ponytail') out.push(capsule(add(hc,sc(look,-hr*1.05),sc(hup,hr*(cap?0.05:0.4))),add(hc,sc(look,-hr*1.3),sc(hup,-hr*0.85)),2.1,'hair',{gloss:1})); }
     return out; }
-  function hairHat(M,L,closedHat){ const {hc,look,hup,Lf,hr,F,U}=M; const out=[];
+  function hairHat(M,L,closedHat,HM){ const {hc,look,hup,Lf,hr,F,U}=M, hl=HM.look, hh=HM.hup;   // HM is the head the cap or visor is worn on
+    const out=[];
     const style=L.hairStyle||'short', capOn=L.cap!==false, hatStyle=capOn?(L.hatStyle||'cap'):'';
     const visor=hatStyle==='visor', cap=capOn&&!visor, under=cap||closedHat;
     const big=under?Math.min(1.06,style==='afro'?1.06:1.03):style==='afro'?1.32:style==='curly'?1.08:style==='buzz'?1.055:1.03;
     if(MO){ if(!M.noHair) out.push(...profileHair(M,style,under,!!capOn&&!visor)); }
-    else {
-    out.push(ellipsoid(hc,[look,hup,Lf],[hr*big,hr*big*1.02,hr*big],'hair',{gloss:1,bias:-.08,cut:l=>l[0]<0.22+(under?0:0.15)&&(under?l[1]<0.1:true)&&!(l[0]>-0.3&&l[1]<-0.3)}));
-    if(style==='long'||style==='mullet') out.push(capsule(add(hc,sc(F,-hr*0.75),sc(U,hr*0.1)),add(hc,sc(F,-hr*0.95),sc(U,-hr*(style==='long'?1.35:0.85))),hr*(style==='long'?0.7:0.55),'hair',{gloss:1}));
-    if(style==='ponytail') out.push(capsule(add(hc,sc(F,-hr*1.12),sc(U,hr*0.45)),add(hc,sc(F,-hr*1.3),sc(U,-hr*0.8)),2.2,'hair',{gloss:1}));
-    if(style==='topknot'&&!under) out.push(ellipsoid(add(hc,sc(F,-hr*0.4),sc(U,hr*0.95)),[F,U,Lf],[2.8,2.6,2.8],'hair',{gloss:1}));
+    else if(!M.noHair){   // a body skin with a head of its own has no hair
+    const B=!under&&M.brow||M, own=!under&&OWN_HEAD[L.body];   // Santa's face is turned up to the camera, and his hairline with it
+    const shaved=style==='mohawk'&&!under;   // the sides of a mohawk are shaved, as in the menus
+    out.push(ellipsoid(hc,[B.look,B.hup,Lf],[hr*big,hr*big*1.02,hr*big],'hair',{gloss:1,bias:-.08,cut:own?l=>l[0]<0.37&&!(l[0]>-0.3&&l[1]<-0.3):under?l=>l[0]<0.22&&l[1]<0.1&&!(l[0]>-0.3&&l[1]<-0.3):shaved?l=>Math.abs(l[2])<0.2&&courseHair(l):style==='afro'?courseAfro:courseHair}));
+    const hang=M.hairHang||0;   // under a hat, hair that hangs behind starts lower, or it stands up through the brim or over the back of the crown
+    if(hang>5){ if(style==='long') out.push(capsule(add(hc,sc(F,-hr*0.6),sc(U,-hr*1.5)),add(hc,sc(F,-hr*0.75),sc(U,-hr*1.62)),hr*0.48,'hair',{gloss:1})); }   // under a hood only the ends of long hair show
+    else { if(style==='long'||style==='mullet') out.push(capsule(add(hc,sc(F,-hr*0.75),sc(U,hr*(0.1-hang))),add(hc,sc(F,-hr*0.95),sc(U,-hr*(style==='long'?1.35:0.85))),hr*(style==='long'?0.7:0.55),'hair',{gloss:1}));
+    if(style==='ponytail') out.push(capsule(add(hc,sc(F,-hr*1.12),sc(U,hr*(0.45-hang))),add(hc,sc(F,-hr*1.3),sc(U,-hr*0.8)),2.2,'hair',{gloss:1})); }
+    if(style==='topknot'&&!under) out.push(ellipsoid(M.ringOn?add(hc,sc(look,-hr*0.12),sc(hup,hr*1.1)):add(hc,sc(F,-hr*0.4),sc(U,hr*0.95)),[F,U,Lf],[2.8,2.6,2.8],'hair',{gloss:1}));
     if(style==='mohawk'&&!under) out.push(ellipsoid(add(hc,sc(hup,hr*0.9)),[look,hup,Lf],[hr*0.9,2.6,1.6],'hair',{gloss:1}));
-    if(style==='swoop'&&!under) out.push(ellipsoid(add(hc,sc(look,hr*0.55),sc(hup,hr*0.72),sc(Lf,hr*0.22)),[look,hup,Lf],[hr*0.62,hr*0.34,hr*0.7],'hair',{gloss:1,bias:-.05}));
+    if(style==='swoop'&&!under) out.push(ellipsoid(add(hc,sc(look,hr*(M.ringOn?0.2:0.55)),sc(hup,hr*(M.ringOn?0.86:0.72)),sc(Lf,hr*0.22)),[look,hup,Lf],[hr*0.62,hr*0.34,hr*0.7],'hair',{gloss:1,bias:-.05}));
     if(style==='spiky'&&!under) for(let i=0;i<7;i++){ const a=(i/7)*2*Math.PI, d=norm(add(sc(hup,1),sc(look,0.55*Math.cos(a)),sc(Lf,0.55*Math.sin(a))));
       out.push(ellipsoid(add(hc,sc(d,hr*1.0)),[d,norm(cross(d,Lf)),norm(cross(d,cross(d,Lf)))],[2.6,1.1,1.1],'hair',{gloss:1})); }
     }
@@ -491,20 +648,21 @@
     // THE MENU CAP: a six panel crown that comes down over the hair at the temples and the back, its seams sewn in,
     // and a pre-curved brim that pitches down and bends down at its sides, as a real golf cap's does. One piece
     // (field) so it reads as a brim from the front, its underside a shade darker.
-    if(cap&&MO) out.push(...capParts(M,style==='afro'?1.19:1.07,{}));
-    else if(cap){ out.push(ellipsoid(add(hc,sc(hup,hr*0.18+lift)),[look,hup,Lf],[hr*1.06,hr*0.95,hr*1.06],'hat',{cut:l=>l[1]>-0.12}));
-      out.push(MO?ellipsoid(add(hc,sc(look,hr*0.98),sc(hup,hr*0.0+lift)),[look,hup,Lf],[hr*1.0,0.85,hr*1.0],'hat',{dt:-1,cut:l=>l[0]>-0.2})
-        :ellipsoid(add(hc,sc(look,hr*0.95),sc(hup,hr*0.02+lift)),[look,hup,Lf],[hr*0.75,0.75,hr*0.82],'hat',{dt:-1,cut:l=>l[0]>-0.15}));
-      out.push(ellipsoid(add(hc,sc(hup,hr*1.1+lift)),[look,hup,Lf],[1.1,0.8,1.1],'hatbtn'));
-      if(MO){ const pc=add(hc,sc(look,hr*0.93),sc(hup,hr*0.52+lift));
-        out.push(ellipsoid(pc,[look,hup,Lf],[0.62,2.5,2.7],'patch',{t:2,cut:l=>Math.abs(l[1])<0.7&&Math.abs(l[2])<0.7}));
-        out.push(ellipsoid(add(pc,sc(look,0.2)),[look,hup,Lf],[0.5,0.62,1.05],'patchmark',{t:2,noCast:1})); }
-      else out.push(ellipsoid(add(hc,sc(look,hr*0.95),sc(hup,hr*0.48)),[look,hup,Lf],[0.6,1.5,2.0],'patch',{t:2})); }
+    if(cap&&MO) out.push(...capParts(HM,style==='afro'?1.19:1.07,{}));
+    else if(cap){ out.push(ellipsoid(add(hc,sc(hh,hr*0.18+lift)),[hl,hh,Lf],[hr*1.06,hr*0.95,hr*1.06],'hat',{cut:l=>l[1]>-0.12}));
+      out.push(MO?ellipsoid(add(hc,sc(hl,hr*0.98),sc(hh,hr*0.0+lift)),[hl,hh,Lf],[hr*1.0,0.85,hr*1.0],'hat',{dt:-1,cut:l=>l[0]>-0.2})
+        :ellipsoid(add(hc,sc(hl,hr*0.95),sc(hh,hr*0.02+lift)),[hl,hh,Lf],[hr*0.75,0.75,hr*0.82],'hat',{dt:-1,cut:l=>l[0]>-0.15}));
+      out.push(ellipsoid(add(hc,sc(hh,hr*1.1+lift)),[hl,hh,Lf],[1.1,0.8,1.1],'hatbtn'));
+      if(MO){ const pc=add(hc,sc(hl,hr*0.93),sc(hh,hr*0.52+lift));
+        out.push(ellipsoid(pc,[hl,hh,Lf],[0.62,2.5,2.7],'patch',{t:2,cut:l=>Math.abs(l[1])<0.7&&Math.abs(l[2])<0.7}));
+        out.push(ellipsoid(add(pc,sc(hl,0.2)),[hl,hh,Lf],[0.5,0.62,1.05],'patchmark',{t:2,noCast:1})); }
+      else out.push(ellipsoid(add(hc,sc(hl,hr*0.95),sc(hh,hr*0.48)),[hl,hh,Lf],[0.6,1.5,2.0],'patch',{t:2})); }
     if(visor&&MO){ const R=(style==='afro'?1.48:style==='curly'?1.25:1.1)*hr;   // the band sits outside the hair, the brim like the cap's
-      out.push(ellipsoid(add(hc,sc(hup,hr*0.28)),[look,hup,Lf],[R,1.35,R],'hat',{gloss:1}));
-      out.push(ellipsoid(add(hc,sc(look,R*0.93),sc(hup,hr*0.24)),[look,hup,Lf],[hr*0.95,0.8,hr*0.95],'hat',{dt:-1,cut:l=>l[0]>-0.15})); }
-    else if(visor){ out.push(ellipsoid(add(hc,sc(hup,hr*0.3)),[look,hup,Lf],[hr*1.04,1.1,hr*1.04],'hat'));
-      out.push(ellipsoid(add(hc,sc(look,hr*0.95),sc(hup,hr*0.2)),[look,hup,Lf],[hr*0.75,0.75,hr*0.82],'hat',{dt:-1,cut:l=>l[0]>-0.15})); }
+      out.push(ellipsoid(add(hc,sc(hh,hr*0.28)),[hl,hh,Lf],[R,1.35,R],'hat',{gloss:1,cut:l=>MO.only!=='hat'||Math.hypot(l[0],l[2])>0.86}));   // open in its tile, where no head fills it
+      out.push(ellipsoid(add(hc,sc(hl,R*0.93),sc(hh,hr*0.24)),[hl,hh,Lf],[hr*0.95,0.8,hr*0.95],'hat',{dt:-1,cut:l=>l[0]>-0.15&&(MO.only!=='hat'||Math.hypot(l[0]*hr*0.95+R*0.93,l[2]*hr*0.95)>R*0.86)})); }
+    else if(visor){ const R=(style==='afro'?1.42:style==='curly'?1.18:1.14)*hr;   // outside the hair here too, and a band tall enough to see
+      out.push(ellipsoid(add(hc,sc(hh,hr*0.3)),[hl,hh,Lf],[R,1.9,R],'hat',{cut:l=>Math.abs(l[1])<0.62}));
+      out.push(ellipsoid(add(hc,sc(hl,R*0.93),sc(hh,hr*0.2)),[hl,hh,Lf],[hr*0.75,0.75,hr*0.82],'hat',{dt:-1,cut:l=>l[0]>-0.15})); }
     return out; }
 
   // ---------------------------------------------------------------------------------------------------
@@ -517,7 +675,7 @@
   // The art rides with the head, so a hat tips when the golfer looks down at the ball.
   const HAT3D={ halo:{ring:1}, headphones:{flat:1,T:2.3}, antlers:{flat:1,T:1.0}, horns:{flat:1,T:1.5},
     pirate:{dz:.42}, grad:{sq:1}, turkey:{fF:-3.2}, laurel:{wrapAll:1,w:1.7,snug:1}, crown:{wrapAll:1,w:1.25,dy:-2,snug:1},
-    headband:{wrapAll:1,w:1.3}, pphallowscrown:{wrapAll:1,w:1.25,dy:-2,snug:1}, ppvisor:{wrapAll:1,w:1.3}, pptricorn:{dz:.6},
+    headband:{wrapAll:1,w:1.3,thin:1.3}, pphallowscrown:{wrapAll:1,w:1.25,dy:-2,snug:1}, ppvisor:{wrapAll:1,w:1.3}, pptricorn:{dz:.6},
     // Season 3: the earmuffs are a band and two muffs like the headphones, the wreath wraps like the laurel, the sparkler crown like the crown
     earmuffs:{flat:1,T:2.3}, holly:{wrapAll:1,w:1.7,snug:1}, sparkler:{wrapAll:1,w:1.25,dy:-2,snug:1} };
   function roleFor(ch,pal,P,lens){
@@ -544,7 +702,7 @@
       let both=false; if(mx>=0) both=mn+dx<CX&&mx+dx>=CX;
       let w=0; if(mx>=0){ let e=mn; while(at(e+1,y)) e++; w=(e-mn+1)*k; }
       rows.push(mx<0?null:{core:c0>=0?[a+dx,b+dx]:null, Rc:c0>=0?Math.max(CX-(a+dx),b+dx+1-CX)*k:0,
-        Rout:Math.max(CX-(mn+dx),mx+dx+1-CX)*k, w:Math.max(cfg.w||1.2,Math.min(w,3*k)), left:grid[y][mn], right:grid[y][mx],both}); }
+        Rout:Math.max(CX-(mn+dx),mx+dx+1-CX)*k, w:Math.max(cfg.w||1.2,Math.min(w,(M.wideHair&&cfg.thin||3)*k)), left:grid[y][mn], right:grid[y][mx],both}); }
     const rowAt=my=>rows[my-dy]||null, Rc=my=>{ const r=rowAt(my); return r&&r.core?r.Rc:0; };
     const T=cfg.T||1.4, fF=cfg.fF||0, sh=cfg.decal;
     const headR=u=>hr*0.98*Math.sqrt(Math.max(0,1-(u/(hr*1.04))*(u/(hr*1.04)))), fit=(R,u)=>{ const hR=headR(u); return R>=hR*0.6?Math.max(R,hR*(M.hairK||1.03)+(cfg.snug?0.25:0.6)):R; };
@@ -600,6 +758,18 @@
       const ln=h.n, n=norm(add(sc(P.l,ln[0]),sc(P.h,ln[1]),sc(P.g,ln[2])));
       return {D:b,n,m:h.r.m,dt:h.r.dt||0,gloss:h.r.gloss!=null?h.r.gloss:1}; }
     return null; }
+  // THE CLUBHOUSE VISOR on the course: a cream band round the head edged in gold, nothing over the top, and a peak out in front, cream
+  // with a green edge, under the gold and green crest. The menus keep the art's own band.
+  const COURSE_HAT={ ppvisor(M,P){ const {hr}=M, H=hr, X=h=>'x:'+h, Ri=H*(M.hairK||1.03)+0.5, y0=H*0.14, y1=H*0.42, cream=X(P.A), gold=X(P.G), grn=X(P.N);
+    const ring=(a,b,r,m,gap)=>({m,b:[0,(a+b)/2,0,r+3],d:L=>rbox(Math.abs(L.r-r+gap)-gap-0.62,Math.abs(L.y-(a+b)/2)-(b-a)/2,0.3)});
+    const peak=(R,t,m,y)=>({m,b:[0,y0,0,R*1.45],d:L=>{ const c=H*0.62, r=Math.hypot(L.a-c,L.s*0.9), u=clamp01((L.a-Ri)/(H*0.7)); return Math.max(rbox(r-(R-c),Math.abs(L.y-y+u*H*0.16)-t/2,t/2),Ri*0.94-L.r,H*0.5-L.a); }});
+    return [hatSolid(M,[ring(y0,y1,Ri,cream,M.wideHair?1.5:0),ring(y1-0.1,y1+0.7,Ri+0.1,gold,0),peak(H*1.6,0.9,cream,y0+0.35),peak(H*1.72,0.8,grn,y0-0.1),
+      HP.box(Ri+0.6,H*0.36,0,0.6,1.7,2.1,0.3,gold,{}),HP.box(Ri+1.0,H*0.36,0,0.5,1.0,1.1,0.2,grn,{})],{tilt:0,R:H*2.1,cy:H*0.3})]; },
+    // THE LAUREL on the course: two sprays of gold leaves close round the hair, tips up and back, meeting behind and open at the front
+    laurel(M,P,c){ const {hc,look,hup,Lf,hr}=M, out=[], g=[c[0]||'x:#f2c94c',c[1]||'x:#b7862c'], R=hr*(M.hairK||1.03);
+      for(const sd of [1,-1]) for(let i=0;i<8;i++){ const a=(0.5+i*0.36)*sd, d=add(sc(look,Math.cos(a)),sc(Lf,Math.sin(a))), t=sc(norm(cross(hup,d)),-sd), ax=norm(add(sc(t,-1),sc(hup,0.75)));
+        out.push(ellipsoid(add(hc,sc(hup,hr*0.3),sc(d,R)),[ax,norm(cross(d,ax)),d],[2.1,1.05,0.95],g[i%2],{gloss:2})); }
+      return out; } };
   function haloParts(M,pal){ const {hc,look,hup,Lf,hr}=M, c=add(hc,sc(hup,hr*1.32)), out=[], N=18, R=hr*0.82;
     for(let i=0;i<N;i++){ const a=i/N*2*Math.PI, b=(i+1)/N*2*Math.PI, p=t=>add(c,sc(look,R*Math.cos(t)),sc(Lf,R*Math.sin(t)));
       out.push(capsule(p(a),p(b),0.85,'x:'+(i%3?pal['4']:pal['6']),{gloss:3})); } return out; }
@@ -1412,8 +1582,9 @@
     const temples=(fr,y0,r)=>{ for(const sd of [1,-1]){ let prev=add(face(y0,sd*(EH+ewSize(t)[1]*0.95),OFF*0.8));
         for(const a of [62,80,96]){ const ra=a*D2R, q=add(hc,sc(lk,Math.cos(ra)*hr*1.06),sc(Lf,sd*Math.sin(ra)*hr*1.06),sc(hup,y0-0.25*(a-62)/34));
           out.push(capsule(prev,q,r||(metal?0.26:0.42),fr,{gloss:2,noCast:1})); prev=q; } } };
+    // drawn alone for its tile a strap is a band, not a disc
     const strap=(m,v,w,tilt)=>{ const up=tilt?norm(add(hup,sc(Lf,tilt))):hup, side=norm(cross(up,lk)), fw2=norm(cross(side,up));
-      out.push(ellipsoid(add(hc,sc(up,v)),[fw2,up,side],[hr*1.07,w,hr*1.07],m,{noCast:1,cut:l=>l[0]<0.8})); };
+      out.push(ellipsoid(add(hc,sc(up,v)),[fw2,up,side],[hr*1.07,w,hr*1.07],m,{noCast:1,cut:l=>l[0]<0.8&&(MO.only!=='ew'||Math.hypot(l[0],l[2])>0.9)})); };
     // ONE SHIELD round the face: a shell at the face's radius, cut to a band across the eyes, notched over the nose
     const shield=(lens,frame,top,bot,span)=>{ const C=add(hc,sc(hup,EV)), R=hr+0.85;
       out.push(field(add(C,sc(lk,R*0.7)),R*1.2,p=>{ const q=sub(p,C), a=dot(q,lk), y=dot(q,hup), sd=dot(q,Lf), th=Math.atan2(sd,a), rr=Math.hypot(a,sd);
@@ -1568,6 +1739,13 @@
       for(let i=1;i<ds.length;i++) if(ds[i]<ds[b]) b=i; const pc=pieces[b]; if(pc.tex){ const t=pc.tex(L); return [t[0]||pc.m,t[1]||0]; } return [pc.m,pc.dt||0]; }}); }
   // how wide the hair under a closed hat is, so the hat goes over it
   const hairR=M=>M.hr*(M.hairStyle==='afro'?1.17:1.07);
+  // the inside of a crown: its own cloth just over the top of the head, so a crease, a dent or a narrow crown never lets the scalp through
+  const headTop=(M,m,tex,lo)=>HP.egg(0,0,0,M.hr*1.04,M.hr*1.08,M.hr*1.04,m,{tex,cut:L=>M.hr*(lo||0.36)-L.y});
+  // the Straw Boater and the Floppy Hat on the course: the menu's crown, ribbon and brim, the ribbon deep enough to see from above
+  // and the weave in broken rings, since at one cell a unit the menu's weave is a checkerboard
+  const courseStraw=(M,st,rib,d)=>{ const H=M.hr, rh=hairR(M), weave=L=>[st,Math.floor(L.r*0.55)%2&&Math.sin(L.th*7+L.r)>-0.2?-1:0], y1=H*d.y1, r1=rh*d.top;
+    return [hatSolid(M,[HP.crown(H*0.28,y1,rh,r1,st,{rr:d.rr,tex:weave}), HP.crown(H*0.28,y1,rh,r1,rib,{rr:d.rr,grow:0.5,clip:[H*0.3,H*0.74]}), headTop(M,st),
+      HP.brim(H*0.3,H*d.R,0.8,st,{r0:rh,tex:weave,curl:d.curl})],{tilt:0.12,R:H*2.2})]; };
   const HAT_MODEL={
     // a great helm that closes over the whole head: a visor slit at the eyes, breaths below it, a ridge down the
     // front, a rolled rim and a red plume
@@ -1636,6 +1814,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.22,rh,H*0.86,felt,{rr:1.4,sq:1.16,dent:H*0.34,pinch:0.32}),
         HP.crown(H*0.28,H*1.22,rh,H*0.86,band,{rr:1.4,sq:1.16,grow:0.25,clip:[H*0.3,H*0.5]}),
+        headTop(M,felt),
         HP.brim(H*0.3,H*1.95,1.0,felt,{r0:rh,lip:1.8,curl:(L,u)=>{ const sn=L.s/(L.r||1); return H*0.62*u*u*sn*sn-H*0.12*u*(1-sn*sn); }})],
         {tilt:0.12,R:H*2.5}) ]; },
     // a sombrero: a tall peaked crown and a huge brim, flat out to a lip rolled up at its edge, braided trim
@@ -1670,6 +1849,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.2,rh,H*0.88,felt,{rr:1.3,sq:1.12,dent:H*0.3,pinch:0.38}),
         HP.crown(H*0.28,H*1.2,rh,H*0.88,band,{rr:1.3,sq:1.12,grow:0.28,clip:[H*0.3,H*0.56]}),
+        headTop(M,felt),
         HP.brim(H*0.3,H*1.58,0.9,felt,{r0:rh,curl:(L,u)=>{ const cs=L.a/(L.r||1); return u*(cs>0?-H*0.26*cs:H*0.3*-cs)+H*0.08*u*u; }})],
         {tilt:0.1,R:H*2.0}) ]; },
     // a top hat: a tall cylinder flaring a touch at the top, a band, a brim rolled up at the sides
@@ -1681,9 +1861,10 @@
         {tilt:0.08,R:H*2.4,cy:H*1.1,gloss:2}) ]; },
     // a straw boater: a flat topped cylinder, a ribbon, a flat brim, all woven
     straw(M,c){ const H=M.hr, rh=hairR(M), st=cx(c,1,'#f2e3b0'), rib=cx(c,2,'#2a4d8f');
+      if(!MO) return courseStraw(M,st,rib,{y1:1.12,top:0.98,rr:0.6,R:1.62});
       return [hatSolid(M,[
-        HP.crown(H*0.28,H*0.98,rh,rh*0.98,st,{rr:0.4,tex:TEX.straw(st)}),
-        HP.crown(H*0.28,H*0.98,rh,rh*0.98,rib,{rr:0.4,grow:0.25,clip:[H*0.3,H*0.58]}),
+        HP.crown(H*0.28,H*1.12,rh,rh*0.98,st,{rr:0.4,tex:TEX.straw(st)}),
+        HP.crown(H*0.28,H*1.12,rh,rh*0.98,rib,{rr:0.4,grow:0.25,clip:[H*0.3,H*0.58]}),
         HP.brim(H*0.3,H*1.65,0.75,st,{r0:rh,tex:TEX.straw(st)})],
         {tilt:0.12,R:H*2.0}) ]; },
     // a pilgrim's capotain: a tall tapered flat topped crown, a band with a square gold buckle, a flat brim
@@ -1719,11 +1900,11 @@
         HP.brim(H*0.3,H*1.8,0.8,felt,{r0:rh,curl:(L,u)=>-H*0.2*u*u,tex:TEX.stars(felt,star)})],
         {tilt:0.1,R:H*2.8,cy:H*1.2}) ]; },
     // a party hat: a striped cone on top of the head with a pompom
-    party(M,c){ const H=M.hr, y=cx(c,0,'#f2c53d'), w=cx(c,1,'#e8e8e8'), b=cx(c,2,'#3a9bd9'), pk=cx(c,3,'#ec5aa8');
+    party(M,c){ const H=M.hr, y=cx(c,0,'#f2c53d'), w=cx(c,1,'#e8e8e8'), b=cx(c,2,'#3a9bd9'), pk=cx(c,3,'#ec5aa8'), up=H*({afro:0.5,curly:0.14,swoop:0.14,spiky:0.1}[M.hairStyle]||0);   // on big hair it sits on the hair, not down in it
       return [hatSolid(M,[
-        HP.crown(H*0.6,H*2.3,H*0.8,H*0.05,y,{rr:0.3,tex:L=>{ const v=((Math.floor((L.th/Math.PI*3+L.y*0.35)%3)+3)%3); return [[y,b,pk][v],0]; }}),
-        HP.ball(0,H*2.33,0,1.8,w,{k:0.5})],
-        {tilt:-0.15,R:H*2.0,cy:H*1.4}) ]; },
+        HP.crown(H*0.6+up,H*2.3+up,H*0.8,H*0.05,y,{rr:0.3,tex:L=>{ const v=((Math.floor((L.th/Math.PI*3+L.y*0.35)%3)+3)%3); return [[y,b,pk][v],0]; }}),
+        HP.ball(0,H*2.33+up,0,1.8,w,{k:0.5})],
+        {tilt:-0.15,R:H*2.0,cy:H*1.4+up}) ]; },
     // an elf's hat: a soft cone flopping back to a bell, over a folded cuff cut in points
     elf(M,c){ const H=M.hr, rh=hairR(M), gr=cx(c,0,'#39b56b'), cuff=cx(c,2,'#f2ecd6');
       return [hatSolid(M,[
@@ -1760,6 +1941,7 @@
     beret(M,c){ const H=M.hr, rh=hairR(M), wool=cx(c,0,'#d23a34'), dk=cx(c,1,'#1a1a1f');
       return [hatSolid(M,[
         HP.egg(-H*0.05,H*0.78,H*0.2,H*1.28,H*0.32,H*1.3,wool,{}),
+        HP.egg(0,0,0,rh+0.3,rh+0.3,rh+0.1,wool,{cut:L=>H*0.46-L.y}),   // the cloth from the band up to the crown, so the head never shows between them
         HP.band(H*0.48,rh*0.98,0.75,wool,{k:1.6}),
         HP.stick(0,H*1.05,H*0.2,0,H*1.25,H*0.2,0.45,dk,{})],
         {tilt:0.12,R:H*1.9}) ]; },
@@ -1790,6 +1972,7 @@
     pirate(M,c){ const H=M.hr, rh=hairR(M), felt=cx(c,0,'#30303a'), gold=cx(c,2,'#f2d24a'), bone=cx(c,3,'#e8e8e8');
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.02,rh,H*0.78,felt,{rr:2.2}),
+        headTop(M,felt),
         HP.brim(H*0.3,H*1.62,0.8,felt,{r0:rh*0.98,Rth:th=>0.8+0.2*Math.cos(3*th),curl:(L,u)=>H*0.55*Math.pow(u,1.6),lip:2.2,tex:L=>[L.y>H*0.85-0.7&&L.r>rh*1.05?gold:felt,0]}),
         HP.egg(H*1.35,H*0.72,0,0.5,H*0.16,H*0.14,bone,{})],
         {tilt:0.08,R:H*2.2}) ]; },
@@ -1803,9 +1986,10 @@
         HP.stick(0,H*1.04,H*1.2,0.2,H*0.4,H*1.32,0.55,gold,{k:0.3})],
         {tilt:0.22,R:H*2.1}) ]; },
     // a propeller beanie: a four panel dome with a short peak, a stalk and a two bladed propeller
-    propeller(M,c){ const H=M.hr, rh=hairR(M), cols=[cx(c,0,'#e34b4b'),cx(c,1,'#39b56b'),cx(c,2,'#3a9bd9'),cx(c,4,'#f2c53d')], dk=cx(c,5,'#30303a');
+    propeller(M,c){ const H=M.hr, rh=hairR(M), cols=[cx(c,0,'#e34b4b'),cx(c,1,'#39b56b'),cx(c,2,'#3a9bd9'),cx(c,4,'#f2c53d')], dk=cx(c,5,'#30303a'), panel=L=>[cols[((Math.floor((L.th+Math.PI)/(Math.PI/2))%4)+4)%4],0];
       return [hatSolid(M,[
-        HP.crown(H*0.25,H*1.15,rh,H*0.5,cols[0],{rr:2.6,tex:L=>[cols[((Math.floor((L.th+Math.PI)/(Math.PI/2))%4)+4)%4],0]}),
+        HP.crown(H*0.25,H*1.15,rh,H*0.5,cols[0],{rr:2.6,tex:panel}),
+        headTop(M,cols[0],panel,0.26),
         HP.brim(H*0.28,H*1.45,0.75,cols[2],{r0:H*0.9,Rth:th=>Math.cos(th)>0.5?1:0.5,curl:(L,u)=>-H*0.1*u}),
         HP.stick(0,H*1.1,0,0,H*1.42,0,0.45,dk),
         HP.egg(0,H*1.45,H*0.55,0.6,0.9,H*0.5,cols[3],{}),
@@ -1820,9 +2004,11 @@
         {tilt:0,R:H*1.7,cy:H*0.3,gloss:2}) ]; },
     // a floppy sun hat: a low crown with a ribbon and a wide brim drooping in soft waves
     floppy(M,c){ const H=M.hr, rh=hairR(M), st=cx(c,1,'#f2c53d'), rib=cx(c,2,'#ec5aa8');
+      if(!MO) return courseStraw(M,st,rib,{y1:1.06,top:0.93,rr:1.8,R:1.8,curl:(L,u)=>-H*0.3*u*u*(0.65+0.35*Math.cos(4*L.th))});
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.0,rh,rh*0.95,st,{rr:1.6,tex:TEX.straw(st)}),
         HP.crown(H*0.28,H*1.0,rh,rh*0.95,rib,{rr:1.6,grow:0.25,clip:[H*0.3,H*0.56]}),
+        headTop(M,st,TEX.straw(st)),
         HP.egg(-H*0.3,H*0.44,-rh-0.4,H*0.22,H*0.16,0.5,rib,{}),
         HP.brim(H*0.32,H*2.25,0.8,st,{r0:rh,tex:TEX.straw(st),curl:(L,u)=>-H*0.38*u*u*(0.65+0.35*Math.cos(4*L.th))})],
         {tilt:0.12,R:H*2.6}) ]; },
@@ -1831,6 +2017,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.05,rh,H*0.84,st,{rr:1.2,dent:H*0.18,tex:TEX.straw(st)}),
         HP.crown(H*0.28,H*1.05,rh,H*0.84,band,{rr:1.2,grow:0.25,clip:[H*0.3,H*0.5]}),
+        headTop(M,st,TEX.straw(st)),
         HP.box(rh*0.92+0.2,H*0.78,-H*0.3,0.4,H*0.18,H*0.2,0.1,patch,{rot:0.3}),
         HP.brim(H*0.3,H*1.95,0.8,st,{r0:rh,Rth:th=>1+0.07*Math.sin(9*th)+0.04*Math.sin(23*th),tex:TEX.straw(st),curl:(L,u)=>-H*0.32*u*u*(0.5+0.5*Math.sin(5*L.th+1))})],
         {tilt:0.14,R:H*2.3}) ]; },
@@ -1894,6 +2081,7 @@
       return [hatSolid(M,[
         HP.crown(H*0.28,H*1.18,rh,H*0.86,st,{rr:1.3,sq:1.14,dent:H*0.3,pinch:0.4,tex:TEX.straw(st)}),
         HP.crown(H*0.28,H*1.18,rh,H*0.86,band,{rr:1.3,sq:1.14,grow:0.28,clip:[H*0.3,H*0.52]}),
+        headTop(M,st,TEX.straw(st)),
         HP.brim(H*0.3,H*1.72,0.8,st,{r0:rh,tex:TEX.straw(st),curl:(L,u)=>{ const cs=L.a/(L.r||1); return u*(cs>0?-H*0.3*cs:H*0.22*-cs)+H*0.05*u*u; }})],
         {tilt:0.1,R:H*2.1}) ]; } });   // the Putt Putt tricorn, modelled (and on the course golfer too)
   /* THE ASTRONAUT HELMET (Moon Base): a white dome round the whole head, open at the face so the wearer still reads,
@@ -2065,7 +2253,7 @@
     // the New Year Tiara: a silver band set with ice gems, a gold star standing at the front, a smaller one each side, a
     // silver sparkle at each end (no year on it, so it comes back every New Year)
     nytiara(M){ const {hc,look,hup,Lf,hr}=M, out=[], AXh=[look,hup,Lf], R=hr*1.07, y=hr*0.44, sil=WX('#dfe6f0'), gold=WX('#f6cf52'), lt=WX('#fff3b8');
-      out.push(ellipsoid(add(hc,sc(hup,y)),AXh,[R,1.0,R],sil,{gloss:3,cut:l=>Math.hypot(l[0],l[2])>0.9&&l[0]>-0.45}));
+      out.push(ellipsoid(add(hc,sc(hup,y)),AXh,[R,1.0,R],sil,{gloss:3,cut:l=>Math.hypot(l[0],l[2])>0.9}));   // all the way round, so it shows from behind
       const pt=(x,v)=>add(hc,sc(look,Math.sqrt(Math.max(0,R*R-x*x))+0.25),sc(Lf,x),sc(hup,y+v));
       const star=(c,r)=>{ out.push(ellipsoid(c,AXh,[0.6,r*0.42,r*0.42],gold,{gloss:3}));
         for(let k=0;k<5;k++){ const a=k*2*Math.PI/5, tip=add(c,sc(hup,r*Math.cos(a)),sc(Lf,r*Math.sin(a))); out.push(capsule(c,add(c,sc(sub(tip,c),0.5)),r*0.3,gold,{gloss:3})); out.push(capsule(add(c,sc(sub(tip,c),0.45)),tip,r*0.14,gold,{gloss:3})); }
@@ -2116,7 +2304,8 @@
         {tilt:0.1,R:H*2.2,cy:H*1.0,gloss:1}) ]; } });
   Object.assign(HAT_OVER_HAIR,{penguinhood:1,polarhood:1,snowtopper:1});
   const HAT_COURSE={pptricorn:1, ppastrohelmet:1, ppbronzehelm:1, ppasphodel:1, ppwingcap:1, pphattop:1, ppknighthelm:1, ppthimble:1, ppstrawhat:1, pptam:1, pptopper:1, ppdeerstalker:1, ppbellhood:1, ppgoatskin:1,
-    nytiara:1, starboppers:1, icecrown:1, penguinhood:1, polarhood:1, snowtopper:1};   // a modelled hat that is modelled on the course golfer too
+    nytiara:1, starboppers:1, icecrown:1, penguinhood:1, polarhood:1, snowtopper:1,
+    straw:1, floppy:1};   // a modelled hat that is modelled on the course golfer too
   /* THE WINTER CLASSIC HEADWEAR (2026-12, from the winter concepts). Each is modelled as the real thing with the hat
      kit, keyed by its own id, and drawn on the course golfer too. */
   const WCX=h=>'x:'+h, wcP=(m,b,d,o)=>Object.assign({m,b,d},o||{});
@@ -2144,6 +2333,7 @@
       const roofD=L=>(Math.abs(L.s)+(L.y-ya))*0.7071, sway=L=>0.5*Math.sin(L.s*2.4);
       return [hatSolid(M,[
         HP.crown(H*0.28,H*0.7,rh,rh*0.98,gb,{rr:0.8}),
+        HP.egg(0,0,0,H*1.05,H*1.09,H*1.05,gb,{cut:L=>H*0.5-L.y}),   // the ground the house stands on, over the top of the head
         HP.band(H*0.62,rh*0.96,0.8,ice,{}),
         wcP(gb,[0,(y0+ya)/2,0,10],L=>Math.max(Math.abs(L.a)-ha,Math.abs(L.s)-hs,y0-L.y,roofD(L))-0.2,{}),
         wcP(ice,[0,ya-3,0,11],L=>Math.max(roofD(L)-1.1,-roofD(L)-0.2,Math.abs(L.a)-ha-0.9,(ya-hs-1.4+sway(L))-L.y),{}),
@@ -2169,6 +2359,8 @@
       return out; } });
   Object.assign(HAT_OVER_HAIR,{nutshako:1,gingerhouse:1,treehat:1});
   Object.assign(HAT_COURSE,{nutshako:1,treehat:1,gingerhouse:1,caneband:1,lightswrap:1});
+  // these three wore a different colour on the course (a brown crown, a green one, a white one), so the course wears the menu's own model
+  Object.assign(HAT_COURSE,{fedora:1,safari:1,backwards:1});
   /* THE PUTT PUTT WORLD REWARDS, each modelled as the thing it is and keyed by its own id, so nothing else changes.
      A painted part (o.paint) picks its colour cell by cell from where on it the cell is (its unit coordinates),
      which is how a crack, a scale or a sprinkle follows the surface. Colours are the item's own palette. */
@@ -2366,6 +2558,11 @@
   // On the course a shoe is one rounded block (sc0, axes sax, radii sr) a few cells long: each pair keeps its colours,
   // its band and its signature (the saddle and gold welt, the magma cracks and molten sole, the white claws).
   const CLEAT_COURSE={
+    // the Snow Boots: a tall red boot up the shin, a fur cuff at its top, a light band over the instep and a thick dark tread
+    snowboots(push,sc0,sax,sr,P,ank){ const u=sax[1]; push(ellipsoid(sc0,sax,[sr[0],sr[1]*1.15,sr[2]*1.08],'x:'+P.T,{gloss:2,bias:.1}));
+      push(over(sc0,sax,[sr[0],sr[1]*1.15,sr[2]*1.08],'x:'+P.s,l=>l[1]<-0.22)); push(over(sc0,sax,[sr[0],sr[1]*1.15,sr[2]*1.08],'x:'+P.M,l=>l[0]>0.1&&l[0]<0.42&&l[1]>=-0.4,{noCast:1}));
+      push(capsule(add(ank,sc(u,-0.6)),add(ank,sc(u,3.4)),3.0,'x:'+P.T,{gloss:1}));
+      push(ellipsoid(add(ank,sc(u,5.1)),sax,[3.7,1.5,3.7],'x:'+P.F,{paint:l=>({m:'x:'+P.F,dt:0})})); push(over(add(ank,sc(u,5.1)),sax,[3.7,1.5,3.7],'x:'+P.f,l=>l[1]<-0.1||Math.sin(Math.atan2(l[2],l[0])*6)>0.6,{noCast:1,dt:-1})); },
     ppclubhouse(push,sc0,sax,sr,P){ push(ellipsoid(sc0,sax,sr,'shoe',{gloss:2,bias:.15}));
       push(over(sc0,sax,sr,'x:'+P.C,l=>l[1]<-0.5)); push(over(sc0,sax,sr,'x:'+P.Y,l=>l[1]>=-0.5&&l[1]<-0.28,{gloss:2}));
       push(over(sc0,sax,sr,'x:'+P.M,l=>l[0]>-0.42&&l[0]<0.18&&l[1]>=-0.28,{gloss:1})); },
@@ -2586,9 +2783,45 @@
       const d=norm(sub(p,prev)), sd=norm(cross(d,look)); out.push(ellipsoid(sc(add(p,prev),0.5),[d,sd,norm(cross(d,sd))],[hr*0.09+0.5,w,0.4],X(j>6?(P.F||'#ff9a78'):(P.R||'#e8402e')),{gloss:2}));
       out.push(capsule(prev,p,0.2,X(P.D||'#a02018'),{noCast:1})); prev=p; }
     return out; }
-  // the course golfer's lining under a cone hat, from the brim up: [which of the hat's own colours, from, to] on the head
-  const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]] };
+  // how high up the head the hair runs under a hat that sits high or is cut away behind, so no strip of bare head shows below it
+  const HAIR_UP={ gingerhouse:0.34, pirate:0.6, chef:0.4, propeller:0.3, pptam:0.7, straw:0.6, floppy:0.6, ppstrawhat:0.7, turkey:0.6, grad:0.6, pphattop:0.6, pptopper:0.6, viking:0.4, ppgoatskin:0.6, nutshako:0.6,
+      treehat:0.6, snowtopper:0.6, ppthimble:0.6, beanie:0.4, harvestbeanie:0.4, tam:0.4, ppwingcap:0.5, ppdeerstalker:0.4, backwards:0.6, fedora:0.6, safari:0.6, knight:0.9, football:0.4 },
+    HAIR_UP_MENU={ propeller:0.14, chef:0.36, pptam:0.7, ppastrohelmet:0.9, ppstrawhat:0.8, turkey:0.7, pphattop:0.6, pptopper:0.6, ppthimble:0.6, beret:0.4 };
+  // the course golfer's lining under a hat that sits on the hair or whose art stops short at the sides, from the brim up: [which of the hat's own colours, from, to]
+  // on the head, and for the party hat's stripes and the propeller beanie's panels from, to across it
+  const HAT_LINING={ santa:[[0,0.3,0.62],[1,0.62,9]], elf:[[0,0.33,0.44],[2,0.44,0.66],[0,0.66,9]],
+    wizard:[[1,0.28,0.46],[0,0.46,9]], witch:[[0,0.3,0.76],[3,0.76,0.87],[0,0.87,9]], beret:[[0,0.12,0.22],[1,0.22,0.33],[0,0.33,0.985],[1,0.985,9]],
+    party:[[0,0.55,0.62],[1,0.62,0.72],[2,0.72,9,-9,-0.13],[0,0.72,9,-0.13,0.34],[3,0.72,9,0.34,9]],
+    chef:[[0,0.12,9]], propeller:[[3,0.11,0.22],[4,0.22,9,-9,-0.34],[1,0.22,9,-0.34,0.11],[2,0.22,9,0.11,0.56],[0,0.22,9,0.56,9]] };
+  /* OPEN HEADGEAR SITS ON THE HAIR (the owner, 2026-12-25: every item shows clearly on every hairstyle). A crown, a wreath, a
+     band or a pair of headphones used to be drawn at the head's own size, so an afro swallowed it, worst from behind. It is
+     drawn on a bigger head instead, one that is k times the size and sits up head radii higher, so the piece keeps its shape and
+     rests on the outline of the hair. The two golfers' afros are not the same size, so each has its own pair: [k, up]. */
+  const SIT={ ring:{course:{afro:[1.16,0.3]},menu:{afro:[1.16,0.44],curly:[1.12,0.06]}},          // perched on the top of the hair
+    brow:{course:{afro:[1.32,0.02]},menu:{afro:[1.4,-0.02],curly:[1.15,0]}},                       // round the hair, at the hairline
+    over:{course:{afro:[1.27,0.04]},menu:{afro:[1.32,0.1],curly:[1.12,0.03]}},                     // from ear to ear over the top
+    top:{course:{afro:[1.05,0.34]},menu:{afro:[1.1,0.4],curly:[1,0.1]}},                           // stood on the top of the hair
+    leaves:{course:{afro:[1.18,0.3]},menu:{afro:[1.34,0.24],curly:[1.2,0.04]}} };                  // a thin wreath, clear of the curls
+  const SITS={ crown:'ring', icecrown:'ring', pphallowscrown:'ring', sparkler:'ring', nytiara:'ring', laurel:'leaves', holly:'ring', ppasphodel:'ring', lightswrap:'ring',
+    headband:'brow', ppvisor:'brow', headphones:'over', earmuffs:'over', caneband:'over', starboppers:'over', halo:'top', antlers:'top', horns:'top' };
+  // a ring round the brow: a quiff and a topknot stand up inside it, not through the front or the back of it
+  const isRing=h=>h==='visor'||SITS[h]==='ring'||SITS[h]==='leaves'||SITS[h]==='brow';
+  // long hair, a mullet and a ponytail hang from under every hat and band. Only a piece that leaves the back of the head clear lets them start higher
+  const hangs=h=>!!h&&SITS[h]!=='over'&&SITS[h]!=='top';
+  // these come lower over the back of the head, so hair starts lower still (9: a hood shut to the collar, only the ends of long hair show)
+  const HOOD={ ppastrohelmet:9, reaperhood:9, penguinhood:9, polarhood:9, trapper:1.1, ppbellhood:1.1, ppbronzehelm:1.1, ppknighthelm:1.1 };
+  /* A HAT IS PUSHED BACK OFF A PAIR OF GLASSES. A low brim hid them, all of them under a sun hat, and the course looks down on the
+     golfer, so there nearly every brim did. With glasses on, a hat is worn tipped back by this many degrees, just enough to show them. */
+  const TIP={ menu:{ flatbrim:5, wizard:5, scarecrow:5, panama:5, witch:5, cowboy:5, safari:8, reaperhood:8, floppy:8, bucket:11 },
+    course:{ cap:20, visor:17, ropecap:5, trucker:5, no1cap:5, flatbrim:24, pphallcap:11, flat:11, tweed:17, ppdeerstalker:11, ppvisor:26, ppwingcap:5, tophat:17, pphattop:5, pptopper:5, snowtopper:17, nutshako:14,
+      pilgrim:8, witch:14, pptricorn:5, panama:14, fedora:24, cowboy:28, bucket:28, straw:32, safari:32, scarecrow:24, ppminer:17, ppexplorer:17, floppy:36, sombrero:40,
+      football:8, knight:5, ppbronzehelm:11, ppknighthelm:14, penguinhood:14, polarhood:14, trapper:36, reaperhood:28 } };
+  function tipHead(M,hat){ const d=(TIP[MO?'menu':'course'][hat]||0)*D2R; if(!d) return M; const c=Math.cos(d), n=Math.sin(d);
+    return Object.assign({},M,{look:add(sc(M.look,c),sc(M.hup,n)),hup:add(sc(M.hup,c),sc(M.look,-n))}); }
+  function sitHead(M,hat,hs){ const t=SITS[hat]&&SIT[SITS[hat]][MO?'menu':'course'][hs]; if(!t) return hs==='buzz'&&!MO&&SITS[hat]?Object.assign({},M,{hairK:1.055}):M;   // the course buzz cut is a touch wider than short hair
+    return Object.assign({},M,{hr:M.hr*t[0],hc:add(M.hc,sc(M.hup,M.hr*t[1])),hairK:1.03,hairStyle:'short',wideHair:1}); }
   function draw(look,aimDeg,kind,poseKey){
+    if(HD_){ setEl(HD_.EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     if(kind==='walk'){ setEl(MO?MO.EL:WALK_EL); try{ return draw0(look,aimDeg,kind,poseKey); } finally{ setEl(26); } }
     return draw0(look,aimDeg,kind,poseKey); }
   function draw0(look,aimDeg,kind,poseKey){
@@ -2604,27 +2837,34 @@
       cleats={main:p.T||p.R||p.D||v[0], acc:p.M||p.W||p.b||p.f||v[1], sole:p.s||p.k||p.p||p.B||'#2a2f38', id:cle, pal:p}; }
     const gear={top, topPal:top?PXG_TOP_PAL[top]:null, leg:legw, legPal:legw?PXG_LEG_PAL[legw]:null, cleats,
       club:PXG_CLUBS[cid]?cid:'driver', clubPal:Object.assign({},PXG_CLUB_PAL[cid]||{})};
-    { gear.lefty=!!look.lefty; gear.fx=look.fx||''; gear.body=look.body||''; gear.bodyPal=(look.body&&typeof BODY_SKINS!=='undefined'&&BODY_SKINS[look.body])||null; const bpal=look.ball&&typeof PXG_BALL_PAL!=='undefined'&&PXG_BALL_PAL[look.ball]; gear.ballC=bpal?(bpal.C||null):null; gear.ballId=bpal&&BALL_PP[look.ball]?look.ball:''; const sh=cleats?cleats.main:av.shoesHex; gear.saddleHex=cleats&&cleats.acc?cleats.acc:(PQ.lum(sh)>0.6?'#2c3a58':mix(sh,'#ffffff',0.55)); }
-    const M=MO?profileModel(aim,gear):model(aim,!!look.lefty,kind,kind==='walk'?walkPose(poseKey):POSES[poseKey],gear);
+    { gear.lefty=!!look.lefty; gear.fx=look.fx||''; gear.bareHead=!capOn; gear.body=look.body||''; gear.bodyPal=(look.body&&typeof BODY_SKINS!=='undefined'&&BODY_SKINS[look.body])||null; const bpal=look.ball&&typeof PXG_BALL_PAL!=='undefined'&&PXG_BALL_PAL[look.ball]; gear.ballC=bpal?(bpal.C||null):null; gear.ballId=bpal&&BALL_PP[look.ball]?look.ball:''; const sh=cleats?cleats.main:av.shoesHex; gear.saddleHex=cleats&&cleats.acc?cleats.acc:(PQ.lum(sh)>0.6?'#2c3a58':mix(sh,'#ffffff',0.55)); }
+    const M=MO?profileModel(aim,gear):model(aim,!!look.lefty,kind,typeof poseKey==='object'?poseKey:kind==='walk'?walkPose(poseKey):POSES[poseKey],gear);
     const P=Object.assign({k:PXG_FIX.k,l:PXG_FIX.l,g:PXG_FIX.g,n:PXG_FIX.n,G:PXG_FIX.G,H:PXG_FIX.H,F:PXG_FIX.F,E:'#20242c',S:'#e8ebf0'},typeof PXG_NOV!=='undefined'?PXG_NOV:{});
     // the menu's modelled cone hats, the beret and Santa's hat go over the hair, as real hats do (the flat art perches them)
     const closed=!!novel&&(!(typeof PXG_HAT_OPEN!=='undefined'&&PXG_HAT_OPEN[novel])||!!(MO&&HAT_MODEL[novel]&&HAT_OVER_HAIR[novel]));
     const hs=look.hairStyle||'short'; M.hairStyle=hs; M.hairK=closed?1.06:hs==='afro'?1.32:hs==='curly'?1.08:1.03;   // a band sits on the hair, not in it
     if(MO&&novel==='knight') M.noHair=true;   // the great helm covers every hair
-    const parts=M.parts.concat(hairHat(M,L,closed));
+    M.hairUp=HAIR_UP_MENU[novel]; const worn=novel||(capOn?(look.hatStyle==='visor'?'visor':'cap'):'');
+    M.hairHang=HOOD[novel]?HOOD[novel]:hangs(worn)?0.7:0; M.ringOn=isRing(worn);   // hairUp is read by the menu golfer's hair only, hairHang by the course golfer's
+    const HM=look.eyewear&&PXG_EYEWEAR&&PXG_EYEWEAR[look.eyewear]?tipHead(closed||!novel?M:sitHead(M,novel,hs),worn):closed?M:sitHead(M,novel,hs), tipped=HM.look!==M.look;
+    if(tipped&&(closed||worn==='cap')) M.hairUp=Math.max(M.hairUp||0,0.75);   // the hair under a tipped hat shows at the front, where the brim was
+    const parts=M.parts.concat(hairHat(M,L,closed,HM));
     if(novel){ const cfg=HAT3D[novel]||{}, pal=PXG_HERITAGE_HAT_PAL[novel]||null;
-      if((MO||HAT_COURSE[novel])&&HAT_MODEL[novel]) parts.push(...HAT_MODEL[novel](M,hatColours(PXG_HATS[novel],pal,P),pal||{}));
-      else if(cfg.ring) parts.push(...haloParts(M,Object.assign({},P,pal||{})));
+      if((MO||HAT_COURSE[novel])&&HAT_MODEL[novel]) { parts.push(...HAT_MODEL[novel](HM,hatColours(PXG_HATS[novel],pal,P),pal||{})); }
+      else if(!MO&&COURSE_HAT[novel]) parts.push(...COURSE_HAT[novel](HM,pal||{},hatColours(PXG_HATS[novel],pal,P)));
+      else if(cfg.ring) parts.push(...haloParts(HM,Object.assign({},P,pal||{})));
       else { const hv=hull(PXG_HATS[novel],ch=>{ if('sjxhi'.indexOf(ch)>=0&&!(pal&&pal[ch])) return null;   // the face and hair under a brim are the model's own
-          return roleFor(ch,pal,P,false); },M,cfg); parts.push(hv);
-        // the Santa and Elf Hats' art has no cloth at some sides, so the hair stood through them: a lining in the hat's own
+          return roleFor(ch,pal,P,false); },HM,cfg); parts.push(hv);
+        // these hats' art has no cloth at some sides, and is no wider than a plain head, so the hair stood through them: a lining in the hat's own
         // colours, just over the hair and under the hat, shows there instead, and a tuft (a swoop, spikes) lies flat under it
-        if(HAT_LINING[novel]){ const {hc,look:g,hup,Lf,hr}=M, k=hr*(Math.max(1.055,M.hairK)+0.03), col=hatColours(PXG_HATS[novel],pal,P);
+        if(HAT_LINING[novel]){ const {hc,look:g,hup,Lf,hr}=HM, k=hr*(Math.max(1.055,M.hairK)+0.03), col=hatColours(PXG_HATS[novel],pal,P);
           for(let i=parts.length-1;i>M.parts.length;i--) if(parts[i].k==='e'&&parts[i].mat==='hair') parts.splice(i,1);   // the first is the head of hair itself
-          for(const [c,lo,hi] of HAT_LINING[novel]) parts.push(ellipsoid(hc,[g,hup,Lf],[k,k*1.02,k],col[c],{gloss:1,cut:l=>l[1]>lo&&l[1]<=hi})); }
+          for(const [c,lo,hi,s0,s1] of HAT_LINING[novel]) parts.push(ellipsoid(hc,[g,hup,Lf],[k,k*1.02,k],col[c],{gloss:1,cut:l=>l[1]>lo&&l[1]<=hi&&(s0==null||(l[2]>s0&&l[2]<=s1))})); }
         // the profile head is a little shorter than the model's, so a closed hat's crown is domed over the top
-        if(closed&&hv.crownRole&&!cfg.flat){ const {hc,look:g,hup,Lf,hr}=M, cut=Math.max(-0.2,hv.brimU/(hr*1.07));
+        if(closed&&hv.crownRole&&!cfg.flat){ const {hc,look:g,hup,Lf,hr}=HM, cut=Math.max(-0.2,hv.brimU/(hr*1.07));
           parts.push(ellipsoid(add(hc,sc(hup,0.3)),[g,hup,Lf],[hr*1.07,hr*1.07,hr*1.06],hv.crownRole.m,{dt:hv.crownRole.dt||0,gloss:1,cut:l=>l[1]>cut})); } } }
+    // the course hair stops low under a closed hat, and a strip of bare head showed between them: the hair runs up under the hat
+    if(!MO&&!M.noHair&&(HAIR_UP[novel]||tipped&&(closed||worn==='cap'))){ const {hc,look:g,hup,Lf,hr}=M, hi=tipped?0.85:HAIR_UP[novel]; parts.push(ellipsoid(hc,[g,hup,Lf],[hr*1.03,hr*1.05,hr*1.03],'hair',{gloss:1,bias:-.08,cut:l=>courseHair(l)&&l[1]>0.05&&l[1]<hi})); }
     const ew=look.eyewear&&PXG_EYEWEAR&&PXG_EYEWEAR[look.eyewear]?look.eyewear:'';
     if(ew){ const map=PXG_EYEWEAR[ew], LENS='EOPQRaefry'; let mn=99,mx=-1,nL=0,nR=0,ly=99; const cnt={};
       for(let y=0;y<map.length;y++){ const row=map[y]; for(let x=0;x<row.length;x++){ const c=row[x]; if(c==='.'||c===' ') continue;
@@ -2635,31 +2875,35 @@
       else if(MO&&EW_SHAPE[ew]){ const e3=eyewear3D(M,ew,map,P); e3.forEach(q=>{ q.o.item='ew'; }); parts.push(...e3); } else {
       // an item with its own eyewear palette (the page's PXG_EW_PAL, the Putt Putt rewards) reads its colours there first
       const ep=typeof PXG_EW_PAL!=='undefined'&&PXG_EW_PAL[ew], EP=ep?Object.assign({},P,ep):P;
-      const dv=hull(map,ch=>roleFor(ch,null,EP,true),M,{decal:1,dx,dy}); parts.push(dv);
+      const FM=M.face?Object.assign({},M,M.face):M;   // a body skin's face is turned up on the course, and its glasses with it
+      const dv=hull(map,ch=>roleFor(ch,null,EP,true),FM,{decal:1,dx,dy}); parts.push(dv);
       const tagEw=MO&&ep?q=>{ q.o=Object.assign({},q.o||{},{item:'ew'}); }:()=>{}; tagEw(dv);   // so its closet tile can draw it alone
       // the arms run back over the ears, which is most of what shows of a pair of glasses from above
       const fr=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], frR=fr&&roleFor(fr,null,EP,true);
-      if(frR&&nL>0&&nR>0&&ew!=='eyeblack'){ const {hc,look:g,hup,Lf,hr}=M, eu=-hr*0.1;
+      if(frR&&nL>0&&nR>0&&ew!=='eyeblack'){ const {hc,look:g,hup,Lf,hr}=FM, eu=-hr*0.1;
         const rr=hr*Math.max(1.08,(M.hairK||1.03)+0.06), on=(f,sd)=>add(hc,sc(norm(add(sc(g,f),sc(Lf,sd*Math.sqrt(1-f*f)))),rr),sc(hup,eu));
         for(const sd of [1,-1]){ const a=on(0.62,sd), b=on(-0.3,sd);
           const cq=capsule(a,b,0.5,frR.m,{gloss:2,noCast:1}); tagEw(cq); parts.push(cq); } } } }
     const ONLY=MO?MO.only:''; if(ONLY){ const hatSet=new Set(parts.slice(M.parts.length));
       for(let i=parts.length-1;i>=0;i--){ const q=parts[i], keep=ONLY==='hat'?(hatSet.has(q)&&q.mat!=='hair'&&q.mat!=='skin'&&!(q.o&&q.o.item==='ew')):ONLY==='ew'?(q.o&&q.o.item==='ew'):ONLY==='club'?(q.o&&q.o.item==='club'):(ONLY==='top'||ONLY==='leg'||ONLY==='shirt'||ONLY==='pants')?(q.o&&q.o.item===ONLY&&q.mat!=='skin'&&q.mat!=='glove'&&q.mat.indexOf('x:#d8b04e')<0):(q.o&&q.o.item==='shoe'&&q.o.side===1); if(!keep) parts.splice(i,1); } }
-    const K=MO?MO.K:1; const s=new PQ.Sprite(GW*K,GH*K);
+    const K=MO?MO.K:HD_?HD_.K:1; const s=new PQ.Sprite(GW*K,GH*K);
     // each part's box on the screen, so a cell only tests the parts that can reach it
     for(const p of parts){ if(p.k==='e'){ const m=Math.max(...p.r); p.bb=[p.c[0]-m,p.c[1]-m,p.c[0]+m,p.c[1]+m]; }
       else if(p.k==='v') p.bb=p.bb2;
       else if(p.k==='f'){ p.bb=p.box?p.box.slice(0,4):[p.c[0]-p.R,p.c[1]-p.R,p.c[0]+p.R,p.c[1]+p.R];
         if(p.o.pts){ const q=p.o.pts.map(cam); p.bb=[Math.min(...q.map(v=>v[0])),Math.min(...q.map(v=>v[1])),Math.max(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))]; } }
-      else p.bb=[Math.min(p.a[0],p.b[0])-p.r,Math.min(p.a[1],p.b[1])-p.r,Math.max(p.a[0],p.b[0])+p.r,Math.max(p.a[1],p.b[1])+p.r]; }
+      else p.bb=[Math.min(p.a[0],p.b[0])-p.r,Math.min(p.a[1],p.b[1])-p.r,Math.max(p.a[0],p.b[0])+p.r,Math.max(p.a[1],p.b[1])+p.r];
+    }
     for(let y=0;y<GH*K;y++){ const Y=(y+.5)/K-OY, row=parts.filter(p=>Y>=p.bb[1]&&Y<=p.bb[3]); if(!row.length) continue;
      for(let x=0;x<GW*K;x++){ const X=(x+.5)/K-OX; let best=null,bp=null;
       for(const p of row){ if(p.k==='v'||X<p.bb[0]||X>p.bb[2]) continue; const h=p.k==='e'?hitE(p,X,Y):p.k==='f'?hitF(p,X,Y):hitC(p,X,Y); if(h&&(!best||h.D>best.D)){best=h;bp=p} }
       for(const p of row){ if(p.k!=='v'||X<p.bb[0]||X>p.bb[2]) continue; const h=hitV(p,X,Y,best?best.D:null); if(h&&(!best||h.D>best.D)){best=h;bp=p} }
-      if(best){ const n=best.n, o=bp.o; s.g[y][x]={m:best.m||bp.mat,n:()=>n,z:best.D,dt:best.m?best.dt:(o.dt||0),gloss:best.m?best.gloss:(o.gloss||0),bias:o.bias||0,t:o.t!=null?o.t:null,noCast:o.noCast||0,tag:''}; } } }
+      if(best){ const n=best.n, o=bp.o; s.g[y][x]={m:best.m||bp.mat,n:()=>n,z:best.D,dt:best.m?best.dt:(o.dt||0),gloss:best.m?best.gloss:(o.gloss||0),bias:o.bias||0,t:o.t!=null?o.t:null,noCast:o.noCast||0,tag:''}; if(o.arm) s.g[y][x].arm=1; } } }
+    // the playable round: what an arm passes in front of is a shade darker along the arm's edge
+    if(HD_&&HD_.trunk){ const w=GW*K, h=GH*K, n=Math.max(1,Math.round(K*.6)), dk=[]; for(let y=n;y<h-n;y++) for(let x=n;x<w-n;x++){ const g=s.g[y][x]; if(!g||g.arm) continue; for(const [a,b] of [[n,0],[-n,0],[0,n],[0,-n]]){ const q=s.g[y+b][x+a]; if(q&&q.arm&&q.z>g.z+.5){ dk.push(g); break; } } } for(const g of dk) g.dt=(g.dt||0)-1; }
     const put=(p,m,w,h,ox,oy)=>{ w=w||1; h=h||1; const c=cam(p),x0=Math.floor((c[0]+OX)*K)+(ox|0),y0=Math.floor((c[1]+OY)*K)+(oy|0);
       for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){ const g=s.g[y]&&s.g[y][x]; if(g&&(g.m==='skin'||g.m==='socket')&&Math.abs(g.z-c[2])<1.6) s.set(x,y,m,0,{noCast:1,z:g.z}); } };
-    const {hc,look:lk,hup,Lf,hr}=M;
+    const {hc,look:lk,hup,Lf}=M, hr=M.hr;
     // the menu golfer's face, where the profile drawing puts it: brows, eyes, blush and mouth, on the head's surface
     const onFace=(v,h)=>add(hc,sc(lk,Math.sqrt(Math.max(0,hr*hr-v*v-h*h))),sc(Lf,h),sc(hup,v));
     if(MO&&!ONLY){ const ew=Math.max(1,K), eh=2*K, bw=2*K, bh=Math.max(1,Math.round(K*0.6)), mw=3*K, mh=Math.max(1,Math.round(K*0.8));
@@ -2669,9 +2913,9 @@
         if(look.cap===false||look.hatStyle==='visor') put(onFace(0.35,h+0.3*sd),'brow',bw,bh,-(bw>>1),0);   // under a cap the brim hides the brows, as on the profile
         put(onFace(-3.9,4.9*sd),'blush',K,K,-(K>>1),0); }
       put(onFace(-4.9,0),'mouth',mw,mh,-(mw>>1),0); }
-    else if(!MO) for(const sd of [1,-1]){ const e=add(hc,sc(lk,hr*0.93),sc(Lf,hr*0.36*sd),sc(hup,-hr*0.1));   // the course golfer, at one cell
-      put(e,'pupil'); put(add(e,sc(hup,-1)),'pupil'); put(add(e,sc(hup,1.9)),'brow'); }
-    if(!MO) for(const k of [-1,0,1]) put(add(hc,sc(lk,hr*0.9),sc(Lf,k),sc(hup,-hr*0.48)),'mouth');
+    else if(!MO&&!M.noFace) for(const sd of [1,-1]){ const e=add(hc,sc(lk,hr*0.93),sc(Lf,hr*0.36*sd),sc(hup,-hr*0.1));   // the course golfer, at one cell
+      put(e,'pupil',K,K); put(add(e,sc(hup,-1)),'pupil',K,K); put(add(e,sc(hup,1.9)),'brow',K,K); }
+    if(!MO&&!M.noFace) for(const k of [-1,0,1]) put(add(hc,sc(lk,hr*0.9),sc(Lf,k),sc(hup,-hr*0.48)),'mouth',K,Math.max(1,K>>1));
     const bc=cam(M.ball);
     const cv=document.createElement('canvas'); cv.width=GW*K; cv.height=GH*K; const ctx=cv.getContext('2d'); ctx.save(); ctx.scale(K,K);
     if(!ONLY){ ctx.fillStyle='rgba(0,0,0,.20)'; ctx.beginPath(); ctx.ellipse(OX+1,OY+.5,kind==='putt'?11:kind==='walk'?9:13,kind==='walk'?3.6:4.5,0,0,7); ctx.fill(); } ctx.restore();
@@ -2694,7 +2938,7 @@
       glove:ramp('#f7f8f5',{spread:.8}),hair:PQ.hairRamp(av.hairHex),sole:ramp('#e8e2d4'),polo:ramp(av.shirtHex),saddle:ramp(shoes)};
     const fixed={socket:mix(R.skin[3]||R.skin[2],'#141410',.55),pupil:av.pupilHex||mix(R.hair[0],'#1a1018',.6),brow:R.hair[0],mouth:av.mouthHex||mix(R.skin[1],'#7a2a34',.30),glint:'#fbfaf2',blush:mix(R.skin[2],'#e0586a',.22),lace:mix(ramp(shoes)[1],'#000000',.25)};
     const rc=new Map(), rampOf=h=>{ let r=rc.get(h); if(!r){ r=ramp(h); rc.set(h,r); } return r; };
-    const PK=Math.max(1,Math.round(K/2));
+    const PK=HD_?K:Math.max(1,Math.round(K/2));
     // THE MENU'S PATTERNS WRAP THE CLOTH. A cell is turned back into its point on the body, and the pattern is read
     // by the distance round the torso (its angle times its girth) and the height, so stripes run round the body and
     // down the sleeves rather than lying flat on the picture. PC is a pattern cell, in units.
@@ -2710,12 +2954,13 @@
       if((m==='shirt'||m==='polo')&&patFn&&!(m==='shirt'&&top&&top!=='duckfloatie'&&top!=='cape')){ const uv=MO?wrapAt(x0,y0,c.z):[x,y], h=patFn(uv[0],uv[1]); if(h) return rampOf(h); }
       if(m==='plaid'){ const uv=MO?wrapAt(x0,y0,c.z):[x,y], a=(uv[0]%5===0), b=(uv[1]%5===0); return rampOf(a&&b?plaidC[2]:(a||b)?plaidC[1]:plaidC[0]); }
       if(m.startsWith('k:')){ const h=m.slice(2), uv=MO?wrapAt(x0,y0,c.z):[x,y]; return rampOf(uv[0]%2?h:pxShade(h,-18)); }   // knit, in ribs
+      if(m==='legcheck'){ const a=x%4===0, b=y%4===0; return rampOf(lp.k?(a&&b?lp.k:a||b||x%4===1&&y%4===1?lp['2']:lp['1']):(a&&b?lp['4']:a||b?lp['2']:lp['1'])); }   // tartan and flannel, on the course
       if(m==='sock'){ const d=((x+y)%4===0)||(((x-y)%4+4)%4===0); return rampOf(d?(lp['4']||'#9a4436'):(y%5===0?(lp['5']||lp['3']):(lp['3']||'#ded3b4'))); }
       if(R[m])return R[m]; if(fixed[m])return fixed[m]; if(m.startsWith('x:'))return rampOf(m.slice(2)); return '#ff00ff'});
     // the figure's height in cells, so the page can size it to the old sprite's figure
     // read off the head rather than the top pixel, so a tall hat never shrinks the golfer
     const y0=Math.floor(cam(hc)[1]+OY-hr*HEADTOP);
-    return {cv,ball:[bc[0]+OX,bc[1]+OY],fig:OY+2-y0};
+    const hw=M.headW&&cam(M.headW); return {cv,ball:[bc[0]+OX,bc[1]+OY],fig:OY+2-y0,head:hw?[hw[0]+OX,hw[1]+OY]:null};
   }
 
   const KEYS={full:['A','B','D','C'],chip:['A','chipB','D','chipC'],putt:['pA','pB','pC'],walk:['w0','w1','w2','w3','w4','w5','w6','w7','ws']};   // ws (index 8) is standing still, for the roam
@@ -2798,5 +3043,12 @@
     s.paint(cv.getContext('2d'),1,c=>{ const h=c.m.slice(2); let r=rc.get(h); if(!r){ r=PQ.ramp(h); rc.set(h,r); } return r; });
     return {url:cv.toDataURL('image/png'),w:cv.width,h:cv.height}; }
   function cached(look,part){ return pcache.has(picKey(look,part)); }
-  window.RTT_G3D={API_VERSION:2, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached};
+  /* THE PLAYABLE ROUND'S GOLFER (golf/play). swing(look, aimDeg, kind, pose, {K, EL}) draws one frame in any pose, at any
+     size and camera height: a swing is as many frames as it needs, not four. kind is full, chip, putt or walk (standing,
+     for a reaction); pose is a POSES row, or one between two. o.trunk: 1, 2 or 3, a trunk that is not a ball (TRUNK); left out it is the course golfer's own. Nothing is kept here: the caller keeps its frames. */
+  function swing(look,aimDeg,kind,pose,o){ HD_={K:o.K||2,EL:o.EL!=null?o.EL:16,trunk:o.trunk||0};
+    try{ const f=draw(look,aimDeg,kind,pose), K=HD_.K, W=GW*K, H=GH*K, d=f.cv.getContext('2d').getImageData(0,0,W,H).data; let x0=W, y0=H, x1=0, y1=0;
+      for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(d[(y*W+x)*4+3]){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }   // only the part with him in it: a swing is a hundred of these
+      const cv=crop(f.cv,x0,y0,x1-x0+1,y1-y0+1), at=p=>p&&[p[0]*K-x0,p[1]*K-y0]; return {cv,ball:at(f.ball),foot:at([OX,OY]),head:at(f.head),fig:f.fig*K,W:cv.width,H:cv.height,K}; } finally{ HD_=null; } }
+  window.RTT_G3D={API_VERSION:2, swing, POSES, set, warm, draw, frame, has, warmAim, WALK_N, pic, cached};
 })();
