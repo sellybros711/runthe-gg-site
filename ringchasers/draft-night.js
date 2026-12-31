@@ -27,16 +27,16 @@ const SORT = [['mock', 'Mock draft'], ['overall', 'OVR now'], ['potential', 'Cou
 /* a school without its town, for a row. His report has the whole of it */
 const plainly = f => f.replace(/^NBA /, ''), short = f => plainly(f).replace(/\s*\(.*/, '').replace(/ High School$/, ' HS').replace(/ Preparatory School$/, ' Prep');
 /* one row of the board. slim: no picture, for the list of everybody */
-function row(S, m, slim) {
-  const q = see(S, m), f = SCOUT.facts(S, m), n = m.n.length, line = [f.pos.slice(0, 2).join('/'), f.age ? `Age ${Math.floor(f.age)}` : '', f.h ? feet(f.h) : ''].filter(Boolean).join(' · ');
+function row(S, m, slim, need) {
+  const q = see(S, m), f = SCOUT.facts(S, m), n = m.n.length, line = [f.pos.slice(0, 2).map(p => p === need ? `<i class="ned">${p}</i>` : p).join('/'), f.age ? `Age ${Math.floor(f.age)}` : '', f.h ? feet(f.h) : ''].filter(Boolean).join(' · ');
   return `<button class="k prow" data-p="${m.i}"><span class="pn">${slim ? '' : `<span class="pw">${bust(grayKit(m), 'hips', 4, 112)}</span>`}<em>${m.rank}</em></span><span class="tx"><b${n > 19 ? ' class="x xx"' : n > 15 ? ' class="x"' : ''}>${m.n}</b><small>${line}</small>${f.from ? `<small class="fr">${E(short(f.from))}</small>` : ''}</span><span class="cl"><b>${q.rating[0]}-${q.rating[1]}</b></span><span class="cl"><b>${grade(q)}</b></span>${eyes(q.looks)}</button>`;
 }
-/* the board. men: who is there, in the order asked for. go: what a tap on one does */
-const boardHtml = (S, men) => `${K.seg(SORT, by, 'data-by')}<div class="phd"><span>Mock</span><i></i><span>OVR now</span><span>Could reach</span></div><div class="pros2${full ? ' slim' : ''}">${(full ? men : men.slice(0, 6)).map(m => row(S, m, full)).join('')}</div>`;
+/* the board. men: who is there, in the order asked for. need: your thinnest position, on the night. It is marked for whoever plays it, and the line above them says why */
+const boardHtml = (S, men, need) => `${K.seg(SORT, by, 'data-by')}<div class="phd"><span>Mock</span><i>${need ? `You need <i class="ned">${need}</i>` : ''}</i><span>OVR now</span><span>Could reach</span></div><div class="pros2${full ? ' slim' : ''}">${(full ? men : men.slice(0, 6)).map(m => row(S, m, full, need)).join('')}</div>`;
 const allKey = n => `<button class="k" data-all>${full ? 'Best six' : `See all ${n}`}</button>`;
 
-/* ---------- THE REPORT ---------- o: { left: trips to spend here (null: none can be made here), send(m), draft: what the key says, take(m), shut. past: he is picked already: { line, kit, back } } */
-let was_ = null; const at = v => clamp((v - 45) / 55 * 100, 0, 100).toFixed(1);
+/* ---------- THE REPORT ---------- o: { left: trips to spend here (null: none can be made here), send(m), draft: what the key says, take(m), shut. past: he is picked already: { line, kit, back }. team: opens your roster, on the night } */
+const rosterKey = '<button class="k bdk" data-ros>Roster</button>'; let was_ = null; const at = v => clamp((v - 45) / 55 * 100, 0, 100).toFixed(1);
 const track = (a, w) => `<i class="tr rt" style="--a:${at((w || a)[0])}%;--b:${(100 - at((w || a)[1])).toFixed(1)}%;--c:${at(a[0])}%;--d:${(100 - at(a[1])).toFixed(1)}%"><i></i></i>`;
 function report(S, m, o) {
   const draw = () => {
@@ -48,8 +48,8 @@ function report(S, m, o) {
         <div class="sw3"><div><small>${q.strengths.length > 1 ? 'Strengths' : 'Strength'}</small>${q.strengths.map(c => K.pill(c)).join('')}</div><div><small>Weakness</small>${K.pill(q.weakness)}</div></div></section>
       ${st.length ? `<section class="col6"><div class="hd3"><h3>In college</h3><span>${U.season(L.end - 1)}${L.g ? ` · ${many(L.g, 'game')}` : ''}</span></div><div class="t6 avs" style="--n:${st.length > 4 && st.length < 6 ? st.length : st.length === 6 ? 6 : st.length}">${st.join('')}</div></section>` : ''}
       <p class="fit2">${K.ic(o.past ? 'ball' : 'roster', 1.15)}<span>${o.past ? o.past.line : fit(S, m, q)}</span></p></div>
-      <div class="foot">${o.take ? K.go(`Draft ${name(m)}`, `${usd(m.pay)} a year, ${YR(m.yrs)}`, '', 'data-dr') : o.past ? K.go('Back to the board', '', '', 'data-bb') : left == null ? K.go('Close', '', '', 'data-cl') : K.go(done ? 'You know him now' : left ? 'Send a scout' : 'No trips left', done ? `${SCOUT.MOST} trips is the most for one man` : left ? `${many(left, 'trip')} left this season` : 'More come next season', 'eye', 'data-sd', done || !left)}</div>`, s => {
-      U.on('[data-cl]', U.shut, s); U.on('[data-bb]', () => o.past.back(), s); U.on('[data-sd]', () => { was_ = { i: m.i, q }; if (!o.send(m)) return; FXS.fx('link'); draw(); }, s); U.on('[data-dr]', () => sure(S, m, q, o), s); }, () => { was_ = null; if (o.shut) o.shut(); }, 'dark tall rep');
+      <div class="foot">${o.team ? rosterKey : ''}${o.take ? K.go(`Draft ${name(m)}`, `${usd(m.pay)} a year, ${YR(m.yrs)}`, '', 'data-dr') : o.past ? K.go('Back to the board', '', '', 'data-bb') : left == null ? K.go('Close', '', '', 'data-cl') : K.go(done ? 'You know him now' : left ? 'Send a scout' : 'No trips left', done ? `${SCOUT.MOST} trips is the most for one man` : left ? `${many(left, 'trip')} left this season` : 'More come next season', 'eye', 'data-sd', done || !left)}</div>`, s => {
+      U.on('[data-cl]', U.shut, s); U.on('[data-bb]', () => o.past.back(), s); U.on('[data-ros]', () => o.team(), s); U.on('[data-sd]', () => { was_ = { i: m.i, q }; if (!o.send(m)) return; FXS.fx('link'); draw(); }, s); U.on('[data-dr]', () => sure(S, m, q, o), s); }, () => { was_ = null; if (o.shut) o.shut(); }, 'dark tall rep');
   }; draw(); if (!SCOUT.facts(S, m).ready) SCOUT.load().then(ok => { if (ok && document.querySelector('#sheet.on.rep')) draw(); });
 }
 /* he is asked once, with what the scouts know and what he costs */
@@ -179,9 +179,9 @@ async function night() {
   }
   /* it is you: the best six, or everybody. Nothing is picked before you have read his report and said yes */
   function choose() {
-    const from = D.slots[D.k], men = D.all(by); p.classList.add('mine'); clock(D.k); $('#pl').innerHTML = `<h1${from.gift || from.t === 'me' ? '' : ' class="tny"'}>${from.gift ? 'Your extra pick' : from.t === 'me' ? 'You are on the clock' : `${city(from.t)}'s pick is yours`}</h1><span class="r">Pick ${n}</span>`; $('#dl').innerHTML = boardHtml(S, men) + note(S); fill(); $('#dl').scrollTop = 0;
-    $('.foot .go').hidden = true; $('.foot>.bdk').hidden = true; const s = $('#sd'); s.hidden = false; s.innerHTML = `<b>Tap a player</b>${boardKey}${allKey(men.length)}`; wireBoard(s); on('[data-all]', () => { full = !full; choose(); }); on('[data-by]', d => { by = d.by; choose(); });
-    on('[data-p]', d => report(S, men.find(m => m.i === d.p), { take })); if (!SCOUT.facts(S, men[0]).ready) SCOUT.load().then(ok => { if (ok && live() && phase === 1 && !document.querySelector('#sheet.on')) choose(); });
+    const from = D.slots[D.k], men = D.all(by); p.classList.add('mine'); clock(D.k); $('#pl').innerHTML = `<h1${from.gift || from.t === 'me' ? '' : ' class="tny"'}>${from.gift ? 'Your extra pick' : from.t === 'me' ? 'You are on the clock' : `${city(from.t)}'s pick is yours`}</h1><span class="r">Pick ${n}</span>`; $('#dl').innerHTML = DEPTH.strip(S) + boardHtml(S, men, (DEPTH.need(S).thin || {}).p) + note(S); fill(); $('#dl').scrollTop = 0;
+    $('.foot .go').hidden = true; $('.foot>.bdk').hidden = true; const s = $('#sd'); s.hidden = false; s.innerHTML = `${rosterKey}${boardKey}${allKey(men.length)}`; wireBoard(s); on('[data-ros]', () => DEPTH.sheet(S), s); on('[data-all]', () => { full = !full; choose(); }); on('[data-by]', d => { by = d.by; choose(); });
+    const look = m => report(S, m, { take, team: () => DEPTH.sheet(S, null, { back: () => look(m), say: 'Back to the report' }) }); on('[data-p]', d => look(men.find(m => m.i === d.p))); if (!SCOUT.facts(S, men[0]).ready) SCOUT.load().then(ok => { if (ok && live() && phase === 1 && !document.querySelector('#sheet.on')) choose(); });
   }
   /* THE ONE YOU PICK. Saved first, and then he gets his moment: the club on the screen, his name, the walk, the cap, the room on its feet */
   async function take(sel) {
@@ -189,7 +189,7 @@ async function night() {
     scrn(`WITH PICK ${n}`, S.club.city.toUpperCase(), 'TAKES...', null); plate(`With pick ${n}`, `${E(S.club.city)} takes...`, pic(K.crest(S.club, 46), 46)); FXS.fx('link'); await W(MOTION.calm ? 0 : 1100); if (!here()) return;
     guest = { kit: { ...suit(S, m, S.club.t), no: m.no }, x: st.W + 20, tx: 134, y: O.yS + 1, f: 6, pose: 'run0', shirt: 1 }; O.flash = .4; o.cheer = 1; scrn(`PICK ${n}: ${S.club.city.toUpperCase()}`, name(m).toUpperCase(), 'WELCOME', S.club.c); FXS.fx('cheer'); if (!MOTION.calm) for (let i = 0; i < 80; i++) conf.push({ x: Math.random() * st.W, y: -Math.random() * st.H, v: 42 + Math.random() * 40, p: i, c: [S.club.t, '#fff3d9', S.club.c][i % 3] });
     const good = sel.rank <= n - 3 ? ['How was he still there?', 1, 1] : sel.rank > n + 4 ? ['That is a reach.', 3, 0] : ['He fits. I like it.', 0, 2]; plate(`${m.n}!`, `Pick ${n}. #${U.wears(m, S.year + 1)} for ${E(S.club.city)}.`, pic(K.crest(S.club, 46), 46));
-    $('#dl').innerHTML = `<section class="mat ngot land"><div class="hd3"><h3>${m.n}</h3><span>${real(sel)}</span></div><div class="g2">${U.ovr(m.o, 0, 46)}<div><b>${U.canBe(m)}</b><small>Scouts said OVR ${q.rating[0]} to ${q.rating[1]}, could reach ${grade(q)}</small></div></div>${U.mini(m)}</section><div class="wr2">${pic(PPL.portrait(U.WR[good[2]], good[1]), 46)}<span>${good[0]}<small>${X.WRITERS[good[2]].n}</small></span></div>`; if (!more()) $('.wr2').insertAdjacentHTML('beforeend', boardKey.replace('k bdk', 'k quiet bdk')); wireBoard($('.wr2')); fill(); p.classList.add('seen');
+    $('#dl').innerHTML = `<section class="mat ngot land"><div class="hd3"><h3>${m.n}</h3><span>${real(sel)}</span></div><div class="g2">${U.ovr(m.o, 0, 46)}<div><b>${U.canBe(m)}</b><small>Scouts said OVR ${q.rating[0]} to ${q.rating[1]}, could reach ${grade(q)}</small></div></div>${U.mini(m)}</section><div class="wr2">${pic(PPL.portrait(U.WR[good[2]], good[1]), 46)}<span>${good[0]}<small>${X.WRITERS[good[2]].n}</small></span></div>`; if (!more()) $('.wr2').insertAdjacentHTML('beforeend', boardKey.replace('k bdk', 'k quiet bdk')); $('.wr2').insertAdjacentHTML('afterend', DEPTH.strip(S)); wireBoard($('.wr2')); fill(); p.classList.add('seen');
     await W(MOTION.calm ? 0 : 1900); if (!here()) return; guest.cap = .001; O.flash = .16; FXS.fx('win');
   }
   /* the end of the night: yours first, and then the whole of it */

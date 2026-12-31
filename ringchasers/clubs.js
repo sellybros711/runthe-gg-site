@@ -58,7 +58,7 @@ function summer(S, T) {
   /* plans, and now and then a new man in the chair */
   const order = codes.slice().sort((a, b) => strong(R[b]) - strong(R[a])), rank = {}, G = {}; order.forEach((t, k) => { rank[t] = k; });
   for (const t of codes) { const l = R[t].sort(byO), was = S.cl[t], c = was ? was.slice() : [0, y, '', y, 0]; c[4] = was ? (rec[t] < .37 ? c[4] + 1 : rec[t] > .5 ? 0 : c[4]) : 0; if (c[4] >= 4 || was && c[1] < y - 3 && r() < (rec[t] < .45 ? .14 : .03)) { c[0]++; c[1] = y; c[4] = 0; tell(S, ['g', y, 0, t, c[0]]); } G[t] = gmOf(S, t, c[0]); const p = planOf(S, t, l, rank[t], codes.length, rec[t] == null ? .3 : rec[t], was, G[t], r); if (p !== c[2]) { c[2] = p; c[3] = y; } S.cl[t] = c; }
-  const plan = t => S.cl[t][2], line = 2150 * 1.08, bill = t => sum(R[t].map(payOf)); for (const t of codes) room[t] = line * (G[t].style === 'saver' ? .92 : plan(t) === 'allin' ? 1.4 : plan(t) === 'contend' ? 1.28 : 1);
+  const plan = t => S.cl[t][2], line = x.LINE * 1.08, bill = t => sum(R[t].map(payOf)); for (const t of codes) room[t] = line * (G[t].style === 'saver' ? .92 : plan(t) === 'allin' ? 1.4 : plan(t) === 'contend' ? 1.28 : 1);
 
   /* DEALS THAT RAN OUT. A star stays, or he is moved before he can go for nothing */
   const restless = [], len = q => q.age > 34 ? 1 : q.age > 31 || q.o < 72 ? 1 + Math.floor(r() * 2) : 2 + Math.floor(r() * 2.6);
