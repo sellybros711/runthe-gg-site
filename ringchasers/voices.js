@@ -126,10 +126,10 @@ on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.ar
 on('o.hire', 'owner', 1, 52, 0, 'P', 'nod', c => c.hired && { man: c.hired.n, pay: usd(c.hired.pay), _k: c.hired.n });
 on('o.sign', 'owner', 2, 70, 0, 'P', 'shrug', c => { const m = c.in.slice().sort((a, b) => b.pay - a.pay)[0]; return m && m.pay >= X.lineOf(c.S) * .13 && { man: name(m), pay: usd(m.pay), _k: m.i, _hot: 1 }; });
 /* what came to the club on awards night (awards.js) */ const won7 = (c, k) => (c.S.hall ? c.S.hall.trophies : []).find(q => q.k === k && q.y === c.S.year);
-const mood = k => c => { if (c.S.stretch < 2 || !c.S.hist.length) return; const T = X.standings(c.S), r = T.findIndex(x => x.me) + 1, C = X.cut(c.S), give = { patient: 5, hasty: 1, tight: 3, stars: 3 }[c.boss.t] + (c.S.n === 1 ? 3 : 0) + Math.min(3, (c.S.hall && c.S.hall.won) || 0), m = r <= C * (c.S.n === 1 ? .9 : .6) ? 'up' : r > C + give ? 'down' : 'ok'; return m === k && { rank: ord(r), clubs: T.length, w: c.S.W, l: c.S.L }; };
+const mood = k => c => { if (c.S.stretch < 2 || !c.S.hist.length) return; const N = UI.now(c.S), T = X.standings(N), r = T.findIndex(x => x.me) + 1, C = X.cut(c.S), give = { patient: 5, hasty: 1, tight: 3, stars: 3 }[c.boss.t] + (c.S.n === 1 ? 3 : 0) + Math.min(3, (c.S.hall && c.S.hall.won) || 0), m = r <= C * (c.S.n === 1 ? .9 : .6) ? 'up' : r > C + give ? 'down' : 'ok'; return m === k && { rank: ord(r), clubs: T.length, w: N.W, l: N.L }; };
 on('o.mood.up', 'owner', 2, 67, 'y', 'PGB', 'fist', mood('up')); on('o.mood.ok', 'owner', 2, 52, 'y', 'PGB', 'shrug', mood('ok')); on('o.mood.down', 'owner', 2, 72, 'y', 'PGB', 'down', c => !X.perk(c.S, 'quiet') && mood('down')(c));
 on('o.streak', 'owner', 2, 60, 2, 'PGB', 'fist', c => c.S.streak > 1 && { n: WORD[c.S.streak] || c.S.streak, pct: 5 * Math.min(4, c.S.streak) });
-const line = k => c => { if (c.S.po || c.S.post) return; const T = X.standings(c.S), C = X.cut(c.S), up = T.filter(x => !x.me && x.W > c.S.W).length, tie = T.filter(x => !x.me && x.W === c.S.W).length, m = up >= C ? 'out' : up + tie < C ? 'in' : 'edge'; return m === k && { w: c.S.W, l: c.S.L, cut: C, _must: 1 }; };
+const line = k => c => { if (c.S.po || c.S.post) return; const N = UI.now(c.S), T = X.standings(N), C = X.cut(c.S), up = T.filter(x => !x.me && x.W > N.W).length, tie = T.filter(x => !x.me && x.W === N.W).length, m = up >= C ? 'out' : up + tie < C ? 'in' : 'edge'; return m === k && { w: N.W, l: N.L, cut: C, _must: 1 }; };
 on('o.in', 'owner', 2, 93, 'y', 'O', 'fist', line('in')); on('o.out', 'owner', 2, 92, 'y', 'O', 'down', line('out')); on('o.edge', 'owner', 2, 94, 'y', 'O', 'shrug', line('edge'));
 on('o.title', 'owner', 2, 100, 'y', 'A', 'cheer', c => c.S.po.champ.me && { w: c.S.W, _must: 1 });
 on('o.fell', 'owner', 2, 80, 'y', 'A', 'shrug', c => c.fell && c.fell.k > 0 && { rounds: some(c.fell.k, 'round'), city: c.fell.city, _must: 1 });
@@ -189,7 +189,7 @@ on('w.kid', 'mina', 1, 42, 'y', 'PB', 'talk', c => { const m = c.five.filter(m =
 on('w.good', 'gus', 1, 44, 2, 'PO', 'nod', c => c.h && c.h.avg >= 7.5 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
 on('w.bad', 'dot', 1, 44, 2, 'PO', 'down', c => c.h && c.h.avg <= 4 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
 on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.find(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name }; });
-on('w.table', 'dot', 1, 37, 'y', 'P', 'talk', c => { if (c.S.stretch < 1) return; const T = X.standings(c.S), r = T.findIndex(x => x.me) + 1; return r <= X.cut(c.S) / 2 && { rank: ord(r), clubs: T.length, club: c.S.club.name }; });
+on('w.table', 'dot', 1, 37, 'y', 'P', 'talk', c => { if (c.S.stretch < 1) return; const T = X.standings(UI.now(c.S)), r = T.findIndex(x => x.me) + 1; return r <= X.cut(c.S) / 2 && { rank: ord(r), clubs: T.length, club: c.S.club.name }; });
 on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.find(g => g.kind === 'star'), m = g && X.man(c.S, g.who), n = g && /(\d+)/.exec(g.say); return m && n && { man: name(m), pts: +n[1], city: city(g.t) }; });
 
 /* ---------- WHAT THE STAR ASKS ----------

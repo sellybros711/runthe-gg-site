@@ -19,7 +19,7 @@ const P = {
   out: { n: 'Outside', lv: ['New square', 'Statue', 'Fountain'], cost: [50, 90, 150], run: [2, 2, 3], fx: [.08, .16, .25], pc: 1, does: ['-', '%', 'fans lost after a bad stretch'] }
 }, KEYS = Object.keys(P), none = () => Object.fromEntries(KEYS.map(k => [k, 0]));
 /* what the old arena was, in pieces: the same seats, no dearer to run, and worth at least what was paid for it */
-const WAS = [{}, { deck: 2, board: 1 }, { deck: 4, board: 2, front: 1, sound: 1, food: 1, section: 1, out: 1 }];
+const WAS = [{}, { deck: 2, board: 1 }, { deck: 4, board: 2, front: 1, sound: 1, food: 1, out: 1 }];
 const lv = (S, k) => (S.house && S.house[k]) || 0, most = k => P[k].cost.length, fx = (S, k, at) => { const l = at == null ? lv(S, k) : at; return l ? P[k].fx[l - 1] : 0; }, settle = S => { S.arena = lv(S, 'deck') / 2; return S; };
 /* a run with no pieces: a new one, or one from before there were any. And a save is somebody's file, so what is in it is read with care */
 function start(S) { if (!S.house || typeof S.house !== 'object') S.house = { ...none(), ...WAS[clamp(Math.round(+S.arena || 0), 0, 2)] }; for (const k of KEYS) S.house[k] = clamp(Math.floor(+S.house[k] || 0), 0, most(k)); return settle(S); }

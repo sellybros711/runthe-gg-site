@@ -18,7 +18,7 @@ const logo = 'data:image/png;base64,' + readFileSync(join(D, 'assets/logo.png'))
 const inl = {}; for (const s of await p.evaluate(() => [...SHEETS.flatMap(s => [s + '.png', s + '_p.png']), 'props.png'])) inl['assets/' + s] = 'data:image/png;base64,' + readFileSync(join(D, 'assets', s)).toString('base64');
 await p.evaluate(o => { window.INLINE = o; return PPL.load(); }, inl);
 const png = await p.evaluate(async ({ Z, logo }) => {
-  const W = 1200, H = 630, OX = 585, OY = 556, K = 21, { box, can, ball, gable, hash, GLOW, Q } = R3, { rgb: c, mix } = PPL, { brick, panes, word, wordW } = HOME, cv = PPL.cv;
+  const W = 1200, H = 630, OX = 585, OY = 528, K = 21, { box, can, ball, gable, hash, GLOW, Q } = R3, { rgb: c, mix } = PPL, { brick, panes, word, wordW } = HOME, cv = PPL.cv;
   /* the site's trees and cars at this size, and the cars turned the other way for the long street */
   { const s = PPL.props.c, names = Object.keys(PROPS), big = cv(Math.max(1300, Math.ceil(s.width * Z)), Math.ceil(s.height * Z) + 110), g = big.getContext('2d'), P = {}; let fx = 0;
     /* three to one with hard edges, then the mean: the pixels stay the same size as each other */

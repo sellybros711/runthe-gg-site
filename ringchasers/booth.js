@@ -164,7 +164,7 @@ const SPRING = {
 const ONE = { are: 'is', have: 'has', were: 'was', win: 'wins', want: 'wants', hold: 'holds', take: 'takes', get: 'gets', stop: 'stops', need: 'needs', live: 'lives', steal: 'steals', walk: 'walks', come: 'comes', go: 'goes', finish: 'finishes', move: 'moves', lose: 'loses', throw: 'throws', set: 'sets', keep: 'keeps', turn: 'turns', rely: 'relies' };
 /* o: { B, S, r (a seeded die), clubs: ['the Herons', a town], nm(man), post: null or { g, x, y, need, final } } */
 function booth(o) {
-  const { B, r, clubs, nm } = o, G = B.G, T = G.T, used = new Map(), seen = []; let nth = 0, queue = [], lastRun = [0, 0], empty = [0, 0], told2 = false, lastWhy = '';
+  const { B, r, clubs, nm } = o, G = B.G, T = G.T, used = new Map(), seen = []; let nth = 0, res = 0, queue = [], lastRun = [0, 0], empty = [0, 0], told2 = false, lastWhy = '';
   /* never the same line twice in a night while there is another */
   const choose = l => { const f = l.filter(q => !used.has(q)), q = f.length ? f[Math.floor(r() * f.length)] : l.slice().sort((a, b) => used.get(a) - used.get(b))[0]; used.set(q, ++nth); return q; };
   const level = (side, sys) => { const v = side ? B.canT(sys) : B.can(sys); return v >= .56 ? 'hi' : v >= .3 ? 'mid' : 'lo'; };
@@ -174,7 +174,7 @@ function booth(o) {
   /* who: 0 calls it, 1 explains. pri: what matters most goes first. ttl: how long it is still worth saying */
   /* NOT EVERY LINE IS TRUE OF EVERY TRIP. What a line claims is asked for here, before one is picked: a pass that led to it, the home crowd, a close game, a play that really is who they are */
   const homeSide = B.home === false ? 1 : 0, CROWD = /hear this place|listen to this place|The building is up/, CLOSE = /couple of trips|last minute back|when it mattered|hold on,/, fair = (list, b, x) => { const s = x && x.side != null ? x.side : b ? b.side : 0, sc = B.live || B.s, gap = Math.abs(sc[0] - sc[1]), I = s ? B.idT : B.id, own = I && I.m && b && (I.m === b.sys || (root.BOOK && root.BOOK.SYS[I.m].from || []).includes(b.sys)), won = sc[homeSide] > sc[1 - homeSide]; return list.filter(t => !(/\{P\} (finds|to|throws it up)|pass by \{P\}/.test(t) && !(b && b.ast)) && !(CROWD.test(t) && (/^(That is it|\{C\} win it)/.test(t) ? !won : s !== homeSide && !/^The building/.test(t))) && !(CLOSE.test(t) && gap > 8) && !(/their identity, and it is/.test(t) && !own) && !(/steal one tonight/.test(t) && homeSide !== 0) && !(/\{N\}/.test(t) && !B.id.m)); };
-  const say = (who, list, b, x, pri, ttl, lead) => { list = list && fair(list, b, x); if (!list || !list.length) return; const t = choose(list), text = (lead ? lead + ' ' : '') + words(t, b, x); queue.push({ who, text, pri, ttl, t }); }, why = (key, b, x, pri, ttl) => { const l = WHY[key] || SHOWS[key]; if (key === lastWhy || !l) return false; lastWhy = key; say(1, l, b, x, pri || 1, ttl || 3.2); return true; };
+  const say = (who, list, b, x, pri, ttl, lead) => { list = list && fair(list, b, x); if (!list || !list.length) return; const t = choose(list), text = (lead ? lead + ' ' : '') + words(t, b, x); queue.push({ who, text, pri, ttl, t, res }); }, why = (key, b, x, pri, ttl) => { const l = WHY[key] || SHOWS[key]; if (key === lastWhy || !l) return false; lastWhy = key; say(1, l, b, x, pri || 1, ttl || 3.2); return true; };
   /* the step that showed on this trip, if it came off for the team whose name it is */
   const shows = (b, good) => b.sig && good ? ['sig', { side: b.side }] : b.pk && SHOWS[b.pk] && (b.pks === b.side) === good ? [b.pk, { side: b.pks, X: b.pks === b.side ? null : b.by || b.dm }] : null;
   /* WHAT HE MAKES OF IT. The true thing about the trip that is most worth saying */
@@ -185,9 +185,7 @@ function booth(o) {
     if (A && D) { const e = A.m.o - D.m.D; add(good && e > 12 ? .9 : 0, 'match'); add(good && D.m.D > 84 ? .9 : 0, 'strong'); } if (A && good) { add(A.pts >= 24 ? 1.3 : 0, 'hot'); } if (A && !good && A.pts < 9 && A.u > 12) add(.7, 'quiet'); if (A && s === 0 && A.m.y <= 1) add(1.4, good ? 'rook' : 'rookno'); if (Math.abs(B.live[0] - B.live[1]) <= 4 && b.t1 < 100) add(.7, 'close'); if (o.post && r() < .16) { say(1, r() < .5 ? SPRING.crowd : SPRING.why, null, { side: 0 }, 1, 3); return; } if (b.t1 < 200 && s === (B.home === false ? 1 : 0) && good) add(.4, 'crowd');
     if (!c.length) return; c.sort((p, q) => q[0] - p[0]); why(c[0][1], b, c[0][2], 1, 3.4);
   };
-  const O = { pair: o.pair, PEOPLE, said: seen,
-    /* something happened on the floor. Whatever is worth saying about it goes in the line */
-    ev(n, b, x) {
+  const tell = (n, b, x) => {
       const sc = B.live, d = b ? sc[b.side] - sc[1 - b.side] : 0;
       if (n === 'hello') { const P = o.post; if (P) { say(0, P.final ? SPRING.fin : P.seven ? SPRING.hello7 : o.arena ? [...SPRING.hello, ...SPRING.hall] : SPRING.hello, null, {}, 5, 9); say(1, P.seven ? SPRING.both : P.clinch ? SPRING.up : SPRING.down, null, { side: 0 }, 4, 12); say(0, CALL.hello.slice(1), null, { side: 0 }, 2, 12); } else { say(0, o.arena ? CALL.hall : CALL.hello, null, { side: 0 }, 5, 9); say(1, B.id.m ? WHY.hello : WHY.hello.filter(t => !t.includes('{N}')), null, { side: 0, S: B.lean[0], S2: B.leanT[0] }, 4, 12); } return; }
       if (n === 'bring') { if (b.t0 > 100 && b.t0 <= 122 && !told2) { told2 = true; say(0, CALL.last2, b, { side: 0 }, 2, 2.4); return; } if (b.last && b.q > 3 && d <= 0 && d >= (B.year >= 1979 ? -3 : -2)) say(0, CALL.lastball, b, {}, 4, 3); else if (b.hold === 2) say(0, CALL.hold, b, { A: x.who }, 1, 1.4); else if (b.quick === 1) say(0, CALL.quick, b, { A: x.who }, 1, 1.2); else if (r() < .55) say(0, CALL.bring, b, { A: x.who }, 0, .9); else if (r() < .16) say(0, o.pair[0].own.slice(1), b, {}, 0, .9); if (b.quick === 2) why('twowhy', b, {}, 1, 2); else if (b.hold === 2) why('holdwhy', b, {}, 0, 2); return; }
@@ -207,6 +205,14 @@ function booth(o) {
       if (n === 'sub') { const I = x.in.who, U = x.out.who, s = x.in.team; if (r() < .75) say(0, CALL.sub, null, { I, U, side: s }, 1, 2.6); if (U.pf >= 6) return; if (U.pf >= 5) why('sits', null, { U, f: U.pf }, 2, 4); else if (I.ft > U.ft + .06 && b.t0 < 55) why('hands', null, { I, U }, 2, 4); else if (I.m.o > U.m.o + 3) why('closer', null, { I, U }, 0, 3); return; }
       if (n === 'ot') { lastRun = [0, 0]; empty = [0, 0]; say(0, CALL.ot, null, { side: 0 }, 6, 6); return; } if (n === 'otback') { say(0, CALL.otback, null, { side: 0, q: x }, 6, 8); why('otwhy', null, {}, 2, 9); return; }
       if (n === 'final') { queue = []; const w = sc[0] > sc[1], P = o.post, b1 = B.top(w ? 0 : 1); const over_ = P && (w ? P.clinch : P.out); if (P) P.ser2 = `${P.need} games to ${w ? P.y : P.x}`; if (over_ && P.final) { say(0, w ? SPRING.title : SPRING.lostTitle, null, { side: 0 }, 9, 30); say(1, w ? SPRING.titlewhy : SPRING.lostwhy, null, { side: 0 }, 8, 60); if (w) say(0, CALL.finW, null, { side: 0 }, 7, 60); } else { say(0, w ? CALL.finW : CALL.finL, null, { side: 0 }, 9, 30); if (P) { say(0, !over_ ? SPRING.more : w ? SPRING.won : SPRING.lost, null, { side: 0 }, 8, 60); if (!w && over_) say(1, SPRING.lostwhy, null, { side: 0 }, 7, 60); } } say(1, w ? WHY.finW : WHY.finL, null, { side: 0, B: b1, n: b1.pts }, 6, 90); return; }
+  };
+  /* NOBODY SAYS HOW IT ENDS BEFORE IT HAS. RES: what is over when it is told. From the moment a shot goes up until one of these, no line of that kind waits, starts or goes on (res on a line, and air), or it would be heard as the end of this one.
+     A whistle on a shot waits for the ball too: "free throws" while it is in the air says that it misses */
+  const RES = { made: 1, miss: 1, block: 1, steal: 1, lost: 1, charge: 1, held: 1, ftin: 1, ftout: 1, board: 1 }; let air = false, whistle = null;
+  const O = { pair: o.pair, PEOPLE, said: seen, get air() { return air; }, up() { air = true; queue = queue.filter(q => !q.res); },
+    /* something happened on the floor. Whatever is worth saying about it goes in the line */
+    ev(n, b, x) {
+      if (n === 'up' || n === 'lob') return O.up(); if (RES[n] || n === 'final') air = false; if (n === 'foul' && b.fl.kind === 'shot') { whistle = b; return; } res = RES[n] || 0; tell(n, b, x); if (whistle && (n === 'miss' || n === 'toline' || n === 'block')) { const w = whistle; whistle = null; res = 1; tell('foul', w); } res = 0;
     },
     /* the next thing to say, or null. dt: real seconds, whatever speed the game is at */
     next(dt) { for (const q of queue) q.ttl -= dt; queue = queue.filter(q => q.ttl > 0); if (!queue.length) return null; let i = 0; queue.forEach((q, k) => { if (q.pri > queue[i].pri) i = k; }); const q = queue.splice(i, 1)[0]; if (q.pri >= 4) queue = queue.filter(z => z.pri > 0 && !(z.who === 0 && z.pri < 2)); seen.push(q); return q; },
