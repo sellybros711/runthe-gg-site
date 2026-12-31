@@ -67,7 +67,7 @@ function arena(st, S, full, seed, crowd) {
   const BD = STANDS.board({ TW, base, J, T, lv: HS.board, S });
   /* each hoop: the post and the glass, painted once, and the iron and the net, which move (hoop.js) */
   const hoops = [-1, 1].map(s => { const x0 = Math.round(cx + (s > 0 ? 200 : -302)), y0 = Math.round(pj(RIM, .5, RH)[1]) - 72, part = fn => { const k = cv(102, 170), g = k.getContext('2d'); g.translate(-x0, -y0); fn(g); return k; }, rim = pj(RIM * s, .5, RH); return { x0, y0, back: [0, 1].map(red => part(g => stand(g, pj, s, red, DP))), H: new Hoop({ x: RIM * s, d: .5, top: RH, side: s, sc: 1, DP, cx: rim[0], cy: rim[1] }) }; });
-  const O = { cheer: 0, t: 0, conf: [], pj, DP, H, yF, sc, back: [bg], hoops: hoops.map(h => h.H), bits: new Bits(), cam: TW / 2 - st.W / 2, hang: window.RECORDS && RECORDS.hang(S), shake: 0, zoom: 0, hush: 0, crowd: CR, stands: ST, board: BD, info: null }, ck = clock(), cam = new Glide(O.cam, 3.4), push = new Glide(0, 2.6), order = []; let zx = 0, zy = 0; BD.drop = O.hang ? 36 : 0;
+  const O = { cheer: 0, t: 0, conf: [], pj, DP, H, yF, sc, back: [bg], hoops: hoops.map(h => h.H), bits: new Bits(), cam: TW / 2 - st.W / 2, hang: window.RECORDS && RECORDS.hang(S), shake: 0, zoom: 0, hush: 0, crowd: CR, stands: ST, board: BD, info: null }, ck = clock(), cam = new Glide(O.cam, 3.4), push = new Glide(0, 2.6), order = []; let zx = 0, zy = 0; BD.drop = O.hang ? 36 : 0; /* painted now, while nothing moves, and not in the first frames of a night */ ST.ready(); CR.sections(); CR.ready(TW / 2);
   /* the hoop at that end */
   O.hoop = s => hoops[s > 0 ? 1 : 0].H;
   /* the crowd gets up, starting where it happened, for as long as O.cheer says. how: 0 a clap, 1 a real one */
@@ -77,13 +77,15 @@ function arena(st, S, full, seed, crowd) {
   O.dead = false;
   const tick_ = (h, eye) => { O.t += h; O.cheer = Math.max(0, O.cheer - h); O.shake = Math.max(0, O.shake - h * 3.4); CR.step(h); BD.step(h); O.bits.step(h); cam.step(clamp(pj(eye, .5)[0] - st.W / 2, 0, TW - st.W), h); push.step(MOTION.calm ? 0 : O.zoom, h); for (const p of O.conf) { p.y += p.v * h; p.x += Math.sin(O.t * 3 + p.p) * 14 * h; if (p.y > H) p.y = -8; } };
   if (st.W >= TW) cam.set(0);
+  /* A SLOW PHONE, whose frames come at less than about thirty a second: half as many get up at once, the ones on the stairs take fewer steps, and the board shows who scored and not how. So few frames would not show the rest */
+  let lag = 0; const slow = dt => { lag += (Math.min(dt, .2) - lag) * .1; CR.slow = BD.slow = O.slow = lag > (O.slow ? .024 : .034); };
   /* one frame. men: actors. ball: the ball, or null. o: { eye: where to look along the floor, red: the board is lit, alpha: how far into the next tick the actors are } */
   O.draw = (dt, men, ball, o) => {
     const g = st.g, n = st.fine, a = ck.run(dt, h => tick_(h, o.eye || 0)), X = st.snap(clamp(cam.at(a), 0, TW - st.W)); O.cam = X; if (o.alpha == null) for (const m of men) { m.rx = m.x; m.rd = m.d; m.rup = m.up; }
     /* a knock is two hard moves and a small one, at an even beat, and only up and down */
     const kn = O.shake > 0 && !MOTION.calm ? [0, 2, -2, 1, -1, 1, 0][Math.min(6, Math.floor((1 - O.shake) * 9))] || 0 : 0; st.at(-X, kn); const bx0 = Math.floor(X), bw0 = Math.min(st.W + 1, TW - bx0); for (const [y0, y1] of ST.bare) { const h = Math.min(y1, H) - y0; g.drawImage(bg, bx0, y0, bw0, h, bx0, y0, bw0, h); } if (kn > 0) g.drawImage(bg, 0, 0, TW, 1, 0, -kn, TW, kn);
     /* the stands: far to near, the board over them, and the seats on the floor */
-    const wave = CR.wave_(), loud = wave && wave.how === 1 ? clamp(wave.s + .6 - wave.t, 0, 1) : 0; { const x = Math.floor(X), w = Math.min(st.W + 1, TW - x); CR.draw(g, X, st.W, n, base, (b, up, on) => ST.put(g, x, w, b, up, on)); } ST.lights(g, bx0, bw0, O.t, loud, st.snap); ST.flags(g, X, st.W, O.t, loud, st.snap); CR.ringside(g, X, st.W, n);
+    const wave = CR.wave_(), loud = wave && wave.how === 1 ? clamp(wave.s + .6 - wave.t, 0, 1) : 0; { const x = Math.floor(X), w = Math.min(st.W + 1, TW - x); slow(dt); CR.draw(g, X, st.W, n, base, (b, up, on) => ST.put(g, x, w, b, up, on)); } ST.lights(g, bx0, bw0, O.t, loud, st.snap); ST.flags(g, X, st.W, O.t, loud, st.snap); CR.ringside(g, X, st.W, n);
     if (loud && wave.t < .9 && !MOTION.calm) for (let i = 0; i < 3; i++) { const b = Math.floor(wave.t * 7), x = X + 14 + Math.floor(hash(b + wave.x, i) * (st.W - 28)), y = 20 + Math.floor(hash(b + wave.x, i + 9) * (yF - 70)); g.fillStyle = '#fff'; g.fillRect(x - 3, y, 7, 1); g.fillRect(x, y - 3, 1, 7); g.fillRect(x - 1, y - 1, 3, 3); }
     if (o.board !== 0) BD.draw(g, { X, vw: st.W, info: O.info, pj, bg, fan: O.dead ? CR.star : null, back: s => { const h = hoops[s > 0 ? 1 : 0]; g.drawImage(h.back[0], h.x0, h.y0); h.H.half(g, false); }, front: s => hoops[s > 0 ? 1 : 0].H.half(g, true) }); if (O.hang) g.drawImage(O.hang, cx - O.hang.width / 4, 0, O.hang.width / 2, O.hang.height / 2);   // the retired numbers (records.js)
     BD.film(dt, men, ball);
