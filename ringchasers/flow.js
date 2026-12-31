@@ -179,7 +179,7 @@ FL.resume = async () => {
   const S = U.S, h = S.here || { k: 'room' }, d = S.day; if (d) { U.P = d.P; U.N = d.N; if (d.P.men) d.P.men = d.P.men.map(m => X.man(S, m.i) || m); } const me = () => S.post.field.find(x => x.me);
   const to = { room: () => goTab(h.t || 'club'), plan: () => BOARD.schedule('fade', h.list), prac: () => FL.practice(null, h.s), rep: () => BOARD.report(d.P), road: () => FL.ticker(), eve: () => BOARD.bigEve(l => FL.bigNight(l)), night: () => FL.bigNight(h.how, h.log),
     paper: () => { const B = tonight(S, h.how, h.log); for (const e of h.log) again(B, e); return FL.verdict(h.done); }, 'break': () => RECORDS.pause(1), series: () => FL.seasonEnd(h.from), dec: () => FL.decider(S.post.now, me(), () => FL.seasonEnd(), h.log),
-    champs: () => FL.champs(), awards: () => FL.awards(), worth: () => FL.worth(), decade: () => FL.decade(), draft: () => FL.draft(h), deals: () => FL.deals('fade', h.i), summer: () => FL.summer() };
+    champs: () => FL.champs(), awards: () => FL.awards(), worth: () => FL.worth(), decade: () => FL.decade(), draft: () => FL.draft(h), deals: () => FL.deals('fade', h.i), summer: () => U.S.off ? FL.summer() : FL.off(), off: () => FL.off(), market: () => FL.market('fade') };
   try { await (to[h.k] || to.room)(); } catch (e) { console.error('no way back to', h.k, e); U.free(); goTab('club'); }
 };
 })();

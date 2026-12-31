@@ -68,7 +68,7 @@ door('closeSeason', (real, S) => {
   if (root.AWARDS) root.AWARDS.give(S); if (!had && S.decade) S.decade.hall = { aw: H.trophies.length, ret: H.ret.length, men: H.trophies.filter(q => q.i).length, top: H.rec.wins && H.rec.wins.v }; return sc;
 });
 /* a year goes by. What everybody was rated is kept for one season, so next spring knows who got better */
-door('nextSeason', (real, S) => {
+door('turn', (real, S) => {
   const H = hall(S), was = {}, keep = S.keep || {}, up = X.dealsUp(S).filter(u => keep[u.m.i]).map(u => u.m.i); for (const m of X.DATA.men) if (!S.gone[m.i]) was[m.i] = m.o; for (const m of S.roster) was[m.i] = m.o; H.last = { me: S.W }; for (const t in S.table) H.last[t] = S.table[t].W; const out = real(S), here = new Set(S.roster.map(m => m.i));
   H.was = {}; for (const m of X.DATA.men) if (was[m.i] != null && (here.has(m.i) || m.o - was[m.i] > 2)) H.was[m.i] = was[m.i]; for (const m of S.roster) if (up.includes(m.i)) m.prize = 0; H.brk = null; H.now = null; H.show = null; H.fell = []; H.said = {}; H.run = 0;
   for (const i in H.men) { const h = H.men[i]; if (here.has(i)) { h.left = 0; H.ask = H.ask.filter(q => q !== i); continue; } if (h.left) continue; h.left = S.year; if (clears(h) && !H.ret.some(q => q.i === i)) H.ask.push(i); else if (h.s < 2 && !h.aw.length) delete H.men[i]; } return out;

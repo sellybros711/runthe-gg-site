@@ -361,3 +361,8 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 @media(max-height:740px){.bench:has(.gapk){height:128px}}
 /* keeping a man, on its own page */
 .dlp .mid.dec{position:relative;padding:14px 14px 16px;overflow-y:auto}.dlp .mid.dec .ask3{position:static;padding:0}.dlp .mid.dec .walk{min-height:50px;margin-top:8px}
+/* the offseason: its steps, and free agency day by day */
+.osr{margin-top:9px}.osr .pf{display:grid;place-items:center;width:44px}.osr.s-need{background:var(--gold);color:var(--ink)}.osr .ok{line-height:0}.osr.s-need small{color:var(--ink)}.osr .ok{margin-left:auto}.osr>.ic{margin-left:auto}.osr:disabled{opacity:.62}.hlf{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hlf .place{padding-right:8px;gap:8px;min-width:0}
+.dys{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:4px 0 10px}.dys i{height:9px;border-radius:5px;background:var(--well)}.dys .was{background:var(--mute)}.dys .on{background:var(--gold)}
+.ans{overflow:hidden;padding:0 14px 0 6px}.ans .fig{flex:none;width:78px;height:86px;overflow:hidden}.ans .fig canvas{display:block}.gon small{color:var(--mut)}.gon span small{display:block}
+.d-odds p span{display:block}

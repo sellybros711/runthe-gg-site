@@ -142,7 +142,7 @@ async function lotShow(S, D, G, start, from) {
 /* why you have no pick of your own this year, in plain words. '' when you have it */
 const noPick = (S, D) => { const q = S.picks.find(p => p.y === S.year + 1 && p.t === 'me'); return D.slots.some(s => s.h === 'me' && !s.gift) ? '' : q && q.h !== 'me' ? `You traded your pick to ${city(q.h)}.` : 'Every rookie is picked before your turn.'; };
 /* once a summer */
-FL.drafted = S => S.drafted === S.n || !!(S.rookies || []).length; FL.afterDraft = () => X.dealsUp(U.S).length ? FL.deals() : FL.summer(); FL.noPick = noPick;
+FL.drafted = S => S.drafted === S.n || !!(S.rookies || []).length; FL.afterDraft = () => FL.off(); FL.noPick = noPick;
 /* h: a draft you left. First who picks when, and then the night. The lottery is seeded, so leaving in the middle changes nothing */
 FL.draft = async h => {
   const S = U.S; if (FL.drafted(S)) return FL.afterDraft(); h = h || {}; full = false; by = 'mock'; U.hold({ k: 'draft', log: h.log || [], ord: h.ord, on: h.on, lot: h.lot }); void SCOUT.load(); if (S.here.ord) return night();
