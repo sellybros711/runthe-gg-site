@@ -136,7 +136,7 @@ function sign(cl, wide, most) { const t = (cl.arena || cl.name).toUpperCase(), w
 const badge = (cl, z) => `<i class="bdg" aria-hidden="true">${UI.pic(PARTS.crest(cl, Math.round((z || 26) * 1.16)), Math.round((z || 26) * 1.16))}</i>`;
 
 /* whose logos a phone needs before the first page: the three that are up, the one you made, and whoever this run is and was */
-const known = () => { const l = root.POOL.now().slice(); for (const k of ['rtr_run', 'rtr_run_b', 'rtr_new']) { const r = root.KEEP.get(k); if (r && r.club) l.push(r.club, ...(Array.isArray(r.was) ? r.was.map(w => w && w.club) : [])); } l.push(root.KEEP.get('rtr_club')); return l.filter(c => c && typeof c === 'object'); };
+const known = () => { const l = root.POOL.now().slice(); for (const k of ['rtr_run', 'rtr_run_c', 'rtr_new']) { const r = root.KEEP.get(k); if (r && r.club) l.push(r.club, ...(Array.isArray(r.was) ? r.was.map(w => w && w.club) : [])); } l.push(root.KEEP.get('rtr_club')); return l.filter(c => c && typeof c === 'object'); };
 
 const MAKER = root.MAKER = { known, MAP, stateOf, COLORS, HUES, KIND, EMBLEM, SIGNS, LONG, PLACE, ARENA, WANT, CATS, REBRAND, DECADE, dress, panels, foul, read, pair, taken, short, make, mend, surprise, arenaName, then, trim, mayRebrand, lossOf, rebrand, mix, board, spoken, SPOKEN, fit, sign, badge };
 if (typeof module !== 'undefined') module.exports = MAKER;

@@ -12,7 +12,7 @@ const MONEY = [/^cash$/, /^debt$/, /^tickets$/, /^paidBack$/, /^usd$/, /^roster\
 const flat = (o, p = '', M = {}) => { if (o && typeof o === 'object') for (const k in o) flat(o[k], p ? p + '.' + k : k, M); else M[p] = o; return M; };
 for (const [name, raw] of Object.entries(OLD)) {
   const t = text(raw), S = copy(raw), w = was(raw), say = (what, v, more) => ok(`${name}: ${what}`, v, more); X.load(S); const cap = P.capOf(S.year), k = cap / 2150 / w.unit, cash = (what, a, b) => say(what, near(a, b * k, Math.max(2, Math.abs(b * k) * .006)), `${b} is ${a}, not ${Math.round(b * k)}`);
-  say('it was a save from before', !raw.usd && S.usd === 1);
+  say('it was a save from before', !raw.usd && raw.v === 7 && S.usd === 1 && S.v === X.SAVE && X.SAVE === 8); { const V = X.convert(copy(raw)); say('the title page and the account carry it over', !!V && V.v === X.SAVE && V.usd === 1); X.load(V); say('the same club that way', text(V) === text(S)); }
   /* the bank */
   cash('cash', S.cash, raw.cash); cash('debt', S.debt || 0, raw.debt || 0); cash('season tickets', S.tickets || 0, raw.tickets || 0);
   /* the men: the same ones, for as long, for the same share of the cap */
@@ -24,7 +24,7 @@ for (const [name, raw] of Object.entries(OLD)) {
   if (raw.led) { const a = S.led, b = raw.led; say('the same lines on the money page', Object.keys(a.sum).join() === Object.keys(b.sum).join() && a.log.length === b.log.length); for (const q in b.sum) cash('a line on the money page, ' + q, a.sum[q], b.sum[q]); (b.c || []).forEach((v, i) => cash('the bank after a stretch', a.c[i], v)); say('the lines add up to the bank', a.at0 + sum(Object.values(a.sum)) === S.cash, `${a.at0} and ${sum(Object.values(a.sum))} is not ${S.cash}`); cash('the bank on day one', a.at0, S.cash === 0 ? 0 : b.at0 || 0); }
   (raw.hist || []).forEach((h, i) => { for (const q of ['gate', 'food', 'tv', 'wages', 'topup']) if (h[q]) cash('a stretch that was played, ' + q, S.hist[i][q], h[q]); });
   /* nothing else moved: the same save opened with the change left out is the same but for money */
-  const Q = copy(raw); Q.usd = 1; X.load(Q); const a = flat(copy(S)), b = flat(copy(Q)); for (const p of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[p] !== b[p]) say('only money moves', MONEY.some(r => r.test(p)), `${p} ${b[p]} is ${a[p]}`);
+  const Q = copy(raw); Q.usd = 1; Q.v = S.v; X.load(Q); const a = flat(copy(S)), b = flat(copy(Q)); for (const p of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[p] !== b[p]) say('only money moves', MONEY.some(r => r.test(p)), `${p} ${b[p]} is ${a[p]}`);
   for (const p in a) if (typeof a[p] === 'number') say('a number', Number.isFinite(a[p]), p);
   /* once, and never again */
   const one = text(S); X.load(S); say('opened twice', text(S) === one); const C = JSON.parse(text(S)); X.load(C); say('sent to an account and back', text(C) === one); const D = JSON.parse(t); X.load(D); say('the backup from before turns into the same club', text(D) === one); const E = copy(S); E.roster = E.roster.slice(); X.load(E); X.load(E); say('and a fourth time', E.cash === S.cash && X.payroll(E) === X.payroll(S));
@@ -42,6 +42,8 @@ if (URL_) {
       const fail = !same(one) || one.cash !== S.cash || one.pay !== X.payroll(S) ? 'the first time' : !same(two) || !same(three) ? 'the second time' : !kept || !JSON.parse(kept).usd ? 'what is kept' : errs.length ? errs[0] : '';
       /* from an account: the text it holds, on another phone. The old one, and the one that was turned already */
       let far = ''; if (!half && !fail) for (const [w, t] of [['old', text(raw)], ['new', kept]]) { await p.goto(URL_ + '?voices=off'); await p.evaluate(t => { localStorage.clear(); if (KEEP.take) KEEP.take(JSON.parse(t)); else localStorage.setItem('rtr_run', t); }, t); const q = await open(); if (!same(q)) far = `from an account, the ${w} one: ${text(q)}, not ${text(one)}`; }
+      /* a page still open on the old game clears a save it cannot read. The one before it comes back */
+      if (!half && !fail && !far) { await p.evaluate(() => ['rtr_run', 'rtr_run_b', 'rtr_new'].forEach(k => localStorage.removeItem(k))); const q = await open(); if (q.usd !== 1 || q.cap !== one.cap || !(q.cash > 0)) far = 'after an old page cleared it: ' + text(q); }
       if (fail || far) { wrong++; console.log(`  ${name}: ${fail || far} ${fail ? text([one, two, S.cash]) : ''}`); }
     } catch (e) { wrong++; console.log(`  ${name}: ${e.message.slice(0, 300)} ${errs[0] || ''}`); } await c.close();
   }

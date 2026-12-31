@@ -88,7 +88,7 @@ const sweep = S => { const W = world(S.seed); for (const i in S.lg) if (!S.lg[i]
 /* set DATA to this run's year. A man a rival drafted ahead of you stays where he was drafted */
 /* a save from before real dollars, once (PAY.was): every amount in it, and nothing else. No deal gets longer or shorter, and nobody who was under the cap ends up over it. Words that had an old amount in them are made again */
 function dollars(S) {
-  S.usd = 1; const { pay, cash } = PY.was(S.year, S.n), c = v => r5((+v || 0) * cash), p = v => { const s = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v * pay))) - 2); return Math.max(1, Math.floor(v * pay / s) * s); }, all = o => { for (const k in o || {}) if (typeof o[k] === 'number') o[k] = c(o[k]); };
+  S.usd = 1; S.v = SAVE; const { pay, cash } = PY.was(S.year, S.n), c = v => r5((+v || 0) * cash), p = v => { const s = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v * pay))) - 2); return Math.max(1, Math.floor(v * pay / s) * s); }, all = o => { for (const k in o || {}) if (typeof o[k] === 'number') o[k] = c(o[k]); };
   for (const m of [...S.roster || [], S.rookie]) if (m && m.pay) m.pay = p(m.pay); for (const m of S.offers || []) if (m.ask) m.ask = m.ask.map(p); for (const k in S.staff) if (S.staff[k]) S.staff[k].pay = c(S.staff[k].pay);
   for (const k of ['cash', 'debt', 'tickets', 'paidBack']) if (S[k]) S[k] = c(S[k]); for (const h of S.hist || []) for (const k of ['gate', 'food', 'tv', 'wages', 'topup']) if (h[k]) h[k] = c(h[k]); const L = S.led, g = v => Math.round((+v || 0) * cash); if (L && L.y === S.year && L.sum) { for (const k in L.sum) L.sum[k] = g(L.sum[k]); L.t = (L.t || []).map(g); L.c = (L.c || []).map(g); for (const q of L.log || []) q.v = g(q.v); L.at0 = S.cash - Object.values(L.sum).reduce((a, b) => a + b, 0); } else delete S.led; if (S.perk && S.perk.build) S.perk.build = c(S.perk.build); if (PR()) PR().dollars(S, c, p);
   for (const h of S.hist || []) for (const k in h.bill || {}) h.bill[k] = g(h.bill[k]); for (const m of S.day && S.day.P && S.day.P.men || []) if (m && m.pay) m.pay = p(m.pay);
@@ -123,7 +123,7 @@ const CLUBS = [
   { city: 'Copper Falls', name: 'Foxes', c: '#b8441f', d: '#8a2f12', t: '#ffe2a8', mark: 'fox' },
   { city: 'Northgate', name: 'Owls', c: '#5b3f92', d: '#412a6d', t: '#ffc21a', mark: 'owl' }
 ];
-const GYM = [1, 1.1, 1.2], GYM$ = [400, 900], UPKEEP = { gym: [0, 45, 110] }, FLOOR$ = 70, YEARS = 10, BACK = .45, DEEP = 3, PROVE = 74.6, SAVE = 7;
+const GYM = [1, 1.1, 1.2], GYM$ = [400, 900], UPKEEP = { gym: [0, 45, 110] }, FLOOR$ = 70, YEARS = 10, BACK = .45, DEEP = 3, PROVE = 74.6, SAVE = 8;
 /* WHAT COMES IN. A ticket gets dearer as fast as a player does (dear), or a club that only stands still goes broke. LEAGUE$: what the league pays every club for a season on television, a quarter of it a stretch, whoever is watching.
    A loan is paid back out of season tickets, and never takes more than BACK$ of them, so one bad season does not make the next one */
 const GATE = 4.8, LEAGUE$ = 350, BACK$ = .5;
@@ -795,8 +795,9 @@ function closeSeason(S) { WO.crown(S); keepPromise(S); S.newHon = strike(S); con
 const TITLE = 500;
 const seasonScore = (S, po) => { const w = S.W * 10, v = Math.round(S.hist.reduce((a, h) => a + h.avg, 0) / S.hist.length * 20), f = Math.round(Math.min(40000, S.fans) / 100), p = po.rounds.length * 60 + po.rounds.filter(x => x.won).length * 60; return { w, v, f, p, all: w + v + f + p }; };
 
-/* A RUN FROM THE RULES BEFORE THIS (save 6), carried over: the work it had put in stays, the name comes out of it, and anything that only the old pages read is dropped. Hands back null when it cannot be done */
+/* A RUN FROM THE RULES BEFORE THIS. Save 7 is the same game in the old dollars. The number went up so that a page still open on the old game leaves the save alone (account.js) and does not play real dollars at old prices. Save 6 is carried over: the work it had put in stays, the name comes out of it, and anything that only the old pages read is dropped. Hands back null when it cannot be done */
 function convert(o) {
+  if (o && o.v === 7 && o.roster) { if (!o.usd) dollars(o); o.v = SAVE; return o; }
   if (!o || o.v !== 6 || !o.roster || !o.sys) return null; const S = o; S.v = SAVE; S.sys = Object.fromEntries(SY.map(k => [k, clamp(+S.sys[k] || 1, 0, 10)])); S.id = noName(); S.idn = []; delete S.hint; S.prog = []; load(S); if (S.five.length < 5) return null;
   for (let i = 0; i < 3; i++) look(S, 'practice'); S.idn = []; S.hist = (S.hist || []).map(h => ({ ...h, at: { men: 0, work: 0, luck: 0, n: h.W + h.L, log: {}, won: 0, id: { m: null, s: 0 } } })); if (S.now) { S.now.id = knownFor(S, S.now.big); S.now.mix = {}; } if (S.post) { const f = n => { if (!n) return; n.used = 0; n.plan = 'own'; n.id = knownFor(S, n.opp.t); delete n.lean; delete n.edge; if (n.hold) n.hold.l = 'own'; for (const g of n.g) { delete g.lean; g.d = null; } }; f(S.post.now); S.post.rounds.forEach(f); } if (S.vox) S.vox.snap = null; learn(S); S.got = []; S.fresh = {}; return S;
 }
