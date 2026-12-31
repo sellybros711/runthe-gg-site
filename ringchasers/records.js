@@ -53,7 +53,7 @@ door('courtDone', (real, S, B) => { const g = real(S, B); sat(S, B); return g; }
 door('openPost', (real, S) => { hall(S).fell = []; return real(S); });
 /* THE BREAK, after the second stretch. The stars are the best PICKS men in the league, and the ones who are yours lose legs over it. Everybody else rests */
 const race = m => m.o + .12 * m.pts;
-function stars(S) { const mine = S.roster.filter(m => !m.out && !m.hurt && (m.st || 0) > 0), them = X.DATA.men.filter(m => !S.gone[m.i]); return [...mine, ...them].sort((a, b) => race(b) - race(a) || (a.i < b.i ? -1 : 1)).slice(0, PICKS); }
+function stars(S) { const mine = S.roster.filter(m => !m.out && !m.hurt && (m.st || 0) > 0), them = X.DATA.men.filter(m => !S.gone[m.i] && !m.hurt); return [...mine, ...them].sort((a, b) => race(b) - race(a) || (a.i < b.i ? -1 : 1)).slice(0, PICKS); }
 /* how many times a man has been an All-Star, this season's pick with it. A season played in this world counts as it went here. Every other one is his real
    record: the seasons the file has (a: 'star'), and the ones it lacks (RAW.as: before 1974, and years he was picked and could not play). 1998 had no game */
 function starsOf(S, i) { const w = X.world(S.seed).get(i), H = hall(S), G = H.asg || {}, ys = new Set(); if (w) for (const y in w.r) if (/star/.test(w.r[y].a || '')) ys.add(+y); if (/^r\d+$/.test(i)) for (const y of root.RAW.as[i.slice(1)] || []) ys.add(y); ys.delete(1998); let n = 0; for (const y of ys) if (y <= S.year && !G[y]) n++; for (const y in G) if (G[y].includes(i)) n++; return n; }
@@ -64,7 +64,7 @@ door('closeSeason', (real, S) => {
   if (T.g) { mark(S, 'off', Math.round(T.pf / T.g)); mark(S, 'def', Math.round(T.pa / T.g)); }
   for (const m of S.roster) { const b = T.box[m.i], h = man(H, m); h.o = Math.max(h.o, m.o); h.no = wore(m, S.year); if (!b) continue; if (!h.y0) h.y0 = S.year; h.y1 = S.year; h.s++; h.g += b[0]; h.pts += b[1]; h.reb += b[2]; if (champ.me) h.t++; mark(S, 'cpts', h.pts, m.n, m.i); mark(S, 'cyrs', h.s, m.n, m.i); }
   const k = champ.me ? 'me' : champ.t; H.champs[k] = (H.champs[k] || 0) + 1; mark(S, 'ltit', H.champs[k], champ.city, k); const w = [{ W: S.W, c: S.club.city }, ...Object.keys(S.table).map(t => ({ W: S.table[t].W, c: X.DATA.clubs[t].city }))].sort((a, b) => b.W - a.W)[0]; mark(S, 'lwins', w.W, w.c);
-  const all = [...S.roster.filter(m => T.box[m.i] && T.box[m.i][0] >= GP * .6).map(m => ({ n: m.n, i: m.i, o: m.o, v: Math.round(T.box[m.i][1] / T.box[m.i][0]) })), ...X.DATA.men.filter(m => !S.gone[m.i]).map(m => ({ n: m.n, i: m.i, o: m.o, v: Math.round(m.pts) }))], best = f => all.reduce((a, b) => f(b) > f(a) ? b : a); { const a = best(q => q.v), b = best(q => q.o); mark(S, 'lpts', a.v, a.n, a.i); mark(S, 'lovr', b.o, b.n, b.i); }
+  const all = [...S.roster.filter(m => T.box[m.i] && T.box[m.i][0] >= GP * .6).map(m => ({ n: m.n, i: m.i, o: m.o, v: Math.round(T.box[m.i][1] / T.box[m.i][0]) })), ...X.DATA.men.filter(m => !S.gone[m.i] && !CAREER.sat(S, m)).map(m => ({ n: m.n, i: m.i, o: m.o, v: Math.round(m.pts) }))], best = f => all.reduce((a, b) => f(b) > f(a) ? b : a); { const a = best(q => q.v), b = best(q => q.o); mark(S, 'lpts', a.v, a.n, a.i); mark(S, 'lovr', b.o, b.n, b.i); }
   if (root.AWARDS) root.AWARDS.give(S); if (!had && S.decade) S.decade.hall = { aw: H.trophies.length, ret: H.ret.length, men: H.trophies.filter(q => q.i).length, top: H.rec.wins && H.rec.wins.v }; return sc;
 });
 /* a year goes by. What everybody was rated is kept for one season, so next spring knows who got better */

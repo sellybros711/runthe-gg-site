@@ -59,5 +59,7 @@ function invent(seed, Y, l, taken, first) {
 /* the best years move the most, a man at the end of the bench hardly */
 const lift = (m, d, most) => { for (const y in m.r) { const q = m.r[y]; q.o = clamp(Math.round(q.o + d * clamp((q.o - 58) / 25, 0, 1.2)), 56, most); } };
 
-root.CAREER = { age, known, grow, fall, share, shape, quits, star, KNOWN, injury, hurt, missed, start, invent, near, TURN, LUCK, luck, SHARE, HURT, STAY };
+/* did a man of the league miss half of this season or more? Then no award and no record is his */
+const sat = (S, m) => missed(S, m.i, S.year, m.age || age(X().world(S.seed).get(m.i), S.year)) >= 2;
+root.CAREER = { sat, age, known, grow, fall, share, shape, quits, star, KNOWN, injury, hurt, missed, start, invent, near, TURN, LUCK, luck, SHARE, HURT, STAY };
 })(typeof window !== 'undefined' ? window : globalThis);
