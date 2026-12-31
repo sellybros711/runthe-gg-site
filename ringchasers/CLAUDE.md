@@ -176,6 +176,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     and tiny it is the emblem alone. The art is the owner's and does not ship: `tools/logos.py <folder>` cuts it into `assets/logos/` and writes `logo-map.js`. Never edit those by hand.
     A page loads only the pieces it shows (`LOGO.need`), the maker loads them all. Its colors are `TINT`, not the shirt's. A real club has no logo.
     An old emblem goes through `OLD`: never drop a key. The names in `EMBLEM` are no real club's. After a change run `node tools/logos.mjs`.
+  - **Nothing in the maker is painted inside a tap.** It goes through `PPL.slowly` in slices, onto the canvas already on the page. A man comes from the painters (`UI.sitIn`). It froze the owner's iPhone when every tap painted everything. `node tools/maker.mjs <url>` holds it.
   - **Later:** the arena and the letters whenever you like. Name and colors once in `DECADE` seasons, before the first practice, for `REBRAND` of the fans, and the owner has a word (`o.rebrand`).
     Who the club was is `S.was`. A page about an old year asks `MAKER.then(S, year)`, never `S.club`.
   - The filter knows English and a few words of three others, in rot13. It is a net with holes: say so, and add to it.

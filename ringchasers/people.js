@@ -85,5 +85,10 @@ function load() {
 
 const FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001010010', 8: '111101111101111', 9: '111101111001111' };
 const url = c => c.url || (c.url = c.toDataURL());
-window.PPL = { cv, shelf, shelves, wipe, letGo, room, blit, rgb, hex, mix, lum, ramp, load, folk, person, portrait, someone, url, rnd, FONT, props: null };
+/* A PICTURE THAT TAKES A WHILE, made a little every frame so a thumb is never kept waiting. it: a generator that stops often (yield), or for the rest of the frame (yield 1). Gives back what stops it for good */
+const line_ = []; let due = false; const book = () => { if (!due && line_.length) { due = true; requestAnimationFrame(slice); } };
+const slice = () => { due = false; let j; do j = line_.shift(); while (j && j.off); if (!j) return; const t = performance.now(); let r; try { do r = j.it.next(); while (!r.done && !r.value && performance.now() - t < 7); } finally { if (r && !r.done && !j.off) line_.push(j); book(); } if (r.done && !j.off && j.done) j.done(r.value); };
+/* one line for the whole game, and one job a frame: two of them in the same frame held it twice as long */
+const slowly = (it, done) => { const j = { it, done }; line_.push(j); book(); return () => { j.off = 1; }; };
+window.PPL = { slowly, cv, shelf, shelves, wipe, letGo, room, blit, rgb, hex, mix, lum, ramp, load, folk, person, portrait, someone, url, rnd, FONT, props: null };
 })();

@@ -170,6 +170,24 @@ jobs:
           sleep 1
           node -r ./ringchasers/tools/memory.js ringchasers/tools/play.js http://localhost:8000/ringchasers/ 41 390x844 - 2022 1
 
+  maker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The club maker answers every tap
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/maker.mjs http://localhost:8000/ringchasers/
+
   saving:
     runs-on: ubuntu-latest
     timeout-minutes: 15
