@@ -531,9 +531,11 @@ function mend(S) { const lock = S.five.map(id => { const m = man(S, id); return 
 const standings = S => [...Object.keys(S.table).map(t => ({ t, city: DATA.clubs[t].city, name: DATA.clubs[t].name, ...S.table[t], q: clubQ(S, t), o: overall(S, t).o, id: who(S, t) })), { me: 1, city: S.club.city, name: S.club.name, W: S.W, L: S.L, q: myQ(S), o: overall(S, 'me').o, id: who(S, 'me') }].sort((a, b) => b.W - a.W || b.q - a.q);
 
 /* THE OFFICE. Free agents are real men of this season. That their clubs let them go is made up. The good ones sign in the summer. In the season you get who is left */
+/* UNTIL FREE AGENCY IS REBUILT (the owner: a first pick was on offer in his first season, "this situation should never happen"): nobody a club would never let go. Its five best men, a high pick in his first four seasons, and a young man who could be a star */
+const kept = (S, m) => { const top = clubMen(S, m.t).sort(byO).slice(0, 5); const p = DF.realPick(m.i); return top.some(q => q.i === m.i) || m.y <= 4 && (p > 0 && p <= 14 || m.pt >= 82); };
 function offers(S) {
   const r = rng(S.tag + ':fa' + S.stretch + (S.hist.length ? 'x' : '')), out = [], summer = !S.hist.length;
-  for (const [lo, hi] of summer ? [[69, 73], [74, 78], [79, 83], [84, 88], ...(S.n > 1 ? [[89, 97]] : [])] : [[63, 67], [68, 72], [73, 77]]) { const left = {}, l = DATA.men.filter(m => !S.gone[m.i] && !m.hurt && m.o >= lo && m.o <= hi && (m.t in left ? left[m.t] : left[m.t] = spare(S, m.t)) && !out.some(o => o.p === m.p)); if (!l.length) continue; const m = r.pick(l); out.push({ ...m, f: flair(m), en: 100, pop: 0, ask: [ask(S, m, 1), ask(S, m, 3)] }); }
+  for (const [lo, hi] of summer ? [[69, 73], [74, 78], [79, 83], [84, 88], ...(S.n > 1 ? [[89, 97]] : [])] : [[63, 67], [68, 72], [73, 77]]) { const left = {}, l = DATA.men.filter(m => !S.gone[m.i] && !m.hurt && m.o >= lo && m.o <= hi && !kept(S, m) && (m.t in left ? left[m.t] : left[m.t] = spare(S, m.t)) && !out.some(o => o.p === m.p)); if (!l.length) continue; const m = r.pick(l); out.push({ ...m, f: flair(m), en: 100, pop: 0, ask: [ask(S, m, 1), ask(S, m, 3)] }); }
   return out;
 }
 /* A MAN OUT HURT, AND THE MAN IN HIS PLACE (q.for: the id of the hurt one). A hurt man takes no place on the roster as long as somebody plays for him, so nobody has to go for that. One for each man out, and he is gone when the season is over.
