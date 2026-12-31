@@ -345,3 +345,6 @@ button.r:active{background:rgba(255,255,255,.07)}.r.me{margin:7px -6px;width:cal
 .vwn{margin-top:4px}.vwn b{display:block;font:800 17px/1.25 var(--t)}.vwn small,.vwn p{color:var(--mut);font-size:14px;line-height:1.35}.vwn p{margin-top:3px}.vwn .tr{margin:7px 0 5px}.vwr small{margin-top:2px;line-height:1.35}.wrd{display:block}
 /* any club, man by man (teams.js) */
 .opp h2 strong{margin-left:6px;font:700 17px/1 var(--h);white-space:nowrap;color:var(--mut)}.tmr{margin-top:12px}.tmr>div{display:grid;grid-template-columns:42px minmax(0,1fr) repeat(3,40px);gap:0 9px;align-items:center;min-height:40px;border-top:1px solid var(--hair)}.tmr>.h{border:0;min-height:26px}.tmr>.h span{grid-column:1/3;font:700 14px/1.2 var(--t);color:var(--mut)}.tmr i{font:700 15px/1 var(--t);text-align:right;font-variant-numeric:tabular-nums}.tmr .h i{font-size:13px;color:var(--mut)}.tmr>div>span{font:800 15px/1.15 var(--t);overflow-wrap:anywhere}.tmr span small{margin-left:6px;font-weight:600;font-size:13px;color:var(--mut)}
+
+/* A MAN IS HURT (FL.struck) */
+.hrt h1{text-align:center}.hrt1{display:grid;place-items:end center;margin:12px 0;overflow:hidden}.hrt2{text-align:center}.hrt2 p{margin:0;padding:3px 0;font-size:16px}.hrt2 b{font-size:19px}

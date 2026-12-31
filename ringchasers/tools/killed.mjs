@@ -58,6 +58,8 @@ async function one() {
   await S(() => { UI.B.next.was = 1; }); await tap('[data-fin]'); await has('[data-next]'); const end = await S(seen); await step('the big night is over', 'kill', seen); await has('[data-next]'); ok('it can end another way', JSON.stringify(await S(seen)) === JSON.stringify(end));
   await tap('[data-next]'); await ms(500); await step('the papers come out', 'kill', `document.querySelector('.page:last-child .press p').textContent`); await tap('[data-go]'); await p.waitForFunction(() => UI.S.hist.length === 1, null, { timeout: 30000 * SLOW }); await ms(200); await step('the papers are out', 'kill', `document.querySelector('#rec').textContent`);
   await p.waitForFunction(() => UI.S.hist.length === 1, null, { timeout: 30000 * SLOW }); await ms(250); await tap('[data-go]'); await ms(400); ok('the second stretch does not begin', await S(() => UI.S.stretch === 1 && UI.S.phase === 'plan' && UI.S.W + UI.S.L > 19)); await step('the second stretch', 'kill');
+  /* a man is hurt: the page is there again, and says the same */
+  await S(() => { const S = UI.S, m = SIM.five(S)[1]; m.hurt = 2; SIM.mend(S); S.struck = m.i; FLOW.struck(); }); await has('[data-replace]'); await step('a man is hurt', 'kill', `document.querySelector('.page:last-child').textContent`); await tap('[data-home]'); await ms(300); await step('after he is hurt', 'kill'); ok('the page comes twice', !await S(() => UI.S.struck || FLOW.struck()));
   await q.shut();
 }
 
