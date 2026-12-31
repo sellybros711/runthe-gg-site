@@ -24,8 +24,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   season, OVR (now), "Could reach" (never the letters POT), the four skills in their own colours, then the wage. Use the
   helpers in `ui.js` (`ovr`, `potB`, `bars`, `mini`, `team8`). A jersey number has a `#`.
 - **Never show a future rating.** A card shows what he could reach, a range until he is known (`UI.canBe`, the one place that says it: could reach, at his best, may retire soon). The true number is
-  `m.pt` and only `X.pot(S, m)` may turn it into something to read. Growth is one model, stated at
-  "HOW A PLAYER GROWS" in `sim.js`. Do not add a second one.
+  `m.pt` and only `X.pot(S, m)` may turn it into something to read. Growth is one model, `careers.js`. Do not add a second one.
+- **One career for every man** (`careers.js`): growth, best years, aging, injuries and the end, yours and everybody else's. What really happened is where the league starts and a guide to what a man can be. It is never why he gets better, gets worse, moves or stops.
+  A star says a year ahead that he stops (`S.last`). Only an injury costs him a long time. After a change run `node tools/world.mjs`, then `node tools/promises.js bands`.
+- **The league lives without you** (`clubs.js`): each club has a plan (`PLANS`) and a made up GM with a style (`STYLES`). It keeps, signs, trades and lets go by them. Never a real executive's name. A page asks `WORLD.clubs`, `club`, `moves`, `free`, `hurt`, `farewells`, `champs` and `deal`, and never reads the save.
+  - **`tools/world.mjs` holds 50 seasons beside the real ones.** Its tolerances (`OK`) are what we think is close enough. Change the world to fit them, never them to fit the world.
 - **Every automatic five goes through `pickFive`** (`bestFive`, `mend`, `slotIn`). Nobody plays two
   steps out of position unless the roster forces it.
 - **Practice builds who the team is.** Drills work at a way to play (`S.sys`, hidden, 0 to 10), the five hold it down (`caps`), and the best of them becomes the club's
@@ -176,12 +179,12 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **The mock and the boards never use a true potential**, so no order gives a man away. What a man could reach is only told by `SCOUT.scout`, never exact.
   - **A man who really came over years after his draft** (Robinson, Jokic, Ginobili) can be drafted in his own class, and plays for whoever took him at once (`early`, `WAIT`).
   - Positions (`DRAFT.places`) are data. The lineup rules do not ask for them yet. The owner's corrections go in `tools/positions-hand.mjs`.
-- **Files own one thing.** Rules: `sim.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal, the summer man by man and the draft order: `reveals.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
+- **Files own one thing.** Rules: `sim.js`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. The pace of a reveal, the summer man by man and the draft order: `reveals.js`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
 **Stamp before every commit:** `node tools/stamp.mjs`. A phone holds a file for four hours, and the stamp in `index.html` gives each release new addresses. After a merge, run it again. `copy-check` fails on an old one.
 
-**CI:** `.github/workflows/ringchasers-checks.yml` runs the words, stamp, uniforms, looks, posture, every screen at two sizes, and one season with its memory, only when the game changes.
+**CI:** `.github/workflows/ringchasers-checks.yml` runs the words, stamp, uniforms, looks, posture, the draft, the world, every screen at two sizes, and one season with its memory, only when the game changes.
 
 **Pictures have a budget.** An iPhone gives a page about 400 MB of canvas and then draws every new one blank. Anything kept goes on a `PPL.shelf(pixels)`, a page's own canvases are given back when it goes (`PPL.wipe`), and `node -r ./tools/memory.js tools/play.js <url> 41 390x844 - 2022 3` must stay under its limit. Run it after a change to how anything is drawn or kept.
 
@@ -277,6 +280,8 @@ node tools/ui-check.mjs <url>  every screen at both phone sizes against the rule
 node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/draft.mjs           the draft: odds against the real tables in every era, the sure things first, how far a man goes from his real place, the same seed the same draft, an old save, what the scouts say
+node tools/world.mjs           nine leagues of 50 seasons with nobody at the desk, beside the real figures: how good, how old, how long, who moves, who wins. An old save, a save's weight, a season's time (`[leagues a year] [seasons] [years ...]`)
+node tools/build-careers.mjs   the ages in `careers.js`. Run it after `data.js` or `prospects.js` changes
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
 node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
