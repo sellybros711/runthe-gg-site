@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE LOGO KIT: the owner's nine sheets of emblems, frames and extras, cut apart and made small.
+"""THE LOGO KIT: the owner's nine sheets of emblems and extras, cut apart and made small.
      python3 tools/logos.py <the folder with the sheets> [a folder for a contact sheet]
    The sheets are not on the site. They are on the branch claude/run-the-course-agent-1e4ywr, in ringchasers/art-in/logos.
    Out come assets/logos/<piece>.webp, one small sheet a piece, so a club loads only its own, and logo-map.js, which says how large each one is and what is where in it.
@@ -7,7 +7,7 @@
    In the art magenta is the club's main color and cyan its second. Every pixel comes out as one of a few flat colors (CODE), with a hard edge and nothing half see through:
    logos.js reads them as numbers and paints the club's own shades, and what makes an edge soft is that it is painted down to the size it is shown at.
    What goes: the pink and blue glow outside the dark outline, grain, and the in between shades on an edge, which would come out as a line of the wrong color.
-   Kept and dropped (KIT): the whole bee, not the head alone. Both balls (from the front, and turned), both pairs of bolts (an X and a V). Of the rest the first sheet's: its hoop, wings and laurels are cleaner"""
+   Kept and dropped (KIT): the whole bee, not the head alone. Both pairs of bolts (an X and a V). One ball, from the front: behind an emblem a ball is a disc, and two under one hang off it. Of the rest the first sheet's: its hoop, wings and laurels are cleaner. The sheet of frames is not cut at all: a logo stands bare"""
 import sys, os, json, hashlib, io
 from PIL import Image
 import numpy as np
@@ -16,8 +16,7 @@ SRC, OUT = sys.argv[1], os.path.join(os.path.dirname(os.path.abspath(__file__)),
 KIT = {
     'e': {'animals1': 'heron fox owl wolf bear stag rabbit frog turtle', 'animals2': 'bee crab shark ram gator snake panther octopus horse', 'objects': 'hammer anchor gear lantern bell snow star crown gem',
           'places': 'pine bolt flame peak wave rocket train light boat', 'characters': 'knight pirate astro viking wizard lumber miner robot ghost'},
-    'f': {'frames': 'round shield point hex diamond arch burst hoops banner'},
-    'x': {'extras': 'ball wings ribbon laurels stars balls hoop vbolts speed', 'extras-alt': 'spin - - - - - - xbolts -'}}
+    'x': {'extras': 'ball wings ribbon laurels stars - hoop vbolts speed', 'extras-alt': '- - - - - - - xbolts -'}}
 # what a pixel can be. The numbers are far apart, so a phone that is a little off with colors still reads them right. logos.js has the same list
 CODE = ['ink', 'white', 'pale', 'gray', 'mainL', 'main', 'mainD', 'twoL', 'two', 'twoD', 'band']
 SHOWN = [(16, 16, 24), (255, 255, 255), (224, 224, 224), (176, 176, 176), (255, 112, 255), (255, 0, 255), (168, 0, 168), (144, 255, 255), (0, 255, 255), (0, 176, 176), (255, 160, 0)]
@@ -62,15 +61,6 @@ for kind, sheets in KIT.items():
         for name, L in zip(names.split(), cells(sheet)):
             if name == '-': continue
             L = crop(L); at = {}
-            if kind == 'f':
-                # what an emblem stands on: the largest patch of magenta. On the badge with a ribbon the small one under it is where words go
-                M = (L == 5) | (L == 4) | (L == 6); L[M] = 5; L[(L >= 7) & (L <= 9)] = 8; lab, n = nd.label(L == 5); s = nd.sum(L == 5, lab, range(1, n + 1))
-                if name == 'hoops':
-                    # the seams of the ball are ink, and nobody would see them on a dark fill: they are a shade of the rim
-                    h, w = L.shape; yy, xx = np.mgrid[0:h, 0:w]; L[(L == 0) & (np.hypot(xx - w / 2 + .5, yy - h / 2 + .5) < 116)] = 9
-                if name == 'banner':
-                    q = nd.center_of_mass(L == 5, lab, range(1, n + 1)); low = max((i for i in range(n) if s[i] > 1500), key=lambda i: q[i][0]); L[lab == low + 1] = 10; y, x = np.where(L == 10); at['band'] = [int(x.min()), int(y.min()), int(x.max() + 1), int(y.max() + 1)]
-                y, x = np.where(L == 5); at['in'] = [int(x.min()), int(y.min()), int(x.max() + 1), int(y.max() + 1)]
             if name == 'ribbon':
                 M = np.isin(L, [4, 5, 6]); lab, n = nd.label(M); s = nd.sum(M, lab, range(1, n + 1)); q = lab == int(np.argmax(s)) + 1; L[q] = 10; y, x = np.where(q); at['band'] = [int(x.min()), int(y.min()), int(x.max() + 1), int(y.max() + 1)]
             if at.get('band'):
@@ -83,12 +73,12 @@ for kind, sheets in KIT.items():
             # how much of it is the main color, how much the second and how much is white, for tools/logos.mjs
             if kind == 'e': n = (L >= 0).sum(); at['is'] = [round(float(q.sum() / n), 2) for q in ((L >= 4) & (L <= 6), (L >= 7) & (L <= 9), (L >= 1) & (L <= 3))]
             f = f'assets/logos/{kind}_{name}.webp'; open(os.path.join(OUT, f), 'wb').write(d); MAP[kind + '_' + name] = dict(h=hashlib.sha256(d).hexdigest()[:8], w=L.shape[1], t=L.shape[0], **at)
-open(os.path.join(OUT, 'logo-map.js'), 'w').write("/* made by tools/logos.py: the pieces of the logo kit. h: what the file is asked for with, w and t: how wide and tall, in: where an emblem stands in a frame, band and rows: where words go, is: how much of an emblem is the main color, the second and white. Do not edit by hand */\n(typeof window !== 'undefined' ? window : globalThis).LOGO_MAP = " + json.dumps(MAP, separators=(',', ':')) + ";\n")
+open(os.path.join(OUT, 'logo-map.js'), 'w').write("/* made by tools/logos.py: the pieces of the logo kit. h: what the file is asked for with, w and t: how wide and tall, band and rows: where words go, is: how much of an emblem is the main color, the second and white. Do not edit by hand */\n(typeof window !== 'undefined' ? window : globalThis).LOGO_MAP = " + json.dumps(MAP, separators=(',', ':')) + ";\n")
 print(len(MAP), 'pieces', f'{total / 1000:.0f} KB', 'largest', max(os.path.getsize(os.path.join(OUT, 'assets/logos', f)) for f in os.listdir(os.path.join(OUT, 'assets/logos'))))
 if len(sys.argv) > 2:
     c = Image.new('RGB', (9 * 210, 8 * 210), (120, 140, 120))
     for i, (k, q) in enumerate(shown.items()): q = q.copy(); q.thumbnail((200, 200), Image.LANCZOS); c.paste(q, (i % 9 * 210 + 5, i // 9 * 210 + 5), q)
     c.save(os.path.join(sys.argv[2], 'cut.png'))
     q = Image.new('RGB', (1500, 1000), (190, 200, 180))
-    for i, k in enumerate(['e_wolf', 'e_train', 'e_viking', 'f_banner', 'x_ribbon', 'e_bee']): z = shown[k].resize((shown[k].width * 3 // 2, shown[k].height * 3 // 2), 0); q.paste(z, (i % 3 * 500, i // 3 * 500), z)
+    for i, k in enumerate(['e_wolf', 'e_train', 'e_viking', 'x_wings', 'x_ribbon', 'e_bee']): z = shown[k].resize((shown[k].width * 3 // 2, shown[k].height * 3 // 2), 0); q.paste(z, (i % 3 * 500, i // 3 * 500), z)
     q.save(os.path.join(sys.argv[2], 'cut-close.png'))
