@@ -126,7 +126,7 @@ FL.verdict = async () => {
 
 /* ---------- THE END OF THE SEASON ---------- */
 FL.seasonEnd = () => {
-  const S = U.S; U.at('club'); if (!S.po) { if (!S.post) X.openPost(S); if (S.post.champ) { X.donePost(S); X.closeSeason(S); } UI.save(); } const po = S.po || S.post; flow('lock'); const RN = n => n === 2 ? 'The Finals' : n === 4 ? 'Semifinals' : n === 8 && po.cut === 16 ? 'Round two' : 'Round one', best = X.five(S).slice().sort(X.byO), small = innerHeight < 740;
+  const S = U.S; U.at('club'); if (!S.po) { if (!S.post) X.openPost(S); if (S.post.champ) { X.donePost(S); X.closeSeason(S); } UI.save(); } const po = S.po || S.post; flow('lock'); const RN = n => X.roundOf(n, po.cut), best = X.five(S).slice().sort(X.byO), small = innerHeight < 740;
   /* out before it began */
   if (!po.made) { const T = po.T.slice(Math.max(0, Math.min(po.rank - 4, po.cut - 1)), Math.max(po.rank + 2, po.cut + 2)); show('lge', `<div class="scroll"><h1>No playoffs</h1><p class="ld">${S.W}-${S.L}. ${ord(po.rank)} of ${po.T.length} clubs, ${po.gap > 0 ? `${po.gap} ${po.gap === 1 ? 'win' : 'wins'} short` : 'out on the tiebreak'}.</p>${T.map(x => { const k = po.T.indexOf(x); return `<div class="r ${x.me ? 'me' : ''}"><em>${k + 1}</em>${ovr(x.o, x.me ? 0 : RIVAL[x.t], x.me ? 27 : 23, 0)}${x.me && S.club.own ? MAKER.badge(S.club) : ''}<span>${x.city}</span>${x.id && x.id.cat ? T_.chip(x.id.cat, 20) : ''}<b>${x.W}-${x.L}</b></div>${k === po.cut - 1 ? '<div class="cutl">Playoffs above here</div>' : ''}`; }).join('')}<p class="ld">${po.champ.city} wins it all.</p></div><div class="foot">${T_.go('Awards night')}</div>`, 'push'); on('[data-go]', FL.awards); return; }
   /* two games, then something changes, then two more */
