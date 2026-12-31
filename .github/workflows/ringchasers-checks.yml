@@ -147,6 +147,7 @@ jobs:
           node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/box.mjs http://localhost:8000/ringchasers/ 6
+          node ringchasers/tools/last.mjs http://localhost:8000/ringchasers/ 60
 
   season:
     runs-on: ubuntu-latest
