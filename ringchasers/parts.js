@@ -34,7 +34,7 @@ const duel = (a, b, na, nb) => `<div class="duel"><div class="hd"><b>${na}</b><b
 const ovp = (n, s, c, t, word) => { let q = c || 'var(--club)', e = t || (c ? '#ffffff' : 'var(--trim)'); if (c && bright(c) > .26) q = mix(c, INK, bright(c) > .55 ? .55 : .35); return `<b class="ovp" style="--s:${s || 24}px;--c:${q};--t:${e}">${n}${word === 0 ? '' : `<small>${word || 'OVR'}</small>`}</b>`; };
 
 /* ---------- ICONS. The names are in tools/art.py. z: how large, 18 points to one ---------- */
-const url = c => c.toDataURL(), ic = (n, z) => shot(n, Math.round(18 * (z || 1.5)), 'ic');
+const url = c => c.toDataURL(), ic = (n, z) => shot(n, Math.round(18 * (z || 1.5)), 'ic'), fic = (n, z) => `<i class="ic ${ART.front(n, z)}" style="--z:${z}px" aria-hidden="true"></i>`;
 
 /* ---------- DRILLS: the few chalk words in drills.js, drawn a pixel at a time. tile: ink on the drill's own color, for a row or a slot. Without it a floor from above, hardwood for what is run and the chalkboard for what is said. ghost: the faint chalk of one you do not know ---------- */
 const court = (id, w, h, how) => { const tile = how === 'tile'; if (tile) how = ''; const d = BOOK.D[id], c = mk(w, h), g = c.getContext('2d'), board = !tile && (d.fam === 'film' || how), fam = COL[BOOK.D[id].cat], R = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); };
@@ -90,5 +90,5 @@ function rays(w, h, a, b, cx, cy) { const c = mk(w, h), g = c.getContext('2d'); 
 /* WHOSE ROOM IS THIS. Every panel, tab and rail is mixed from the player's own club. Orange, gold and cream never change, so a key means the same thing in every town */
 function wear(cl) { const r = document.documentElement.style, mat = mix(cl.d, INK, .5), set = (k, v) => r.setProperty('--' + k, v); set('club', cl.c); set('clubD', cl.d); set('trim', cl.t); set('mat', mat); set('mat2', mix(cl.d, INK, .28)); set('deep', mix(cl.d, INK, .74)); set('line', mix(cl.c, mat, .45)); set('mute', mix(cl.c, '#ffffff', .76)); }
 
-window.PARTS = { INK, COL, CK, mix, nameOf, mark, chip, way, wayPill, pill, pillYet, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
+window.PARTS = { INK, COL, CK, mix, nameOf, mark, chip, way, wayPill, pill, pillYet, plusses, stripes, idp, strip, line8, rows8, duel, ovp, ic, fic, tile, scene, door, go, regoing, seg, count, crest, floor, banner, rays, wear };
 })();

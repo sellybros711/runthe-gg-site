@@ -109,9 +109,9 @@ on('o.debt', 'owner', 2, 61, 'y', 'PG', 'down', c => c.fall && c.S.paidBack > 0 
 const was = c => c.h && c.S.hist.length > 1 && c.S.hist[c.S.hist.length - 2].gate;
 on('o.gate.up', 'owner', 1, 47, 1, 'PO', 'nod', c => was(c) && c.h.gate > was(c) * 1.1 && { gate: usd(c.h.gate), was: usd(was(c)) });
 on('o.gate.down', 'owner', 1, 49, 1, 'PO', 'down', c => was(c) && c.h.gate < was(c) * .92 && { gate: usd(c.h.gate), was: usd(was(c)) });
-on('o.sold', 'owner', 2, 63, 'y', 'PGB', 'fist', c => c.lh && c.lh.sold && c.lh.seats === X.SEATS[c.S.arena] && c.S.arena < 2 && { seats: num(c.lh.seats) });
-on('o.soldmax', 'owner', 1, 52, 'y', 'PGB', 'fist', c => c.lh && c.lh.sold && c.lh.seats === X.SEATS[c.S.arena] && c.S.arena === 2 && { seats: num(c.lh.seats) });
-on('o.empty', 'owner', 2, 73, 'y', 'PGB', 'down', c => c.lh && c.lh.seats === X.SEATS[c.S.arena] && c.lh.draw < c.lh.seats * .72 && { draw: num(c.lh.draw), seats: num(c.lh.seats) });
+on('o.sold', 'owner', 2, 63, 'y', 'PGB', 'fist', c => c.lh && c.lh.sold && c.lh.seats === X.seats(c.S) && c.S.arena < 2 && { seats: num(c.lh.seats) });
+on('o.soldmax', 'owner', 1, 52, 'y', 'PGB', 'fist', c => c.lh && c.lh.sold && c.lh.seats === X.seats(c.S) && c.S.arena === 2 && { seats: num(c.lh.seats) });
+on('o.empty', 'owner', 2, 73, 'y', 'PGB', 'down', c => c.lh && c.lh.seats === X.seats(c.S) && c.lh.draw < c.lh.seats * .72 && { draw: num(c.lh.draw), seats: num(c.lh.seats) });
 on('o.fans.up', 'owner', 2, 65, 2, 'P', 'fist', c => c.h && Math.floor(c.S.fans / 5000) > Math.floor(c.old.fans / 5000) && { fans: num(c.S.fans), _k: Math.floor(c.S.fans / 5000) });
 on('o.fans.down', 'owner', 2, 66, 2, 'P', 'down', c => c.h && c.old.fans - c.S.fans >= 150 && { lost: num(c.old.fans - c.S.fans), fans: num(c.S.fans) });
 on('o.over', 'owner', 2, 74, 2, 'PGB', 'down', c => X.tax(c.S) > 0 && { over: usd(-X.room(c.S)), tax: usd(X.tax(c.S)) });
@@ -121,7 +121,7 @@ on('o.rich', 'owner', 2, 57, 'y', 'PGB', 'shrug', c => c.S.cash >= 700 * X.dear(
 on('o.low', 'owner', 1, 51, 2, 'PG', 'down', c => c.S.cash < 160 && { cash: usd(c.S.cash) });
 on('o.gym', 'owner', 2, 82, 0, 'P', 'nod', c => c.old && !c.opening && c.S.gym > c.old.gym && { cost: usd(X.GYM$[c.S.gym - 1]), _k: c.S.gym, _hot: 1 });
 on('o.rebrand', 'owner', 2, 94, 'y', 'P', 'talk', c => c.S.rebrand && c.S.rebrand.n === c.S.n && { club: c.S.club.name, lost: num(c.S.rebrand.lost), _must: 1, _hot: 1 });
-on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.arena > c.old.arena && { cost: usd(X.SEAT$[c.S.arena - 1]), seats: num(X.SEATS[c.S.arena]), _k: c.S.arena, _hot: 1 });
+on('o.arena', 'owner', 2, 83, 0, 'P', 'fist', c => c.old && !c.opening && c.S.arena > c.old.arena && { cost: usd(ARENA.P.deck.cost[ARENA.lv(c.S, 'deck') - 1]), seats: num(X.seats(c.S)), _k: c.S.arena, _hot: 1 });
 on('o.hire', 'owner', 1, 52, 0, 'P', 'nod', c => c.hired && { man: c.hired.n, pay: usd(c.hired.pay), _k: c.hired.n });
 on('o.sign', 'owner', 2, 70, 0, 'P', 'shrug', c => { const m = c.in.slice().sort((a, b) => b.pay - a.pay)[0]; return m && m.pay >= X.lineOf(c.S) * .13 && { man: name(m), pay: usd(m.pay), _k: m.i, _hot: 1 }; });
 /* what came to the club on awards night (awards.js) */ const won7 = (c, k) => (c.S.hall ? c.S.hall.trophies : []).find(q => q.k === k && q.y === c.S.year);
