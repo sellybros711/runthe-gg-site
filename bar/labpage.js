@@ -4,7 +4,7 @@
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
 import { late } from './late.js?v=7';
-import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=138';
+import { command, cashNow, crewStats, nameOk, cleanName, lineOpen, glassFor, rackSize, menuOf, shopNow } from './sim.js?v=141';
 const R = await late('./lab.js?v=24');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
@@ -154,8 +154,8 @@ body.making #top,body.making #decoTabs,body.making #endNight,body.making #goal,b
 
 export function createLabpage(lent) {
   const { $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
-  late('./lantern.js?v=16');   // here before a win can need it
-  let show = null; late('./making.js?v=1').then((M) => { show = M.createMaking(lent, { part: (k, i) => k === 'flavors' ? [WAY[i] + ' flavor', WAY_ART[i]] : k === 'glasses' ? GLASS[i] : k === 'garnish' && TRIM[i] ? [TRIM[i][0], trimArt(i)] : null, best: (lab) => R.bestSoFar ? R.bestSoFar(lab) : null, drink: inWorks }); });   // the making of it, watched
+  late('./lantern.js?v=19');   // here before a win can need it
+  let show = null; late('./making.js?v=1').then((M) => { show = M.createMaking(lent, { part: (k, i) => k === 'flavors' ? [WAY[i] + ' flavor', WAY_ART[i]] : k === 'glasses' ? GLASS[i] : k === 'garnish' && TRIM[i] ? [TRIM[i][0], trimArt(i)] : null, drink: inWorks }); });   // the making of it, watched
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
   const el = document.createElement('div'); el.className = 'og';
   const mk = document.createElement('div'); mk.id = 'mk'; mk.setAttribute('role', 'dialog'); mk.setAttribute('aria-label', 'Create your own drink');
@@ -190,6 +190,8 @@ export function createLabpage(lent) {
   }
   /* what a session needs to know of the drink it is on */
   const inWorks = (id) => { const l = L(), q = l.q && l.q.id === id ? 'q' : '', p = q ? l.q : l.p; return !p ? {} : { ink: known(p) ? renderer.ink(tint(R.recipeOf(p))) : null, ask: (k) => asked(k, p), advise: (k, a) => { command(lent.S, 'advise', k, a); later(); return lent.S.lw; } }; };
+  /* the session just run, watched: as soon as the rules have done it, which is a moment after they are told */
+  const watch = (ran, n = 0) => { if (ran()) { if (!show || !show.session(null, () => later(0))) later(0); } else if (n < 60) setTimeout(() => watch(ran, n + 1), 40); };
   function question(k) {
     const Q = asked(k);
     return '<div class="box" data-q="' + k + '"><b class="t">' + Q[0] + '</b><p>' + Q[1] + '</p>' + Q[2].map(([id, t, s]) => '<button data-advise="' + k + ':' + id + '">' + t + '<small>' + s + '</small></button>').join('') + '<p>You can skip this one. It\'ll stay as it is.</p></div>';
@@ -245,7 +247,7 @@ export function createLabpage(lent) {
   }
   /* THE RECIPE BOOK (recipes.js): every drink the pub finished, for good. Asked for with the first look at this page, so it is here before it is tapped */
   let RB = null, rbComing = null;
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=10').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=12').then((M) => { RB = M.createRecipes({ ...lent, get S() { return lent.S; }, R, el, STAT, WAY, WAY_ART, GLASS, TRIM, CRITICS, RUNGS, LINE, lines, L, nm, low, esc, recipeLine, stands, houses, cap, capSays, next }); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) typed = f.value;
@@ -262,8 +264,8 @@ export function createLabpage(lent) {
     if (q.view === 'book' || q.page) { toBook(q.page, b); return; }
     if (q.view) { view = q.view; render(); el.parentElement.scrollTop = 0; return; }
     if ('make' in q) { open(); return; }
-    if ('craft' in q) { sound.tick(); send('craft'); return; }
-    if (q.advise) { const [k, a] = q.advise.split(':'); sound.tick(); send('advise', +k, a); return; }
+    if ('craft' in q) { sound.tick(); const was = S().lw; send('craft'); watch(() => S().lw !== was); return; }
+    if (q.advise) { const [k, a] = q.advise.split(':'); sound.tick(); send('advise', +k, a); watch(() => !S().lw.ask); return; }
     if (q.name) { const f = el.querySelector('#ogName'); f.value = typed = q.name; refused = ''; render(); return; }
     if ('more' in q) { sugg++; render(); return; }
     if (q.line) { lineSel = q.line; render(); return; }

@@ -7,15 +7,18 @@
  *   .session(o, then)       the session just run (`S.lw`), watched up close. session.js says what `o` is
  *   .fx(f)                  something the rules said ('unlock', 'classic'). True when it is taken care of
  *   .closing(then)          after close, before the night's card: Awards Night when there is one. True when it plays, and `then` runs at its end
+ * What was shown is remembered on the device (`seenBy`), so no refresh plays an Awards Night or a card again.
  *
  * EVERYTHING MOVES BY `dt`, never by a clock of its own, so it stands still while the page does and a film of it can be stepped. */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=132';
-import { U } from './figure.js?v=16';
-import { wearOpts } from './render.js?v=197';
-import { late } from './late.js?v=3';
-const { STATS, clamp, ease, easeOut, back, mix, swell, fillOf, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
-const { STAT } = await late('./labpage.js?v=26');
+import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=143';
+import { U } from './figure.js?v=20';
+import { wearOpts } from './render.js?v=199';
+import { late } from './late.js?v=7';
+const { STATS, clamp, ease, easeOut, back, mix, swell, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
+const { STAT } = await late('./labpage.js?v=28');
+
+const R9 = await late('./lab.js?v=24'), { fillOf } = R9;   // the rules' own sums: how full a glass is, the best so far, and a drink's recipe
 
 const PI = Math.PI, TAU = PI * 2;
 const INK = 0x2a1c18, CREAM = 0xf6efdc, STEEL = 0xb4c2d2, DARK = 0x66748a, GOLD = 0xf2bd45, BRASS = 0xe0a83a;
@@ -30,7 +33,7 @@ const TOOLS = {
   /* a muddler: turned maple with a dark foot */
   muddler: (B) => B.lathe([[1.7, 0, INK], [2, 0.4, INK], [1.9, 3.2, 0x6a3a1c], [1.45, 5], [1.25, 10], [1.6, 12], [2.3, 14.6], [2.1, 16.6], [1.1, 17.6], [0, 17.8]], 11, 0xd99a58),
   /* a coin of orange peel, and the match held to it */
-  peel: (B) => { B.push(0, 0, 0, 0.5, 0, 0.3).lathe([[0, 0.1, CREAM], [2.6, 0.3, CREAM], [3.2, 0.9, 0xffa02e], [2.7, 1.1, 0xff8a1c], [0, 1.2, 0xff8a1c]], 12, 0xff8a1c).pop(); B.rod([1.2, -3.4, 0], [4.8, 1.6, 0.6], 0.34, 0xe8c890, 5); B.ball(4.8, 1.7, 0.6, 0.55, 0xc0302a, 6, 4); },
+  peel: (B) => { B.push(0, 0, 0, 0.5, 0, 0.3).lathe([[0, 0.1, CREAM], [2.6, 0.3, CREAM], [3.2, 0.9, 0xffa02e], [2.7, 1.1, 0xff8a1c], [0, 1.2, 0xff8a1c]], 12, 0xff8a1c).pop(); B.rod([-1.2, -3.4, 0], [-4.8, 1.6, 0.6], 0.34, 0xe8c890, 5); B.ball(-4.8, 1.7, 0.6, 0.55, 0xc0302a, 6, 4); },
   /* a cloth, a pad and a pencil, for whoever is not on the drink itself */
   cloth: (B) => { B.push(0, 0, 0, 0.3, 0, 0, 1, 0.55, 1).ball(0, 0, 0, 3, 0xf4efe4, 9, 6).pop(); B.push(1.8, -1.9, 0.5, 0, 0, 0.5, 0.9, 1.4, 0.5).ball(0, 0, 0, 1.7, 0xe4ddd0, 7, 5).pop(); B.push(-1.6, -1.7, 0.2, 0, 0, -0.4, 0.8, 1.5, 0.5).ball(0, 0, 0, 1.6, 0xd8e6f0, 7, 5).pop(); },
   pad: (B) => { B.bx(-3.3, 3.3, -4.2, 4.2, -0.5, 0.2, 0x8a2f26, { r: 0.3 }); B.bx(-2.9, 2.9, -3.9, 3.7, 0.2, 0.5, CREAM, { r: 0.1 }); B.bx(-3.3, 3.3, 3.6, 4.5, -0.6, 0.7, GOLD, { r: 0.2 }); for (let i = 0; i < 4; i++) B.bx(-2.2, 2.2 - i % 2 * 1.4, 2 - i * 1.5, 2.3 - i * 1.5, 0.5, 0.56, 0x6a7a8a, { r: 0 }); },
@@ -83,10 +86,10 @@ const WORK = {
   },
   /* a peel over the glass, a match to it, a pinch, and up it goes */
   flame(R, k, t, H) {
-    const q = (t % 2.6) / 2.6, pinch = q > 0.5 && q < 0.8 ? Math.sin((q - 0.5) / 0.3 * PI) : 0, g = [4.4, 1.4, 17.5];
+    const q = (t % 2.6) / 2.6, pinch = q > 0.5 && q < 0.8 ? Math.sin((q - 0.5) / 0.3 * PI) : 0, g = [-1, -1.5, 18];
     R.spine.rotation.x += 0.05 * k; R.spine.rotation.z += -0.03 * k; R.reach(R.Rt, R.chest, g[0] + 2.6, g[1] + 3, g[2] - 1, k); H.stand('glass', R.chest, k, ...g);
-    R.reach(R.L, R.chest, -9 + pinch * 1.6, 23 - pinch * 1.6, 16.5, k); H.hold('peel', R.L, k, 1.6, 1.6 - pinch * 0.6, 1.4, 0, 0, 0.1);
-    H.burn(k, R.L, 1.5, pinch); nod(R, k, 0.02 - pinch * 0.14, -0.2, 0); if (q > 0.52 && q < 0.62) H.spark = k;
+    R.reach(R.L, R.chest, -10 + pinch * 1.4, 17.5 - pinch * 1.4, 17, k); H.hold('peel', R.L, k, 1.6, 1.6 - pinch * 0.6, 1.4, 0, 0, 0.1);
+    H.burn(k, R.L, 0.95, pinch); nod(R, k, 0.02 - pinch * 0.14, -0.2, 0); if (q > 0.52 && q < 0.62) H.spark = k;
     return pinch > 0.3 ? WIDE : { eyes: 0, mouth: q > 0.8 ? 1 : 0, lift: 0.5 };
   },
   /* a long pour: the bottle goes up, as far as the chin, the stream stays in the glass, and it is cut with a flick */
@@ -148,7 +151,7 @@ function createWork(world, put, say) {
       /* its mouth at a spot, tipped over sideways */
       pour(name, node, k, p, tip) { R.root.updateMatrixWorld(true); at(a, ...p, node); mouth.copy(a); facing(); q.multiply(new THREE.Quaternion().setFromEuler(e.set(0.12, 0, -tip, 'ZXY'))); show(name, k, a); },
       stream(k, node, from, to) { const o = own('jet'); o.visible = k > 0.02; if (!o.visible) return; at(b, ...to, node); const h = Math.max(0.01, mouth.y - b.y), w = U * 2.8 * k * (1 + 0.12 * Math.sin(now * 40)); q.identity(); o.matrix.compose(mouth, q, s.set(w, h, w)); o.matrixWorldNeedsUpdate = true; },
-      burn(k, S, small, big) { S.hand.getWorldPosition(a); facing(); b.set(9.4, 6, 3).multiplyScalar(U).applyQuaternion(q); a.add(b); const o = own('fire'), f = 1 + 0.16 * Math.sin(now * 31) + 0.1 * Math.sin(now * 47), w = U * k * (small + big * 0.9) * f; q.setFromEuler(e.set(0, 0, 0.12 * Math.sin(now * 23))); o.visible = w > 0.001; o.matrix.compose(a, q, s.set(w, w * (1.5 + big * 0.5), w)); o.matrixWorldNeedsUpdate = true; hand.copy(a); flare.visible = true; flare.position.copy(a); flare.scale.setScalar(0.5 + big * 1.5); flare.material.opacity = k * (0.16 + big * 0.26); },
+      burn(k, S, small, big) { S.hand.getWorldPosition(a); facing(); b.set(-7.4, 4.6, 2).multiplyScalar(U).applyQuaternion(q); a.add(b); const o = own('fire'), f = 1 + 0.16 * Math.sin(now * 31) + 0.1 * Math.sin(now * 47), w = U * k * (small + big * 0.4) * f; q.setFromEuler(e.set(0, 0, 0.12 * Math.sin(now * 23))); o.visible = w > 0.001; o.matrix.compose(a, q, s.set(w, w * (1.2 + big * 0.2), w)); o.matrixWorldNeedsUpdate = true; hand.copy(a); flare.visible = true; flare.position.copy(a); flare.scale.setScalar(0.5 + big * 1.5); flare.material.opacity = k * (0.16 + big * 0.26); },
       /* somebody at one of the jobs: the pose, the tools, and what comes off them */
       work(kind, rig, k, t, dt) {
         R = rig; kit.frost = kit.leaf = kit.spark = 0; const f = { holdL: 1, holdR: kind === 'shake' ? 0 : 1, ...WORK[kind](rig, k, t, kit) }; pop += dt; if (say.calm()) return f;
@@ -171,7 +174,7 @@ function createWork(world, put, say) {
       let n = 0; for (const o of B) { o.t += dt; if (o.t >= o.n) continue; o.v.y -= o.g * dt; o.p.addScaledVector(o.v, dt); const z = U * o.s * Math.sin(Math.min(1, (1 - o.t / o.n) * 1.6) * PI / 2); m.compose(o.p, q.identity(), s.set(z, z, z)); bits.setMatrixAt(n, m); bits.setColorAt(n++, o.c); }
       bits.count = n; bits.visible = n > 0; if (n) { bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; }
       if (shine && (shine.t += dt) > 1.5) shine = null; const H = shine ? swell(shine.t, 1.5, 0.16, 0.5) : 0, h = shine && this.heads.get(shine.who);
-      halo.visible = rays.visible = !!h && H > 0.01; if (h) { halo.position.set(h.x - 0.5, h.y - 0.1, h.z); halo.material.opacity = 0.42 * H; halo.scale.setScalar(2.4 + 1.1 * H); rays.position.set(h.x - 0.6, h.y - 0.05, h.z - 0.2); const z = 3.1 * back(Math.min(1, shine.t / 0.3), 1.8); rays.scale.set(z, z, 1); rays.material.rotation = say.calm() ? 0 : time * 0.5; rays.material.opacity = 0.62 * H; }
+      halo.visible = rays.visible = !!h && H > 0.01; if (h) { halo.position.set(h.x - 0.5, h.y - 0.1, h.z); halo.material.opacity = 0.42 * H; halo.scale.setScalar(2.4 + 1.1 * H); rays.position.set(h.x - 0.6, h.y - 0.05, h.z - 0.2); const z = say.calm() ? 3.1 : 3.1 * back(Math.min(1, shine.t / 0.3), 1.8); rays.scale.set(z, z, 1); rays.material.rotation = say.calm() ? 0 : time * 0.5; rays.material.opacity = 0.62 * H; }
       const f = fresh; fresh = false; return f;
     },
     light(who) { shine = { who, t: 0 }; },
@@ -232,9 +235,15 @@ export function classicArt(id, ink) {
 
 /* ================================================================ THE SOUNDS, on sound.js's own bench (`band`), so the mute switch has them all */
 export function createNoises(sound) {
-  const on = (fn) => sound.band((ac, out, tone, burst) => fn(ac.currentTime + 0.01, tone, burst, ac, out));
+  /* all of them go through one tap of their own (`bus`), so a skip shuts off what is still to come of a drumroll or a held breath. A hiss of their own too: the one in sound.js goes round the tap */
+  let bus = null, hiss = null;
+  const on = (fn) => sound.band((ac, out, tone) => {
+    if (!bus) { bus = ac.createGain(); bus.connect(out); } const to = bus; if (!hiss) { hiss = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    fn(ac.currentTime + 0.01, (f, t, n, type, v) => tone(f, t, n, type, v, to), (t, n, f, v, type) => { const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = hiss; s.loop = true; q.type = type || 'highpass'; q.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + n); s.connect(q).connect(g).connect(to); s.start(t, Math.random() * 1.5); s.stop(t + n + 0.05); });
+  });
   const roll = (hits, len, vol) => on((t, tone, burst) => { for (let i = 0; i < hits; i++) { const k = i / hits, v = vol * (0.25 + 0.75 * k * k); burst(t + k * len, 0.05, 1500 + (i % 3) * 260, v, 'bandpass'); if (i % 2) burst(t + k * len, 0.07, 210, v * 1.3, 'lowpass'); } });
   return {
+    quiet() { if (!bus) return; const b = bus; bus = null; b.gain.setTargetAtTime(0, b.context.currentTime, 0.015); setTimeout(() => b.disconnect(), 200); },
     /* ice in a tin: a rattle on the way out and a duller one on the way back */
     shake: (n = 6) => on((t, tone, burst) => { for (let i = 0; i < n; i++) { const a = t + i * 0.119; burst(a, 0.045, i % 2 ? 3300 : 4700, 0.075, 'bandpass'); burst(a + 0.018, 0.03, 7200, 0.03); tone(i % 2 ? 1480 : 1760, a, 0.04, 'triangle', 0.008); } }),
     catch: () => on((t, tone, burst) => { burst(t, 0.06, 900, 0.13, 'bandpass'); tone(1175, t, 0.12, 'triangle', 0.03); burst(t + 0.02, 0.09, 5200, 0.05); }),
@@ -332,12 +341,12 @@ function createRack(on, cls) {
 /* what a pub in the middle of a drink looks like, in plain words. The rules' own shapes are read HERE and nowhere else in the drawing */
 export const READ = {
   /* Awards Night, or null. The rules say { id, nm, c, rivals: [{ name, c }], won, pay, beat? }, or { none: 1 } with nothing to enter: no scene then */
-  award: (S, cfg) => {
+  award: (S, cfg, tint) => {
     const A = S.result && S.result.awards; if (!A || A.none || !A.rivals) return null; const d = (S.lab && S.lab.d || []).find(q => q.id === A.id) || {}, c = cfg && cfg.drinks[A.id];
-    return { won: READ.won(S), pay: A.pay, beat: A.beat, entries: [{ name: S.layout && S.layout.name || 'The Corner Tap', drink: A.nm, score: A.c, mine: 1, glass: d.g || (c && c.glass), ink: c && c.color ? parseInt(c.color.slice(1), 16) : undefined }, ...A.rivals.map(r => ({ name: r.name, score: r.c }))] };
+    let ink = c && c.color; if (!ink && d.b && tint) try { ink = tint(R9.recipeOf(d)); } catch (_) {} return { won: READ.won(S), pay: A.pay, beat: A.beat, entries: [{ name: S.layout && S.layout.name || 'The Corner Tap', drink: A.nm, score: A.c, mine: 1, glass: d.g || (c && c.glass), ink: /^#[0-9a-f]{6}$/i.test(ink || '') ? parseInt(ink.slice(1), 16) : undefined }, ...A.rivals.map(r => ({ name: r.name, score: r.c }))] };
   },
-  /* the session just run, or null: nothing to watch. `q` is 'q' for the second drink. `best` is lab.js `bestSoFar` */
-  session: (S, best) => { const w = S.lw, L = S.lab; if (!w || !w.beats || w.auto || !L) return null; const p = [L.p, L.q].find(o => o && o.id === w.id); return { lw: w, way: wayOf(p), best: best ? best(L) : null }; },
+  /* the session just run, or null: nothing to watch */
+  session: (S) => { const w = S.lw, L = S.lab; if (!w || !w.beats || w.auto || !L) return null; const p = [L.p, L.q].find(o => o && o.id === w.id); return { lw: w, way: wayOf(p), best: R9.bestSoFar(L) }; },
   /* how many trophies stand in the pub */
   won: (S) => (S.lab && S.lab.tr || []).length,
 };
@@ -375,7 +384,7 @@ export function createMaking(lent, more = {}) {
       if (p.done) continue; p.t += dt; if (p.t < 0) { css(p.el, 'display', 'none'); continue; } const R = bigRack, quiet = calm(); if (!R) { p.done = true; p.to = null; css(p.el, 'display', 'none'); continue; }
       if (!p.sung) { p.sung = true; if (!p.mute) noise.hop(); }
       const k = clamp(p.t / p.len); if (p.follow) { const h = p.follow(); if (h && k < REST) { p.x0 = h[0]; p.y0 = h[1]; } } if (k >= REST * 0.8 || !p.to) p.to = R.mouth(p.i);
-      const [x, y, s] = quiet ? (k < 0.5 ? [p.x0 + p.lean * 0.95, p.y0 - (p.lean ? 62 : 30), 1] : [p.to[0], p.to[1], 0.7]) : flight(k, p.x0, p.y0, p.to[0], p.to[1], p.hop, p.lean); const gone = behind(x, y, 26 * s); css(p.el, 'display', 'flex'); css(p.el, 'visibility', gone ? 'hidden' : 'visible'); css(p.el, 'opacity', quiet ? String(Math.min(1, Math.min(k % 0.5, 0.5 - k % 0.5) * 8).toFixed(2)) : k > 0.97 ? String(((1 - k) / 0.03).toFixed(2)) : '1');
+      const [x, y, s] = quiet ? (k < 0.5 ? [p.x0 + p.lean * 0.95, p.y0 - (p.lean ? 62 : 30), 1] : [p.to[0], p.to[1], 0.7]) : flight(k, p.x0, p.y0, p.to[0], p.to[1], p.hop, p.lean).map((v, i) => (i ? v : clamp(v, 20, innerWidth - 26))); p.at = k < REST + 0.1 ? [x, y] : null; const gone = behind(x, y, 26 * s); css(p.el, 'display', 'flex'); css(p.el, 'visibility', gone ? 'hidden' : 'visible'); css(p.el, 'opacity', quiet ? String(Math.min(1, Math.min(k % 0.5, 0.5 - k % 0.5) * 8).toFixed(2)) : k > 0.97 ? String(((1 - k) / 0.03).toFixed(2)) : '1');
       css(p.el, 'transform', 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, s).toFixed(3) + ')');
       if (!quiet && k > 0.58 && !gone) { p.trail += dt; if (p.trail > 0.028) { p.trail = 0; dot(x, y, 0, 0, STAT[STATS[p.i]][1], 0.3, 1.5 * s, 60); } }
       if (k >= 1) { p.done = true; p.sung = false; p.to = null; css(p.el, 'display', 'none'); p.tally.land(p.i, p.v); R.hit(p.i, p.v); run = runT < 0.5 ? run + 1 : 0; runT = 0; noise.point(p.i, run); if (!quiet) for (let i = 0; i < 5; i++) dot(x, y + 2, (i - 2) * 34, -95 - (i * 53 % 60), STAT[STATS[p.i]][1], 0.42, 0.9); if (p.landed) p.landed(); }
@@ -391,15 +400,16 @@ export function createMaking(lent, more = {}) {
   const faceOf = (who) => { const h = room && room.heads.get(who); if (!h || Math.abs(h.x) > 90) return null; const at = (y) => { renderer.project(h.x * 0.8 + 4, 7 - h.z * 0.8, y, pt); return [pt.x, pt.y]; }, [x, y] = at(h.y + 0.24), b = at(h.y - 0.16); return [x, y, Math.hypot(b[0] - x, b[1] - y)]; };
   /* ---------------------------------------------------------------- INSPIRED: the word over everybody's heads, a light behind whoever it was, and all of it flies */
   let burst = null;
-  function inspire(who, i, v, many, tally, from) {
-    const vs = split(v, clamp(many || 4, 1, 6)); room.light(who); noise.inspired(); burst = { t: 0, who, up: false }; say.style.setProperty('--c', STAT[STATS[i]][1]); const at = from(); burst.up = !at[2];
-    vs.forEach((v, n) => { const u = vs.length > 1 ? n / (vs.length - 1) - 0.5 : 0; launch({ i, v, tally, x0: at[0], y0: at[1], hop: at[2] ? 14 : at[1] < 90 ? 6 : 48 + (1 - Math.abs(u) * 2) * 30, lean: clamp(at[0], 98, innerWidth - 106) - at[0] + u * 150, wait: 0.32 + n * 0.1, len: 1.3, mute: n > 0 }); });
+  function inspire(who, i, v, many, tally, from, hold) {
+    const vs = split(v, clamp(many || 4, 1, 6)); room.light(who); noise.inspired(); burst = { t: 0, who, up: false, hold }; say.style.setProperty('--c', STAT[STATS[i]][1]); const at = from(); burst.up = !at[2]; const low = burst.up && at[1] < 190;   // no room over their head for both: the word has been and gone before the points come up
+   
+    vs.forEach((v, n) => { const u = vs.length > 1 ? n / (vs.length - 1) - 0.5 : 0; launch({ i, v, tally, x0: at[0], y0: at[1], hop: at[2] ? 14 : at[1] < 90 ? 6 : 48 + (1 - Math.abs(u) * 2) * 30, lean: clamp(at[0], 98, innerWidth - 106) - at[0] + u * 150, wait: (low ? 1.75 : 0.32) + n * 0.1, len: 1.3, mute: n > 0 }); });
   }
   const letters = [...say.children];
   function stepBurst(dt) {
     if (!burst) return; const b = burst, n = 1.6; if (b.t >= n || !veil.length) { burst = null; css(say, 'display', 'none'); return; }
     /* the camera is still on its way back from close up: the word waits until there is room for it over their heads */
-    css(say, 'display', 'block'); const f = faceOf(b.who), top = Math.min(...veil.map(f => f[1] - f[2])), w = say.offsetWidth || 130, h = say.offsetHeight || 30, tall = innerWidth < innerHeight, least = tall ? 60 : 4, y = tall && b.up && top - h - 84 > least ? top - h - 84 : top - h - 14; if (y >= least || b.t > 0) b.t += dt;
+    css(say, 'display', 'block'); const f = faceOf(b.who), top = Math.min(...veil.map(f => f[1] - f[2])), w = say.offsetWidth || 130, h = say.offsetHeight || 30, tall = innerWidth < innerHeight, least = tall ? 60 : 4, y = tall && b.up && top - h - 84 > least ? top - h - 84 : top - h - 14; if ((y >= least || b.t > 0 || (b.w = (b.w || 0) + dt) > 0.8) && !(b.hold && b.hold())) b.t += dt;
     const q = calm(), out = ease((b.t - n + 0.3) / 0.3); css(say, 'opacity', b.t ? String((1 - out).toFixed(3)) : '0'); css(say, 'transform', 'translate(' + clamp((f ? f[0] : innerWidth / 2) - w / 2, 12, innerWidth - w - 12).toFixed(1) + 'px,' + (Math.max(least, y) - out * 4).toFixed(1) + 'px)');
     letters.forEach((c, i) => { const u = b.t - 0.1 - i * 0.035, k = q ? 1 : u <= 0 ? 0 : back(Math.min(1, u / 0.26), 2.6), wv = q || u < 0.3 ? 0 : Math.sin((u - 0.3) * 9 - i * 0.2) * 2.2; css(c, 'transform', 'translateY(' + (wv - (1 - Math.min(1, k)) * 14).toFixed(2) + 'px) scale(' + Math.max(0.001, k).toFixed(3) + ')'); });
   }
@@ -424,7 +434,8 @@ export function createMaking(lent, more = {}) {
   sc.addEventListener('click', (e) => { e.stopPropagation(); if (!scene || scene.st === 'out') return; if (scene.s.tap && scene.s.tap(scene.t)) return; scene.over = true; if (scene.st === 'in') scene.st = 'on'; });
 
   /* who works here, as they are to look at: you first. The same clothes render.js gives the staff */
-  const crew = () => { const s = S(), out = [{ who: 'me', look: 4242, wear: wearOpts(lent.CONFIG, s.layout && s.layout.me) }]; for (const V of s.staff || []) { const bt = /^bartender/.test(V.role), sec = V.role === 'security', bb = V.role === 'barback'; out.push({ who: V.role, look: V.look != null ? V.look : (bt ? 9142 : sec ? 9055 : bb ? 9117 : 9026) + (/2$/.test(V.role) ? 170 : 0), wear: { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec } }); } return out; };
+  const COOK = { shirt: 0xf1ece0, pants: 0x34343e, apron: true };
+  const crew = () => { const s = S(), out = [{ who: 'me', look: 4242, wear: wearOpts(lent.CONFIG, s.layout && s.layout.me) }]; for (const V of s.staff || []) { const bt = /^bartender/.test(V.role), sec = V.role === 'security', bb = V.role === 'barback'; out.push({ who: V.role, look: V.look != null ? V.look : (bt ? 9142 : sec ? 9055 : bb ? 9117 : 9026) + (/2$/.test(V.role) ? 170 : 0), wear: { shirt: bt ? 0x24508f : sec ? 0x111111 : bb ? 0x3f6b3a : 0xb8262b, pants: 0x1c1c1c, apron: !sec } }); } if (s.hires && s.hires.cook) { const c = s.crew && s.crew.cook; out.push({ who: 'cook', look: c && c.look != null ? c.look : 9196, wear: COOK }); } return out; };
 
   /* ---------------------------------------------------------------- THE CARD */
   const waiting = []; let card = null, waitT = 0, cardBack = null; const cardEl = document.createElement('div'); cardEl.id = 'mwCard'; cardEl.setAttribute('role', 'dialog'); cardEl.setAttribute('aria-modal', 'true'); document.body.appendChild(cardEl);
@@ -450,8 +461,10 @@ export function createMaking(lent, more = {}) {
   }
 
   /* ---------------------------------------------------------------- each frame, and what the rules said */
-  let gave = -1;
-  const sessionOf = (o) => { const w = read.session(S(), more.best); return { ...w, ...(w && more.drink ? more.drink(w.lw.id) : null), ...(o || {}) }; };
+  let gave = '', last = null, mark = null, back_ = false, opened = ''; const serving = (s) => s.phase === 'service' || s.phase === 'last' || s.phase === 'closing', lwKey = (s, w) => s.seed + ':' + s.no + ':' + w.id + ':' + w.n;
+  /* what this device has shown already, so a refresh does not play it again: 'aw' for Awards Night, 'op' for what the critics opened. Each is the last night it was for */
+  const seenBy = (k, v) => { try { const o = JSON.parse(localStorage.getItem('rtbar.seen') || '{}'); if (v) { o[k] = v; localStorage.setItem('rtbar.seen', JSON.stringify(o)); } return o[k]; } catch (_) { return ''; } };
+  const sessionOf = (o) => { const w = read.session(S()); return { ...w, ...(w && more.drink ? more.drink(w.lw.id) : null), ...(o || {}) }; };
   const api = {
     /* the classics' lines by id, { negroni: { lore } }: handed over by whoever loads them */
     lore: more.lore || {},
@@ -464,24 +477,32 @@ export function createMaking(lent, more = {}) {
     ui(dt, ui) {
       dt = Math.min(dt, 0.25); if (ui.held && !scene && !card) dt = 0; pov = renderer.povShown(); const s = S(), fast = scene && scene.s.rate ? scene.s.rate() : 1;
       veil = scene && scene.s.who && scene.st !== 'in' ? scene.s.who().map(faceOf).filter(Boolean) : []; stepPoints(dt * fast); stepBurst(dt * fast); stepScene(dt, ui, fast); waitT += dt;
-      if (waiting.length && !card && !scene && waitT > 0.12 && !pov && !gap && !['service', 'last', 'closing'].includes(s.phase) && !ui.movie && !document.querySelector('#results.on')) { const L = waiting.splice(0).filter(e => !told.has(keyOf(e))); for (const e of L) told.add(keyOf(e)); if (L.length) openCard(L); }
+      const free = !card && !scene && !pov && !gap && !ui.movie && !serving(s); if (s !== last) { last = s; mark = s.lw && s.lw.beats ? { k: lwKey(s, s.lw), n: s.lw.beats.length } : null; back_ = !!(mark && s.lw.ask); waitT = 0; }
+      /* what the critics opened, for a page that came back before it was told */
+      { const o = s.phase === 'after' && s.result && s.result.lab && s.result.lab.open, k = s.seed + ':' + s.no; if (o && o.length && opened !== k) { opened = k; if (seenBy('op') !== k) for (const e of o) waiting.push({ kind: 'unlock', of: e.kind, id: e.id }); } }
+      if (waiting.length && free && waitT > 0.12 && !document.querySelector('#results.on,#restCard.on,#chapCard.on,#scrim.on')) { const L = waiting.splice(0).filter(e => !told.has(keyOf(e))); for (const e of L) told.add(keyOf(e)); if (s.phase === 'after') seenBy('op', s.seed + ':' + s.no); if (L.length) openCard(L); }
+      /* A SESSION THE PAGE WAS SHUT ON, with the crew's question still open: back to where they stand and wait for you */
+      else if (back_ && free && !waiting.length && waitT > 0.7 && (!lent.clear || lent.clear())) { back_ = false; if (s.lw && s.lw.ask) api.session(null, () => { if (lent.openShop) lent.openShop(); }); }
       stepCard(dt); root.style.zIndex = scene ? '33' : ''; if (night) night.stand(read.won(s), s); else if (read.won(s) > 0 && (nightT -= dt) <= 0) { nightT = 20; loadNight().catch(() => {}); } return ui;
     },
     get rack() { return bigRack; }, loadSession,
+    /* do points stand here, about to fly? Words wait for them */
+    crowded: (l, t, r, b) => pts.some(p => !p.done && p.t > 0 && p.at && p.at[0] > l - 20 && p.at[0] < r + 26 && p.at[1] > t - 18 && p.at[1] < b + 18),
     /* every point still in the air is down, as if it had landed */
     ground() { for (const p of pts) if (!p.done) { p.done = true; p.sung = false; p.to = null; css(p.el, 'display', 'none'); } },
     /* THE SESSION, watched. `o`: { lw, way, best, ask?, advise? }, or 'q' or nothing for the one the rules have just run. See session.js. `then` always runs, once */
-    session(o, then) { const w = o && o.lw ? o : sessionOf(o); if (!w || !w.lw) return false; loadSession().then(() => ses.play(w, then), () => { if (then) then(); }); return true; },
+    session(o, then) { const mine = !(o && o.lw), w = mine ? sessionOf(o) : o; if (!w || !w.lw || scene) return false; const s = S(), k = lwKey(s, w.lw), done = () => { if (mine) mark = { k, n: w.lw.beats.length }; if (then) then(); };
+      if (mine) { w.at = mark && mark.k === k && (w.lw.ask || mark.n < w.lw.beats.length) ? mark.n : 0; back_ = false; } loadSession().then(() => ses.play(w, done), done); return true; },
     /* shown somewhere else already, as `result.lab.open` has them: [{ kind, id }]. No card for these */
-    told(list) { for (const e of list || []) told.add(keyOf(e.kind === 'classic' ? e : { of: e.kind, id: e.id })); }, faces: () => (scene && scene.s.who ? scene.s.who() : []).map(k => [k, faceOf(k)]), tags: () => [...stage.querySelectorAll('.mwTag,.anTag,.mwTitle,.mwAsk'), say].filter(e => e.style.display && e.style.display !== 'none' && +(e.style.opacity || 1) > 0.05).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }), dots: () => pts.filter(p => !p.done && p.t >= 0 && p.el.style.display !== 'none' && p.el.style.visibility !== 'hidden').map(p => { const b = p.el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }),
-    note, cards: (list, done) => openCard(list, done), awards: (a, then) => loadNight().then(() => night.play(a, then), () => { if (then) then(); }), loadNight, look(o) { look = o; },
+    told(list) { for (const e of list || []) told.add(keyOf(e.kind === 'classic' ? e : { of: e.of || e.kind, id: e.id })); }, faces: () => (scene && scene.s.who ? scene.s.who() : []).map(k => [k, faceOf(k)]), tags: () => [...stage.querySelectorAll('.mwTag,.anTag,.mwTitle,.mwAsk'), say].filter(e => e.style.display && e.style.display !== 'none' && +(e.style.opacity || 1) > 0.05).map(e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }), dots: () => pts.filter(p => !p.done && p.t >= 0 && p.el.style.display !== 'none' && p.el.style.visibility !== 'hidden').map(p => { const b = p.el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }),
+    note, cards(list, done) { api.told(list); openCard(list, done); }, awards: (a, then) => loadNight().then(() => night.play(a, then), () => { if (then) then(); }), loadNight, seenBy, look(o) { look = o; },
     /* after close, before the night's card. True when something plays */
     closing(then) {
-      const s = S(), a = gave !== s.no && read.award(s, lent.CONFIG); gave = s.no; if (!a) return false;
-      gap = true; api.awards(a, () => { gap = false; then(); }); return true;
+      const s = S(), k = s.seed + ':' + s.no, a = gave !== k && seenBy('aw') !== k && read.award(s, lent.CONFIG, lent.tint); gave = k; if (!a) return false;
+      gap = true; api.awards(a, () => { gap = false; seenBy('aw', k); then(); }); return true;
     },
   };
   let nightT = 0, gap = false; const told = new Set(), keyOf = (e) => s0() + (e.kind === 'classic' ? 'classic' : e.of) + ':' + e.id, s0 = () => S().seed + ' ';
-  if (typeof location !== 'undefined' && /[?&]making\b/.test(location.search)) window.__making = api;
+  if (typeof location !== 'undefined' && /[?&]making\b/.test(location.search)) { window.__making = api; api.heard = []; for (const k in noise) { const f = noise[k]; noise[k] = (...a) => { api.heard.push(k); return f(...a); }; } }
   return api;
 }

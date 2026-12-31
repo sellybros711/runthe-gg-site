@@ -11,9 +11,6 @@ export const mix = (a, b, k) => a + (b - a) * k;
 /* up over `a` seconds, held, down over the last `b` of `n` */
 export const swell = (t, n, a, b = a) => ease(t / a) * ease((n - t) / b);
 
-/* how full a glass on the meter stands: the same curve as the bars on a drink's page (labpage.js `stats`), so the two never disagree */
-export const fillOf = (x) => clamp(1.03 * x / (x + 50));
-
 /* `v` points shared out over `n` that fly, whole ones, the odd ones first. Nobody flies with nothing */
 export function split(v, n) {
   v = Math.max(0, Math.round(v)); n = Math.max(1, Math.min(Math.round(n) || 1, v || 1));

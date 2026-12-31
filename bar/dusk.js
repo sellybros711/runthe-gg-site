@@ -1,5 +1,5 @@
 /* Run The Pub: the hour of the night, as light. (WHY.md) */
-import { minutesIn } from './sim.js?v=138';
+import { minutesIn } from './sim.js?v=141';
 
 /* minutes after opening. (WHY.md) */
 export function minuteOf(S, cfg) {

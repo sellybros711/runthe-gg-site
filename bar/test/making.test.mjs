@@ -2,11 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { STATS, fillOf, split, createTally, flight, HOP, REST, stackOf, listOf, placesOf, ordinal, beats, NIGHT, wayOf, WAYS, back, ease, swell, fit, placesFor, pace, SESSION, nearTo, diceOf } from '../tally.js';
+import { fillOf } from '../lab.js';
+import { CONFIG } from '../config.js';
+import { STATS, split, createTally, flight, HOP, REST, stackOf, listOf, placesOf, ordinal, beats, NIGHT, wayOf, WAYS, back, ease, swell, fit, placesFor, pace, SESSION, nearTo, diceOf } from '../tally.js';
 
-test('a glass on the meter fills as the drink page\'s bars do, never backward and never over', () => {
-  assert.equal(fillOf(0), 0); let was = -1;
-  for (let x = 0; x <= 400; x++) { const f = fillOf(x); assert.ok(f >= was && f <= 1); was = f; assert.equal(Math.round(100 * f), Math.min(100, Math.round(103 * x / (x + 50)))); }
+test('a glass fills by the rules\' own sum, never backward and never to the brim', () => {
+  assert.equal(fillOf(0), 0); let was = -1; for (let x = 0; x <= 400; x++) { const f = fillOf(x); assert.ok(f > was && f < 1); was = f; }
+  assert.ok(/\{ fillOf \} = R9/.test(fs.readFileSync(new URL('../making.js', import.meta.url), 'utf8')), 'the rack has a sum of its own');
 });
 test('points shared out: whole ones, none of them empty, and they add up', () => {
   for (let v = 1; v <= 30; v++) for (let n = 1; n <= 6; n++) { const p = split(v, n); assert.equal(p.reduce((a, b) => a + b, 0), v); assert.ok(p.every(q => q >= 1)); assert.ok(p.length <= n && Math.max(...p) - Math.min(...p) <= 1); }
@@ -80,3 +82,7 @@ test('the held breath in session.js is the same words and the same light either 
 });
 test('the line to beat is felt from a little way off, and not once it is passed', () => { assert.equal(nearTo(5, 0), 0); assert.equal(nearTo(30, 30), 0); assert.equal(nearTo(31, 30), 0); assert.equal(nearTo(10, 40), 0); assert.ok(nearTo(39, 40) > nearTo(36, 40) && nearTo(36, 40) > 0); });
 test('the drawing has its own dice: the same twice, and spread', () => { assert.equal(diceOf('h1', 2, 'a'), diceOf('h1', 2, 'a')); const n = [0, 0, 0, 0]; for (let i = 0; i < 4000; i++) n[Math.floor(diceOf('h1', i) * 4)]++; assert.ok(n.every(k => k > 850 && k < 1150), n); });
+test('every bar that turns up on Awards Night has a drink, a face and a word of its own', () => {
+  const src = fs.readFileSync(new URL('../awardsnight.js', import.meta.url), 'utf8'), a = src.indexOf('const BARS = '), b = src.indexOf(', SPARE = '), BARS = new Function('return ' + src.slice(a + 13, b))(); assert.deepEqual(Object.keys(BARS).sort(), CONFIG.originals.awards.bars.slice().sort());
+  const all = Object.values(BARS); for (const k of [0, 1, 3, 4]) assert.equal(new Set(all.map(q => q[k])).size, all.length); for (const n in BARS) assert.ok(BARS[n][4].startsWith(n + ' won.'), n);
+});

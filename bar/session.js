@@ -6,11 +6,12 @@
  *     lw                 { id, n, of, last, aim, pours, beats: [{ who, stat, v, run?, hush?, sip? }], ask?, asked?, from, to }
  *     best               { taste, looks, kick, twist }, or null with nothing to beat yet
  *     ask(k)             the words of question `k`: [head, line, [[answer, label, what it does], ...]]
- *     advise(k, answer)  sends it, and gives back `lw` with the rest of its beats (or a promise of it)
+ *     advise(k, answer)  sends it, and gives back `lw` (or a promise of it). The rules answer a moment later, in the same `lw`: they are waited for
+ *     at                 how many of its beats were watched already. It goes on from there, at the question when one is open
  *
  * THE HUSH. Before a burst (`run`) and before nothing at all (`hush`) the same thing happens to the frame: the same words, the same light, the same sound, for as long as `pace` says, which never
  * looks at which of the two it is. Nothing in `hold` may ask. The answer comes on the beat, in `won` and `lost`. */
-import { late } from './late.js?v=3';
+import { late } from './late.js?v=7';
 const { STATS, clamp, ease, back, mix, swell, split, createTally, fit, placesFor, pace, diceOf, nearTo, SESSION } = await late('./tally.js?v=1');
 
 const PI = Math.PI, TAU = PI * 2, wave = (t, hz) => Math.sin(t * hz * TAU), FAST = 2.6, HEAD = 1.38;
@@ -64,7 +65,7 @@ const CSS = `
 .mwRack.ses{--w:58px;--h:70px;gap:12px;padding:12px 18px 9px}.mwRack.ses .mwCell{min-width:64px}.mwRack.ses span{font-size:21px;line-height:24px}
 .mwAsk{position:absolute;left:50%;bottom:calc(14px + var(--sb,0px));width:min(362px,calc(100% - 20px));box-sizing:border-box;border-radius:18px;padding:12px 14px 14px;color:#fff3df;text-align:center;pointer-events:auto;font-family:Figtree,system-ui,sans-serif}
 .mwAsk b{display:block;font:900 22px/1.15 Fraunces,Georgia,serif}.mwAsk p{margin:2px 0 9px;font-weight:650;font-size:15px;line-height:1.35;color:#f1dcbd}.mwAsk div{display:flex;flex-direction:column;gap:7px}
-.mwAsk button{min-height:50px;border:0;border-radius:13px;padding:6px 10px;background:linear-gradient(180deg,#fff3da,#f0d6a4);box-shadow:inset 0 1px 0 #fff,0 3px 0 #9a6a30;color:#33190c;font:850 16px/1.2 Figtree,system-ui,sans-serif;cursor:pointer}.mwAsk small{display:block;font:650 13px/1.25 Figtree,system-ui,sans-serif;color:#6a4322}
+.mwAsk button{min-height:50px;border:0;border-radius:13px;padding:6px 10px;background:linear-gradient(180deg,#fff3da,#f0d6a4);box-shadow:inset 0 1px 0 #fff,0 3px 0 #9a6a30;color:#33190c;font:850 16px/1.2 Figtree,system-ui,sans-serif;cursor:pointer}.mwAsk button.on{background:linear-gradient(180deg,#ffd27a,#f0a53a)}.mwAsk small{display:block;font:650 13px/1.25 Figtree,system-ui,sans-serif;color:#6a4322}
 @media (orientation:landscape) and (max-height:520px){.mwRack.ses{--w:40px;--h:44px;padding:7px 14px 5px;gap:10px;bottom:calc(6px + var(--sb,0px))}.mwRack.ses .mwCell{flex-direction:row;gap:6px;min-width:84px}.mwRack.ses span{font-size:18px}
  .mwAsk{width:min(700px,calc(100% - 20px));padding:7px 12px 10px;bottom:calc(6px + var(--sb,0px))}.mwAsk b{display:inline;font-size:18px}.mwAsk p{display:inline;margin:0 0 0 8px;font-size:14px}.mwAsk div{flex-direction:row;margin-top:6px}.mwAsk button{flex:1}}
 @media (min-width:900px) and (min-height:521px){.mwRack.ses{--w:76px;--h:92px;gap:18px;padding:16px 26px 12px}.mwRack.ses .mwCell{min-width:92px}.mwRack.ses span{font-size:27px;line-height:30px}.mwSkip{font-size:17px;right:22px;top:20px;min-width:84px}.mwFast{font-size:17px;left:26px;top:20px}
@@ -75,10 +76,11 @@ export function createSession(api) {
 
   function play(o, then) {
     let lw = o.lw; const room = api.room, calm = api.calm, seed = lw.id + ':' + lw.n, dice = (...a) => diceOf(seed, ...a), pick = (L, ...a) => L[Math.floor(dice(...a) * L.length) % L.length], best = o.best || null, bestOf = (i) => (best && best[STATS[i]]) | 0, num = (v) => STATS.map((k, i) => (v[k] != null ? v[k] : v[i]) | 0);
-    const from = num(lw.from), x = from.slice(), tally = createTally(from), tall = innerWidth < innerHeight, flat = !tall && innerHeight < 521, ink = o.ink || api.renderer.ink(0xd8862e);
+    const from = num(lw.from), at0 = o.at | 0, x = from.slice(); if (at0) { x[Math.max(0, STATS.indexOf(lw.aim))] += lw.pours | 0; for (const b of lw.beats.slice(0, at0)) x[Math.max(0, STATS.indexOf(b.stat))] += b.v; }
+    const x0 = x.slice(), tally = createTally(x0), tall = innerWidth < innerHeight, flat = !tall && innerHeight < 521, ink = o.ink || api.renderer.ink(0xd8862e);
 
     /* ------------------------------------------------ WHO STANDS WHERE: dealt again for every session. You are always at the counter */
-    const all = (o.crew || api.crew()).slice(0, 7), n = all.length, spots = placesFor(n, tall), front = spots.filter(s => !s[3]).length, rest = all.slice(1).map((c, i) => [dice('deal', c.who || i), c]).sort((a, b) => a[0] - b[0]).map(q => q[1]), mine = Math.floor(dice('you') * Math.min(front, 3));
+    const everyone = o.crew || api.crew(), has = (c) => lw.beats.some(b => b.who === c.who), all = everyone.length > 7 ? [everyone[0], ...everyone.slice(1).sort((a, b) => has(b) - has(a)).slice(0, 6)] : everyone, n = all.length, spots = placesFor(n, tall), front = spots.filter(s => !s[3]).length, rest = all.slice(1).map((c, i) => [dice('deal', c.who || i), c]).sort((a, b) => a[0] - b[0]).map(q => q[1]), mine = Math.floor(dice('you') * Math.min(front, 3));
     const P = []; for (let i = 0; i < n; i++) { const c = i === mine ? all[0] : rest.shift(), [px, py, lift, row] = spots[i]; P.push({ c, i, key: 's' + i, who: c.who || (i === mine ? 'me' : 'x' + i), x: px, y: py, lift, row, kind: 'lean', want: 'lean', k: 0, t: dice('t', i) * 6, re: null, kit: -1, look: 0, E: { side: 0, near: 1, low: !row && spots[n - 1][3] > 0 } }); }
     { const L = P.slice().sort((a, b) => a.y - b.y), mid = 6.6; for (const p of P) { p.E.side = clamp((mid - p.y) * 0.9, -1, 1) || 0; const b = L.filter(q => q !== p && q.row === p.row).sort((a, b) => Math.abs(a.y - p.y) - Math.abs(b.y - p.y))[0]; p.E.near = b && b.y > p.y ? 1 : -1; } }
     const by = (who) => P.find(p => p.who === (who === 'you' ? 'me' : who)) || P[Math.floor(dice('who', who) * n)], me = P[mine];
@@ -86,8 +88,8 @@ export function createSession(api) {
     const hands = P.filter(p => !p.row).sort((a, b) => Math.abs(a.y - 6.6) - Math.abs(b.y - 6.6)).slice(0, n > 3 ? 3 : 2).concat(tall && n > 2 ? P.filter(p => p.row === 1).slice(0, 1) : []), way = o.way || 'build', side = ['polish', 'note', way === 'build' ? 'stir' : 'build'].map(k => [dice('job', k), k]).sort((a, b) => a[0] - b[0]).map(q => q[1]); hands.forEach((p, i) => { p.kit = i; });
     let round = -1, yawned = dice('yawn') > 0.45;
     const direct = (r) => {
-      if (r === round) return; round = r; const jobs = [way, ...side], turnOf = Math.floor(dice('first') * hands.length) + Math.floor(r / 2);
-      hands.forEach((p, i) => { p.want = jobs[(i + turnOf) % hands.length]; }); for (const p of P) if (!hands.includes(p)) { const L = Object.keys(WATCH).filter(k => k !== p.want); p.want = pick(L, 'watch', p.i, r); }
+      if (r === round) return; round = r; /* whoever is at it in the back row has a dry glass or the pad: a bottle or a shaker would be over the head in front */ const back2 = hands.find(p => p.row), quiet = back2 && side.find(k => k === 'polish' || k === 'note'), jobs = [way, ...side.filter(k => k !== quiet)], F = hands.filter(p => !p.row), turnOf = Math.floor(dice('first') * F.length) + Math.floor(r / 2);
+      if (back2) back2.want = quiet; F.forEach((p, i) => { p.want = jobs[(i + turnOf) % F.length]; }); for (const p of P) if (!hands.includes(p)) { const L = Object.keys(WATCH).filter(k => k !== p.want); p.want = pick(L, 'watch', p.i, r); }
       const idle = P.filter(p => !hands.includes(p) && !p.re); if (r && idle.length && !hush && dice('aside', r) < 0.5) { const p = idle[Math.floor(dice('aside who', r) * idle.length)]; if (!yawned) { yawned = true; react(p, 'yawn', 2.2); } else if (n > 2) react(p, 'whisper', 2); }
     };
     const react = (p, kind, len, wait = 0) => { p.re = { kind, len, t: -wait }; };
@@ -114,41 +116,48 @@ export function createSession(api) {
       for (const g of tags) { g.t += dt; const f = F[g.p.i]; g.x = clamp((f ? f[0] : innerWidth / 2) - g.w / 2, 8, innerWidth - g.w - 8); g.tip = clamp((f ? f[0] : 0) - g.x, 16, g.w - 16); }
       tags.forEach((g, i) => {
         for (let j = i + 1; j < tags.length; j++) { const u = tags[j]; if (u.up === g.up && g.x < u.x + u.w + 6 && u.x < g.x + g.w + 6) g.end = Math.min(g.end, g.t + 0.1); }
-        const k = calm() ? 1 : back(Math.min(1, g.t / 0.22), 1.6), y = g.up ? Math.max(6, over - g.h - 12) : Math.max(under + 9, Math.min(screen(2.3, g.p.y, 1.08)[1] + 6, foot - g.h - 9)); g.e.style.setProperty('--tip', g.tip.toFixed(1) + 'px'); css(g.e, 'opacity', String(ease((g.end - g.t) / 0.16).toFixed(3))); css(g.e, 'transform', 'translate(' + g.x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, k).toFixed(3) + ')');
+        const k = calm() ? 1 : back(Math.min(1, g.t / 0.22), 1.6), y = g.up ? Math.max(6, over - g.h - 12) : Math.max(under + 9, Math.min(screen(2.3, g.p.y, 1.08)[1] + 6, foot - g.h - 9)); if (g.t <= dt && api.crowded(g.x, y, g.x + g.w, y + g.h)) g.t = 0; g.e.style.setProperty('--tip', g.tip.toFixed(1) + 'px'); css(g.e, 'opacity', g.t ? String(ease((g.end - g.t) / 0.16).toFixed(3)) : '0'); css(g.e, 'transform', 'translate(' + g.x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, k).toFixed(3) + ')');
       });
       for (let i = tags.length; i--;) if (tags[i].t >= tags[i].end) { tags[i].e.remove(); tags.splice(i, 1); }
     };
     let title = null, titleT = 0, titleN = 0; const head = (text, len) => { title.textContent = text; titleT = 0; titleN = len; };
 
     /* ------------------------------------------------ IT COMES IN. `todo` is what is due, by the session's own clock `c` */
-    let c = 0, todo = [], st = 'work', done = 0, fast = false, sipAt = 0; const due = (t, f) => { let i = todo.length; while (i && todo[i - 1][0] > t) i--; todo.splice(i, 0, [t, f]); };
+    let c = 0, todo = [], st = 'work', fast = false, sipAt = 0; const pull = () => (fast && st !== 'ask' && st !== 'told' ? FAST : 1); const due = (t, f) => { let i = todo.length; while (i && todo[i - 1][0] > t) i--; todo.splice(i, 0, [t, f]); };
     const give = (p, i, v, many = Math.min(3, v)) => { x[i] += v; tally.set(x); const at = hop(p); split(v, many).forEach((q, k, L) => api.launch({ i, v: q, tally, x0: at[0], y0: at[1], hop: at[2] ? 14 : at[1] < 90 ? 6 : 34, lean: (k - (L.length - 1) / 2) * (at[2] ? 46 : 60), wait: k * 0.1, len: 1.05, mute: k > 0 })); };
-    const passed = STATS.map((_, i) => !bestOf(i) || from[i] >= bestOf(i)), rang = [0, 0, 0, 0], flags = [9, 9, 9, 9];
+    const passed = STATS.map((_, i) => !bestOf(i) || x0[i] >= bestOf(i)), rang = [0, 0, 0, 0], flags = [9, 9, 9, 9];
     const statOf = (b) => Math.max(0, STATS.indexOf(b.stat));
     const idea = (b, i, room_) => { const p = by(b.who), s = statOf(b); if (!b.sip) react(p, 'idea', 0.95); give(p, s, b.v); if (b.sip) says(p, pick(SAYS[b.stat], 'sip', i), b.stat, 1.5); else if (room_ > 0.72 && dice('talk', i) < 0.62) due(c + 0.4, () => { if (!hush) says(p, pick(IDEAS[b.stat], 'say', i), b.stat); }); for (const q of P) if (q !== p && !q.re && !hands.includes(q) && dice('see', i, q.i) < 0.3) react(q, 'nod', 0.9, 0.25); };
     /* NOTHING IN HERE MAY LOOK AT WHICH IT IS */
-    const hold = (who, i, len) => { const p = by(who); hush = { p, t: 0, len }; hushed(); STATS.forEach((_, i) => { if (flags[i] < 8) { flags[i] = 9; rack.flag(i, ''); } }); react(p, 'hold', 60); for (const q of P) if (q !== p) q.re = null; noise.breath(len); says(p, pick(WAIT, 'wait', i), null, len, !tall || !!p.row);   // from this near the counter is gone from a wide screen: over their heads instead
+    const hold = (who, i, len) => { const p = by(who); hush = { p, t: 0, len }; hushed(); STATS.forEach((_, i) => { if (flags[i] < 8) { flags[i] = 9; rack.flag(i, ''); } }); react(p, 'hold', 60); for (const q of P) if (q !== p) q.re = null; noise.breath(len / pull()); says(p, pick(WAIT, 'wait', i), null, len, !!p.row || !tall && front === n);   // from this near the counter is gone from a wide screen: over their heads instead
     };
-    const won = (b) => { const p = by(b.who), s = statOf(b); hush = null; hushed(); react(p, 'eureka', 1.7); x[s] += b.v; tally.set(x); api.inspire(p.key, s, b.v, b.run, tally, () => hop(p)); P.forEach((q, j) => { if (q !== p) react(q, dice('joy', c, j) < 0.55 ? 'cheer' : 'clap', 1.15 + dice('joy2', j) * 0.5, 0.12 + dice('joy3', j) * 0.25); }); };
-    const lost = (b, i) => { const p = by(b.who); hush = null; hushed(); react(p, 'shrug', 1.9); noise.lost(i); says(p, pick(LOST, 'lost', i), null, 1.7); due(c + 0.55, () => give(p, statOf(b), b.v)); P.forEach((q, j) => { if (q !== p && dice('laugh', i, j) < 0.8) react(q, 'laugh', 1.2 + dice('l2', j) * 0.4, 0.45 + dice('l3', j) * 0.3); }); };
+    const won = (b) => { const p = by(b.who), s = statOf(b); hush = null; hushed(); react(p, 'eureka', 1.7); x[s] += b.v; tally.set(x); api.inspire(p.key, s, b.v, b.run, tally, () => hop(p), () => hushK > 0.02); P.forEach((q, j) => { if (q !== p) react(q, dice('joy', c, j) < 0.55 ? 'cheer' : 'clap', 1.15 + dice('joy2', j) * 0.5, 0.12 + dice('joy3', j) * 0.25); }); };
+    const lost = (b, i) => { const p = by(b.who); hush = null; hushed(); react(p, 'shrug', 1.9); noise.lost(i); says(p, pick(LOST, 'lost', i), null, 1.7); due(c + (p.row ? 1.5 : 0.55), () => give(p, statOf(b), b.v)); P.forEach((q, j) => { if (q !== p && dice('laugh', i, j) < 0.8) react(q, 'laugh', 1.2 + dice('l2', j) * 0.4, 0.45 + dice('l3', j) * 0.3); }); };
     const sipIt = (b) => { const p = by(b.who); react(p, 'sip', 1.5); noise.sip(1); };
     function run(a, part, lead) {
-      const B = lw.beats.slice(a), T = pace(B, { seed, at: a, part, lead }), t0 = c; done = lw.beats.length;
+      const B = lw.beats.slice(a), T = pace(B, { seed, at: a, part, lead }), t0 = c;
       B.forEach((b, k) => { const { t, pay } = T.at[k], next = (T.at[k + 1] || { t: T.end }).t; if (b.run || b.hush) { due(t0 + t, () => hold(b.who, a + k, pay - t)); due(t0 + pay, () => (b.run ? won(b, a + k) : lost(b, a + k))); } else { if (b.sip) due(t0 + t, () => sipIt(b)); due(t0 + pay, () => idea(b, a + k, next - pay)); } });
-      due(t0 + T.end + (lw.ask ? 0.5 : 0), () => (lw.ask ? ask() : close()));
+      due(t0 + T.end + (lw.ask ? 0.5 : 0), () => land(lw.ask ? ask : close));
     }
 
     /* ------------------------------------------------ THE QUESTION waits for you, however long */
-    let card = null, askT = 0;
+    let card = null, askT = 0, told = null;
+    /* what is still in the air lands first: nothing falls on the card */
+    const land = (f) => { if (api.points()) due(c + 0.1, () => land(f)); else f(); };
     function ask() {
       const k = lw.ask, [h, line, opts] = (o.ask || PLAIN_ASK)(k); st = 'ask'; todo = []; hushed(); askT = 0; css(skip, 'display', 'none'); css(quick, 'display', 'none'); noise.hop();
       document.body.classList.add('mwQ'); card = div('mwAsk wood', stage, '<b></b><p></p><div>' + opts.map(q => '<button data-a="' + q[0] + '">' + q[1] + '<small>' + q[2] + '</small></button>').join('') + '</div>'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', h + '. ' + line); card.querySelector('b').textContent = h; card.querySelector('p').textContent = line; low = place(card.offsetTop - (flat ? 8 : 16));
       for (const p of P) p.want = p.row || !hands.includes(p) ? pick(['chin', 'peer', 'lean', 'cross'], 'ask', p.i) : p.want; react(me, 'sip', 1.6);
-      card.addEventListener('click', async (e) => {
-        e.stopPropagation(); const b = e.target.closest('button'); if (!b || st !== 'ask') return; st = 'told'; const q = opts.find(q => q[0] === b.dataset.a), was = lw.beats.length; let got = null; try { got = o.advise && await o.advise(k, q[0]); } catch (_) {}
-        if (got && got.beats) lw = got; else lw = { ...lw, ask: 0 }; card.remove(); card = null; document.body.classList.remove('mwQ'); st = 'work'; css(skip, 'display', 'block'); css(quick, 'display', 'block'); noise.point(1, 1); says(me, q[1] + '.', null, 1.5); for (const p of P) if (p !== me) react(p, 'nod', 1, 0.15 + dice('n', p.i) * 0.3); run(Math.min(was, lw.beats.length), 0.5, 1.1);
+      card.addEventListener('click', (e) => {
+        e.stopPropagation(); const b = e.target.closest('button'); if (!b || st !== 'ask') return; st = 'told'; b.classList.add('on'); const q = opts.find(q => q[0] === b.dataset.a), T = told = { t: 0, was: lw.beats.length, say: q[1] + '.', w: null };
+        Promise.resolve().then(() => o.advise && o.advise(k, q[0])).catch(() => null).then(w => { T.w = w && w.beats ? w : { ...lw, ask: 0 }; });
       });
       const first = card.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    }
+    /* the answer is in, and the rules have worked out the rest of it. Never heard back: it is as if nothing was said */
+    function onward() {
+      const T = told; told = null; lw = T.w && !T.w.ask ? T.w : { ...lw, ask: 0 }; card.remove(); card = null; document.body.classList.remove('mwQ'); st = 'work'; css(skip, 'display', 'block'); css(quick, 'display', 'block'); noise.point(1, 1); says(me, T.say, null, 1.5);
+      for (const p of P) if (p !== me) react(p, 'nod', 1, 0.15 + dice('n', p.i) * 0.3); run(Math.min(T.was, lw.beats.length), 0.5, 1.1);
     }
 
     /* ------------------------------------------------ THE END of it, or the tasting when it was the last */
@@ -157,7 +166,7 @@ export function createSession(api) {
     const over = () => { st = 'gone'; if (api.scene) api.scene.over = true; };
     function close(quickly) {
       hush = null; got(); todo = []; if (lw.last && !quickly) { taste(); return; } st = 'close'; const left = (lw.of | 0) - (lw.n | 0); sums(true); hushed();
-      if (!quickly) { head(left > 0 ? 'Round ' + lw.n + ' is done.' : 'That\'s the one.', 3); says(pick(P, 'bye'), left > 1 ? left + ' more to go.' : left === 1 ? 'One more to go.' : pick(DONE, 'bye'), null, 2.6); P.forEach((p, j) => react(p, pick(['clap', 'cheer', 'nod', 'yawn'], 'end', j), 1.7, 0.1 + dice('e', j) * 0.4)); } due(c + (quickly ? 1.5 : SESSION.close), over);
+      if (!quickly) { head(left > 0 ? 'Good work, everyone.' : 'That\'s the one.', 3); says(pick(P.filter(p => !p.row), 'bye'), left === 2 ? 'Two more to go.' : left > 1 ? left + ' more to go.' : left === 1 ? 'One more to go.' : pick(DONE, 'bye'), null, 2.6); P.forEach((p, j) => react(p, pick(['clap', 'cheer', 'nod', 'yawn'], 'end', j), 1.7, 0.1 + dice('e', j) * 0.4)); } due(c + (quickly ? 1.5 : SESSION.close), over);
     }
     /* A SIP EACH, in turns, front and back. Each says what they got the most of */
     let turns = [], each = 0; const top = () => STATS.map((_, i) => i).sort((a, b) => x[b] - x[a] || a - b);
@@ -181,24 +190,25 @@ export function createSession(api) {
     const sipping = (p, R) => { const u = c - sipAt - p.sip, up = ease(u / 0.24) * ease((0.74 - u) / 0.2), m = clamp((u - 0.68) / 0.2), k = ease(p.k); R.reach(R.Rt, R.chest, 7, 13, 14, k); R.reach(R.L, R.chest, -13, 5, 11, 0.7 * k); if (up > 0) { R.spine.rotation.x += -0.05 * up; R.head.rotation.x += -0.16 * up; R.reach(R.Rt, R.head, 1, 2.4, 16.5, up); } return m > 0 ? GULP[p.gulp](R, u - 0.68, m) : { eyes: up > 0.55 ? 3 : 0, mouth: up > 0.4 ? 0 : 1, lift: 0.4, holdR: 1 }; };
 
     let dark, skip, quick;
-    const hurry = () => { fast = !fast; quick.textContent = fast ? 'Fast. Tap to slow down.' : 'Tap to speed up'; };
-    const jump = () => { if (st === 'taste' || st === 'close' || st === 'gone') { over(); return; } if (st !== 'work') return; todo = []; hush = null; hushed(); api.ground(); tally.ground(); got(); if (lw.ask) ask(); else close(true); };
+    const hurry = () => { fast = !fast; if (hush) { noise.quiet(); noise.breath(Math.max(0.4, hush.len - hush.t) / pull()); } quick.textContent = fast ? 'Fast. Tap to slow down.' : 'Tap to speed up'; };
+    const jump = () => { noise.quiet(); if (st === 'taste' || st === 'close' || st === 'gone') { over(); return; } if (st !== 'work') return; todo = []; hush = null; hushed(); api.ground(); tally.ground(); got(); if (lw.ask) ask(); else close(true); };
 
-    api.play({ len: 0, own: true, who: () => P.map(p => p.key), rate: () => (fast && st !== 'ask' && st !== 'told' ? FAST : 1),
+    api.play({ len: 0, own: true, who: () => P.map(p => p.key), rate: pull,
       tap() { if (st === 'close') over(); else if (st === 'work' || st === 'taste') hurry(); return true; },
       start() {
-        rack = api.createRack('big ses'); rack.snap(from); dark = div('mwHush', stage); title = div('mwTitle', stage); title.style.top = tall ? '58px' : flat ? '13px' : '30px'; skip = document.createElement('button'); skip.className = 'mwSkip'; skip.textContent = 'Skip'; skip.setAttribute('aria-label', 'Skip to the end'); skip.addEventListener('click', (e) => { e.stopPropagation(); jump(); }); stage.appendChild(skip); quick = div('mwFast', stage, 'Tap to speed up');
-        rack.step(1, true, from, true); foot = rack.el.offsetTop; view = place(foot - (flat ? 6 : tall ? 46 : 30)); room.ink(ink.getHex ? ink.getHex() : ink);
+        rack = api.createRack('big ses'); rack.snap(x0); dark = div('mwHush', stage); title = div('mwTitle', stage); title.style.top = tall ? '58px' : flat ? '13px' : '30px'; skip = document.createElement('button'); skip.className = 'mwSkip'; skip.textContent = 'Skip'; skip.setAttribute('aria-label', 'Skip to the end'); skip.addEventListener('click', (e) => { e.stopPropagation(); jump(); }); stage.appendChild(skip); quick = div('mwFast', stage, 'Tap to speed up');
+        rack.step(1, true, x0, true); foot = rack.el.offsetTop; view = place(foot - (flat ? 6 : tall ? 46 : 30)); room.ink(ink.getHex ? ink.getHex() : ink);
         /* the pink wall everything shiny reflects (look.js `studio`) lies right across the counter from this near: the counter shines less while this is up. And the lamps hang in front of them */
         const met = new Set(); api.stage3.world.traverse(q => { if (q.userData.piece === 'lamps' && q.visible) { q.visible = false; hid.push(q); } for (const m of [].concat(q.material || [])) if (m.isMeshPhysicalMaterial && !m.transparent && m.metalness < 0.5 && !met.has(m)) { met.add(m); dim.push([m, m.envMapIntensity]); m.envMapIntensity *= 0.1; } });
         lens(0.2);   // a shaker held up close to it is not cut open
         unfold = room.fold([2.0, 2.3, 7.12, 7.42, 1.17]);   // the soda gun stands right where a chin is
-        head(lw.last ? 'Last round.' : lw.of ? 'Round ' + lw.n + ' of ' + lw.of : 'After hours', 1.6); let lead = SESSION.open;
+        direct(0); if (at0) { head(lw.ask ? 'Where were we?' : 'Session ' + lw.n + ' of ' + lw.of, 1.6); if (lw.ask) due(1.3, ask); else run(at0, 0.5, 1.1); return; }
+        head(lw.last ? 'Last session.' : lw.of ? 'Session ' + lw.n + ' of ' + lw.of : 'After hours', 1.6); let lead = SESSION.open;
         if (lw.pours) { const s = Math.max(0, STATS.indexOf(lw.aim)); due(1.7, () => { head(lw.pours === 1 ? 'Your perfect pour goes in.' : 'Your ' + lw.pours + ' perfect pours go in.', 1.9); react(me, 'cheer', 1.3); give(me, s, lw.pours, Math.min(5, lw.pours)); }); lead += SESSION.pours; }
-        direct(0); run(0, lw.ask ? 0.5 : 1, lead); if (!lw.beats.length && lw.last) { todo = []; taste(); }
+        run(0, lw.ask ? 0.5 : 1, lead); if (!lw.beats.length && lw.last) { todo = []; taste(); }
       },
       step(dt, t) {
-        if (!view) return null; frame = dt; c += dt; while (todo.length && todo[0][0] <= c) todo.shift()[1](); if (!rack) return null;
+        if (!view) return null; frame = dt; c += dt; if (told && ((told.t += dt) > 4 || told.w && !told.w.ask)) onward(); while (todo.length && todo[0][0] <= c) todo.shift()[1](); if (!rack) return null;
         const vals = tally.all(); if (hush) hush.t += dt; hushK = clamp(hushK + (hush ? dt / 0.7 : -dt / 0.45)); css(dark, 'opacity', ease(hushK).toFixed(3)); { const f = hush && api.faceOf(hush.p.key); if (f) css(dark, 'transform', 'translate(' + f[0].toFixed(1) + 'px,' + f[1].toFixed(1) + 'px) scale(' + (f[2] / 100).toFixed(3) + ')'); } if (hush) { spot.x = hush.p.x; spot.y = hush.p.y; spot.h = hush.p.lift + HEAD; }
         lowK = clamp(lowK + (card ? dt / 0.5 : -dt / 0.5)); if (card) { askT += dt; const k = calm() ? 1 : back(Math.min(1, askT / 0.4), 1.2); css(card, 'transform', 'translate(-50%,' + ((1 - k) * 130).toFixed(1) + '%)'); }
         /* THE LINE TO BEAT */

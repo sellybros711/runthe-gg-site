@@ -5,9 +5,9 @@
  *   night.play(a, then)   `a` is { title, entries: [{ name, drink, score, mine, ink, glass }], of, pay, won }, the entries in any order
  *   night.stand(n, S)     `n` trophies stand on the back bar. Called every frame, and does its work once */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, Prop, PLAIN, WOOD, painted, polished, glowing, glow, canvasTex } from './room.js?v=132';
-import { U } from './figure.js?v=16';
-import { late } from './late.js?v=3';
+import { W, Zof, Prop, PLAIN, WOOD, painted, polished, glowing, glow, canvasTex } from './room.js?v=143';
+import { U } from './figure.js?v=20';
+import { late } from './late.js?v=7';
 const { clamp, ease, easeOut, back, mix, swell, placesOf, ordinal, beats } = await late('./tally.js?v=1');
 
 const PI = Math.PI, TAU = PI * 2, GOLD = 0xf6c04a, DEEP = 0xb9741c, CREAM = 0xf6efdc, INK = 0x2a1c18, VELVET = 0x8a1c2c;
@@ -90,16 +90,16 @@ export function createNight(api) {
   /* ---------------------------------------------------------------- the people */
   /* the bars we know, by name: what they pour, in what, who stands behind it, and what is said when they beat you. One we do not know gets the next glass along and the plain line */
   const BARS = {
-    'The Damp Otter': ['Pond Life', 0x6fae5a, 'tall', 7311, 'The Damp Otter won. The trophy is already wet.'], 'Two Left Shoes': ['Wrong Foot First', 0xc9622c, 'rocks', 5127, 'Two Left Shoes won. They tripped on the way up.'], 'The Polite Goose': ['After You', 0xe8d98a, 'coupe', 90412, 'The Polite Goose won. They said sorry four times.'],
-    'Grandma\'s Other Basement': ['Do Not Open', 0x8a5aa8, 'rocks', 33871, 'Grandma\'s Other Basement won. Nobody has seen the first one.'], 'The Overdressed Pigeon': ['Black Tie Crumbs', 0x3a4a6a, 'coupe', 12099, 'The Overdressed Pigeon won. Somebody threw bread.'], 'Mostly Olives': ['Brine and Dandy', 0xb9c25a, 'coupe', 64023, 'Mostly Olives won. It was entirely olives.'],
-    'The Third Stool Leans': ['Mind the Wobble', 0xd8862e, 'tall', 21877, 'The Third Stool Leans won. The trophy leans too now.'], 'Sorry About Dave': ['The Apology', 0xd8455a, 'coupe', 48213, 'Sorry About Dave won. Dave gave the speech. Sorry.'], 'The Nervous Flamingo': ['One Leg Up', 0xff7aa8, 'tall', 70519, 'The Nervous Flamingo won. They had to sit down.'],
-    'Last Time We Promise': ['Just the One', 0xe0b04a, 'rocks', 15530, 'Last Time We Promise won. They said the same last year.'], 'The Soggy Umbrella': ['Forecast: Wet', 0x5fa8d8, 'tall', 82904, 'The Soggy Umbrella won. It rained on them. They like that.'], 'Not That Kevin\'s': ['The Other Kevin', 0x5fc0a0, 'rocks', 39466, 'Not That Kevin\'s won. Both Kevins cried.'],
+    'The Crooked Lantern': ['Wonky Glow', 0xe8a83a, 'tall', 7311, 'The Crooked Lantern won. They hung the trophy crooked too.'], 'Mother Magpie\'s': ['Shiny Thing', 0x9cc4e0, 'coupe', 5127, 'Mother Magpie\'s won. She took the trophy. And two spoons.'],
+    'The Damp Fiddle': ['Wet Strings', 0x6fae5a, 'rocks', 90412, 'The Damp Fiddle won. They played a song about it. A long one.'], 'Sal\'s Second Try': ['This Time for Sure', 0xc9622c, 'rocks', 33871, 'Sal\'s Second Try won. It was actually the third try.'],
+    'The Brass Turnip': ['Root of It', 0xc05a9a, 'tall', 12099, 'The Brass Turnip won. Yes, there was turnip in it.'], 'Old Nick\'s Porch': ['Rocking Chair', 0x8a4a20, 'rocks', 64023, 'Old Nick\'s Porch won. Nick slept through it.'],
+    'The Velvet Badger': ['Night Shift', 0x7a5ab8, 'coupe', 21877, 'The Velvet Badger won. Nobody saw them coming.'], 'Twelve Steps Down': ['Mind the Stairs', 0xd8455a, 'tall', 48213, 'Twelve Steps Down won. Now they have to carry it down all twelve.'],
   }, SPARE = [['House Special', 0xe8a03a, 'rocks'], ['The Usual', 0xd8455a, 'tall'], ['Table Nine', 0x6fae8a, 'coupe'], ['Last Orders', 0x8a6ac8, 'tall']];
   const known = (e, k) => { if (e.mine) return e; const b = BARS[e.name], q = b || SPARE[k & 3]; return { ...e, drink: e.drink || q[0], ink: e.ink == null ? q[1] : e.ink, glass: e.glass || q[2], look: e.look == null && b ? b[3] : e.look, line: b && b[4] }; };
   const LOOKS = [7311, 5127, 90412, 33871, 12099, 64023], FOLK = [1187, 2391, 6120, 7741, 8233, 9310, 1555, 4807];
   const hold = (R, t, s) => { R.reach(R.L, R.chest, -4, 7.5, 13, 1); R.reach(R.Rt, R.chest, 4, 8, 13.5, 1); R.spine.rotation.z += Math.sin(t * 1.7 + s) * 0.03; };
   const clap = (R, t, s, y = 15) => { const q = Math.abs(Math.sin(t * 9 + s)); R.reach(R.L, R.chest, -1.5 - q * 6, y, 15, 1); R.reach(R.Rt, R.chest, 1.5 + q * 6, y + 0.5, 15.5, 1); };
-  const leap = (R, t, s) => { const h = Math.abs(Math.sin(t * 6.4 + s)); R.root.position.y += h * 0.19; for (const Z of [R.L, R.Rt]) { Z.knee.rotation.x += h * 0.5; Z.thigh.rotation.x -= h * 0.25; } R.reach(R.L, R.chest, -17, 40 + h * 2, 5, 1); R.reach(R.Rt, R.chest, 17, 40 + h * 2, 5, 1); };
+  const leap = (R, t, s) => { const h = calm() ? 0 : Math.abs(Math.sin(t * 6.4 + s)); R.root.position.y += h * 0.19; for (const Z of [R.L, R.Rt]) { Z.knee.rotation.x += h * 0.5; Z.thigh.rotation.x -= h * 0.25; } R.reach(R.L, R.chest, -17, 40 + h * 2, 5, 1); R.reach(R.Rt, R.chest, 17, 40 + h * 2, 5, 1); };
 
   function play(a, then) {
     const all = placesOf(a.entries.map((e, k) => ({ ...known(e, k), k }))), n = all.length, mine = all.find(e => e.mine), won = mine && mine.place === 1, of = a.of || 40, B = beats(n);
@@ -117,7 +117,8 @@ export function createNight(api) {
       hold(R, t, i); if (st === 'tense') { const j = Math.sin(t * 31 + i) * 0.012; R.hips.position.x += j; for (const Z of [R.L, R.Rt]) Z.sh.rotation.z -= Z.s * 0.12; R.neck.rotation.x += 0.05; return { eyes: Math.sin(t * 2 + i) > 0.7 ? 2 : 0, mouth: 3, lift: 0.9 }; } return { eyes: 0, mouth: 1, lift: 0.3 };
     };
     const host = (R, t) => { const u = crowned ? 1 : 0; if (rolled && !crowned) { R.reach(R.L, R.chest, -7, 17, 13, 1); R.reach(R.Rt, R.chest, 5, 16, 14, 1); return { eyes: 0, mouth: 0, lift: 1 }; } if (u) { R.reach(R.L, R.chest, -20, 30, 8, 1); clap(R, t, 0, 14); return { eyes: 3, mouth: 2, lift: 1 }; } R.reach(R.L, R.chest, -14 + Math.sin(t * 2) * 3, 19, 11, 1); return { eyes: 0, mouth: Math.sin(t * 11) > 0 ? 2 : 1, lift: 0.7, holdL: 2 }; };
-    const watch = (i) => (R, t) => { const up = crowned ? 1 : 0; if (up && i % 3 !== 1) { const h = Math.abs(Math.sin(t * 5.2 + i * 2)); R.root.position.y += h * 0.1; R.reach(R.L, R.chest, -14, 36 + h * 4, 6, 1); R.reach(R.Rt, R.chest, 14, 34 + h * 4, 6, 1); return { eyes: 3, mouth: 2, lift: 1, holdL: 2, holdR: 2 }; } if (up || T < 1.1) clap(R, t, i); else { R.head.rotation.y *= 0.4; } return null; };
+    const watch = (i) => (R, t) => { const up = crowned ? 1 : 0; if (up && i % 3 !== 1) { const h = calm() ? 0 : Math.abs(Math.sin(t * 5.2 + i * 2)); R.root.position.y += h * 0.1; R.reach(R.L, R.chest, -14, 36 + h * 4, 6, 1); R.reach(R.Rt, R.chest, 14, 34 + h * 4, 6, 1); return { eyes: 3, mouth: 2, lift: 1, holdL: 2, holdR: 2 }; } if (up || T < 1.1) clap(R, t, i); else { R.head.rotation.y *= 0.4; } return null; };
+    const still = (f) => (R, t) => f(R, calm() ? 0.5 : t);   // less motion: they stand as they would, and do not bob
     /* the camera: in from the street, a slow push on the roll, and a little nearer to whoever won. It holds everybody on the stage in what the board leaves free, and the crowd stands low enough in the road to look over */
     let view = null, low = [];
     const frame = () => {
@@ -126,22 +127,22 @@ export function createNight(api) {
       low = crowd.map(([x, y], i) => { const to = side ? H - (H < 521 ? 100 : 255) : b.top - 78; let a = -2, z = 0.4; for (let n = 0; n < 24; n++) { const h = (a + z) / 2; if (view.px(x, y, h + 1.95)[1] > to + (i % 2) * 5) a = h; else z = h; } return Math.min(0, a); });
     };
     const cam = () => {
-      const inn = easeOut(T / 2.4), r = ease((T - B.roll) / 2.3), w = ease((T - B.win) / 1.1), near = mix(1.3, 1.02, inn) * mix(1, 0.985, r) * mix(1, 0.985, w), sway = Math.sin(T * 0.5) * 0.06, V = view;
+      const Q = calm(), inn = Q ? 1 : easeOut(T / 2.4), r = Q ? 0 : ease((T - B.roll) / 2.3), w = Q ? 0 : ease((T - B.win) / 1.1), near = mix(1.3, 1.02, inn) * mix(1, 0.985, r) * mix(1, 0.985, w), sway = Q ? 0 : Math.sin(T * 0.5) * 0.06, V = view;
       const nr = Math.max(0.5, V.D * near - (tall ? 5.4 : 6.6)), C3 = T3.camera; if (Math.abs(C3.near - nr) > 0.01) { near0 = near0 || C3.near; C3.near = nr; C3.updateProjectionMatrix(); }   // the park's trees and the far side's lamp posts are between us and the stage: what is nearer than the crowd is not drawn
       return { at: V.at.map((v, k) => V.look[k] + (v - V.look[k]) * near + (k ? 0 : sway) + (k === 2 ? (1 - inn) * 1.4 : 0)), look: V.look, fov: 30 };
     };
     const st1 = (i) => row[i].place === 1 && T > B.win;   // the winner's arms are up, and the number goes over their hands
     const paint = (dt) => {
       const top = K.top + 1.1, calls = B.calls; let vis = 0;
-      row.forEach((e, i) => { const st = state(i), c = calls.find(x => x[1] === e.place), u = c ? T - c[0] : -1; let to = st === 'win' ? 1.05 : st === 'clap' ? 0.1 : st === 'out' ? (u < 0.55 ? 1.05 : 0.12) : st === 'tense' ? 0.32 + 0.7 * Math.max(0, Math.sin((T - B.roll) * (4 + (T - B.roll) * 2.4) + (e.place === 1 ? 0 : PI))) : 0.32 * ease((T - 0.5 - i * 0.12) / 0.3); if (calm() && st === 'tense') to = 0.7; light[i] += (to - light[i]) * Math.min(1, dt * (st === 'tense' ? 22 : 9)); const p = K.at[i], sway = st === 'tense' && !calm() ? Math.sin(T * 5 + i) * 0.06 : 0, h = top - p.h; m.compose(p3.set(W(p.x) + sway * h * 0.5, p.h + h / 2 - 0.1, Zof(p.by) + 0.42), q.setFromEuler(e3.set(0, 0, sway)), s3.set(1.9, h + 0.2, 1)); K.cone.setMatrixAt(i, m); K.cone.setColorAt(i, col.copy(WARM).multiplyScalar(light[i] * 0.43));
-        const cu = K.cups[i], rise = st === 'win' ? back(clamp((T - B.win) / 0.6), 1.4) : 0; cu.position.y = p.h + 0.54 + rise * 0.34 + (rise ? Math.sin(T * 2.6) * 0.03 : 0); cu.rotation.y = rise ? (T - B.win) * 1.5 : 0.3; cu.scale.setScalar(1.55 + rise * 0.75); });
+      row.forEach((e, i) => { const st = state(i), c = calls.find(x => x[1] === e.place), u = c ? T - c[0] : -1; let to = st === 'win' ? 0.62 : st === 'clap' ? 0.1 : st === 'out' ? (u < 0.55 ? 1.05 : 0.12) : st === 'tense' ? 0.32 + 0.7 * Math.max(0, Math.sin((T - B.roll) * (4 + (T - B.roll) * 2.4) + (e.place === 1 ? 0 : PI))) : 0.32 * ease((T - 0.5 - i * 0.12) / 0.3); if (calm() && st === 'tense') to = 0.7; light[i] += (to - light[i]) * Math.min(1, dt * (st === 'tense' ? 22 : 9)); const p = K.at[i], sway = st === 'tense' && !calm() ? Math.sin(T * 5 + i) * 0.06 : 0, h = top - p.h; m.compose(p3.set(W(p.x) + sway * h * 0.5, p.h + h / 2 - 0.1, Zof(p.by) + 0.42), q.setFromEuler(e3.set(0, 0, sway)), s3.set(1.9, h + 0.2, 1)); K.cone.setMatrixAt(i, m); K.cone.setColorAt(i, col.copy(WARM).multiplyScalar(light[i] * 0.43));
+        const cu = K.cups[i], Q = calm(), rise = st === 'win' ? Q ? 1 : back(clamp((T - B.win) / 0.6), 1.4) : 0; cu.position.y = p.h + 0.54 + rise * 0.34 + (rise && !Q ? Math.sin(T * 2.6) * 0.03 : 0); cu.rotation.y = rise && !Q ? (T - B.win) * 1.5 : 0.3; cu.scale.setScalar(1.55 + rise * 0.75); });
       K.cone.instanceMatrix.needsUpdate = true; K.cone.instanceColor.needsUpdate = true;
       K.lamps.forEach((l, i) => { const on = crowned && !calm() ? ((T * 5 | 0) + i) % 2 ? 1 : 0.42 : 0.92; l.material.color.setScalar(l.userData.v = mix(l.userData.v == null ? on : l.userData.v, on, Math.min(1, dt * 14))); }); for (const s of K.halos) s.material.opacity = 0.34 * K.lamps[s.userData.k].userData.v;
-      const w = K.at[slot(1)], cr = crowned ? ease((T - B.win) / 0.4) : 0; K.crown.position.set(W(w.x), w.h + 1.15, Zof(w.y) - 0.35); K.crown.material.opacity = 0.26 * cr; K.crown.visible = cr > 0.01; K.crown.scale.setScalar(2.4 + cr * 0.8);
+      const w = K.at[slot(1)], cr = crowned ? ease((T - B.win) / 0.4) : 0; K.crown.position.set(W(w.x), w.h + 1.15, Zof(w.y) - 0.35); K.crown.material.opacity = 0.13 * cr; K.crown.visible = cr > 0.01; K.crown.scale.setScalar(2.4 + cr * 0.8);
       K.paper.visible = crowned && !calm(); if (K.paper.visible) { const u = T - B.win, N = won ? K.N : K.N >> 1; for (let i = 0; i < N; i++) { const c = conf[i], f = u * c.v - c.y * 1.4; const y = K.top + 1.7 - Math.max(0, f) * 1.55, on = f > 0 && y > 0.02 ? 1 : 0; q.setFromEuler(e3.set(c.a + u * (3 + c.a % 3), c.a * 2 + u * 2.4, c.a)); m.compose(p3.set(W(MID) + c.x + Math.sin(u * 2.1 + c.a) * 0.22, y, Zof(FRONT) + 0.5 - c.z), q, s3.set(c.s * on, c.s * 1.7 * on, 1)); K.paper.setMatrixAt(vis++, m); } K.paper.count = vis; K.paper.instanceMatrix.needsUpdate = true; }
     };
     const showRow = (p, big) => { const r = rows[p - 1]; r.t = 0; if (big) r.el.classList.add('win'); };
-    const crownIt = () => { if (crowned) return; crowned = true; rolled = true; for (let p = n; p > 0; p--) if (rows[p - 1].t < 0) showRow(p, p === 1); called = B.calls.length; if (won) noise.win(); else noise.lose(); };
+    const crownIt = () => { if (crowned) return; noise.quiet(); crowned = true; rolled = true; for (let p = n; p > 0; p--) if (rows[p - 1].t < 0) showRow(p, p === 1); called = B.calls.length; if (won) noise.win(); else noise.lose(); };
     const finish = () => {
       if (carded >= 0) return; carded = 1; const w = all[0], art = won ? trophyArt((a.won | 0) || 1) : K.art;
       api.note(won ? { small: a.title || 'Awards Night', head: 'You won!', line: mine.drink + ' took it with ' + mine.score + ' of ' + of + '. ' + (a.pay ? lent.money(a.pay) + ' and a trophy for the back bar.' : 'The trophy goes on the back bar.'), art, ok: 'Cheers!' }
@@ -161,9 +162,9 @@ export function createNight(api) {
         paint(Math.max(dt, 0.001)); css(title, 'opacity', String(ease(T / 0.5).toFixed(3))); css(title, 'transform', 'scale(' + (calm() ? 1 : back(clamp(T / 0.6), 1.6)).toFixed(3) + ')'); css(board, 'opacity', String(ease((T - 0.3) / 0.5).toFixed(3)));
         for (const r of rows) { if (r.t >= 0) r.t += dt; const k = r.t < 0 ? 0 : calm() ? 1 : clamp(r.t / 0.3); r.kids.forEach((c, i) => { css(c, 'opacity', String(ease(k * 1.4 - i * 0.2).toFixed(3))); css(c, 'transform', 'translateX(' + ((1 - easeOut(k)) * (14 + i * 8)).toFixed(1) + 'px)' + (r.el.classList.contains('win') && !calm() ? ' scale(' + (1 + 0.16 * swell(r.t, 0.7, 0.15, 0.5)).toFixed(3) + ')' : '')); }); }
         tags.forEach((g, i) => { if (g.t < 0) return; g.t += dt; const f = api.faceOf('n' + i); if (!f) return; css(g.el, 'display', 'block'); const w = g.el.offsetWidth, h = g.el.offsetHeight, first = g.e.place === 1, k = calm() ? 1 : back(clamp(g.t / 0.3), 1.7), z = first ? 1.3 : 1, y = f[1] - f[2] - h * 1.05 - (first ? 8 : 4) - (st1(i) ? f[2] * 1.5 : 0); css(g.el, 'display', 'block'); css(g.el, 'color', first ? '#ffe08a' : ''); css(g.el, 'transform', 'translate(' + clamp(f[0] - w / 2, 6, innerWidth - w - 6).toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + Math.max(0.01, k * z).toFixed(3) + ')'); });
-        const c = cam(), face = (x, y, k = 0.6) => Math.atan2(c.at[0] - x, -(c.at[1] - y)) * k, cast = row.map((e, i) => { const p = K.at[i], look = e.mine ? me.look : e.look != null ? e.look : LOOKS[(i * 5 + (e.name || '').length) % LOOKS.length]; return { key: 'n' + i, x: p.x, y: p.y, yaw: face(p.x, p.y), mode: 'stand', look, lift: p.h, wear: { ...(e.mine ? me.wear : { apron: i % 2 === 0, ...(e.wear || {}) }), act: act(i) } }; });
-        if (!tall) cast.push({ key: 'nh', x: MID - 3.0, y: -2.78, yaw: 0.55, mode: 'stand', look: 5511, lift: DECK, wear: { outfit: 8, shirt: 0x23242c, act: host } });
-        crowd.forEach(([x, y], i) => cast.push({ key: 'nf' + i, x, y, yaw: PI + (i % 3 - 1) * 0.15, mode: 'stand', look: FOLK[i], lift: low[i], wear: { act: watch(i) } }));
+        const c = cam(), face = (x, y, k = 0.6) => Math.atan2(c.at[0] - x, -(c.at[1] - y)) * k, cast = row.map((e, i) => { const p = K.at[i], look = e.mine ? me.look : e.look != null ? e.look : LOOKS[(i * 5 + (e.name || '').length) % LOOKS.length]; return { key: 'n' + i, x: p.x, y: p.y, yaw: face(p.x, p.y), mode: 'stand', look, lift: p.h, wear: { ...(e.mine ? me.wear : { apron: i % 2 === 0, ...(e.wear || {}) }), act: still(act(i)) } }; });
+        if (!tall) cast.push({ key: 'nh', x: MID - 3.0, y: -2.78, yaw: 0.55, mode: 'stand', look: 5511, lift: DECK, wear: { outfit: 8, shirt: 0x23242c, act: still(host) } });
+        crowd.forEach(([x, y], i) => cast.push({ key: 'nf' + i, x, y, yaw: PI + (i % 3 - 1) * 0.15, mode: 'stand', look: FOLK[i], lift: low[i], wear: { act: still(watch(i)) } }));
         return { cam: c, lit: true, cut: true, front: true, night: 1, cast };
       },
       /* one tap: straight to who won, and then the card. The card takes the next */
