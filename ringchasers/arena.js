@@ -9,14 +9,14 @@
 const BASE = 9000, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* n: its name. lv: what each level is called. cost: thousands of dollars. run: what each level adds to the bills every stretch. fx: what it does at each level, all of it and not on top of the last. does: [before, after, what it is] around the number */
 const P = {
-  board: { n: 'Big board', lv: ['Hanging board', 'Video board', 'Giant screens'], cost: [60, 110, 190], run: [2, 3, 4], fx: [15, 35, 60], does: ['+', '', 'new fans every stretch'] },
-  deck: { n: 'Upper deck', lv: ['Higher rows', 'Upper deck', 'Suites', 'Top deck'], cost: [150, 230, 300, 420], run: [18, 22, 25, 29], fx: [1500, 3000, 4500, 6000], does: ['+', '', 'seats'] },
-  front: { n: 'Courtside', lv: ['Courtside seats', 'Baseline seats', 'Front row club'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.01, .025, .045], pc: 1, does: ['+', '%', 'ticket money'] },
-  floor: { n: 'Floor', lv: ['New boards', 'Club paint', 'Show floor'], cost: [50, 80, 130], run: [2, 2, 3], fx: [1, 2, 3], does: ['+', '', 'energy for each starter, every stretch'] },
-  sound: { n: 'Lights and sound', lv: ['Spotlights', 'Light ribbon', 'Light show'], cost: [50, 70, 110], run: [2, 3, 4], fx: [200, 450, 700], does: ['+', '', 'people at every home game'] },
-  food: { n: 'Food', lv: ['Popcorn', 'Hot dogs', 'Food hall'], cost: [50, 70, 110], run: [2, 2, 3], fx: [.07, .14, .22], cash: 1, does: ['+', '', 'from food, every stretch'] },
+  board: { n: 'Big board', lv: ['Hanging board', 'Video board', 'Giant screens'], cost: [60, 110, 190], run: [2, 3, 4], fx: [10, 25, 45], does: ['+', '', 'new fans every stretch'] },
+  deck: { n: 'Upper deck', lv: ['Higher rows', 'Upper deck', 'Suites', 'Top deck'], cost: [250, 330, 400, 500], run: [18, 22, 25, 29], fx: [1500, 3000, 4500, 6000], does: ['+', '', 'seats'] },
+  front: { n: 'Courtside', lv: ['Courtside seats', 'Baseline seats', 'Front row club'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.01, .02, .035], pc: 1, does: ['+', '%', 'ticket money'] },
+  floor: { n: 'Floor', lv: ['New boards', 'Club paint', 'Show floor'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.5, 1, 1.5], does: ['+', '', 'energy for each starter, every stretch'] },
+  sound: { n: 'Lights and sound', lv: ['Spotlights', 'Light ribbon', 'Light show'], cost: [50, 70, 110], run: [2, 3, 4], fx: [150, 350, 600], does: ['+', '', 'people at every home game'] },
+  food: { n: 'Food', lv: ['Popcorn', 'Hot dogs', 'Food hall'], cost: [50, 70, 110], run: [2, 2, 3], fx: [.05, .1, .16], cash: 1, does: ['+', '', 'from food, every stretch'] },
   section: { n: 'Fan section', lv: ['Fan block', 'Drums', 'Big flags'], cost: [50, 80, 130], run: [2, 2, 3], fx: [.2, .4, .6], does: ['+', '', 'points in every home game'] },
-  out: { n: 'Outside', lv: ['New square', 'Statue', 'Fountain'], cost: [50, 90, 150], run: [2, 2, 3], fx: [.1, .2, .3], pc: 1, does: ['-', '%', 'fans lost after a bad stretch'] }
+  out: { n: 'Outside', lv: ['New square', 'Statue', 'Fountain'], cost: [50, 90, 150], run: [2, 2, 3], fx: [.08, .16, .25], pc: 1, does: ['-', '%', 'fans lost after a bad stretch'] }
 }, KEYS = Object.keys(P), none = () => Object.fromEntries(KEYS.map(k => [k, 0]));
 /* what the old arena was, in pieces: the same seats, no dearer to run, and worth at least what was paid for it */
 const WAS = [{}, { deck: 2, board: 1 }, { deck: 4, board: 2, front: 1, sound: 1, food: 1, section: 1, out: 1 }];
