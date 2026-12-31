@@ -75,7 +75,6 @@ on('c.eve', 'coach', 2, 54, 1, 'B', 'talk', c => { const m = X.clubMen(c.S, c.S.
 on('c.slots', 'coach', 2, 72, 0, 'P', 'fist', c => !c.opening && c.old && X.slotsOf(c.S) > c.old.slots && { n: X.slotsOf(c.S), _k: X.slotsOf(c.S), _hot: 1 });
 on('c.camp', 'coach', 1, 36, 'y', 'P', 'nod', c => c.opening && c.S.camp && c.S.camp.length && { man: last(c.S.camp[0]) });
 on('c.sum', 'coach', 1, 48, 0, 'PO', 'nod', c => c.h && { w: c.h.W, l: c.h.L, _must: 1 });
-on('c.hurt', 'coach', 2, 84, 0, 'P', 'down', c => !c.S.staff.trainer && c.hurt && { ...c.hurt, _must: 1 });
 on('c.back', 'coach', 2, 67, 0, 'P', 'nod', c => !c.S.staff.trainer && c.healed && { ...c.healed, _must: 1 });
 on('c.range', 'coach', 2, 71, 'y', 'P', 'talk', c => !c.S.staff.scouts && c.range && { ...c.range });
 /* in a series: along the top of the series page. First how it stands, then, for a night that was worth a word, what kind of night it was. GO.event picks one of them, and says how often he may */
@@ -176,8 +175,6 @@ const klass = c => D.rookies.map(m => ({ m, p: X.pot(c.S, m) }));
 on('k.sleeper', 'scout', 2, 76, 'y', 'A', 'talk', c => { if (!c.S.staff.scouts) return; const l = klass(c), q = l.filter(x => x.m.rank > 5).sort((a, b) => b.p.mid - a.p.mid)[0]; return q && l.filter(x => x.p.mid > q.p.mid).length < 6 && { man: q.m.n, rank: ord(q.m.rank), hi: q.p.hi }; });
 on('k.board', 'scout', 1, 40, 'y', 'A', 'talk', c => { const m = c.S.staff.scouts && D.rookies[0]; return m && { man: m.n, o: m.o }; });
 on('k.read', 'scout', 2, 56, 2, 'B', 'talk', c => { if (!c.S.staff.scouts) return; const W = X.who(c.S, c.S.now.big); return { city: city(c.S.now.big), team: W.n, perk: W.now }; });
-on('t.hurt', 'trainer', 2, 84, 0, 'P', 'down', c => c.S.staff.trainer && c.hurt && { ...c.hurt, _must: 1 });
-on('t.hurt.end', 'trainer', 2, 70, 0, 'O', 'down', c => { const m = c.S.staff.trainer && c.newHurt[0]; return m && { man: name(m), _k: m.i, _must: 1 }; });
 on('t.back', 'trainer', 2, 67, 0, 'P', 'nod', c => c.S.staff.trainer && c.healed && { ...c.healed, _must: 1 });
 on('t.risk', 'trainer', 2, 66, 2, 'PG', 'shrug', c => { const m = c.S.staff.trainer && c.five.filter(X.fit).sort((a, b) => X.hurtRisk(c.S, b) - X.hurtRisk(c.S, a))[0], r = m && X.hurtRisk(c.S, m); return r >= .08 && { man: name(m), risk: Math.round(r * 100), _k: m.i }; });
 on('t.fresh', 'trainer', 1, 45, 'y', 'PGB', 'nod', c => c.S.staff.trainer && c.S.stretch > 0 && c.five.every(m => X.fit(m) && m.en >= 70) && { en: Math.round(c.five.reduce((a, m) => a + m.en, 0) / 5) });
@@ -241,7 +238,7 @@ function look(S, where) {
   if (where === 'B' && U.N) { c.N = U.N; c.road = c.first; c.rn = c.N.list.length; c.rw = c.N.list.filter(g => g.w).length; }
   /* hurt and healed, and how many games that is */
   if (old && !fresh) for (const m of S.roster) { const o = old.men[m.i]; if (!o) continue; if (m.hurt && !o[1]) { V.hurtAt[m.i] = S.stretch; c.newHurt.push(m); } if (!m.hurt && o[1]) { const games = gamesIn(V.hurtAt[m.i] == null ? S.stretch - 1 : V.hurtAt[m.i], S.stretch); if (m === star) c.starBack = games; else c.healed = { man: name(m), en: Math.round(m.en), _k: m.i }; } }
-  if (S.phase !== 'over') { const m = c.newHurt.filter(m => m !== star).sort(X.byO)[0]; if (m) c.hurt = { man: name(m), out: some(m.hurt, 'stretch'), games: gamesIn(S.stretch, S.stretch + m.hurt), _k: m.i }; c.starHurt = c.newHurt.includes(star); }
+  if (S.phase !== 'over') { c.starHurt = c.newHurt.includes(star); }
   /* a range that closed in */
   if (old) { const l = S.roster.filter(m => old.men[m.i] && m.y < X.PRIME).map(m => ({ m, o: old.men[m.i], p: X.pot(S, m) })).filter(x => x.o[3] - x.o[2] - (x.p.hi - x.p.lo) >= 2).sort((a, b) => b.p.hi - a.p.hi), q = l.find(x => !x.p.known); if (q) c.range = { man: name(q.m), lo: q.p.lo, hi: q.p.hi, was: `${q.o[2]} to ${q.o[3]}`, _k: q.m.i }; c.known = (l.find(x => x.p.known) || {}).m; }
   if (where === 'A') { const r = S.po.rounds, z = r[r.length - 1]; c.fell = z && !z.won ? { k: r.length - 1, city: z.opp.city, x: z.y, y: z.x } : null; }

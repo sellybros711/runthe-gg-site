@@ -105,8 +105,8 @@ function cast(o, T) {
   const r = PPL.rnd(o.seed || 7), out = [], A = T.A, dx = A.x + A.w / 2, dy = A.y + A.d, some = (k, v) => PPL.someone(k + (o.seed || 0) * 3, v), fanwear = k => some(k, r() < .62 ? { shirt: o.club.c, topC: o.club.t, top: r() < .5 ? 'stripe' : 'plain', hat: o.club.t } : {});
   const walk = (who, path, sp, start, gap, ex) => out.push({ who, path, L: len(path), sp, s: start, gap: gap || 2, ...ex });
   walk({ a: some(3) }, [[-14, 1.95], [18, 1.95]], .8, 5, 3); walk({ a: some(9) }, [[18, 6.4], [-14, 6.4]], .9, 14, 6); walk({ a: some(14) }, [[-14, 1.8], [-.2, 1.8], [-.2, 6.4], [18, 6.4]], .78, 21, 1); walk({ a: some(22, { shorts: true, shirt: '#ff8f5a' }) }, [[18, 1.8], [-14, 1.8]], 1.7, 2, 9);
-  /* the first eight, walking in off the road to stand in the street */
-  if (o.eight) { [[-7.2, 2.5], [-4.1, 2.5], [-1, 2.5], [2.1, 3.5], [-3.3, 7], [.2, 7], [3.7, 7], [7.2, 7]].forEach(([a, b], i) => { const x = (a + b) / 2, y = (b - a) / 2, m = o.eight[i]; if (m) walk({ m }, i < 4 ? [[-13, 4.4], [Math.min(x, -4), 4.2], [x, y]] : [[17, 4], [Math.max(x, 7), 3.8], [x, y]], 3.6, -i % 4 * 2.2 - (i > 3 ? 1 : 0), 1, { once: i }); }); return out; }
+  /* the first ten, walking in off the road to stand in the street */
+  if (o.eight) { [[-7.2, 2.5], [-4.1, 2.5], [-1, 2.5], [2.1, 3.5], [-3.3, 7], [.2, 7], [3.7, 7], [7.2, 7], [-5.6, 5.4], [5.2, 4.4]].forEach(([a, b], i) => { const x = (a + b) / 2, y = (b - a) / 2, m = o.eight[i]; if (m) walk({ m }, i < 4 ? [[-13, 4.4], [Math.min(x, -4), 4.2], [x, y]] : [[17, 4], [Math.max(x, 7), 3.8], [x, y]], 3.6, -i % 4 * 2.2 - (i > 3 ? 1 : 0), 1, { once: i }); }); return out; }
   const inGym = [[7.6, 11], [5.4, 7], [.4, 6.4], [-.1, 5.6], [-.1, 1.9], [1.9, 1], [T.gx + T.G.w / 2 - 1.1, .1], [T.gx + T.G.w / 2 - 1.1, -.25]];
   if (o.hour === 'morning') {
     o.men.slice(0, 5).forEach((m, i) => walk({ m }, i % 2 ? inGym : [[9.6, 11.2], ...inGym.slice(1)], 1.1, 15 - i * 3.6, 9, { ball: i === 1 }));

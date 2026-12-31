@@ -39,8 +39,8 @@ const STAY = { at: 35.3, top: .28, now: .24, wide: .95 }, KNOWN = 85;   // KNOWN
 const quits = (a, o, top, end) => a < 31 ? 0 : 1 / (1 + Math.exp((STAY.at + STAY.top * (Math.max(74, top) - 85) + STAY.now * (o - 76) + (end || 0) - a) / STAY.wide));
 const star = (o, top) => Math.max(o, top) >= KNOWN;
 
-/* INJURIES, the whole league, by the seed: nothing is kept in a save. A real man of the first eight plays about nine games in ten. [the odds, how many stretches], and what a long one can take from him for good */
-const HURT = [[.12, 1], [.06, 2], [.03, 3], [.02, 5]], KNOCK = { 3: [0, 2], 5: [1, 4] }, FRAIL = a => a > 31 ? 1 + (a - 31) * .07 : 1;
+/* INJURIES, the whole league, by the seed: nothing is kept in a save. None is short (the owner's call): the least is a stretch, about 20 games. They are fewer than real ones, and longer. [the odds, how many stretches], and what a long one can take from him for good */
+const HURT = [[.045, 1], [.045, 2], [.028, 3], [.018, 5]], KNOCK = { 3: [0, 2], 5: [1, 4] }, FRAIL = a => a > 31 ? 1 + (a - 31) * .07 : 1;
 /* { from: the stretch it happened after the start of (0 to 3), n: stretches, knock } or null */
 function injury(S, i, y, a) { const r = X().rng(S.seed + ':inj' + i + y); let x = r() / FRAIL(a); for (const [p, n] of HURT) { if (x < p) { const k = KNOCK[n]; return { from: Math.floor(r() * 4), n, knock: k ? k[0] + r() * (k[1] - k[0]) : 0 }; } x -= p; } return null; }
 /* how many stretches more he is out, counting this one. A long one runs on into the next season */

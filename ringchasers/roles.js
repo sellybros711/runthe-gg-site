@@ -109,7 +109,7 @@ const HELP = .13, HOLD = -.35, MOSTHELP = .65, lift = (men, s, y) => { if (root.
 const RIPE = 74, MIN5 = 3, MIN3 = 1.5, REST = .4, DRILL = .9, ELDER = 1.25, TAUGHT = 1.5;
 const speed = (S, m, k) => { const t = S.staff && S.staff.teacher; return SPEED[fit(m, k, S.year)] * (m.y <= 4 && S.roster.some(q => q !== m && !q.out && q.ro === 'elder') ? ELDER : 1) * (t && t.knows && (t.knows === k || root.ROLES.grows(k, t.knows)) ? TAUGHT : 1); };
 /* minutes of a stretch. They wait (m.rw) and are counted at the next practice, so a level is only ever won where somebody can see it */
-function minutes(S, men) { const bench = S.roster.filter(m => !S.five.includes(m.i) && !m.out && !m.hurt).sort((a, b) => b.o - a.o).slice(0, 3); for (const m of S.roster) { if (m.out) continue; settle(m, S.year); const on = S.five.includes(m.i), sub = bench.includes(m), b = R[m.ro].bench; m.rw = (m.rw || 0) + (on ? b ? REST : MIN5 : sub ? b ? MIN5 : MIN3 : REST); } }
+function minutes(S, men) { const bench = root.SIM.subs(S); for (const m of S.roster) { if (m.out) continue; settle(m, S.year); const on = S.five.includes(m.i), sub = bench.includes(m), b = R[m.ro].bench; m.rw = (m.rw || 0) + (on ? b ? REST : MIN5 : sub ? b ? MIN5 : MIN3 : REST); } }
 /* what is true of a club right now, for test() */
 const ctx = (S, m) => ({ S, y: S.year, h: tall(m, S.year), best: S.roster.filter(q => !q.out).sort((a, b) => b.o - a.o || (a.i < b.i ? -1 : 1))[0].i, kids: S.roster.filter(q => !q.out && q.y <= 4).length, mate: k => S.roster.some(q => q !== m && !q.out && has(q, k)) });
 const grown = (m, k) => R[k].from.some(l => l.every(q => pts(m, q) >= (l.length > 1 ? AT[3] : RIPE))), ready = (S, m, k) => !(m.ra || []).includes(k) && !m.out && !m.hurt && grown(m, k) && !!R[k].test(m, ctx(S, m));
