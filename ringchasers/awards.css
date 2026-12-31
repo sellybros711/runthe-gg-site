@@ -37,3 +37,4 @@
 @media(max-height:740px){.stars .fig{height:104px}}
 /* a club can be called anything (club-maker.js): its name breaks where it has to */
 .fin small,.aw7 .r,.aw0,.cm p,.fell1 p,.ord1 .r>span{overflow-wrap:anywhere;min-width:0}.aw7 .r{max-width:42%}.aw0{white-space:normal}
+.stars .mat small{display:block;margin-top:4px;color:#ffc83a;font-weight:800;font-size:16px}.stars.s3 .mat small{font-size:13px}.brk1 .pay1 p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:5px 0}.brk1 .pay1 b{white-space:nowrap}
