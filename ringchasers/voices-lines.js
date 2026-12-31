@@ -193,8 +193,8 @@ root.VOICE_LINES = {
 'w.kid': ['My piece this week is on {kid}.', '{kid} starts, and he\'s still learning.', 'The kid to watch is {kid}.', 'Keep an eye on {kid}. I am.'],
 'w.good': ['The {club} are for real. I said it on air.', 'My callers ask about the {club}.', 'Good radio lately. {w} and {l}.', 'I open the show with the {club}.'],
 'w.bad': ['I put the {club} next to the crossword.', '{w} and {l}. I wrote it short.', 'My mother asked if the {club} are okay.'],
-'w.upset': ['They beat {city}. Stop the presses.', 'Nobody picked the {club} over {city}.', '{city} lost to whom? Oh, I love it.'],
+'w.upset': ['{club} {us}, {city} {them}. Stop the presses.', '{club} {us}, {city} {them}. Nobody picked that.', '{city} lost to the {club}, {us}-{them}. I love it.'],
 'w.table': ['The {club} sit {rank} of {clubs}.', 'The {club} are {rank} of {clubs}.', '{club}: {rank} of {clubs} this morning.'],
-'w.star': ['{man} scored {pts} against {city}.', '{pts} from {man}. I lost my voice.', '{man}, {pts} points. What a night.']
+'w.star': ['{man} scored {pts} against {city}.', '{pts} from {man} against {city}. I lost my voice.', '{man}, {pts} against {city}. What a night.']
 };
 })(typeof window !== 'undefined' ? window : globalThis);
