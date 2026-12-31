@@ -58,8 +58,10 @@ function open(o) {
 const bars = (a, b, c) => `<div class="duel two2"><div class="hd"><b>${name(a)}</b><b>${name(b)}</b></div>${U.SK4.map(([q, n]) => `<div style="--c:${U.SC[q]}" class="${a[q] === b[q] ? 'eq' : a[q] > b[q] ? 'dus' : 'dth'}"><b>${a[q]}</b><i class="tr"><i style="width:${a[q]}%"></i></i><span>${K.chip(U.SKC[q], 18)}${n}</span><i class="tr"><i style="width:${b[q]}%"></i></i><b>${b[q]}</b></div>`).join('')}</div>`;
 
 /* A POSITION NOBODY CAN PLAY, in a few words, and the key that goes where one can be found. The roster shows it. Free agents always has somebody for it (SIM.fillers) */
-const gapSay = g => g.why === 'hurt' ? `Your ${P3[g.k]} is hurt` : `No ${P3[g.k]}`, gapKey = S => { const g = S.phase === 'over' ? [] : X.gaps(S); return g.length ? `<button class="k gapk" data-gap><span>${g.length > 1 ? `${g.length} positions are empty` : gapSay(g[0])}<small>Find ${g.length > 1 ? 'men to fill in' : 'one'}</small></span></button>` : ''; };
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gap]'); if (b && !b.disabled) { FXS.fx('tap'); U.shut(); U.agents('push'); } });
+const outSay = (S, m) => { const n = X.outFor(S, m); return n ? `${name(m)} is out ${n} games` : `${name(m)} is out this season`; };
+const gapSay = g => g.why === 'hurt' ? `Your ${P3[g.k]} is hurt` : `No ${P3[g.k]}`, /* the men who are out come first: somebody can play for them (SIM.outs) */
+  gapKey = S => { const g = S.phase === 'over' ? [] : X.gaps(S), h = X.outs(S)[0], many = X.tooMany(S); if (many) return `<button class="k gapk" data-many><span>One man too many<small>Choose who goes</small></span></button>`; if (h && !g.some(q => q.why === 'none')) return `<button class="k gapk" data-rep="${h.i}"><span>${outSay(S, h)}<small>Sign a replacement</small></span></button>`; return g.length ? `<button class="k gapk" data-gap><span>${g.length > 1 ? `${g.length} positions are empty` : gapSay(g[0])}<small>Find ${g.length > 1 ? 'men to fill in' : 'one'}</small></span></button>` : ''; };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gap],[data-rep],[data-many]'); if (b && !b.disabled) { FXS.fx('tap'); if (b.dataset.many != null) return U.whoGoes(); U.shut(); if (b.dataset.rep) FLOW.replace(b.dataset.rep); else U.agents('push'); } });
 
 /* WHOSE DEAL IS UP, in the same layout (yearend.js calls it on its page, with its own keys). kept: what you picked for him, or nothing */
 function keep(page, a, kept) {
@@ -67,5 +69,5 @@ function keep(page, a, kept) {
   const { rows, says } = changes({ after: C, out: [m] }), box = page.querySelector('.mid'); box.className = 'mid scroll dec'; box.innerHTML = `<h2 class="d-ask">Keep ${m.n}?</h2><div class="d-man"><span class="pw" style="background:${S.club.c}">${bust(kit(m), kept ? 'pump' : 'hips', 4, 150)}</span><span class="tx"><b>${posOf(m)} · ${cap1(U.yearOf(m))}</b><small>${U.canBe(m, 1)}</small><small>Made ${usd(m.pay)} this season</small></span>${ovr(m.o, 0, 34)}</div>
   <section class="d-chg"><h3>Without him</h3>${rows.join('')}${says.length ? `<p>${says.map(([t, k]) => `<span class="${k}">${t.replace('This leaves you with', 'You would have')}</span>`).join(' ')}</p>` : ''}</section><section class="d-pick ask3"><h3>New deal${X.loyal(m) === X.HOMER ? '<small>You drafted him. He asks for less.</small>' : ''}</h3>${opt(1, 0)}${opt(3, 1)}<button class="k opt walk" data-k="${m.i}" data-y="0" aria-pressed="${kept === 0}"><i class="tick">${kept === 0 ? K.ic('check', .9) : ''}</i><span><b>Let him leave</b><small>You get nothing. ${off.over ? `${usd(off.over)} over the cap` : `${usd(off.room)} cap space`}</small></span></button></section>`; U.fill();
 }
-window.DECIDE = { open, body, changes, money, bars, gapKey, gapSay, keep, P3, and, plays };
+window.DECIDE = { open, body, changes, money, bars, gapKey, gapSay, outSay, keep, P3, and, plays };
 })();

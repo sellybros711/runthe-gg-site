@@ -98,6 +98,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **A big decision has one layout, `decide.js`**: the question, the man, what changes, the choice, the cap space, one main key. Sign, trade, release and keep are built on it. It is `UI.sure` inside, so it is the one question. `DECIDE.open({ at, view, fn, wire })`, and what `view` gives back is written at the top of the file.
   - The numbers come from `SIM.trial`: the act done to a copy of the club by the real rules. Never work out an after by hand. A wrapper round `SIM.sign`, `swap` or `waive` passes on every argument.
 - **A position nobody can play can always be filled** (`gaps` and `fillers` in `sim.js`). Two made up men, far below a bench, for one year, over the cap too. With twelve men one is released in the same question. They bring nothing in a trade. `node tools/gaps.js` proves it.
+- **A man out hurt can be replaced** (`outs`, `standIns`, `subOf`, `places`, `tooMany` in `sim.js`; `FLOW.replace(m)` opens it). One man for each man out (`q.for`), to the end of the season, never traded, free to release, gone in the summer. The hurt man takes no roster place while somebody plays for him. When he is back and there is one too many, the main key asks who goes, and practice waits for it. Count places with `SIM.places`, never `roster.length`. `node tools/replace.js` proves it.
 - **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
   then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
   picture is drawn with `PPL.blit`, which stays inside it.
@@ -313,6 +314,7 @@ node tools/play.js             a scripted run by touch, ten seasons into season 
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
 node tools/gaps.js [runs]      a position with nobody in it: always two men for it, what is said is what happens, and nobody gets better or richer on them
+node tools/replace.js [runs]   a man for a man who is hurt: always two or more, one for each, gone in the summer, and nobody gets better or richer on it
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
 node tools/awards.js           whole runs by the bots: who wins each award, how often it is yours, how often the GM wins his own, records broken and numbers retired. TIMELINE=1 prints one run's records, WHY=1 why the GM won
