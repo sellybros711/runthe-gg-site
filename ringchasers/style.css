@@ -173,7 +173,7 @@ button.r:active{background:rgba(255,255,255,.07)}.r.me{margin:7px -6px;width:cal
 .slots{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;margin:6px 0 8px}
 .slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;height:56px;border-radius:10px;background:var(--c);color:var(--ink);box-shadow:inset 0 -4px rgba(20,22,31,.26),var(--edge);padding:1px 2px 5px;font:800 13px/15px var(--t);white-space:nowrap;touch-action:pan-y}button.slot:active{box-shadow:inset 0 3px rgba(20,22,31,.26),var(--edge);padding:4px 2px 2px}.slot .dt{box-shadow:none}.slot>b{position:absolute;left:5px;top:4px;font:800 13px/1 var(--t)}
 .slot.no{background:#efe6cf;box-shadow:none;border:2px dashed #c3b48f;color:#6a5a3a;padding:0;cursor:default}
-.six{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);gap:8px 7px;margin:6px 0 9px}.six .slot{flex-direction:row;justify-content:flex-start;height:36px;padding:0 4px 4px 18px;gap:4px}.six .slot::after{content:"";position:absolute;inset:-4px 0}.six .slot>b{top:10px}.six .slot.no{padding:0 0 0 16px;justify-content:center}.six .lnk{width:21px;height:14px;right:-15px;top:-4px;margin:0}.six .lnk svg{width:21px;height:14px}
+.six{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);gap:8px 7px}.slots.six{margin-bottom:12px}.six .slot{flex-direction:row;justify-content:flex-start;height:36px;padding:0 4px 4px 18px;gap:4px}.six .slot::after{content:"";position:absolute;inset:-4px 0}.six .slot>b{top:10px}.six .slot.no{padding:0 0 0 16px;justify-content:center}.six .lnk{width:21px;height:14px;right:-15px;top:-4px;margin:0}.six .lnk svg{width:21px;height:14px}
 .lnk{position:absolute;z-index:2;right:-18px;top:50%;margin-top:-11px;width:27px;height:18px;animation:pop .3s both}.lnk svg{display:block;width:27px;height:18px}
 #does{position:relative;display:grid;width:100%;height:30px;padding:0 3px 4px 5px;border-radius:9px;background:var(--mat2);box-shadow:inset 0 -4px var(--deep),var(--edge)}#does,.well8{grid-template-columns:repeat(8,1fr);align-items:center}#does::after,.inf::after{content:"";position:absolute;inset:-7px 0}
 #does>i,.well8>i{display:flex;align-items:center;gap:4px}#does .g,.well8 .g{display:grid;place-items:center;flex:none;width:18px;height:18px;border-radius:5px;box-shadow:none;background:none}.m{flex:0 1 20px;min-width:0}.m u{display:flex;height:6px;margin-bottom:2px;color:#fff;text-decoration:none}.m .ps{margin:0}.m .ps svg{width:6px;height:6px}.m s{display:block;height:5px;border-radius:1.5px;background:#0a0c12;overflow:hidden}.m s i{display:block;height:100%;background:var(--c)}
@@ -381,6 +381,13 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 @media(max-height:740px){.gapk{top:14px;min-height:51px}}
 /* keeping a man, on its own page */
 .dlp .mid.dec{position:relative;padding:14px 14px 16px;overflow-y:auto}.dlp .mid.dec .ask3{position:static;padding:0}.dlp .mid.dec .walk{min-height:50px;margin-top:8px}
+/* the offseason: its steps, and free agency day by day */
+.osr{margin-top:9px}.osr .pf{display:grid;place-items:center;width:44px}.osr.s-need{background:var(--gold);color:var(--ink)}.osr .ok{line-height:0}.osr.s-need small{color:var(--ink)}.osr .ok{margin-left:auto}.osr>.ic{margin-left:auto}.osr:disabled{opacity:.62}.hlf{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hlf .place{padding-right:8px;gap:8px;min-width:0}
+.dys{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:4px 0 10px}.dys i{height:9px;border-radius:5px;background:var(--well)}.dys .was{background:var(--mute)}.dys .on{background:var(--gold)}
+.ans{overflow:hidden;padding:0 14px 0 6px}.ans .fig{flex:none;width:78px;height:86px;overflow:hidden}.ans .fig canvas{display:block}.gon small{color:var(--mut)}.gon span small{display:block}
+.d-odds p span{display:block}
+.lab.two{white-space:normal}
+.go.soon{opacity:.55}.go{transition:opacity .25s}.answ .mid{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 16px}#as{min-height:112px}.ansr{padding:16px;text-align:center}.ansr h2{font-size:30px}.ansr p{margin-top:6px}
 .few small{color:#ffc83a!important}
 .roslow .nm{font-size:14px;padding-right:7px}.roslow .nm>span:not(.rmk):not(.ovp){min-width:52px}.roslow .nm>.ct{right:-3px;top:-13px}.roslow .ft{display:none}
 /* the way into the club maker: the picture says it, and it is as wide as the orange key */
