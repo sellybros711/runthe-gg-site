@@ -1,8 +1,8 @@
 /* Run The Pub: what the gift panel shows, the seven parcels and what was in one. Its own file because it is only drawn once somebody opens the
  * panel. `main.js` asks for it then, and it alone opens a gift. `lent` is what main.js lends: the night and the pub (never kept, they change),
  * the gift just opened, and the page's own words and pictures. */
-import { giftOf, giftPiece, cashNow } from './sim.js?v=139';
-import { late } from './late.js?v=8';
+import { giftOf, giftPiece, cashNow } from './sim.js?v=140';
+import { late } from './late.js?v=9';
 /* a late file too, so it is asked for as this one was (late.js) */
 const { buzz, coins, sparkle, countTo, isCalm } = await late('./juice.js?v=1');
 

@@ -1,7 +1,7 @@
 /* Run The Pub: the simulation. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=70';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=71';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -414,6 +414,9 @@ function careersOf(cfg, b) {
     const was = b.career && b.career[role], c = startCareer(cfg, b.crew, role, b.hires[role] > 1); out[role] = c; if (!was || typeof was !== 'object' || !was.p) continue;
     const p = {}; for (const again of [0, 1, 2]) for (const j in J) if (!(j in p) && Number.isInteger(was.p[j]) && was.p[j] >= 0 && jobsFor(cfg, { p }).includes(j)) p[j] = Math.min(was.p[j], cfg.careers.at[cfg.careers.at.length - 1]);
     if (Object.keys(p).length) out[role] = { j: was.j in p ? was.j : Object.keys(p)[0], p };
+    /* what training gave them: `t` points on a skill, `n` how many they have had, `s` the night number of the last */
+    const M = cfg.training; if (!M || !(Number.isInteger(was.n) && was.n > 0)) continue; const t = {};
+    for (const k of cfg.hires[role].stats || []) if (was.t && Number.isInteger(was.t[k]) && was.t[k] > 0) t[k] = Math.min(M.most, was.t[k]); Object.assign(out[role], { t, n: was.n, s: Number.isInteger(was.s) ? was.s : 0 });
   }
   return out;
 }
@@ -424,8 +427,42 @@ export function careerOf(S, cfg, role) {
   return { job: C.j, name: D.name, level, have, need: level < K.at.length ? K.at[level] : null, can: jobsFor(cfg, C).filter(j => j !== C.j), known: Object.keys(C.p).map(j => ({ job: j, level: lvlAt(cfg, C.p[j]) })), stat: Math.min(K.most, stat), raise: C.j === base.j || D.from ? Math.max(0, level - lvlAt(cfg, base.p[C.j])) * K.raise + (D.raise || 0) : 0, spark: (D.spark || 1) * (1 + (cfg.originals.burst ? cfg.originals.burst.level : 0) * (level - 1)), tips: D.tips || 1, both: D.both || 0 };
 }
 /* somebody's stats and wage tonight, with what their job adds. (WHY.md) */
-export function statsOf(S, cfg, role) { const st = crewStats(cfg, S.crew, role), c = careerOf(S, cfg, role); if (c) for (const k in st) st[k] = Math.max(st[k], Math.min(10, st[k] + c.stat)); return st; }
+export function statsOf(S, cfg, role) { const st = crewStats(cfg, S.crew, role), c = careerOf(S, cfg, role), t = c && S.career[role].t || {}; if (c) for (const k in st) st[k] = Math.max(st[k], Math.min(10, st[k] + c.stat + (t[k] || 0))); return st; }
 export function payOf(S, cfg, role) { const c = careerOf(S, cfg, role), w = wageOf(cfg, S.crew, role); return c ? Math.round(w * (1 + c.raise)) : w; }
+/* TRAINING (rules 9, WHY.md). What is open to somebody, what it costs them, and why not */
+const trainRoom = (S, cfg, role, k) => Math.max(0, Math.min(cfg.training.most - ((S.career[role].t || {})[k] || 0), 10 - Math.round(statsOf(S, cfg, role)[k])));
+const trainSkills = (cfg, role, A) => (A.for && !A.for.includes(jobOf(cfg, role)) ? [] : A.skills.filter(k => (cfg.hires[role].stats || []).includes(k)));
+/* what is still missing for it: [how far off, the line to show], or null when it is open */
+function trainNeed(S, cfg, A) {
+  const N = A.needs || {}, left = N.classics ? N.classics - ((S.lab && S.lab.cl) || []).length : 0;
+  if (N.chapter > S.chapter) return [N.chapter - S.chapter, 'Opens in Chapter ' + N.chapter + '.'];
+  if (left > 0) return [left, 'Find ' + left + ' more ' + (left === 1 ? 'classic.' : 'classics.')];
+  if (N.built && !S.built[N.built]) return [1, 'Needs the ' + cfg.economy.upgrades[N.built].name.toLowerCase() + '.'];
+  if (N.item && !S.layout.items.some(o => o.id === N.item)) return [1, 'Needs a ' + cfg.items[N.item].name.toLowerCase() + '.'];
+  return N.hire && !S.hires[N.hire] ? [1, 'Needs a ' + cfg.hires[N.hire].name.toLowerCase() + '.'] : null;
+}
+const trainPrice = (S, cfg, role, A) => round5(A.cost * (1 + cfg.training.level * (careerOf(S, cfg, role).level - 1)) * (1 + cfg.training.each * (S.career[role].n | 0)));
+export function trainNot(S, cfg, role, act) {
+  const M = cfg.training; if (!M || !(S.rules > 8) || !S.career || !shopNow(S)) return 'shut'; if (!S.career[role]) return 'none'; if (S.career[role].n && S.career[role].s === S.no) return 'done'; if (act == null) return '';
+  const A = Object.prototype.hasOwnProperty.call(M.acts, act) ? M.acts[act] : null, ks = A ? trainSkills(cfg, role, A) : []; if (!ks.length) return 'job';
+  return trainNeed(S, cfg, A) ? 'locked' : !ks.some(k => trainRoom(S, cfg, role, k)) ? 'top' : cashNow(S) < trainPrice(S, cfg, role, A) ? 'cash' : '';
+}
+export function trainList(S, cfg, role) {
+  const M = cfg.training, out = []; if (!M || !S.career || !S.career[role]) return out; const top = careerOf(S, cfg, role).need == null;
+  for (const id in M.acts) { const A = M.acts[id], skills = trainSkills(cfg, role, A), n = trainNeed(S, cfg, A); if (skills.length) out.push([n ? n[0] : 0, { id, name: A.name, blurb: A.blurb, price: trainPrice(S, cfg, role, A), skills, gain: A.gain.slice(), points: top ? 0 : M.points, open: n ? 0 : 1, ...(n ? { need: n[1] } : {}), not: trainNot(S, cfg, role, id) }]); }
+  return out.sort((a, b) => a[0] - b[0]).map(o => o[1]);
+}
+/* they do it: luck on dice of its own, the same however often the page is loaded */
+function train(S, cfg, role, act) {
+  if (act == null || trainNot(S, cfg, role, act)) return false;
+  const M = cfg.training, A = M.acts[act], C = S.career[role], g = { rng: mixSeed(S.seed, 40009 + Object.keys(cfg.hires).indexOf(role) * 64 + Object.keys(M.acts).indexOf(act)) }, paid = trainPrice(S, cfg, role, A), was = careerOf(S, cfg, role), open = jobsFor(cfg, C), from = statsOf(S, cfg, role), big = rngNext(g) < M.big, up = {}, [lo, hi, best] = A.gain, only = (st) => Object.fromEntries(Object.keys(up).map(k => [k, st[k]]));
+  for (const k of trainSkills(cfg, role, A)) { const n = Math.min(big ? best : lo + Math.floor(rngNext(g) * (hi - lo + 1)), trainRoom(S, cfg, role, k)); if (n) up[k] = n; }
+  C.t = { ...(C.t || {}) }; for (const k in up) C.t[k] = (C.t[k] || 0) + up[k]; const points = was.need == null ? 0 : M.points;
+  C.n = (C.n | 0) + 1; C.s = S.no; C.p[C.j] = Math.min(cfg.careers.at[cfg.careers.at.length - 1], (C.p[C.j] || 0) + points);
+  const to = statsOf(S, cfg, role), level = careerOf(S, cfg, role).level, opens = jobsFor(cfg, C).filter(j => !open.includes(j)); S.spent += paid; S.bought.push('train:' + role + ':' + act);
+  S.tr = { role, act, up, ...(big ? { big: 1 } : {}), from: only(from), to: only(to), points, ...(level > was.level ? { level } : {}), ...(opens.length ? { opens } : {}), paid };
+  fx(S, 'trained', 4, 4, S.crew[role] ? S.crew[role].name : cfg.hires[role].name, { role, act, up, ...(big ? { big: 1 } : {}) }); return true;
+}
 /* the applicants an ad brings. (WHY.md) */
 export function applicantsFor(cfg, seed, role, ad, k) {
   const A = cfg.recruit.ads[ad], H = cfg.hires[role], R = cfg.recruit, g = { rng: mixSeed((seed | 0) + 15485863, k) }, out = [], used = [];
@@ -2632,11 +2669,11 @@ function apply(S, ctx, c) {
       C.j = b; if (!(b in C.p)) C.p[b] = 0; fx(S, 'hired', 4, 4, cfg.careers.jobs[b].name, { id: a }); return true;
     }
     case 'train': {
+      if (S.rules > 8) return train(S, cfg, a, b);
       if (!shop) return false;
       const T = cfg.train[a];
       if (!T || S.hires[a] !== 1 || cashNow(S) < T.cost) return false;
       S.hires[a] = 2; S.spent += T.cost; S.bought.push('train:' + a);
-      if (S.career && S.career[a]) { const C = S.career[a], up = careerOf(S, cfg, a).need; if (up != null) C.p[C.j] = up; }   // it is worth a level
       fx(S, 'hired', 4, 4, cfg.hires[a].name + ' trained', { id: a });
       return true;
     }
