@@ -213,7 +213,9 @@ function league(how) {
 }
 
 const PAGES = { club: clubPage, roster, gym, league, office: how => U.office(how) };
-Object.assign(U, { PAGES, canBe, wear, tonight, chipOf, $, $$, show, loop, wait, on, open, shut, sure, still, face, goTab, flow, bar, back, top, tabs, pic, bust, put, fill, fig, kit, away, wears, coach, COACH, WR, youLook, usd, num, sg, ord, an, name, city, RIVAL, deep, mini, SK4, SC, posOf, yearOf, who, endTag, potT, potB, ovr, bars, YR, SKC, offSay, wageSheet, capDraw, gotPills, BUILD, player, fiveSheet, start, season, foot, onward, nextUp, toast, head, legs, gym, teamSheet, two, save, keep, spot, hold, free, rec, now, rise, grown, learn, KEEP, saved, carried, freshSeed, place, cap1, team8, calls, rung: () => { rang = U.S.n + '.' + U.S.stretch; }, setYear: y => { U.year = y; } });
+/* HOW MANY YOU HAVE AT EACH POSITION, and the roster behind it (depth.js). men: as they would stand. Every page that adds or drops a man shows it with this one line */
+const depth = men => window.DEPTH ? DEPTH.strip(U.S, men) : '';
+Object.assign(U, { depth, PAGES, canBe, wear, tonight, chipOf, $, $$, show, loop, wait, on, open, shut, sure, still, face, goTab, flow, bar, back, top, tabs, pic, bust, put, fill, fig, kit, away, wears, coach, COACH, WR, youLook, usd, num, sg, ord, an, name, city, RIVAL, deep, mini, SK4, SC, posOf, yearOf, who, endTag, potT, potB, ovr, bars, YR, SKC, offSay, wageSheet, capDraw, gotPills, BUILD, player, fiveSheet, start, season, foot, onward, nextUp, toast, head, legs, gym, teamSheet, two, save, keep, spot, hold, free, rec, now, rise, grown, learn, KEEP, saved, carried, freshSeed, place, cap1, team8, calls, rung: () => { rang = U.S.n + '.' + U.S.stretch; }, setYear: y => { U.year = y; } });
 Object.defineProperty(U, 'page', { get: () => page });
 Object.defineProperty(window, '__S', { get: () => U.S });
 addEventListener('load', () => Promise.all([PPL.load(), document.fonts.load('20px Graduate'), document.fonts.load('700 15px Archivo'), document.fonts.load('20px Seg')]).then(() => { U.title(); ART.load('cups'); ART.load('rings'); }));

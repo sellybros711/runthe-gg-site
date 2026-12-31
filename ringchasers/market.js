@@ -13,7 +13,7 @@ const X = () => root.SIM, WO = () => root.WORLD, C = root.CAREER, clamp = (v, a,
    POOL: how many of them there always are, and EACH how many of a position are shown */
 const LOW = 68, POOL = 14, EACH = 2;
 /* how many good men a page shows of those who really are on the market, by how good they are: [from, to, how many]. The rest sign somewhere before you hear of them */
-const SHOW = [[82, 99, 2], [76, 81, 4], [69, 75, 5]], TALKS = 3, FILM$ = 6, DAYS = 4, FALL = [1, .95, .88, .8];
+const SHOW = [[82, 99, 2], [76, 81, 4], [69, 75, 5]], TALKS = 2, FILM$ = 6, DAYS = 4, FALL = [1, .95, .88, .8];
 /* what you can offer: [years, times what he asks] */
 const DEALS = [[1, 1], [3, 1], [1, 1.25], [3, 1.25]];
 
@@ -26,7 +26,9 @@ const at = S => Object.keys(S.at).filter(i => S.at[i] === '-' && S.lg[i] && !(S.
 const card = (S, i) => { const m = X().world(S.seed).get(i), q = X().flat(S, m, S.year, S.lg[i]); q.t = ''; return q; };
 const well = (S, m) => !C.hurt(S, m.i, S.year, S.stretch || 0, m.age);
 /* everybody without a club who could play for you tonight, the best first */
-const unsigned = S => at(S).map(i => card(S, i)).filter(m => m.o <= LOW && !((S.let || {})[m.i] === S.year) && well(S, m)).sort(byO);
+/* a top ten pick in his first four seasons is nobody's free agent, whatever became of him */
+const prize = m => { const p = m.i[0] === 'r' && root.DRAFT && root.DRAFT.realPick(m.i); return !!p && p <= 10 && m.y <= 4; };
+const unsigned = S => at(S).map(i => card(S, i)).filter(m => m.o <= LOW && !prize(m) && !((S.let || {})[m.i] === S.year) && well(S, m)).sort(byO);
 /* one more made up man at this position */
 function more(S, p) { for (let k = POS.indexOf(p); ; k += 5) { const i = `nu${S.year}_${k}`; if (i in S.lg || (S.gone || {})[i]) continue; S.lg[i] = X().arrive(S, X().world(S.seed).get(i), S.year); S.at[i] = '-'; return card(S, i); } }
 /* THE SEASON A RUN STARTS IN has had no summer, so nobody is out of work yet. These are: men who really were on no club that year and really played again later (nobody who had stopped, and nobody the file does not know about), as good as they were the last time. Low ones only */
@@ -44,7 +46,7 @@ function check(S) { if (S.n === 1 && !S.wk) { S.wk = 1; first(S); } if (at(S).le
 /* ---------- THE SUMMER ---------- */
 /* clubs.js calls it when every club has done its business. men: who changes clubs as a free agent. The ones you hear of wait for you (S.fa) and are on no club until they choose. Hands back the ones who wait */
 function hold(S, men, R, T) {
-  const x = X(), r = x.rng(S.tag + ':market'), held = []; S.fa = {}; S.fd = 1; S.talks = 0; S.let = {}; S.fn = null; S.fs = []; for (const [lo, hi, n] of SHOW) held.push(...r.shuf(men.filter(q => q.o >= lo && q.o <= hi && !C.hurt(S, q.i, S.year, 0, q.age)).sort(byO)).slice(0, n));
+  const x = X(), r = x.rng(S.tag + ':market'), held = []; S.fa = {}; S.fd = 1; S.talks = 0; S.let = {}; S.fn = null; S.fs = []; for (const [lo, hi, n] of SHOW) held.push(...r.shuf(men.filter(q => q.o >= lo && q.o <= hi && !C.hurt(S, q.i, S.year, 0, q.age) && !prize(card(S, q.i))).sort(byO)).slice(0, n));
   for (const q of held) { const b = x.rng(S.tag + ':bid' + q.i), l = R[q.t].slice().sort(byO), w = T[q.t]; S.fa[q.i] = { t: q.t, u: q.u, W: w ? w.W : null, s: w && w.W + w.L ? w.W / (w.W + w.L) : .3, up: l.indexOf(q) < 5 ? 1 : 0, pay: x.r5(x.market(q.o) * x.dear(S) * (.96 + b() * .2)), d: 1 + Math.floor(b() * 3) + (q.o >= 82 ? 0 : q.o >= 76 ? b() < .3 ? 1 : 0 : 1) }; if (q.o >= 82) S.fa[q.i].d = Math.min(2, S.fa[q.i].d); } return held;
 }
 /* he signs with the club that wanted him */
@@ -54,7 +56,7 @@ function close(S) { if (!S.fa || S.dry) return; const x = X(); for (const i of O
 
 /* ---------- WHAT HE THINKS OF YOU ---------- */
 const LEANS = ['money', 'win', 'role', 'town'], WEIGHT = { money: 1, win: 1.1, role: .9, town: .5 }, LEANS_ON = 1.7;
-const START = -.35, STAR = [.1, .02], STEEP = 1.5, NEVER = .04, MOST = .95, TOLD = .35, SHOWN = .5, LONG = [.15, .5];   // STAR: every point over 74 costs this much, and from 80 up more and more. TOLD: your word that he starts, when he would anyway. SHOWN: an evening with film. LONG: what three years are worth, to a young man and to one past 30
+const START = -.95, STAR = [.13, .004], STEEP = 1.5, NEVER = .04, MOST = .95, TOLD = .35, SHOWN = .5, LONG = [.15, .5];   // STAR: every point over 74 costs this much, and from 80 up more and more. TOLD: your word that he starts, when he would anyway. SHOWN: an evening with film. LONG: what three years are worth, to a young man and to one past 30
 const lean = (S, i) => LEANS[Math.floor(X().rng(S.seed + ':lean' + i)() * LEANS.length)];
 /* would he start for you? The rule that puts a new man in the five (SIM.sign does the same) */
 let kept = {}; function starts(S, m) { const k = [S.tag, m.i, m.o, S.five, S.roster.map(q => [q.i, q.o, q.en, q.hurt, q.out])].join(); if (kept.k === k) return kept.v; let v = false; X().trial(S, c => { const n = X().join(c, m, 100, 1); v = X().slotIn(c, n).k >= 0; }); kept = { k, v }; return v; }

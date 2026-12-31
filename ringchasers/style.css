@@ -366,3 +366,4 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 .dys{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:4px 0 10px}.dys i{height:9px;border-radius:5px;background:var(--well)}.dys .was{background:var(--mute)}.dys .on{background:var(--gold)}
 .ans{overflow:hidden;padding:0 14px 0 6px}.ans .fig{flex:none;width:78px;height:86px;overflow:hidden}.ans .fig canvas{display:block}.gon small{color:var(--mut)}.gon span small{display:block}
 .d-odds p span{display:block}
+.lab.two{white-space:normal}
