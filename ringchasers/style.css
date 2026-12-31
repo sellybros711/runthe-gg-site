@@ -380,3 +380,5 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 @media(max-height:740px){.gapk{top:14px;min-height:51px}}
 /* keeping a man, on its own page */
 .dlp .mid.dec{position:relative;padding:14px 14px 16px;overflow-y:auto}.dlp .mid.dec .ask3{position:static;padding:0}.dlp .mid.dec .walk{min-height:50px;margin-top:8px}
+.few small{color:#ffc83a!important}
+.roslow .nm{font-size:14px;padding-right:7px}.roslow .nm>span:not(.rmk):not(.ovp){min-width:52px}.roslow .nm>.ct{right:-3px;top:-13px}.roslow .ft{display:none}
