@@ -1,0 +1,27 @@
+/* THE BOX: what the panel, the stat sheet and the scoreboard say, held against each other on every frame of a few nights.
+     node tools/box.mjs <url> [nights]
+   A basket counts when the ball goes in and never before, the men add up to the score at every moment, and at the horn every line is the game's own (which is what records.js puts in the book) */
+import { open } from './clock.mjs';
+const [, , url = 'http://localhost:8765/', N = 10] = process.argv, { b, p, errs } = await open(url, { w: 390, h: 844, dpr: 1, seed: 9 }); let bad = 0; const ok = (n, v, more) => { if (!v) bad++; console.log((v ? 'ok    ' : 'FAIL  ') + n + (v || !more ? '' : ': ' + more)); };
+await p.evaluate(() => { const a = COURT.arena; COURT.arena = (...q) => { const O = a(...q); O.draw = () => {}; return O; }; });
+const r = await p.evaluate(async N => {
+  const out = { sums: [], early: [], panel: [], end: [], threes: [], secs: [], sheet: [], frames: 0, nights: 0, baskets: 0 }, note = (k, t) => { if (out[k].length < 4) out[k].push(t); }, page = () => document.querySelector('.page:last-child');
+  for (let k = 0; k < N; k++) {
+    UI.S = SIM.autoDraft(SIM.newRun('box' + k, k % 3, [1976, 1984, 1995, 2004, 2019][k % 5])); const S = UI.S; S.phase = 'plan'; for (const i in BOOK.D) S.lib[i] = 1; S.five = SIM.bestFive(S); const P = UI.P = SIM.practice(S, ['shell', 'five0', 'spot']); UI.N = SIM.nights(S, P); S.phase = 'big'; FLOW.bigNight(); out.nights++;
+    const { N2, B, bk, shown } = UI.CT; let ask = 0, still = [99, 99], was = shown.slice(), extra = false;
+    for (let i = 0; i < 30000; i++) {
+      await __tick(1); out.frames++; const q = document.querySelector('.page:last-child [data-w="0"]'); if (q && ++ask > 60) { ask = 0; q.click(); }
+      const beat = B.beats[B.beats.length - 1]; extra = beat && beat.more;
+      for (const s of [0, 1]) { const on = +page().querySelector('#s' + s).textContent; still[s] = shown[s] === was[s] ? still[s] + 1 : 0; /* the board takes a moment to turn over */ if (bk.sum(s, 'pts') !== shown[s] || on !== shown[s] && still[s] > 30) note('sums', `night ${k}: the men have ${bk.sum(s, 'pts')}, the board ${on}, the score is ${shown[s]}`);
+        for (const z of B.G.T[s].P) { const l = bk.line(z); for (const f of BOX.KEYS) if (l[f] > z[f]) note('early', `${z.m.n} has ${l[f]} ${f} and the game says ${z[f]}`); if (l.pts !== 2 * (l.fg - l.tp) + 3 * l.tp + l.ftm && !(l.pts - (2 * (l.fg - l.tp) + 3 * l.tp + l.ftm) in { '-1': 1 })) note('sums', `${z.m.n}: ${l.pts} points off ${l.fg} baskets, ${l.tp} threes, ${l.ftm} free throws`); }
+        const up = shown[s] - was[s]; if (up > 1 && !(beat && beat.more)) { out.baskets++; if (N2.ball.h > COURT.RH + 8 || Math.abs(Math.abs(N2.ball.x) - COURT.RIM) > 34) note('early', `night ${k}: +${up} with the ball at ${N2.ball.x.toFixed(0)}, ${N2.ball.h.toFixed(0)} up`); } was[s] = shown[s]; }
+      if (i % 20 === 0 && !document.querySelector('.pcall:not([hidden])')) { const side = [...page().querySelectorAll('.oc')]; side.forEach((c, s) => { const names = [...c.querySelectorAll('.ocr')].map(e => [e.children[1].textContent, +e.children[2].textContent, +e.children[3].textContent, +e.children[4].textContent].join()).sort().join(' '), want = N2.teams[s].floor.map(m => { const l = bk.line(m.who); return [UI.name(m.who.m), l.pts, l.reb, l.ast].join(); }).sort().join(' '); if (names !== want) note('panel', `night ${k}: ${names} on the panel, ${want} on the floor`); }); }
+      if (page().querySelector('[data-next]')) break;
+    }
+    for (const s of [0, 1]) { const T = B.G.T[s]; if (T.P.reduce((a, z) => a + z.pts, 0) !== B.s[s]) note('end', `the men have not the ${B.s[s]} points`); const sec = T.P.reduce((a, z) => a + z.sec, 0), want = 5 * (2880 + 300 * (B.ot || 0)); if (Math.abs(sec - want) > 1) note('secs', `${(sec / 60).toFixed(1)} minutes for ${want / 60}`); for (const z of T.P) { const l = bk.line(z); for (const f of BOX.KEYS) if (l[f] !== z[f]) note('end', `${z.m.n}: ${f} ${l[f]} for ${z[f]}`); if (S.year < BOOK.LINE_YEAR && z.tpa) note('threes', z.m.n); } if (T.P.reduce((a, z) => a + z.tp, 0) !== T.st.tpm || T.P.reduce((a, z) => a + z.tpa, 0) !== T.st.tpa) note('end', 'the threes do not add up'); }
+    page().querySelector('[data-box]').click(); await __tick(30); for (const s of [0, 1]) { document.querySelector(`#sheet [data-bs="${s}"]`).click(); const R = [...document.querySelectorAll('#sheet .bxr:not(.bxh)')].map(e => [...e.querySelectorAll('i')].map(c => +c.textContent || 0)), all = R.pop(); for (let c = 1; c < 7; c++) if (R.reduce((a, x) => a + x[c], 0) !== all[c]) note('sheet', `column ${c} of night ${k}`); if (all[1] !== B.s[s]) note('sheet', `${all[1]} points, the final has ${B.s[s]}`); if (/Threes/.test(document.querySelector('#sheet').textContent) !== S.year >= BOOK.LINE_YEAR) note('sheet', 'threes in ' + S.year); } UI.shut(); await __tick(20);
+  } return out;
+}, +N);
+console.log(`${r.nights} nights, ${r.frames} frames, ${r.baskets} baskets`); const say = (n, k) => ok(n, !r[k].length, r[k].join(' | '));
+say('the men add up to the score on every frame', 'sums'); say('nothing is counted before it has happened', 'early'); say('the panel shows the men on the floor and what they have', 'panel'); say('at the horn every line is the game\'s own', 'end'); say('five men a side for every minute', 'secs'); say('no threes before there was a line', 'threes'); say('the stat sheet adds up to the final', 'sheet'); ok('no errors on the page', !errs.length, errs.slice(0, 2).join(' | '));
+await b.close(); process.exit(bad ? 1 : 0);
