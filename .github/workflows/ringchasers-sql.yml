@@ -1,0 +1,50 @@
+name: Ring Chasers SQL
+
+# Ring Chasers' board of Decade Scores (supabase/205_ringchasers_decades.sql) against a real
+# Postgres: the migration twice (it must be safe to run again), then its checks.
+# Path filtered: it runs only when the SQL or its test changes.
+#
+# Locally (with a Postgres on hand): bash supabase/test/ringchasers_decades.sh
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/205_ringchasers_decades.sql'
+      - 'supabase/103_cloud_saves.sql'
+      - 'supabase/174_ps_save_put_skip_equal.sql'
+      - 'supabase/188_guest_names_camel.sql'
+      - 'supabase/test/ringchasers_decades*'
+      - '.github/workflows/ringchasers-sql.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/205_ringchasers_decades.sql'
+      - 'supabase/103_cloud_saves.sql'
+      - 'supabase/174_ps_save_put_skip_equal.sql'
+      - 'supabase/188_guest_names_camel.sql'
+      - 'supabase/test/ringchasers_decades*'
+      - '.github/workflows/ringchasers-sql.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: ringchasers-sql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: The migration twice, then its checks
+        run: bash supabase/test/ringchasers_decades.sh
