@@ -205,6 +205,13 @@ test('NOBODY LOSES A SESSION: what is due at the sign runs by itself with no ans
   const same = night(second(crew(['server']))), busy = night(second({ ...crew(['server']), lab: { n: 0, d: [], p: PJ('h1') } })); assert.equal(same.S.result.take, busy.S.result.take, 'its dice are the night\'s');
 });
 
+test('KEEP IT SIMPLE leaves a mix-in out, and the drink says which one: on the menu, in the short form, in the next pub and in a pub moved in', () => {
+  const made = (d, i = ['lemon', 'syrup', 'soda']) => { const r = night({ ...second({ built: { cocktails: 1 }, lab: { n: 0, d: [], p: PJ('h1', { n: 3, i, d: ['leave', d] }) } }), night: 9 }, [['launch', 'Plain Jane', 'ck0']]); assert.deepEqual(r.took, [true]); return r.bar.lab.d[0]; };
+  const d = made('simple'); assert.equal(d.i.length, 3); assert.ok(['lemon', 'syrup', 'soda'].includes(d.cut) && !d.i.some(p => p[0] === d.cut)); for (const o of [made('odd'), made(null), made('simple', ['lemon', 'syrup'])]) assert.ok(!('cut' in o));
+  const lab = { n: 12, d: Array.from({ length: 12 }, (_, i) => H(i + 1, { h: 'shake', ...(i % 2 ? { cut: 'lime' } : {}), nm: 'Jane ' + i })) }, b = { ...second(), night: 40, lab }, s = pack(copy(b)); assert.ok(s.lab.shelf.split(';').length > 9); assert.deepEqual(unpack(copy(s)).lab, lab);
+  assert.equal(carryFrom(CONFIG, [lab]).d[1].cut, 'lime'); const c = claimable({ ...copy(b), lab: { ...copy(lab), d: copy(lab.d).map((o, i) => (i === 3 ? { ...o, cut: 'lemon' } : i === 5 ? { ...o, cut: 'glue' } : o)) } }, CONFIG).lab.d; assert.equal(c[1].cut, 'lime'); assert.ok(!('cut' in c[3]) && !('cut' in c[5]));
+});
+
 test('CAREERS: a point a shift, two more with a drink in the works, and twelve nights or so to the top', () => {
   const K = CONFIG.careers; let b = second({ ...crew(['server'], 4), cash: 5000 }); b = upgradeBar(b, CONFIG); assert.deepEqual(b.career.server, { j: 'server', p: { server: 0 } });
   const a = night(b).bar; assert.equal(a.career.server.p.server, K.shift); assert.equal(night({ ...b, lab: { n: 0, d: [], p: PJ('h1') } }).bar.career.server.p.server, K.shift + K.craft);
@@ -310,6 +317,12 @@ test('A PUB MOVED IN cannot hand itself a book, levels, trophies or a No. 2 it n
   /* and one that really did start with a book keeps it when this phone's pub is the one chosen */
   const db = memoryDb(), call = (method, sub, body, query = {}) => handle({ method, sub, query, body, uid: 'u2' }, db); await call('GET', 'state', null, { slot: 1, seed: 5 }); db.bars.get('u2').bar = { ...db.bars.get('u2').bar, night: 9, lab: { n: 1, d: [H(1)] } }; db.bars.get('u2').filed = 8;
   const mine = (await call('GET', 'state', null, { slot: 2, seed: 6 })).json.bar; assert.equal(mine.lab.from, 1); const kept = await call('POST', 'replace', { slot: 2, bar: { ...mine, night: 3, lab: { ...mine.lab, from: 2, n: 2, d: [...mine.lab.d, H(2, { nm: 'Slipped In', c: [10, 10, 10, 10] })] } } }); assert.equal(kept.status, 200); assert.deepEqual(kept.json.bar.lab.d.map(d => d.nm), ['Glass 1']);
+});
+
+test('A PUB MOVED IN with nonsense in its sessions plays on: nothing breaks, the pours are ten at most and the crew learn no more than anyone', () => {
+  for (const [wk, s, pours] of [[-9e9, 5, -7], ['x', 'x', 1e9], [9e9, 99, 'ten']]) { const c = claimable(copy({ ...second(), night: 5, pours, lab: { n: 0, d: [], wk, ws: {}, p: PJ('h1', { n: 1, x: [1e9, -5, 'z', 30], s }) } }), CONFIG);
+    assert.ok(!('wk' in c.lab) && !(c.pours > 10) && !(c.pours < 0)); assert.equal(runNights({ nights: 3, bar: c, seed: 1, check: true, craft: 'careful' }).bar.lab.n >= 1, true); }
+  assert.equal(claimable(copy({ ...second(), night: 5, lab: { n: 0, d: [], wk: 2 } }), CONFIG).lab.wk, 2);
 });
 
 test('A PUB WITH EVERYTHING stays under what its table takes', () => {

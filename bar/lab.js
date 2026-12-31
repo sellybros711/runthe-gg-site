@@ -274,8 +274,8 @@ export function act(S, ctx, name, a, b, v, w, x) {
   if (name !== 'launch' || q === 'q' && !p) return false;
   const n = T.cleanName(a, cfg.prices.nameMax).trim(); if (!n || !T.nameOk(a)) return false;
   if (!ready(S, cfg, q)) { const d = unnamed(S); if (!d || d.nm === n || nameTaken(S, cfg, n, d.id)) return false; d.nm = n; d.rn = 1; ctx.cfg = T.cfgFor(cfg, S.rules, { lab: L }); return true; }
-  const i = recipeOf(p), ids = i.slice(1).map(q => q[0]); if (nameTaken(S, cfg, n) || lineNot(S, cfg, ids, p.g, b)) return false;
-  const d = { id: p.id, nm: n, k: 'c', ...(cfg.menu.lines[b] === 'rail' ? { l: 'rail' } : {}), b: p.b, t: p.t, i, g: p.g, r: p.r, a: p.a, x: p.x.slice(), ...(S.rules > 5 ? { w: 1 } : {}), ...(p.d[0] === 'push' ? { z: 1 } : p.d[0] === 'smooth' ? { z: -1 } : {}), ...(p.h && S.rules > 8 ? { h: p.h } : {}), ...(p.o && S.rules > 8 ? { o: p.o } : {}), sold: 0, pf: 0 };
+  const i = recipeOf(p), ids = i.slice(1).map(q => q[0]), cut = S.rules > 8 && p.i.find(id => !ids.includes(id)); if (nameTaken(S, cfg, n) || lineNot(S, cfg, ids, p.g, b)) return false;
+  const d = { id: p.id, nm: n, k: 'c', ...(cfg.menu.lines[b] === 'rail' ? { l: 'rail' } : {}), b: p.b, t: p.t, i, g: p.g, r: p.r, a: p.a, x: p.x.slice(), ...(S.rules > 5 ? { w: 1 } : {}), ...(p.d[0] === 'push' ? { z: 1 } : p.d[0] === 'smooth' ? { z: -1 } : {}), ...(p.h && S.rules > 8 ? { h: p.h } : {}), ...(p.o && S.rules > 8 ? { o: p.o } : {}), ...(cut ? { cut } : {}), sold: 0, pf: 0 };
   /* (WHY.md) */
   if (S.rules < 8 && L.d.length >= KEEP) { const low = L.d.filter(o => !Object.values(S.layout.house || {}).includes(o.id)).sort((o, q) => (S.rules > 5 ? rungOf(o) - rungOf(q) : 0) || totalOf(o) - totalOf(q))[0]; if (low) L.d = L.d.filter(o => o !== low); }
   const was = T.menuOf(cfg, S.layout)[b]; if (S.layout.board.star === was) S.layout.board.star = null;

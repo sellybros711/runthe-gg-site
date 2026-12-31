@@ -3,9 +3,9 @@
  * The rules are `lab.js` and `sim.js`. This sends `choice` and draws what came of it. It never says how well a drink fits: its flavor and its parts are the clue.
  *
  * `play.js` asks for this file with the shop's pages. Until it is here a guest like that is any other guest. `lent` is the night and the page's helpers. */
-import { command, asksNow, glassFor } from './sim.js?v=138';
-import { late } from './late.js?v=7';
-const R = await late('./lab.js?v=24');
+import { command, asksNow, glassFor } from './sim.js?v=139';
+import { late } from './late.js?v=8';
+const R = await late('./lab.js?v=25');
 
 const FACE = (d) => '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#ffd27a" stroke="#4a2410" stroke-width="3"/><path d="M10 40a24 24 0 0 0 44 0 28 28 0 0 1-44 0z" fill="#f0a030" opacity=".55"/>' + d + '</svg>';
 /* what they make of it: wide of it, near, and that is the one */
