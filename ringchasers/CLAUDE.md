@@ -113,6 +113,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **A man is drawn at the size he is shown** (`fineOf` for a stage, `real` in `ui.js` for a card), never stretched. `PPL.person` does
   the same for a coach or a fan.
 - **A playoff crowd comes in the host's color** (`KITS.crowd`, the last argument of `COURT.arena`). Any other night it is mixed.
+- **The arena is eight pieces** (`arena.js`, `S.house`), each with one small rule and one number. Its cost, its effect and the words for it are in that table and nowhere else. `S.arena` (0 to 2) is only the size, worked out from the upper deck. `arena-page.js` sells them, `stands.js` draws the building and the big board, `crowd.js` the people. Every place that draws an arena takes `house`. A piece may never be worth more than a man: run `node tools/bot.js` with `ARENA=0` and `ARENA=first` after a change.
+- **The crowd and the board know what you know.** They hear of a shot from `O.saw` in `night.js`, when it goes up and when it is down, and never look at the result before. `node tools/arena.mjs <url>` holds that, the pieces and the old saves.
 - **You are the GM. People in your club tell you what happened** (`voices.js`, the owner's ask): your head coach (practice and the
   court), the club owner (money and the town, one of four tempers per run) and your star (the room). The scout, the trainer and the
   writers, now and then. Our frame, our people, our words.
@@ -313,6 +315,7 @@ node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start 
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
 node tools/copy-list.mjs       every string a player can read, with file and line
+node tools/arena.mjs [url]     the arena's pieces do what they say, old saves lose nothing, and the crowd waits for the ball
 node tools/promises.js [runs] [table|bands|variety|offers|power]   the promises: is each word about the chance true, does anything come back too soon, real cards, and the same seeds with and without them. `fit` and then `cal` make the chances again
 node tools/combos.js           how fast combos are found with no clues, by an ordinary hand and by a hunter, and how long they last
 ```
