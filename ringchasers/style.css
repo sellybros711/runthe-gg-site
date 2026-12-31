@@ -63,7 +63,7 @@ button.card{width:100%;box-shadow:inset 0 2px #fff,inset 0 -5px #d2b984,var(--ed
 .duel.two2>div{grid-template-columns:26px 1fr 118px 1fr 26px}.duel.two2>div>b{text-align:center;font-weight:800}
 .sks{display:grid;gap:12px;margin-top:16px}.s{display:grid;grid-template-columns:22px 94px 1fr 32px;gap:10px;align-items:center;font:700 16px/1 var(--t)}.s b{font-weight:800;text-align:right;font-size:17px}.s .tr i{animation:grow .4s var(--in)}@keyframes grow{from{width:0}}
 .mini{display:flex;gap:14px;margin-top:9px}.mini span{display:flex;align-items:center;gap:6px;font:800 16px/1 var(--t)}
-.gots{display:inline-flex;flex-wrap:wrap;gap:3px 8px}.gp{display:inline-flex;align-items:center;gap:3px;font:800 14px/1.2 var(--t)}
+.gots{display:inline-flex;flex-wrap:wrap;gap:3px 8px}.rise s{text-decoration:none;color:var(--mut)}.gp{display:inline-flex;align-items:center;gap:3px;font:800 14px/1.2 var(--t)}
 .leg{display:block;height:13px;border-radius:4px;background:var(--ink);padding:2px;overflow:hidden}.leg i{display:block;height:100%;border-radius:2px;background:#59d178}.leg.mid i{background:var(--gold)}.leg.weak i{background:#ff5a3c}
 /* DRILLS */
 .dt{display:block;flex:none;width:var(--z);height:var(--z);border-radius:7px;background:var(--c) 0 0/100% 100%;box-shadow:0 0 0 1.5px var(--ink);image-rendering:pixelated}.dbig{display:block;flex:none;background:0 0/100% 100%;image-rendering:pixelated}

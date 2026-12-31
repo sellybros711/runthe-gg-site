@@ -1,12 +1,13 @@
 name: Ring Chasers checks
 
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
-# when the game changes, or a page that could list it. Four jobs at the same time:
+# when the game changes, or a page that could list it. Five jobs at the same time:
 #
 #   rules     no browser: the words, the release stamp, uniforms that never clash, looks, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
 #   screens   every page and sheet, on two phone sizes
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
+#   saving    the page stopped at every kind of step, and all of it there again
 #
 # No secrets, no deploy.
 
@@ -101,3 +102,23 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node -r ./ringchasers/tools/memory.js ringchasers/tools/play.js http://localhost:8000/ringchasers/ 41 390x844 - 2022 1
+
+  saving:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Stopped at every step, and back
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/killed.mjs http://localhost:8000/ringchasers/
