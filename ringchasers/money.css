@@ -1,8 +1,8 @@
 /* RING CHASERS: CASH AND THE CAP (money.js). Cash is gold with a coin, the cap is green with its own picture and a line to come up to. Nothing else in the game looks like either */
 .cb{position:relative;display:flex;align-items:stretch;height:12px;padding:2px;border-radius:4px;background:var(--ink)}
 .cb>u,.cb>s{display:block;flex:none;height:100%;text-decoration:none;transition:width .25s}.cb>u{border-radius:2px 0 0 2px}
-.capb,.cshb{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px;width:100%;font:600 13px/1.25 var(--t);color:var(--mut);text-align:left}
-.capb>.tx,.cshb>.tx{display:flex;justify-content:space-between;align-items:baseline;gap:4px 9px;white-space:nowrap}.capb b,.cshb b{font-weight:800;color:var(--fg)}.capb>.cb,.cshb>.cb{grid-column:2}.capb>.ic,.cshb>.ic{grid-row:1/3}.cshb>small{grid-column:2;color:var(--mut)}
+.capb,.cshb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px 9px;width:100%;font:600 13px/1.25 var(--t);color:var(--mut);text-align:left}
+.capb>.tx,.cshb>.tx{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 9px;white-space:nowrap}.capb b,.cshb b{font-weight:800;color:var(--fg)}.capb>.cb,.cshb>.cb{grid-column:2}.capb>.ic,.cshb>.ic{grid-row:1/3}.cshb>small{grid-column:2;color:var(--mut)}
 .capb u{background:#59d178}.capb s.more{background:repeating-linear-gradient(115deg,#fff 0 3px,#59d178 3px 6px)}.capb s.less{background:repeating-linear-gradient(115deg,#59d178 0 2px,#0000 2px 6px)}
 /* the cap line, and past it is red */
 .capb em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
