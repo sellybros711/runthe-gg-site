@@ -127,8 +127,8 @@ function sign(cl, wide, most) { const t = (cl.arena || cl.name).toUpperCase(), w
 /* the logo, for a list or a card. Needs the page */
 const badge = (cl, z) => `<i class="bdg" aria-hidden="true">${UI.pic(PARTS.crest(cl, Math.round((z || 26) * 1.16)), Math.round((z || 26) * 1.16))}</i>`;
 
-/* whose logos a phone needs before the first page: the three, the one you made, and whoever this run is and was */
-const known = () => { const l = [{ mark: 'heron' }, { mark: 'fox' }, { mark: 'owl' }]; for (const k of ['rtr_run', 'rtr_run_b', 'rtr_new']) { const r = root.KEEP.get(k); if (r && r.club) l.push(r.club, ...(Array.isArray(r.was) ? r.was.map(w => w && w.club) : [])); } l.push(root.KEEP.get('rtr_club')); return l.filter(c => c && typeof c === 'object'); };
+/* whose logos a phone needs before the first page: the three that are up, the one you made, and whoever this run is and was */
+const known = () => { const l = root.POOL.now().slice(); for (const k of ['rtr_run', 'rtr_run_b', 'rtr_new']) { const r = root.KEEP.get(k); if (r && r.club) l.push(r.club, ...(Array.isArray(r.was) ? r.was.map(w => w && w.club) : [])); } l.push(root.KEEP.get('rtr_club')); return l.filter(c => c && typeof c === 'object'); };
 
 const MAKER = root.MAKER = { known, MAP, stateOf, COLORS, HUES, KIND, EMBLEM, SIGNS, LONG, PLACE, ARENA, WANT, CATS, REBRAND, DECADE, dress, panels, foul, read, pair, taken, short, make, mend, surprise, arenaName, then, trim, mayRebrand, lossOf, rebrand, mix, board, spoken, SPOKEN, fit, sign, badge };
 if (typeof module !== 'undefined') module.exports = MAKER;
@@ -180,7 +180,7 @@ function roll(fin) { let n = MOTION.calm ? 0 : 6; const me = ++turn_, go = () =>
 function step(k, how) {
   const L = STEPS(), id = L[k], next = L[k + 1], { bar, $, $$, on, show, flow } = UI; if (how !== 'none') note = ''; flow(true);
   const body_ = {
-    names: () => `${where()}${field('name', 'Club name', 'Like Herons or Foxes.')}${field('abbr', 'On the scoreboard', 'Three or four letters.')}`,
+    names: () => `${where()}${field('name', 'Club name', 'Like Outriders or Undertow.')}${field('abbr', 'On the scoreboard', 'Three or four letters.')}`,
     colors: () => { const no = q => side === 'm' ? q === 'white' && dress(q, D.s).no : dress(D.m, q).no; return `${PARTS.seg([['m', `Main: ${COLORS[D.m][0]}`], ['s', `Second: ${COLORS[D.s][0]}`]], side, 'data-side')}<div class="hues">${HUES.map(q => `<button class="hue${no(q) ? ' no' : ''}" data-h="${q}" aria-pressed="${D[side] === q}" aria-label="${COLORS[q][0]}${no(q) ? '. ' + no(q) : ''}" style="--a:${COLORS[q][side === 'm' ? 1 : 2]};--b:${COLORS[q][side === 'm' && q !== 'white' ? 1 : 2]}"></button>`).join('')}</div><p class="nt" role="status">${note || dress(D.m, D.s).say[0] || ''}</p>${shirts(drawn())}`; },
     crest: () => { tab = tab || EMBLEM[D.em][2]; return `${PARTS.seg(Object.entries(KIND), tab, 'data-kind')}<div class="ems">${SIGNS.filter(q => EMBLEM[q][2] === tab).map(q => `<button class="em" data-em="${q}" aria-pressed="${D.em === q}" aria-label="${EMBLEM[q][0]}"></button>`).join('')}</div><div class="lab">Extra</div><div class="rail lgr">${Object.keys(EXTRA).map(q => `<button class="em" data-ex="${q}" aria-label="${EXTRA[q]}"></button>`).join('')}</div><div class="lab">Ribbon</div>${PARTS.seg(Object.entries(LG.RIBBON), D.tx, 'data-tx')}`; },
     arena: () => field('arena', 'Arena', ''),
