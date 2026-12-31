@@ -35,6 +35,8 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 | `WHY.md` | The long reasons behind the files every player downloads, kept out of what a player downloads |
 | `cast.js` | the strangers and Ellie: their looks, the one thing each carries and its flat picture, and the late poses. Loaded late, by whoever draws them |
 | `staff.js`, `book.js` | the Staff page with the hire screen, and the book of regulars and coasters. Loaded a little after the pub is up |
+| `craftbot.js` | a player who makes drinks: test mixes, new drinks, names, a No. 2, better jobs. For the headless script only (`--craft`) |
+| `lore.js` | the words of the craft: clues, classics and what the bartender's choice guests say. Loaded late |
 | `lab.js` | the rules of Originals, the drinks a pub makes up. Plugged into `sim.js` on the page and the server. Loaded late, and waited for by a pub that has one |
 | `labpage.js` | Originals on the page: the page they are made on, the close look, the questions, the name, the notebook, the critics' cards, the tokens. Loaded late |
 | `menu.js` | the menu as it hangs in the pub, a chalkboard or a card in leather: a price for each drink, the special, the house drink, what each line pours. Loaded late |
@@ -345,6 +347,7 @@ holds that. Launching is one deliberate commit that flips two flags in that file
 ```
 node bar/test/serve.mjs                   play locally at http://localhost:8790/bar/ (?debug for the frame rate)
 node --test bar/test/*.test.mjs           determinism, rides, water, the pour, buying, decorating, the story, server saves
+node bar/headless.mjs --nights 20 --craft expert   who makes the drinks: random, careful (the usual), expert or none
 node bar/headless.mjs --nights 20         twenty nights with no renderer; every replay must match
 node bar/check-posture.mjs                unlisted, linked from nowhere
 node bar/test/check-browser.mjs           a whole night at 390x844 and 1440x900 in Chromium

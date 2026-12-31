@@ -1,8 +1,6 @@
-/* Run The Pub: the low sun, coming in.
- *
- * In play you look down into a room with its front wall left out, so a low sun would light every plank the same. (WHY.md) */
+/* Run The Pub: the low sun, coming in. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { K } from './room.js?v=132';
+import { K } from './room.js?v=139';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
 /* Shared by every material. (WHY.md) */
@@ -34,7 +32,7 @@ float sunIn(vec3 p) {
     }
     open += o;
   }
-  /* the bar stands in the way: past its east face, a spot whose line to the sun drops under the bar top is in its shade */
+  /* the bar stands in the way (WHY.md) */
   float bx = p.x - uRoom.y;
   if (bx > 0.0 && uSun.z > 0.001) {
     float t = bx / uSun.z, bs = 0.02 + 0.02 * t;
@@ -44,7 +42,7 @@ float sunIn(vec3 p) {
 }
 `;
 
-/* once, before the first material is made: the first directional light (`sun` in render.js) goes through the openings */
+/* once, before the first material is made (WHY.md) */
 let patched = false;
 export function patchSun() {
   if (patched) return; patched = true;
@@ -54,7 +52,7 @@ export function patchSun() {
   C.lights_fragment_begin = C.lights_fragment_begin.replace(at, at + `
     #if UNROLLED_LOOP_INDEX == 0
     if (uSun.x > 0.0) {
-      /* a sun this low skims a floor and hardly lights it, so what faces up is given more: the gold lies on the planks */
+      /* a sun this low skims a floor and hardly lights it (WHY.md) */
       float up = max(0.0, dot(geometryNormal, viewMatrix[1].xyz));
       directLight.color *= mix(uSun.y, 1.0 + 3.0 * up, sunIn(cameraPosition - vViewPosition * mat3(viewMatrix)));
     }
@@ -76,7 +74,7 @@ export function createSunlight(scene) {
     uniforms: { ...shared(), uBox: { value: box }, uTint: { value: new THREE.Color(0x0c0812) } },
     vertexShader: `attribute vec4 aAt; attribute vec4 aHow; varying vec2 vP; varying vec3 vW; varying vec4 vHow; uniform vec4 uSun;
       void main() {
-        /* aAt: x, z, half width, half depth (a long one: how tall it is). aHow: kind, how dark, which edge (a run), nothing */
+        /* aAt: x, z, half width, half depth (a long one (WHY.md) */
         vec2 c = position.xz * 2.0, p; vHow = aHow;
         if (aHow.x == 1.0 || aHow.x == 4.0) {
           vec2 away = normalize(vec2(uSun.z, -1.0)), side = vec2(-away.y, away.x); float l = min(8.0, aAt.w / max(0.05, uSun.w));
@@ -156,14 +154,14 @@ export function createSunlight(scene) {
   }
 
   return {
-    /* the dark between things (look.js DEEP) is the room's own: nothing else drawn with the same surfaces has it */
+    /* the dark between things (look.js DEEP) is the room's own (WHY.md) */
     deep(on) { uTop[3] = on ? 1 : 0; },
     setRoom, begin() { n = 0; }, count: () => n, strength: () => uSun[0],
     /* the round under something, and its long shadow: `r` is how wide it is, `h` how tall, in metres */
     stand(x, y, r, h, dark = 1) { put(x - 4, 7 - y, r * 1.55, r * 1.55, 0, 0.42 * dark); if (uSun[0] > 0 && h) put(x - 4, 7 - y, r, h, 1, 0.62); },
     /* the same for what stands on the street: a tree, someone walking by, a car */
     street(x, y, w, d, h, r) { put(x - 4, 7 - y, w, d, 3, 0.5); if (uSun[0] > 0 && h) put(x - 4, 7 - y, r || w * 0.6, h, 4, 0.5); },
-    /* a dark run along the floor from [x0, y0] to [x1, y1]; `edge` is the side it is darkest on: 'e', 'w', 's', 'n' */
+    /* a dark run along the floor from [x0 (WHY.md) */
     run(x0, x1, y0, y1, edge, dark) { put((x0 + x1) / 2 - 4, 7 - (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 2, dark, { e: 0, w: 1, s: 2, n: 3 }[edge]); },
     end() { geo.instanceCount = n; aAt.needsUpdate = aHow.needsUpdate = true; },
     /* where the sun stands: `strength` 0 to 1, `low` 0 (as the bar opens) to 1 (going down) */
@@ -171,7 +169,7 @@ export function createSunlight(scene) {
       uSun[0] = strength; uSun[1] = leak; uSun[2] = 0.14 + 0.26 * low; uSun[3] = 0.33 - 0.22 * low;
       beams.visible = !plain && strength > 0.01; beamU.uGlow.value.setRGB(glow[0], glow[1], glow[2]).multiplyScalar(0.15); beamU.uTime.value = time; moteU.uPx.value = px;
     },
-    /* only the room asks where the sun gets in. The pour's close-up, the portraits and the street view never do. */
+    /* only the room asks where the sun gets in. (WHY.md) */
     /* a phone that cannot keep up: the light on the floor stays, the beams and the dust go */
     lite() { plain = true; beams.visible = false; },
     off() { uSun[0] = 0; beams.visible = false; }, show(on) { shade.visible = on; if (!on) beams.visible = false; },

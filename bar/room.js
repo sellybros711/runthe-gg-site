@@ -1,18 +1,12 @@
-/* Run The Pub: the room and everything placed in it, built from a layout.
- *
- * Drawing only. buildRoom() makes the shell (floor, walls, the bar, the back
- * bar, the stations, stools, pendants, the neon, the door and the patio) in
- * the layout's styles; buildDecor() bakes every placed piece into three
- * meshes (matte, shiny and glowing), so a room full of decor is still a
- * handful of draw calls. (WHY.md) */
+/* Run The Pub: the room and everything placed in it, built from a layout. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { cellsOf } from './map.js?v=61';
-import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=36';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=56';
-import { late } from './late.js?v=3';
-import { sheet } from './art.js?v=47';
-import { reliefOf, reliefed } from './relief.js?v=1';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=66';
+import { cellsOf } from './map.js?v=68';
+import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=39';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=59';
+import { late } from './late.js?v=6';
+import { sheet } from './art.js?v=50';
+import { reliefOf, reliefed } from './relief.js?v=4';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=73';
 
 /* the bench's things, for the files that have always had them from here */
 /* THE PIECES THAT COME LATER (WHY.md) */
@@ -22,7 +16,7 @@ export const isLate = (def) => !!(def && def.styles);
 export const holdNew = (on) => { held = !!on; };
 export const newModels = (any) => (held && !any ? null : NEW);
 export const lateHeld = () => held;
-export function loadNew() { if (!coming) { late('./art2.js?v=47'); coming = late('./pieces2.js?v=78').then((N) => (NEW = N)); } return coming; }
+export function loadNew() { if (!coming) { late('./art2.js?v=50'); coming = late('./pieces2.js?v=85').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;

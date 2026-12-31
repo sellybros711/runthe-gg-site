@@ -411,7 +411,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => [...document.querySelectorAll('.wl, .wayto')].every(t => !t.offsetParent && getComputedStyle(t).display === 'none')), name + ': a sign over the room stayed up over the close-up');
   await page.waitForTimeout(500);
   const picks = await page.evaluate(() => [...document.querySelectorAll('#picks .pick')].map(b => b.getAttribute('aria-label') + (b.querySelector('svg') ? '' : ' (no picture)')));
-  ok(picks.join() === 'Lager,Amber', name + ': the taps do not show each beer on tap as a pick (' + picks.join() + ')');
+  ok(picks.join() === 'Lager', name + ': the taps on the first night are not the one keg there is (' + picks.join() + ')');   // the second keg comes on night two (rules 9): both are picked further on
   /* the panel never covers the button or itself, and the picks are a thumb wide */
   const lay = await page.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), h = r('hold'), p = r('picks'), d = r('stepBack');
     return { hold: h.bottom <= innerHeight && h.right <= innerWidth && h.top >= 0, picks: p.bottom <= h.top + 1 || p.right <= h.left || p.top >= h.bottom, done: d.right <= h.left + 1 || d.left >= h.right - 1 || d.bottom <= h.top || d.top >= h.bottom,
@@ -427,10 +427,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.waitForFunction(n => window.__bar.state().player.tray.length > n, n, { timeout: 5000, polling: 50 }).catch(() => {});
   };
   await pourOne();
-  await tap('#picks .pick[aria-label="Amber"]', () => window.__bar.state().player.at === 'tap1');
   await pourOne();
   const carry = await page.evaluate(() => window.__bar.state().player.tray.map(c => c.d));
-  ok(carry.join() === 'lager,amber', name + ': picking a tap and holding did not pour a Lager then an Amber (' + carry.join() + ')');
+  ok(carry.join() === 'lager,lager', name + ': holding twice did not pour two Lagers (' + carry.join() + ')');
   ok(await page.evaluate(() => !!window.__bar.state().player.at && window.__bar.pov() >= 1), name + ': a pour stepped away from the taps with room on the tray');
   await tap('#stepBack');
   await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 100 }).catch(() => {});
@@ -441,7 +440,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* the sizes of what a thumb taps, and the draw budget, mid service */
   await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(12); });
-  await page.waitForFunction(() => window.__bar.state().patrons.some(p => p.state === 'want'), null, { timeout: 60000 });
+  await page.waitForFunction(() => { const P = window.__bar.state().patrons; return P.some(p => p.state === 'want') && P.filter(p => p.seat >= 0 && p.state !== 'in' && p.state !== 'out').length > 1; }, null, { timeout: 60000 });   // two of them: they talk at once, below
   await page.evaluate(() => window.__bar.scale(1));
   await page.waitForTimeout(400);
   /* A REFRESH MID NIGHT comes back to the same night at the same minute, behind the home's Continue */
@@ -499,7 +498,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     return { chips: R.length, overlapping: n };
   });
   ok(crowd.overlapping === 0, name + ': chips over the room overlap (' + JSON.stringify(crowd) + ')');
-  /* WHAT A GUEST SAYS CAN BE READ, and is never in the way (`speak` in play.js). Two at the bar talk at once, with a chip on each, and the first says two things: no line lies on another,
+  /* WHAT A GUEST SAYS CAN BE READ, and is never in the way (`speak` in play.js). Two at the bar talk at once, with a chip on each: no line lies on another,
      on its own chip or on what is fixed to the screen, and none moves while nobody does and the view is still. Then one is laid right over a chip: it is drawn on top, and a tap there is still the chip's */
   await lineTools(page);
   const talk = await page.evaluate(async () => {
@@ -511,7 +510,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     for (const q of two) { q.state = 'want'; q.want = q.want || 'lager'; q.taken = false; } B.look(two[0].x, two[0].y); await wait(900);
     /* a line is for somebody on the screen: the second one stands by the first if their stool is off it */
     window.__beside = () => { const [f, g] = two.map(q => B.project(q.x, q.y, 1.55)); if (g && (g.x < 40 || g.x > innerWidth - 40 || g.y < 120 || g.y > innerHeight - 40)) window.__stand(two[1], f.x - 60, f.y + 45); }; window.__beside(); await wait(300);
-    const T = ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.'], all = () => T.map(t => [...document.querySelectorAll('.float.say')].find(e => e.textContent === t));
+    const T = ["So that's where payday went.", 'Is that a price or a phone number?'], all = () => T.map(t => [...document.querySelectorAll('.float.say')].find(e => e.textContent === t));
     T.forEach((text, i) => { const q = two[i % two.length]; S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: q.x, y: q.y, text, id: q.id }); });
     for (let i = 0; i < 40 && !all().every(Boolean); i++) await wait(25); if (!all().every(Boolean)) return { said: 0 };
     const L = all(), a = L[0], at = L.map(box), fixed = ['#top', '#chips', '#goalText', '#askQ', '#tray', '.edgechip.l', '.edgechip.r'].map(k => document.querySelector(k)).filter(e => e && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden').map(box);
@@ -523,18 +522,18 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     e.style.pointerEvents = 'auto'; out.top = document.elementFromPoint(x, y) === e; e.style.pointerEvents = ''; out.under = chip.contains(document.elementFromPoint(x, y)); out.tap = [x, y]; out.size = [c[2] - c[0], c[3] - c[1]]; return out;
   });
   if (ok(talk, name + ': nobody at the bar to talk')) {
-    ok(talk.said === 3 && talk.apart && talk.clear && talk.on && talk.still, name + ': two guests talking at once cannot both be read (' + JSON.stringify(talk) + ')');
+    ok(talk.said === 2 && talk.apart && talk.clear && talk.on && talk.still, name + ': two guests talking at once cannot both be read (' + JSON.stringify(talk) + ')');
     ok(talk.chip && talk.own && talk.top && talk.under && talk.size.every(n => n >= 44), name + ': a chip is over what its guest says, or cannot be tapped under it (' + JSON.stringify(talk) + ')');
     if (talk.tap) { await (vp.hasTouch ? page.touchscreen.tap(...talk.tap) : page.mouse.click(...talk.tap));
       ok(await page.waitForFunction(() => window.__bar.state().queue.slice(window.__q).some(c => c[0] === 'then' && c[1] === 'p'), null, { timeout: 5000, polling: 50 }).then(() => true, () => false), name + ': a tap on a chip under a speech bubble did nothing (' + JSON.stringify(await page.evaluate(() => window.__bar.state().queue)) + ')'); }
     /* A LINE STAYS OVER WHO SAID IT, AND ITS TAIL POINTS AT THEM. The tip is worked out from what the browser draws, and has to be on their face, or against the chip or name they wear over it.
-       Three lines at once, then one guest stood against each side of the screen and up under the top bar, so the line is pushed off them. Then every frame of a drag of the view, and of a guest
+       Two lines at once, then one guest stood against each side of the screen and up under the top bar, so the line is pushed off them. Then every frame of a drag of the view, and of a guest
        walking, with the line up. Last, a guest who goes off the screen takes the line along. All of it at every way up */
     for (const size of vp.hasTouch ? [vp.viewport, { width: 844, height: 390 }] : [vp.viewport]) {
       await page.setViewportSize(size); await page.waitForTimeout(700); const here = name + ', ' + size.width + 'x' + size.height;
-      for (const where of ['three at once', 'the left edge', 'the right edge', 'the top']) {
+      for (const where of ['two at once', 'the left edge', 'the right edge', 'the top']) {
         const r = await page.evaluate(async (where) => {
-          const B = window.__bar, wait = (ms) => new Promise(r => setTimeout(r, ms)), two = window.__two(), T = where === 'three at once' ? ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.'] : ['Is that a price or a phone number?'];
+          const B = window.__bar, wait = (ms) => new Promise(r => setTimeout(r, ms)), two = window.__two(), T = where === 'two at once' ? ["So that's where payday went.", 'Is that a price or a phone number?'] : ['Is that a price or a phone number?'];
           document.querySelectorAll('.float').forEach(e => e.remove());
           if (T.length > 1) { B.look(two[0].x, two[0].y); await wait(900); window.__beside(); } else for (const ms of [600, 0]) { /* twice: the view may still be coming to rest from the last look */ window.__stand(two[0], where === 'the left edge' ? 26 : where === 'the right edge' ? innerWidth - 26 : innerWidth / 2, where === 'the top' ? document.getElementById('top').getBoundingClientRect().bottom + 14 : innerHeight * 0.7); await wait(ms); }
           await wait(900); const E = await window.__say(T, two); if (!E.every(Boolean)) return { said: 0 }; await wait(120); const L = E.map((e, i) => window.__line(e, two[i % two.length]));
@@ -543,6 +542,25 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
         ok(r.said && !r.bad.length && !r.cross, here + ', ' + where + ': the tail of a line does not point at who said it (' + JSON.stringify(r) + ')');
       }
       for (const how of vp.hasTouch ? ['the view is dragged', 'a guest walks'] : ['a guest walks']) await lineStays(page, here, size, how);   // a small pub is all on a computer's screen, with nothing to drag: the late pub does that one, below
+      /* TWO AT ONCE AND NO MORE. Four lines in one frame, from three guests: two show. The third waits for a place, then shows over its guest, and the fourth is never seen. One that has waited too long, or whose
+         guest has gone off the screen by then, is dropped. The page's clock goes 16 ms a frame here as well, so a slow machine does not make a line old */
+      for (const how of ['fresh', 'stale', 'off']) {
+        const r = await page.evaluate(async (how) => { const B = window.__bar, S = B.state(), raf = () => new Promise(r => requestAnimationFrame(r)), T = ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.', 'I saw that.'], two = window.__two(), up = () => [...document.querySelectorAll('.float.say')], has = (i) => up().find(e => e.textContent === T[i]);
+          document.querySelectorAll('.float').forEach(e => e.remove()); B.look(two[0].x, two[0].y); await new Promise(r => setTimeout(r, 900)); window.__beside();
+          const third = { ...two[0], id: 987654 }; S.patrons.push(third); const f = B.project(two[0].x, two[0].y, 1.55), x = f.x > innerWidth / 2 ? f.x - 110 : f.x + 110; window.__stand(third, x, f.y); await new Promise(r => setTimeout(r, 400));
+          let at = performance.now(), on = true, most = 0; const tick = () => { at += 16; most = Math.max(most, up().length); if (on) requestAnimationFrame(tick); }; performance.now = () => at; tick();
+          try {
+            const Q = [two[0], two[1] || two[0], third, two[0]]; T.forEach((text, i) => S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: Q[i].x, y: Q[i].y, text, id: Q[i].id }));
+            for (let i = 0; i < 40 && up().length < 2; i++) await raf(); for (let i = 0; i < 4; i++) await raf(); const first = [0, 1, 2, 3].map(i => +!!has(i)).join('');
+            if (how === 'stale') at += 3100; if (how === 'off') window.__stand(third, -70, f.y); if (how !== 'fresh') { await raf(); await raf(); up().forEach(e => e.remove()); }
+            const t = Date.now(); while (!has(2) && Date.now() - t < (how === 'fresh' ? 15000 : 1500)) await raf(); const e = has(2); if (e) for (let i = 0; i < 8; i++) await raf(); const l = e && e.isConnected && window.__line(e, third);
+            return { first, most, came: !!e, others: up().length, fourth: !!has(3), l };
+          } finally { on = false; delete performance.now; S.patrons.splice(S.patrons.indexOf(third), 1); document.querySelectorAll('.float').forEach(e => e.remove()); } }, how);
+        ok(r.first === '1100' && r.most === 2 && !r.fourth && (how === 'fresh' ? r.came && r.l && r.l.near <= 6 && r.l.seen <= 45 && r.l.turn < 0.12 && r.l.on : !r.came), here + ', a third guest speaks (' + how + '): ' + JSON.stringify(r)); if (r.l) notes.push(here + ': the third line came after the two, its tail ' + Math.round(r.l.seen) + ' px');
+      }
+      /* the round menu button is a thumb wide at every way up, clear of the plaques, and no bigger than it was where it was big enough */
+      { const m = await page.evaluate(() => { const b = document.getElementById('menuBtn').getBoundingClientRect(); return { w: b.width, h: b.height, on: b.right <= innerWidth && b.top >= 0, hits: [...document.querySelectorAll('#top .plq,#chips>*,#decoTabs')].filter(e => e.getClientRects().length).map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top).map(([e]) => e.id || e.className), plq: [...document.querySelectorAll('#top .plq')].map(e => Math.round(e.getBoundingClientRect().top)) }; }), want = size.width === 844 ? 44 : size.width === 390 ? 46 : 56;
+        ok(m.w === want && m.h === want && m.on && !m.hits.length && new Set(m.plq).size === 1 && m.plq[0] === (size.width === 844 ? 12 : size.width === 390 ? 15 : 17), here + ': the menu button is not ' + want + ' px, or lies on something, or moved the plaques (' + JSON.stringify(m) + ')'); }
       /* A GUEST WHO GOES OFF THE SCREEN TAKES THE LINE ALONG. Counted in frames, not seconds: a line lives 2.4 s, and on a slow runner all of it can pass before the guest has been moved. So here the page's
          clock goes 16 ms a frame, and the line's own end is held back. Then the only thing that can take it away is the early fade, and one that is stuck with nobody under it stays stuck, and is caught */
       const gone = await page.evaluate(async () => { const frames = async (n, till) => { for (let i = 0; i < n; i++) { if (till && till()) return i; await new Promise(r => requestAnimationFrame(r)); } return till && !till() ? -1 : n; }, wait = (ms) => new Promise(r => setTimeout(r, ms)), q = window.__two()[0];
@@ -1210,6 +1228,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#mixBtn', () => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'));
   const made = await page.evaluate(() => window.__bar.state().player.tray.find(c => c.d === 'rumcoke'));
   ok(made && made.q > 0.7, name + ': rum, then cola, then Serve did not make a good rum and cola (' + JSON.stringify(made) + ')');
+  await tap('#stepBack');
+  /* the taps past the first night: each beer on tap is a pick, and picking one goes to it */
+  await page.evaluate(() => { window.__bar.state().player.tray = []; }); await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 50 }).catch(() => {});
+  await tapThing('taps', () => !!window.__bar.state().player.task || !!window.__bar.state().player.at); await page.waitForFunction(() => window.__bar.state().player.at === 'tap0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {}); await page.waitForTimeout(500);
+  { const two = await page.evaluate(() => [...document.querySelectorAll('#picks .pick')].map(b => b.getAttribute('aria-label') + (b.querySelector('svg') ? '' : ' (no picture)')).join()); ok(/^Lager,Amber(,|$)/.test(two), name + ': the taps do not show each beer on tap as a pick (' + two + ')'); }
+  await tap('#picks .pick[aria-label="Amber"]', () => window.__bar.state().player.at === 'tap1'); await pourOne(); { const got = await page.evaluate(() => window.__bar.state().player.tray.map(c => c.d).join()); ok(got === 'amber', name + ': picking a tap and holding did not pour an Amber (' + got + ')'); }
   await tap('#stepBack');
   /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out.
      It is started here by hand, so it is given to somebody the game would give it to (`stepGuest` in sim.js): at their seat, with a drink, resting or asking, and

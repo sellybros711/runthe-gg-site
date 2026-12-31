@@ -304,7 +304,7 @@ test('an older bar keeps the chapter its upgrades earned, and chapter 2 pads and
 test('a recipe is crafted: you pick each ingredient, then serve; the closer the ratio, the bigger the tip', () => {
   /* `holds` is [ingredient, how far the glass fills on that hold] */
   const make = (holds) => {
-    const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+    const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 }; bar.layout.menu = { mix0: 'rumcoke', mix1: 'vodsoda' };
     const { ctx, S } = night(bar);
     playTo(S, ctx, s => s.phase === 'service');
     cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);

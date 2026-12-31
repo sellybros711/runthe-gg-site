@@ -1,12 +1,10 @@
-/* Run The Pub: every number the game plays.
- *
- * Nothing else in bar/ holds a tuning number. (WHY.md) */
+/* Run The Pub: every number the game plays. (WHY.md) */
 /* the four prices in the wardrobe shop (WHY.md) */
 const WEAR = { small: 40, good: 80, fine: 150, best: 250 };
 export const CONFIG = Object.freeze({
-  version: 54,
+  version: 55,
   /* THE RULES A NIGHT IS PLAYED BY (WHY.md) */
-  rules: 8,
+  rules: 9,
   before: {
     patrons: { settleS: [2, 4], drinkS: [13, 19], tipRate: 0.2, kinds: { party: { drinks: [4, 5] }, fans: { drinks: [3, 5] }, bach: { drinks: [4, 6] } } },
     tables: { drinkS: 1.5, tip: 1.2 }, asks: { drinks: { base: 22 } },
@@ -17,6 +15,17 @@ export const CONFIG = Object.freeze({
       rushes: [{ name: 'After-work rush', kind: 'afterwork', from: 20, to: 75, n: 3, nPerNight: 0.35, group: [2, 3] }, { name: 'Late-night rush', kind: 'party', from: 270, to: 330, n: 4, nPerNight: 0.45, group: [2, 4] }] },
     economy: { goal: { base: 210, perNight: 30, max: 380, seatCap: 1.9, seatFloor: 0.7, perHand: 6 }, upgrades: { jukebox: { drinks: 1 } } },
     hires: { server: { speed: 0.8, think: 0.6, wage: 50 }, bartender: { speed: 0.8, think: 0.6, wage: 70 }, server2: { speed: 0.8, think: 0.6, wage: 50 }, bartender2: { speed: 0.8, think: 0.6, wage: 70 }, barback: { speed: 0.85, think: 1.0, wage: 25 }, cook: { wage: 40 }, security: { wage: 60 } },
+  },
+  /* night one, to learn on: this many orders of beer first, then the first mixed drink */
+  calm: { beers: 3 },
+  /* what rules 2 to 8 had instead of rules 9. A null takes the row out (WHY.md) */
+  was8: {
+    drinks: { whiskeycola: null, rumcoke: { unlock: null }, vodsoda: { unlock: null } },
+    menu: { start: { mix0: 'rumcoke', mix1: 'vodsoda' }, needs: { mix0: 'mixers' }, groups: { rail: { lines: ['mix0', 'mix1'] } } },
+    economy: { goal: { base: 195, perNight: 33 }, upgrades: { mixers: { cost: 500 }, jukebox: { cost: 300 }, tv: { cost: 350 } } },
+    early: [{ crowd: 0.5, len: 0.7, goal: 0.65 }, { crowd: 0.7, len: 0.8, goal: 0.8 }, { crowd: 0.85, len: 0.9, goal: 0.9 }],
+    originals: { simple: null, unlock: null, pair: null, tech: null, burst: null, choice: null, follow: null, awards: null, ideas: [6, 2, 16] },
+    calm: null, careers: null,
   },
   tickHz: 10,
 
@@ -51,8 +60,9 @@ export const CONFIG = Object.freeze({
     cinnamon: { name: 'Cinnamon Whiskey', short: 'Cinnamon', price: 6, fillS: 1.1, buzz: 21, kind: 'shot', line: 'shot', cost: 1.1, intro: 80, color: '#d05020', likes: { party: 3, bach: 2, fans: 1.5 }, tags: { party: 2, dive: 1 }, unlock: { nights: 6 } },
     water: { name: 'Water', price: 0, fillS: 0.5, buzz: -20, kind: 'water', cost: 0, color: '#bfe6ff' },
     /* MIXED (WHY.md) */
-    rumcoke: { name: 'Rum and Cola', recipe: [['rum', 1], ['cola', 3]], price: 7, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', likes: { party: 1.3 } },
-    vodsoda: { name: 'Vodka Soda', recipe: [['vodka', 1], ['soda', 3]], price: 7, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 1, color: '#e4f2ee', likes: { date: 1.3, bach: 1.5 } },
+    whiskeycola: { name: 'Whiskey and Cola', short: 'Whiskey Cola', recipe: [['whiskey', 1], ['cola', 3]], price: 9, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#54280f', likes: { regular: 1.3 } },
+    rumcoke: { name: 'Rum and Cola', recipe: [['rum', 1], ['cola', 3]], price: 7, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 0, color: '#4a2214', likes: { party: 1.3 }, unlock: { built: 'mixers' } },
+    vodsoda: { name: 'Vodka Soda', recipe: [['vodka', 1], ['soda', 3]], price: 7, buzz: 18, kind: 'mixed', line: 'rail', cost: 1.5, mix: 1, color: '#e4f2ee', likes: { date: 1.3, bach: 1.5 }, unlock: { built: 'mixers' } },
     whiskeyginger: { name: 'Whiskey Ginger', recipe: [['whiskey', 1], ['gingerale', 3]], price: 8, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 120, color: '#c9893a', likes: { regular: 2, afterwork: 1.3 }, tags: { dive: 1, pub: 1 }, unlock: { chapter: 2 } },
     gintonic: { name: 'Gin and Tonic', recipe: [['gin', 1], ['tonic', 3]], price: 8, buzz: 18, kind: 'mixed', line: 'rail', cost: 2, intro: 150, color: '#eaf4ea', likes: { date: 2, afterwork: 1.5 }, tags: { lounge: 2 }, unlock: { chapter: 3 } },
     margarita: { name: 'Margarita', recipe: [['tequila', 2], ['triplesec', 1], ['lime', 1]], price: 9, buzz: 19, kind: 'mixed', line: 'rail', cost: 2.4, intro: 180, color: '#cfe08a', likes: { bach: 3, party: 2, date: 1.3 }, tags: { party: 2 }, unlock: { chapter: 3 } },
@@ -94,8 +104,8 @@ export const CONFIG = Object.freeze({
   /* (WHY.md) */
   menu: {
     lines: { tap0: 'tap', tap1: 'tap', tap2: 'tap', shot: 'shot', mix0: 'rail', mix1: 'rail', wine0: 'wine', wine1: 'wine', rocks0: 'rocks', rocks1: 'rocks', ck0: 'shaker', ck1: 'shaker' },
-    start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'rumcoke', mix1: 'vodsoda', wine0: 'housered', wine1: 'housewhite', rocks0: 'bourbon', rocks1: 'scotch', ck0: 'oldfash', ck1: 'martini' },
-    needs: { tap2: 'tap3', mix0: 'mixers', mix1: 'mixers', wine0: 'wine', wine1: 'wine', rocks0: 'shelf', rocks1: 'shelf', ck0: 'cocktails', ck1: 'cocktails' },
+    start: { tap0: 'lager', tap1: 'amber', tap2: 'dark', shot: 'shot', mix0: 'whiskeycola', mix1: 'rumcoke', wine0: 'housered', wine1: 'housewhite', rocks0: 'bourbon', rocks1: 'scotch', ck0: 'oldfash', ck1: 'martini' },
+    needs: { tap2: 'tap3', mix0: null, mix1: 'mixers', wine0: 'wine', wine1: 'wine', rocks0: 'shelf', rocks1: 'shelf', ck0: 'cocktails', ck1: 'cocktails' },
     family: { tap: 'beer', shot: 'shot', rail: 'mixed', wine: 'wine', rocks: 'rocks', shaker: 'cocktail' },
     flags: { gusFriend: 'A friend in Gus' },
     /* THE STATIONS (WHY.md) */
@@ -103,7 +113,7 @@ export const CONFIG = Object.freeze({
       taps:      { name: 'Taps', lines: ['tap0', 'tap1', 'tap2'] },
       cocktails: { name: 'Cocktails', lines: ['ck0', 'ck1'] },
       shots:     { name: 'Shots', lines: ['shot'] },
-      rail:      { name: 'Mixers', lines: ['mix0', 'mix1'] },
+      rail:      { name: 'Mixers', lines: ['mix0', 'mix1', 'bc0', 'bc1'] },   // bc: a drink from the book that a guest let you choose
       shelf:     { name: 'Top shelf', lines: ['rocks0', 'rocks1'] },
       fridge:    { name: 'Fridge', lines: ['wine0', 'wine1'] },
     },
@@ -179,11 +189,39 @@ export const CONFIG = Object.freeze({
   },
   /* ORIGINALS (WHY.md) */
   originals: {
-    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 16], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
+    cost: [60, 120, 200, 260, 300], nights: 3, ideas: [6, 2, 15], tasters: 3, menu: 4, menuBy: [1, 1, 2, 3, 4], hype: [16, 0.005, 0.1, 0.85],
     before: { menu: 1, fame: null },   // a night on rules 4 or 5
-    /* how much a price over the listed one puts off those who ask by name: 0 not at all, 1 as it does everyone else (WHY.md) */
+    /* how much a price over the listed one puts off those who ask by name (WHY.md) */
     priceCools: 1,
-    /* WORD GETS AROUND (WHY.md). A rung: [the critics' total, sold, poured perfect by you, nights poured, no critic under, named every so many nights] */
+    /* WORD GETS AROUND. (WHY.md) */
+    /* THE CRAFT (rules 9. WHY.md) */
+    simple: 2, from: 2, hands: 4, split: 0.75,
+    /* INSPIRED (WHY.md) */
+    /* BARTENDER'S CHOICE (WHY.md) */
+    choice: { from: 3, two: 0.5, at: [0.1, 0.45], tip: 2, book: 0.8, but: 0.5, butFrom: 3, staffS: 20, patience: 1.5, hits: 3, every: 2, regular: 1.25,
+      who: { nell: 'Nell Harker', banjo: 'Banjo Banks', ines: 'Ines Fontaine', walt: 'Walt Pickering', dolly: 'Dolly Sparks', hugo: 'Hugo Nightingale' } },
+    /* A NO. 2: from what score a drink can have one (WHY.md) */
+    follow: { from: 26, call: 1.5, beat: 1 },
+    /* AWARDS NIGHT: every so many nights, against four bars that are made up. (WHY.md) */
+    awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magpie\'s', 'The Damp Fiddle', 'Sal\'s Second Try', 'The Brass Turnip', 'Old Nick\'s Porch', 'The Velvet Badger', 'Twelve Steps Down'] },
+    /* A NEW PUB on an account with others: how many of their drinks it starts with, the best ones */
+    carry: 100,
+    burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5], near: 3 }, pours: 10,
+    /* what a pairing is worth to each critic (WHY.md) */
+    pair: { great: 1.15, good: 0.5, fine: -0.15, odd: -1.45 }, tech: { good: [1.02, 0.4], bad: [0.92, -1] },
+    levels: { at: [0, 1, 3, 6, 10], give: [[0, 1], [26, 2], [31, 3]], add: 0.015 },
+    /* the odd pairings that are secretly brilliant: a spirit, a mix-in, and what it opens */
+    secret: [['tequila', 'cola', 'garnish:salt'], ['gin', 'coffee', 'garnish:coffee'], ['vodka', 'campari', 'flavors:bitter'], ['whiskey', 'cranberry', 'garnish:cinnamon'], ['rum', 'campari', 'flavors:tropical'], ['bourbon', 'lime', 'flavors:smoky'], ['rye', 'cranberry', 'techniques:flame']],
+    unlock: {
+      start: { spirits: ['whiskey', 'vodka'], mixins: ['cola', 'soda', 'lemon', 'lime', 'syrup'], flavors: ['bright', 'sweet', 'spiced'], glasses: ['tall', 'rocks'], garnish: ['lime', 'lemon', 'cherry'], techniques: ['build', 'shake'] },
+      stem: ['martini', 'coupe', 'wine'],   // with the cocktail station
+      classics: { vodsoda: ['spirits:gin', 'mixins:tonic'], sour2: ['spirits:bourbon', 'mixins:bitters'], mule: ['spirits:rum'], whiskeyginger: ['mixins:gingerbeer'], gintonic: ['mixins:dryverm'], oldfash: ['spirits:rye'], rumcoke: ['mixins:triplesec'], daiquiri: ['spirits:tequila'],
+        martini: ['mixins:sweetverm'], mojito: ['garnish:mint', 'flavors:garden'], manhattan: ['mixins:campari'], margarita: ['mixins:cranberry'], negroni: ['mixins:aperol', 'mixins:bubbly'], cosmo: ['mixins:coffee', 'mixins:espresso'], espresso: ['flavors:midnight'] },
+      /* [what, of which ingredient or flavor, at what level]. (WHY.md) */
+      levels: [['mixins:gingerale', 'whiskey', 2], ['garnish:orange', 'lemon', 2], ['techniques:stir', 'syrup', 2], ['glasses:mug', 'cola', 2], ['flavors:tropical', 'lime', 2], ['flavors:garden', 'lemon', 3], ['garnish:cinnamon', 'spiced', 3], ['techniques:muddle', 'sweet', 3], ['spirits:gin', 'vodka', 3], ['spirits:bourbon', 'whiskey', 3],
+        ['mixins:tonic', 'soda', 3], ['spirits:rum', 'cola', 3], ['garnish:mint', 'lime', 3], ['mixins:bitters', 'whiskey', 4], ['mixins:triplesec', 'syrup', 3], ['garnish:salt', 'bright', 4], ['techniques:flame', 'spiced', 4], ['flavors:bitter', 'tonic', 2], ['flavors:smoky', 'bourbon', 2], ['flavors:midnight', 'cola', 4], ['mixins:gingerbeer', 'gingerale', 3],
+        ['spirits:rye', 'bourbon', 3], ['mixins:dryverm', 'gin', 3], ['spirits:tequila', 'rum', 3], ['mixins:cranberry', 'vodka', 4], ['mixins:sweetverm', 'bitters', 3], ['mixins:campari', 'gin', 4], ['mixins:aperol', 'campari', 3], ['mixins:bubbly', 'soda', 4], ['mixins:coffee', 'midnight', 3], ['mixins:espresso', 'coffee', 3], ['garnish:coffee', 'coffee', 2]],
+    },
     fame: { rungs: [[20, 30, 5, 3, 0, 1], [25, 120, 15, 7, 0, 1], [29, 260, 30, 14, 6, 7], [36, 420, 50, 21, 6, 28]], call: [0, 0.02, 0.03, 0.04, 0.06], price: [[12, 9], [12, 9], [12, 9], [13, 10], [13, 10]], most: 0.12, ease: [21, 7, 0.01, 0.5] },
   },
   happy: { from: 0, to: 120, priceMul: 0.6, extra: 6, kind: 'afterwork', group: [1, 3] },
@@ -198,9 +236,9 @@ export const CONFIG = Object.freeze({
 
   /* THE FIRST NIGHTS (WHY.md) */
   early: [
-    { crowd: 0.5, len: 0.7, goal: 0.65 },
-    { crowd: 0.7, len: 0.8, goal: 0.8 },
-    { crowd: 0.85, len: 0.9, goal: 0.9 },
+    { crowd: 0.6, len: 0.72, goal: 0.6 },
+    { crowd: 0.84, len: 0.82, goal: 0.8 },
+    { crowd: 0.93, len: 0.9, goal: 0.9 },
   ],
 
   /* THE WEATHER (WHY.md) */
@@ -349,7 +387,7 @@ export const CONFIG = Object.freeze({
   season: { cheers: 17, step: 1, nights: 7 },
 
   /* CLAIM (WHY.md) */
-  claim: { maxNight: 400, maxCash: 1000000, maxBytes: 30000 },
+  claim: { allFrom: 4, maxNight: 400, maxCash: 1000000, maxBytes: 30000 },
   /* SAVES. (WHY.md) */
   saves: { slots: 3 },
 
@@ -749,6 +787,21 @@ export const CONFIG = Object.freeze({
     bartender2: { name: 'Bartender', same: 'bartender', blurb: 'A second bartender for a long bar.', cost: 600, wage: 75, speed: 1.0, pourQ: 0.9, think: 0.3, works: 'stools', jobs: ['bar', 'tables', 'buss'], chapter: 3, unlock: { stools: 8 },
       stats: ['speed', 'skill', 'charm'], does: { speed: 'walks', skill: 'pours', charm: 'tips' } },
   },
+  /* CAREERS (rules 9. WHY.md) */
+  careers: {
+    at: [0, 4, 10, 17, 26], shift: 1, craft: 2, stat: 0.15, raise: 0.06, start: [6, 8], most: 2,
+    jobs: {
+      server: { name: 'Server' }, bartender: { name: 'Bartender' }, security: { name: 'Door Host' }, cook: { name: 'Cook' }, barback: { name: 'Barback' },
+      floorlead: { name: 'Floor Lead', from: ['server'], does: 'Better tips from the whole room.', stat: 0.4, raise: 0.08, tips: 1.04 },
+      mixologist: { name: 'Mixologist', from: ['bartender'], does: 'Bright ideas come twice as often.', stat: 0.4, raise: 0.08, spark: 2 },
+      headdoor: { name: 'Head of Door', from: ['security'], does: 'Trouble thinks twice.', stat: 0.8, raise: 0.08 },
+      chef: { name: 'Chef', from: ['cook'], does: 'Faster plates. Better food tips.', stat: 0.8, raise: 0.08 },
+      cellarhand: { name: 'Cellar Hand', from: ['barback'], does: 'Never stops moving.', stat: 0.8, raise: 0.08 },
+      madmix: { name: 'Mad Mixologist', from: ['bartender', 'cook'], hidden: 1, does: 'Bright ideas all night long.', stat: 0.5, raise: 0.12, spark: 4 },
+      host: { name: 'The Host With The Most', from: ['server', 'security'], hidden: 1, does: 'Everybody tips more.', stat: 0.5, raise: 0.12, tips: 1.08 },
+      oneband: { name: 'One-Person Band', from: ['bartender', 'barback'], hidden: 1, does: 'Pours and clears.', stat: 0.5, raise: 0.12, both: 1 },
+    },
+  },
   /* RECRUITING (WHY.md) */
   recruit: {
     ads: {
@@ -957,14 +1010,14 @@ export const CONFIG = Object.freeze({
 
   economy: {
     startCash: 0,
-    goal: { base: 195, perNight: 33, max: 360, seatCap: 3.8, seatFloor: 0.7, perHand: 6 }, // the max grows with seats / 6, from seatFloor (a pub of four stools) up to seatCap times
+    goal: { base: 185, perNight: 30, max: 360, seatCap: 3.8, seatFloor: 0.7, perHand: 6 }, // the max grows with seats / 6, from seatFloor (a pub of four stools) up to seatCap times
     goalBonus: 50,
     /* After hours: one pad a place. Each rises into the bar when bought. */
     upgrades: {
       tap3:    { name: 'Third tap', blurb: 'Adds a dark beer on tap.', cost: 300, order: 1, arrive: 1.1, tags: { pub: 1 } },
-      jukebox: { name: 'Jukebox', blurb: 'Guests get more patient and tip a little more.', cost: 300, order: 2, patience: 1.2, drinks: 0, tip: 1.05, tags: { party: 2, dive: 1 } },
-      tv:      { name: 'TV', blurb: 'The game\'s on. More guests walk in.', cost: 350, order: 3, arrive: 1.2, tags: { sports: 3 } },
-      mixers:  { name: 'Mixers', blurb: 'Pour mixed drinks. Starts with rum and cola and vodka soda.', cost: 500, order: 4, chapter: 2, tags: { lounge: 2 } },
+      jukebox: { name: 'Jukebox', blurb: 'Guests get more patient and tip a little more.', cost: 250, order: 2, patience: 1.2, drinks: 0, tip: 1.05, tags: { party: 2, dive: 1 } },
+      tv:      { name: 'TV', blurb: 'The game\'s on. More guests walk in.', cost: 295, order: 3, arrive: 1.2, tags: { sports: 3 } },
+      mixers:  { name: 'Mixers', blurb: 'A second mixed drink on the rail. Starts with rum and cola.', cost: 300, order: 4, chapter: 2, tags: { lounge: 2 } },
       kitchen: { name: 'Kitchen', blurb: 'Sell wings and fries. Food slows the buzz too.', cost: 900, order: 5, chapter: 2, tags: { sports: 1, pub: 1 } },
       /* WHAT YOU POUR DECIDES WHAT YOU ARE (WHY.md) */
       shelf:     { name: 'Top shelf', blurb: 'Pour the good stuff. Starts with bourbon on the rocks and scotch neat.', cost: 400, order: 6, pick: true, tags: { lounge: 1 } },

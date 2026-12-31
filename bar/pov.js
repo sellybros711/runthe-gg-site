@@ -12,10 +12,10 @@
  * Drawing only: the fill is the sim's (S.player.fill). This file is handed
  * the bar top's colour and the drinks; it imports nothing from the game. */
 import * as THREE from './three.min.js?v=1';
-import { glow, Prop, PLAIN } from './room.js?v=132';
-import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2 } from './look.js?v=36';
-import { createPeople } from './people.js?v=58';
-import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=30';
+import { glow, Prop, PLAIN } from './room.js?v=139';
+import { studio, chrome as chromeOf, lacquer, handleGeometry, shine, isLite, after, HASH2 } from './look.js?v=39';
+import { createPeople } from './people.js?v=61';
+import { oneBottle, bottleFor, createBottleSet } from './bottles.js?v=33';
 
 /* THE RENDERED LOOK (the owner, 2026-12-02): this set is lit like the brand mark. Chrome, the lacquered bar
    top, the glass and the beer reflect the studio in look.js at full strength. */
@@ -171,8 +171,8 @@ export function createPov(cfg, renderer, C, createLiquid) {
      colours are the same. With nothing in here they are all the old height */
   const THIN_RINGS = { wine: 0.35, shot: 0.35 };
   /* which glass a drink is poured into */
-  const glassOf = (D) => D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'highball' : D.kind === 'wine' ? 'wine' : D.kind === 'rocks' ? 'rocks'
-    : D.kind === 'cocktail' ? (D.glass === 'tall' ? 'highball' : D.glass) : 'pint';
+  const glassOf = (D) => D.kind === 'shot' ? 'shot' : D.kind === 'mixed' && (!D.own || D.glass === 'tall') ? 'highball' : D.kind === 'wine' ? 'wine' : D.kind === 'rocks' ? 'rocks'
+    : D.kind === 'cocktail' || D.kind === 'mixed' ? (D.glass === 'tall' ? 'highball' : D.glass) : 'pint';
   const copper = new THREE.MeshStandardMaterial({ color: 0xc8703a, metalness: 0.9, roughness: 0.3 });
   const pivotG = new THREE.Group(); scene.add(pivotG);           // the glass's foot: it tilts about here
   const glassG = new THREE.Group(); pivotG.add(glassG);
@@ -216,8 +216,8 @@ export function createPov(cfg, renderer, C, createLiquid) {
     martini: { stem: 0.14, bowl: [[0.004, 0.14], [0.11, 0.26]], top: 0.245 },
     coupe: { stem: 0.14, bowl: [[0.008, 0.14], [0.06, 0.16], [0.09, 0.19], [0.1, 0.22]], top: 0.205 },
   };
-  const miniKind = (D) => D.kind === 'shot' ? 'shot' : D.kind === 'mixed' ? 'highball' : D.kind === 'wine' ? 'wine' : D.kind === 'rocks' ? 'rocks'
-    : D.kind === 'cocktail' ? (D.glass === 'tall' ? 'highball' : D.glass) : 'pint';
+  const miniKind = (D) => D.kind === 'shot' ? 'shot' : D.kind === 'mixed' && (!D.own || D.glass === 'tall') ? 'highball' : D.kind === 'wine' ? 'wine' : D.kind === 'rocks' ? 'rocks'
+    : D.kind === 'cocktail' || D.kind === 'mixed' ? (D.glass === 'tall' ? 'highball' : D.glass) : 'pint';
   function miniDrink(id) {
     const g = new THREE.Group(), D = cfg.drinks[id];
     if (id === 'charcuterie') {

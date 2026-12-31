@@ -9,12 +9,12 @@
  * stays in `shelf` as it is. A word that is not in WORDS is written as it is, so a new spirit needs nothing here. New WORDS and new PARTS go at the END: the
  * place of each is what is stored. */
 export const FEW = 8;
-const PARTS = 'id nm l b t g r a i x c at sold pf on f fa w z rn'.split(' '), MARKS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz';
+const PARTS = 'id nm l b t g r a i x c at sold pf on f fa w z rn h o'.split(' '), MARKS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz';
 const WORDS = ('vodka gin rum tequila whiskey bourbon rye lime lemon cranberry syrup triplesec coffee sweetverm dryverm campari aperol bitters espresso cola soda tonic gingerale gingerbeer bubbly '
-  + 'bright garden tropical sweet bitter spiced smoky midnight rocks tall mug martini coupe wine orange cherry mint salt cinnamon taste looks kick twist rail').split(' ');
+  + 'bright garden tropical sweet bitter spiced smoky midnight rocks tall mug martini coupe wine orange cherry mint salt cinnamon taste looks kick twist rail build shake stir muddle flame').split(' ');
 const mark = (w) => { const i = WORDS.indexOf(w); return i < 0 ? w : MARKS[i]; }, word = (m) => (m.length > 1 ? m : WORDS[MARKS.indexOf(m)]), b36 = (n) => n.toString(36), n36 = (t) => parseInt(t, 36);
 /* its number, its name, six words, what is poured (halves, so a dash of bitters is 1), its four stats, its four scores, then a number each */
-const HOW = { id: [(v) => v.slice(1), (t) => 'h' + t], nm: [(v) => v, (t) => t], i: [(v) => v.map(p => mark(p[0]) + b36(p[1] * 2)).join(':'), (t) => t.split(':').map(p => [word(p.slice(0, -1)), n36(p.slice(-1)) / 2])], x: [(v) => v.map(b36).join(':'), (t) => t.split(':').map(n36)], c: [(v) => v.map(b36).join(''), (t) => [...t].map(n36)] };
+const HOW = { id: [(v) => v.slice(1), (t) => 'h' + t], h: [mark, word], o: [(v) => v.slice(1), (t) => 'h' + t], nm: [(v) => v, (t) => t], i: [(v) => v.map(p => mark(p[0]) + b36(p[1] * 2)).join(':'), (t) => t.split(':').map(p => [word(p.slice(0, -1)), n36(p.slice(-1)) / 2])], x: [(v) => v.map(b36).join(':'), (t) => t.split(':').map(n36)], c: [(v) => v.map(b36).join(''), (t) => [...t].map(n36)] };
 const how = (j) => HOW[PARTS[j]] || (j < 8 ? [mark, word] : [b36, n36]);
 const write = (d) => PARTS.map((k, j) => (d[k] === undefined ? '' : how(j)[0](d[k]))).join().replace(/,+$/, '');
 const read = (s) => { const d = { k: 'c' }; s.split(',').forEach((t, j) => { if (t) d[PARTS[j]] = how(j)[1](t); }); return d; };

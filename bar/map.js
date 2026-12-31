@@ -1,12 +1,9 @@
-/* Run The Pub: the room, in the sim's metres, built from the bar's layout.
- *
- * x runs west to east, y runs south to north (0 to 14). (WHY.md) */
+/* Run The Pub (WHY.md) */
 
 export function defaultLayout() {
   return {
     barExt: 0, wide: 0, wide2: 0, patio: 0,
-    /* the pub starts with four stools (the owner, 2026-12-10: "start with a few less barstools", six was "a little too
-       hectic for the first night"). (WHY.md) */
+    /* the pub starts with four stools (the owner, 2026-12-10 (WHY.md) */
     stool5: 0, stool6: 0,
     styles: { floor: 'oldwood', walls: 'brick', bartop: 'walnut', stools: 'red', neon: 'amber', lamps: 'green' },
     owned: [],
@@ -72,13 +69,12 @@ export function buildMap(layout) {
   if (L.stool5) stools.push(STOOL5);
   if (L.stool5 && L.stool6) stools.push(STOOL6);
   if (L.barExt) stools.push(...EXT_STOOLS);
-  /* THE CORNER AND THE BACK WALL (the owner, 2026-12-22: "I like having a main item in the corner and maybe a couple spots on the
-     back wall"). (WHY.md) */
+  /* THE CORNER AND THE BACK WALL (the owner, 2026-12-22 (WHY.md) */
   const spots = [{ id: 'corner', x: W - 1, name: 'The corner' }];
   if (L.wide) spots.push({ id: 'back1', x: 8.85, name: 'By the jukebox' });
   if (L.wide && L.wide2) spots.push({ id: 'back2', x: 10.9, name: 'Middle of the wall' }, { id: 'back3', x: 12.95, name: 'By the corner' });
   spots.push({ id: 'door', x: W > 8 ? 7.9 : 7.55, y: 0.5, name: 'By the door' });
-  /* in the smallest pub the corner is where the jukebox stands: it moves along under the TV when something takes the corner */
+  /* in the smallest pub the corner is where the jukebox stands (WHY.md) */
   const jukeX = !L.wide && (L.items || []).some(o => o.spot === 'corner') ? 5 : 7;
   const map = {
     spots,
@@ -86,7 +82,7 @@ export function buildMap(layout) {
     counter,
     lane: { x0: 0.85, x1: 2.0, y0: counter.y0, y1: 13.2 },
     room: { x0: 0.85, x1: patio ? W + 4.4 : W - 0.4, y0: 0.8, y1: 13.4 },
-    /* the corners of the walk between the zones, in order: lane, south of the bar, the floor, the patio */
+    /* the corners of the walk between the zones, in order (WHY.md) */
     flap: [[1.45, counter.y0 - 0.65], [3.3, counter.y0 - 0.65], [W + 0.2, 8.0]],
     patioBox: patio ? { x0: W + 0.6, x1: W + 4.4, y0: 3.6, y1: 13.4 } : null,
     door: [5.6, -0.6], doorIn: [5.6, 1.0],
@@ -102,7 +98,7 @@ export function buildMap(layout) {
       mix0:  { x: 1.2, y: 6.95, label: 'Rum and Cola', drink: 'rumcoke', needs: 'mixers' },
       mix1:  { x: 1.2, y: 6.95, label: 'Vodka Soda', drink: 'vodsoda', needs: 'mixers' },
       pass:  { x: 1.2, y: 13.0, label: 'Kitchen', needs: 'kitchen' },
-      /* the cocktail station between the taps and the well, the top shelf and the wine fridge down the lane */
+      /* the cocktail station between the taps and the well (WHY.md) */
       ck0:    { x: 1.2, y: 8.4, label: 'Old Fashioned', drink: 'oldfash', needs: 'cocktails' },
       ck1:    { x: 1.2, y: 8.4, label: 'Martini', drink: 'martini', needs: 'cocktails' },
       sink:  { x: 1.2, y: 6.2, label: 'Water', drink: 'water' },
@@ -138,7 +134,10 @@ export function houseOf(cfg, L) {
   for (const id in cfg.menu.lines) { if (n >= cfg.originals.menu) break; const d = H[id], D = d && cfg.drinks[d]; if (D && D.own && D.line === cfg.menu.lines[id] && !Object.values(out).includes(d)) { out[id] = d; n++; } }
   return out;
 }
-export function layHouse(map, cfg, L) { const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }
+export function layHouse(map, cfg, L) {
+  /* what each line pours to start with, and what opens it, are the rules' own */
+  for (const l in cfg.menu.lines) { const s = map.stations[l]; if (!s) continue; s.needs = cfg.menu.needs[l] || undefined; if (!(L.menu && L.menu[l])) s.drink = cfg.menu.start[l]; }
+  const H = houseOf(cfg, L); for (const id in H) map.stations[id].drink = H[id]; return map; }
 
 /* The seats a layout gives: the stools, then every table's. Needs the item catalog. */
 export function seatsOf(map, layout, items) {
@@ -181,15 +180,14 @@ export function canHang(map, layout, cfg, id, wall, at, skipUid) {
 }
 /* does this piece, in this spot, stand in front of that place on the back wall? */
 export function covers(map, def, spot, at) { const s = def && def.tall && map.spots.find(q => q.id === spot); return !!s && Math.abs(s.x - at) < def.w / 2 + 0.1; }
-/* May this piece stand in this spot? null when it may. What is there already does not matter: the sim makes room. */
+/* May this piece stand in this spot? null when it may. (WHY.md) */
 export function canSpot(map, cfg, id, spot) {
   const def = cfg.items[id], s = map.spots.find(q => q.id === spot);
   if (!def || !def.spot) return 'That doesn\'t go there.';
   if (!s) return 'There\'s no spot there.';
   return (s.id === 'door') === (def.spot === 'door') ? null : 'Not in that spot.';
 }
-/* what is on the wall behind a tall piece, and the free places it can move along to: [[item, wall, at]], or null when the walls
-   are full. The nearest place first, on the same wall if there is one. */
+/* what is on the wall behind a tall piece (WHY.md) */
 export function shuffleWall(map, layout, cfg, def, spot) {
   const out = [], taken = new Set(layout.items.filter(o => o.wall).map(o => o.wall + o.at)), shut = (w, at) => w === 'b' && (covers(map, def, spot, at) || layout.items.some(o => o.spot !== spot && covers(map, cfg.items[o.id], o.spot, at)));
   for (const o of layout.items) {
@@ -208,10 +206,8 @@ export function vibeOf(layout, cfg) {
   return v;
 }
 
-/* ---------------------------------------------------------------- COUNTER SERVICE (the owner, 2026-12-29: "People should have to go up to
-   the food window to order ... (WHY.md) */
-/* WHERE A GUEST STANDS TO ORDER: along the bar, one behind another down the clear length of it first, then the gaps between the
-   stools, and then the food window at the north end. Each with where it is served from (`sx`, `sy`), behind the bar. */
+/* COUNTER SERVICE (the owner, 2026-12-29 (WHY.md) */
+/* WHERE A GUEST STANDS TO ORDER (WHY.md) */
 export function placesOf(map, cfg, built) {
   const V = cfg.service, out = [], c = map.counter, st = map.stools.slice().sort((a, b) => b - a), last = st[st.length - 1];
   for (let y = last - V.gapM; y >= c.y0 + 0.25; y -= V.gapM) out.push(y);
@@ -220,7 +216,7 @@ export function placesOf(map, cfg, built) {
   if (built && built.kitchen) for (let i = 0; i < V.windows; i++) bar.push({ k: 'win', x: map.stoolX + 0.05 + i * 0.62, y: 13.15, sx: map.stations.pass.x, sy: map.stations.pass.y, at: i ? [map.stoolX, 13.15] : [2, 13.7] });
   return bar;
 }
-/* WHERE A GUEST CAN GO WITH THEIR DRINK (`CONFIG.fun`): a spot to stand at each thing the pub has, kept only where there is floor for it. (WHY.md) */
+/* WHERE A GUEST CAN GO WITH THEIR DRINK (`CONFIG.fun`) (WHY.md) */
 export function funSpots(map, layout, cfg, built, seats) {
   const F = cfg.fun.spots, out = [], put = (id, x, y, at, more) => out.push({ id, x, y, at, ...more });
   const boxes = []; for (const o of layout.items) { const d = cfg.items[o.id], c = d && !o.wall ? placeOf(map, d, o) : null; if (c) boxes.push([c.x0, c.y0, c.x0 + c.cw, c.y0 + c.cd]); }
