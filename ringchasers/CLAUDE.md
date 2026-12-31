@@ -375,6 +375,7 @@ node tools/clues.mjs <url>     does anything in the game name a role nobody has 
 node tools/voices.mjs <url>    everybody who talks, 20 seasons from three start years: how much, who, what is never said, and every number checked against the run
 node tools/account.mjs <url> [folder]   the account and the board against a made up server: a guest, signing in, a second phone, two clubs, no network, another account, the board before its SQL and after
 node tools/decades.mjs [runs]  the rule of the board against whole decades by the bots, decades that were tampered with, and the server's answers
+node tools/oldsave.mjs [url]   real saves from before real dollars (old-saves.json.gz): all their money moves, once, and nothing else does. On a phone too, and from an account
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
 node tools/copy-list.mjs       every string a player can read, with file and line
