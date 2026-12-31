@@ -74,7 +74,7 @@ function arena(st, S, full, seed, crowd) {
   /* the crowd gets up, starting where it happened, for as long as O.cheer says. how: 0 a clap, 1 a real one */
   O.wave = (x, how) => CR.wave(x, how ? 1 : 0, Math.max(.8, O.cheer));
   /* what happened, the moment it is on the screen (night.js). side: 0 us, 1 them. big: worth getting up for */
-  O.saw = (n, q) => { if (O.info) CR.see({ s: O.info.s, home: O.info.home, q: O.info.q(), left: O.info.left(), over: O.info.over() }); CR.feel(n, q.side, q.big, q.x); if (n === 'made') BD.scored(q.kit ? { kit: q.kit } : null, q.val, q.side, q.end); };
+  O.saw = (n, q) => { if (O.info) CR.see({ s: O.info.s, home: O.info.home, q: O.info.q(), left: O.info.left(), over: O.info.over(), roar: O.info.roar && O.info.roar() }); CR.feel(n, q.side, q.big, q.x); if (n === 'made') BD.scored(q.kit ? { kit: q.kit } : null, q.val, q.side, q.end); };
   O.dead = false;
   const tick_ = (h, eye) => { O.t += h; O.cheer = Math.max(0, O.cheer - h); O.shake = Math.max(0, O.shake - h * 3.4); CR.step(h); BD.step(h); O.bits.step(h); cam.step(clamp(pj(eye, .5)[0] - st.W / 2, 0, TW - st.W), h); push.step(MOTION.calm ? 0 : O.zoom, h); for (const p of O.conf) { p.y += p.v * h; p.x += Math.sin(O.t * 3 + p.p) * 14 * h; if (p.y > H) p.y = -8; } };
   if (st.W >= TW) cam.set(0);
@@ -101,7 +101,7 @@ function arena(st, S, full, seed, crowd) {
     if (o.over) o.over(g, X);
     st.at(0, 0); for (const p of O.conf) { g.fillStyle = p.c; g.fillRect(st.snap(p.x), st.snap(p.y), Math.sin(O.t * 7 + p.p) > 0 ? 3 : 1, 3); }
     /* the push in: the whole picture, a little nearer, about the ball */
-    const z = push.at(a); if (z > .002) { if (ball) { zx = clamp(bx[0] - X, 0, st.W) / st.W * 100; zy = clamp(bx[1] - 40, 0, H) / H * 100; } st.el.style.transformOrigin = `${zx.toFixed(1)}% ${zy.toFixed(1)}%`; st.el.style.transform = `scale(${(1 + z).toFixed(4)})`; O.zed = 1; } else if (O.zed) { O.zed = 0; st.el.style.transform = ''; }
+    const z = push.at(a); if (z > .002) { const F = o.focus; if (F) { const p = pj(F.rx, F.rd); zx = clamp(p[0] - X, 0, st.W) / st.W * 100; zy = clamp(p[1] - 60 - F.rup, 0, H) / H * 100; } else if (ball) { zx = clamp(bx[0] - X, 0, st.W) / st.W * 100; zy = clamp(bx[1] - 40, 0, H) / H * 100; } st.el.style.transformOrigin = `${zx.toFixed(1)}% ${zy.toFixed(1)}%`; st.el.style.transform = `scale(${(1 + z).toFixed(4)})`; O.zed = 1; } else if (O.zed) { O.zed = 0; st.el.style.transform = ''; }
   };
   O.party = cols => { if (!O.conf.length && !MOTION.calm) for (let i = 0; i < (cols ? 170 : 90); i++) O.conf.push({ x: r() * st.W, y: -r() * H, v: 40 + r() * 50, p: r() * 6, c: (cols || [S.club.c, S.club.t, '#fff6e2', '#ff7a2b'])[i % (cols ? cols.length : 4)] }); };
   return O;
