@@ -37,6 +37,7 @@ function coachSays(S, p, at) {
 }
 /* l: the drills that were in it when you left */
 function schedule(how, l) {
+  if (X.tooMany(UI.S)) return void UI.whoGoes();   // a man is back, and somebody has to go first
   if (l) list = l;
   deep(); U.at('gym'); const S = U.S, n = S.now, N = X.slotsOf(S), six = N > 5; fresh_(); let clicked = '';
   const p = show('sch', `<div class="mid"><div class="scroll"><section class="plan"><h1>Practice ${S.stretch + 1} of ${X.GAMES.length}<small>Combos found ${Object.keys(S.found).length} of ${X.live(S).length}</small></h1><div class="slots ${six ? 'six' : ''}" id="sl"></div><button id="does" aria-label="Team strengths, and what today adds"></button></section><div id="coach"></div><div id="stick"><div class="seg roll" id="ch"></div></div><div id="lib"></div><div id="end"></div></div><button id="slim" aria-label="Back to the plan" tabindex="-1"></button><div id="pop" role="status"></div></div><div class="foot"><button class="k same" data-same ${S.lastP.length ? '' : 'disabled'}>${S.lastP.length ? 'Repeat last' : '<span>Repeat<small>Nothing yet</small></span>'}</button>${T_.go('Start practice', ' ', 'gym')}</div>`, how || 'push');
