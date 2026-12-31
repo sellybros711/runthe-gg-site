@@ -88,8 +88,11 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   says how many more). At least four drills can be seen at 375x667 before a thumb moves, on day one too.
 - **The library is `drills.js`.** A drill needs a source, a mode for the gym floor (`MODE` in `flow.js`) and a picture in the little
   chalk language that `parts.js` draws. Most combos are in every run. `WILD` of the second list are picked by the seed.
-- **The cap is called the wage line.** A page with a wage on it takes the class `w` (this season) or
-  `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the room in its own bar, and the wages are a tap away.
+- **It is payroll, the cap and cap space** (the owner's words). A page with a price on it takes the class `w` (this season) or
+  `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the cap space in its own bar, and the payroll is a tap away.
+- **A big decision has one layout, `decide.js`**: the question, the man, what changes, the choice, the cap space, one main key. Sign, trade, release and keep are built on it. It is `UI.sure` inside, so it is the one question. `DECIDE.open({ at, view, fn, wire })`, and what `view` gives back is written at the top of the file.
+  - The numbers come from `SIM.trial`: the act done to a copy of the club by the real rules. Never work out an after by hand. A wrapper round `SIM.sign`, `swap` or `waive` passes on every argument.
+- **A position nobody can play can always be filled** (`gaps` and `fillers` in `sim.js`). Two made up men, far below a bench, for one year, over the cap too. With twelve men one is released in the same question. They bring nothing in a trade. `node tools/gaps.js` proves it.
 - **Never draw from a canvas that is written to again.** A phone may hold a `drawImage` back, and
   then it shows what the canvas holds later. One picture, one canvas, made once. A piece of a
   picture is drawn with `PPL.blit`, which stays inside it.
@@ -219,7 +222,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **energy** | what is left in one man, out of 100. Worn out: under 50 | legs, gas |
 | **effort** | how hard a drill is | legs |
 | **rookie, kid, veteran** | first season, first four seasons, the old ones | old hand, old head |
-| **wages, wage line, wage room** | what players are paid, the most it should come to, and what is left under it | salary, cap, the line, room (but beside the wage line) |
+| **payroll, cap, cap space** | what players are paid, the most it should come to, and what is left under it | wages, wage line, wage room, salary, room |
 | **deal** | a player's contract: a price a year and a number of years | contract. And never a trade |
 | **trade, trade calls** | swapping men with a club, and the clubs that want to | deal, the phone |
 | **release, leave, fire** | you let a player go now, a player goes when his deal ends, you let staff go | let go, walk, cut |
@@ -256,7 +259,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 - **A first look is one tap, yes is the orange key.** The first draft, the rookie draft, a signing, a hire, a trade and a deal all work so: tap to look, and the key says who and what it costs.
 - **What matters and cannot be taken back is asked once** (`UI.sure` in `ui.js`, the owner's ask). It takes the place of what is in the sheet, never a second sheet. `Go back`, a tap outside or Escape puts back the same page or sheet, choices and all.
   A tap in its first half second does nothing, so a double tap never goes through. The run is saved right after, so a reload does not take it back.
-  - `UI.sure({ ask, rows, yes, fn })`. `ask`: the question, naming the thing ("Release Sikma?"). `rows`: `[label, big words, small words, picture]`, what you get, what you give or pay, what is left after. Every number from the engine. `UI.face(kit, color)` is the picture of a man.
+  - `UI.sure({ ask, rows, yes, fn })` (a trade, a signing and a release go through `DECIDE.open`, which calls it). `ask`: the question, naming the thing ("Release Sikma?"). `rows`: `[label, big words, small words, picture]`, what you get, what you give or pay, what is left after. Every number from the engine. `UI.face(kit, color)` is the picture of a man.
     `yes`: the action itself, never Yes or OK. `fn`: do it, and it closes the sheet itself (`shut()`). `bad: 1`: a good loss (fire, release, leave, delete), so the key is red. `undo`: the last line, if "You cannot undo this." is not enough. `say`: a line under the question.
   - **It has it:** a trade, a release, a hire, a firing, a signing, the deals that end (once, for all of them), the arena, the gym, a second role (the largest price in film there is, and he can never have another), a new name and colors, letting the office pick the rest of the first draft, a new club over a saved one, starting over.
   - **It does not, and should not:** anything cheap, frequent or that can be changed back (starters, drills, ticket price, the arena's name), what a big night is (tip off, the choice before it, a timeout), a draft pick (tap a man, then the key says who and what he costs. Nothing is picked before a tap), an answer to your star
@@ -290,6 +293,7 @@ node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, str
 node tools/play.js             a scripted run by touch, ten seasons into season 11. The last word is the club: 0, 1, 2, or City/Name/Arena to make one
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
 node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
+node tools/gaps.js [runs]      a position with nobody in it: always two men for it, what is said is what happens, and nobody gets better or richer on them
 node tools/best-five.js        the Best five button against every five there is, and nobody left out of position
 node tools/audit.js            bots: how the roster is run and how the gym is run, apart. Titles, Decade Score, drills, combos, who they became and when, and the name switched off
 node tools/awards.js           whole runs by the bots: who wins each award, how often it is yours, how often the GM wins his own, records broken and numbers retired. TIMELINE=1 prints one run's records, WHY=1 why the GM won
