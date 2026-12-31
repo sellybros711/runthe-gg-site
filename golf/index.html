@@ -111,12 +111,12 @@
 <template id="playtest-src">
 <script src="play/shot.js?v=4"></script>
 <script src="play/course.js?v=1"></script>
-<script src="play/sound.js?v=2"></script>
+<script src="play/sound.js?v=3"></script>
 <script src="play/turf.js?v=2"></script>
 <script src="play/kit.js?v=2"></script>
 <script src="play/view.js?v=6"></script>
 <script src="play/golfer.js?v=6"></script>
-<script src="play/round.js?v=12"></script>
+<script src="play/round.js?v=13"></script>
 </template>
 <!-- Google Consent Mode v2 defaults. Advertising storage is denied until the certified CMP (loaded by
      the AdSense tag below) records the user's choice; the CMP then updates these signals automatically,
@@ -17341,7 +17341,7 @@ let _ptWent=false;
 function ptLink(){ if(_ptWent) return; _ptWent=true; if(/[?&]playtest=1\b/.test(location.search||'')){ S.screen='playtest'; S.overlay=null; } }
 /* WHICH BUILD OF THE TEST THIS PAGE IS. It shows in the corner of the round. play/build.json holds the same number and every script's
    version, and is never kept by anything: a page that is behind it drops the kept copy and loads itself again, once. */
-const PT_BUILD='5.0'; let PT_NEWER='';
+const PT_BUILD='5.1'; let PT_NEWER='';
 function ptFresh(tags){ return new Promise(done=>{ const t=setTimeout(done,3000), ok=()=>{ clearTimeout(t); done(); };
   fetch('play/build.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j||!j.build) return ok(); const v=Object.keys(j.files||{}).every(f=>tags.includes(f+'?v='+j.files[f])); if(j.build===PT_BUILD&&v) return ok();
     PT_NEWER=String(j.build); let tried=true; try{ tried=sessionStorage.getItem('rtt_play_got')===PT_NEWER; sessionStorage.setItem('rtt_play_got',PT_NEWER); }catch(e){} if(tried) return ok(); clearTimeout(t);

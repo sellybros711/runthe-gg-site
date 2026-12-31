@@ -3351,8 +3351,8 @@
       "sha": "575ce9f89852c3ef"
     },
     "play/sound.js": {
-      "v": "2",
-      "sha": "d79f6a3f43c16d87"
+      "v": "3",
+      "sha": "057a6c69219c23ac"
     },
     "play/turf.js": {
       "v": "2",
@@ -3371,8 +3371,8 @@
       "sha": "b3ff5f595bbc8c89"
     },
     "play/round.js": {
-      "v": "12",
-      "sha": "ff44afaf133cabcf"
+      "v": "13",
+      "sha": "2693dcac2ac6deb0"
     },
     "/assets/rtg-privacy.js": {
       "v": "2",

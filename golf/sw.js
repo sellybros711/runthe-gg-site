@@ -79,6 +79,18 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // the sounds of a ball (golfsound.js): the version is in the address, so one kept is right for good and is never asked for again.
+  // The copy is taken before the page starts reading the answer. After, there is nothing left to copy.
+  if (/\/sounds\/[^/]+\.mp3$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cached = await caches.match(req); if (cached) return cached;
+      const res = await fetch(req).catch(() => null); if (!res) return Response.error();
+      if (res.status === 200) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {})); }
+      return res;
+    })());
+    return;
+  }
+
   // same-origin static assets: serve cached fast, refresh in the background.
   e.respondWith((async () => {
     const cached = await caches.match(req);

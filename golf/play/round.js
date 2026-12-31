@@ -69,7 +69,7 @@
   const far=v=>v<20?(v*3<1?'inches':yd(v*3)+' ft'):yd(v)+' yds';
 
   // the corner: which build, and which way it was opened when that is not the usual one
-  const BUILD='5.0'; function stamp(){ let q=new URLSearchParams(''), page=BUILD, newer=''; try{ q=new URLSearchParams(location.search); page=PT_BUILD; newer=PT_NEWER; }catch(e){} const t=q.get('timing'), k=q.get('trunk'); return 'playtest '+BUILD+(t==='easy'||t==='hard'?' · timing '+t:'')+(k==='1'||k==='3'?' · trunk '+k:'')+(newer?' · old page, '+newer+' is out. Close the tab and open it again':page!==BUILD?' · mixed with page '+page+'. Close the tab and open it again':''); }
+  const BUILD='5.1'; function stamp(){ let q=new URLSearchParams(''), page=BUILD, newer=''; try{ q=new URLSearchParams(location.search); page=PT_BUILD; newer=PT_NEWER; }catch(e){} const t=q.get('timing'), k=q.get('trunk'); return 'playtest '+BUILD+(t==='easy'||t==='hard'?' · timing '+t:'')+(k==='1'||k==='3'?' · trunk '+k:'')+(newer?' · old page, '+newer+' is out. Close the tab and open it again':page!==BUILD?' · mixed with page '+page+'. Close the tab and open it again':''); }
   function start(opt){ if(R) stop(true); opt=opt||{}; try{ Z.timing(opt.timing||new URLSearchParams(location.search).get('timing')); }catch(e){} styleOnce(); try{ tkStyleOnce(); }catch(e){}
     const root=document.createElement('div'); root.className='tk rp'; root.setAttribute('role','application'); root.setAttribute('aria-label','Pro Tour playable test');
     root.innerHTML=`<canvas class="rp-w"></canvas><canvas class="rp-o"></canvas><div class="rp-vig"></div><div class="rp-hud"></div><div class="rp-dock"></div><div class="rp-pop" aria-live="polite"></div><div class="rp-dip"></div><div class="rp-load"><b>${esc('Mowing the greens')}</b><i><u></u></i></div><div class="rp-build">${esc(stamp())}</div>`;
@@ -84,7 +84,7 @@
     // frames of the swing he will need first, then the holes, a step at a time so the loading bar moves
     warm('full',false); setTimeout(()=>{ if(!R) return; hole(R.hi); },60);
     later(6,warmPutt); }   // his putting stroke, while he is on the tee
-  function stop(){ if(!R) return; const r=R; R=null; RTT_PLAY_SOUND.hush(); cancelAnimationFrame(r.raf); (r.off||[]).forEach(f=>f()); try{ r.V&&r.V.dispose(); }catch(e){} try{ RTT_PLAY_GOLFER.stop(); }catch(e){} r.root.remove(); document.body.classList.remove('rp-on'); }
+  function stop(){ if(!R) return; const r=R; R=null; cancelAnimationFrame(r.raf); (r.off||[]).forEach(f=>f()); try{ r.V&&r.V.dispose(); }catch(e){} try{ RTT_PLAY_GOLFER.stop(); }catch(e){} r.root.remove(); document.body.classList.remove('rp-on'); }
   function exit(){ stop(); try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){} S.overlay=null; S.screen='title'; render(); }
 
   /* the golfer's frames. EL is how far the camera looks down on him, so he is drawn from where it stands. */
@@ -199,7 +199,7 @@
     call(msg,dl); later(dl+.05,()=>dip(()=>{ R.st=R.next; setup(); })); }
   function dropAt(o,path){ const C=R.C; let last=[o.x,o.y]; for(const p of path){ if(C.sW(p[0],p[1])>-2.2) break; last=p; } // back along the line it flew, to dry land
     let wet=null; for(let i=path.length-1;i>=0;i--){ if(C.sW(path[i][0],path[i][1])<-2.4){ wet=path[i]; break; } } const q=wet||last, m=C.mat(q[0],q[1]); if(m==='sand'||m==='trees') return C.open(q[0],q[1]-6); return [q[0],q[1]]; }
-  function holed(){ const C=R.C, n=R.strokes+R.pen, d=n-C.par; R.mode='holed'; RTT_PLAY_SOUND.roll(0); const putt0=R.P.putt; pin2(n===1?'Ace':!putt0?'Jarred it':NAME(d,n),d<0?'gold':d>0?'down':''); try{ sfx(d<0?'holeGood':'hole'); }catch(e){} hum(d<0?[20,40,20,40,40]:16); R.cards[R.hi]={n,par:C.par,putts:R.putts,yds:C.yds}; R.stats.putts+=R.putts;
+  function holed(){ const C=R.C, n=R.strokes+R.pen, d=n-C.par; R.mode='holed'; const putt0=R.P.putt; pin2(n===1?'Ace':!putt0?'Jarred it':NAME(d,n),d<0?'gold':d>0?'down':''); try{ if(d<0) sfx('holeGood'); }catch(e){} hum(d<0?[20,40,20,40,40]:16); R.cards[R.hi]={n,par:C.par,putts:R.putts,yds:C.yds}; R.stats.putts+=R.putts;
     const act=n===1?'raise':actOf(d); const s=actFor(act); RTT_PLAY_GOLFER.rush(s);
     later(1.45,()=>dip(()=>{ R.pop.innerHTML=''; // cut to him, from the hole side
       const a=Math.PI-.10*Math.sign(C.pin[0]-C.gc[0]||1), gx=C.pin[0]-Math.cos(a)*-1.25, gy=C.pin[1]+Math.sin(a)*-1.25; R.cardTop=0; R.act={k:act,s,x:gx,y:gy,a,at:now()+.1}; R.fl=null; R.trace=null; R.snap=1; R.anim=null; if(d<0) confetti(gx,gy,d<=-2||n===1?150:80);
@@ -304,8 +304,7 @@
     if(r.fl&&r.mode==='fly'&&t-r.fl.at>r.fl.wait){ const F=r.fl, sp=60*(r.P.putt?1.15:F.i>F.nf+50&&F.far?1.7:1)*(r.quick?2.4:1)*(r.fast?6:1), was=F.i; F.i=Math.min(F.path.length-1,F.i+dt*sp);
       if(!r.P.putt){ while(F.hitN<F.hits.length&&F.i>=F.nf-1+F.hits[F.hitN][0]){ const h=F.hits[F.hitN], p=F.path[Math.min(F.path.length-1,F.nf-1+h[0])]; landed(p[0],p[1],h[1],F.hitN?.4:1); F.hitN++; } if(F.clip&&was<F.clip&&F.i>=F.clip){ const p=F.path[F.clip-1]; spray(p[0],p[1],p[2],40,r.V.K.puff.concat(['#2f6f4d']),{s:2,up:1.6,r:.16,life:1.2}); snd('tree'); hum(20); call(['Tree','','down'],.9); } }
       else if(F.end.lip&&!F.lipped){ const p=ballAt(F.i); if(Math.hypot(p[0]-r.C.pin[0],p[1]-r.C.pin[1])<.13){ F.lipped=1; snd('lip'); hum(10); } }
-      if(F.i>=F.path.length-1){ if(F.end.lie==='hole'&&!F.sink){ F.sink=t; if(!r.P.putt&&F.hits.length&&F.i<F.nf+30) snd('pin'); snd('cup'); hum(18); } F.done+=dt*(r.fast?8:1); if(F.done>(F.end.lie==='hole'?.42:F.end.lie==='water'?.9:.55)) rest(); } }
-    { const F=r.fl, on=F&&r.mode==='fly'&&F.i>=F.nf&&F.i<F.path.length-1&&(r.P.putt||F.i>F.nf+40); if(on){ const a=ballAt(F.i), b=ballAt(Math.max(0,F.i-1)); RTT_PLAY_SOUND.roll(Math.hypot(a[0]-b[0],a[1]-b[1])*60); } else RTT_PLAY_SOUND.roll(0); }
+      if(F.i>=F.path.length-1){ if(F.end.lie==='hole'&&!F.sink){ F.sink=t; if(!r.P.putt&&F.hits.length&&F.i<F.nf+30) snd('pin'); { const e=ballAt(F.path.length-1), e0=ballAt(Math.max(0,F.path.length-4)); RTT_PLAY_SOUND.play('cup',{v:r.P.putt?Math.hypot(e[0]-e0[0],e[1]-e0[1])*60:9},0); } hum(18); } F.done+=dt*(r.fast?8:1); if(F.done>(F.end.lie==='hole'?.42:F.end.lie==='water'?.9:.55)) rest(); } }
     camera(dt); draw(t,dt); overlay(t);
     // a picture that has got too heavy is made lighter while the screen is dark between two shots (dip), and never in front of him
     if(raw>0&&raw<.25){ r.ms=lerp(r.ms||16,raw*1000,.04); slow=r.ms>Math.max(21.5,(r.base||16.7)*1.45)?slow+dt:Math.max(0,slow-dt*.5); } }

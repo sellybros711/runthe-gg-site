@@ -1,27 +1,29 @@
-/* THE SOUND of the playable round. Real recordings of real clubs on real balls (golf/play/sounds, all public domain, see
-   CREDITS.md there), cut to the hit and layered by family and by how it was struck, so a pure one is heard before a word is
-   read. Nothing here makes a sound until the player has touched the page, and all of it asks the game's own sound switch.
+/* THE SOUND of the playable round. Real recordings of real clubs on real balls (golf/play/sounds, and the putts,
+   the cup and the lip from golf/sounds, all public domain, see CREDITS.md in each), cut to the hit and layered by family and by
+   how it was struck, so a pure one is heard before a word is read. Only the ticks of the swing meter are made here. Nothing here makes a sound until the player has touched the page, and all of it asks the game's own sound switch.
    A strike is booked ahead on the audio clock for the frame the club arrives, not fired when the frame is drawn.
    Publishes RTT_PLAY_SOUND. */
 (function(){
-  const V=2, BASE=(window.RTT_PLAY_BASE||'play/')+'sounds/', NAMES=['driver','driver2','tin','dink','wood','iron','iron2','iron3','wedge','wedge2','chip','sand','putt','cup','dirt','land','land2','splash','whoosh','snow'];
+  const V=3, HOME=window.RTT_PLAY_BASE||'play/', BASE=HOME+'sounds/', NEAR=HOME+'../sounds/', NAMES=['crack','tin','heavy','heavy2','wood','iron','press','nip','knock','dink','ring','thump','sand','pole','dirt','land','land2','splash','whoosh','snow'];
+  // golf/sounds: the putter's own takes, soft to firm, and a real cup
+  const PUTT=[['putt-soft-1','putt-soft-2','putt-soft-3'],['putt-med-1','putt-med-2','putt-med-3'],['putt-firm-1','putt-firm-2','putt-firm-3']], CUP=[['cup-1','cup-2'],['cup-2','cup-3'],['cup-3','cup-4']], LIP=['lip-1','lip-2'], SHARED=[...new Set([PUTT,CUP,LIP].flat(3))], ALL=NAMES.concat(SHARED);
   const buf={}, raw={}; let ac=null, out=null, asked=false, woke=false; const log=[];
   // the file bytes are fetched with the round; they are only decoded once there is a context, which waits for a touch
-  function fetchAll(){ if(asked) return; asked=true; NAMES.forEach(n=>fetch(BASE+n+'.mp3?v='+V).then(r=>r.ok?r.arrayBuffer():null).then(b=>{ raw[n]=b; if(ac) decode(ac,n); }).catch(()=>{})); }
+  function fetchAll(){ if(asked) return; asked=true; ALL.forEach(n=>fetch(NAMES.includes(n)?BASE+n+'.mp3?v='+V:NEAR+n+'.mp3?v=1').then(r=>r.ok?r.arrayBuffer():null).then(b=>{ raw[n]=b; if(ac) decode(ac,n); }).catch(()=>{})); }
   // where the hit starts in a decoded file: an mp3 may carry a little silence in front, and how much depends on the browser
   const start=b=>{ const d=b.getChannelData(0); let m=0; for(let i=0;i<d.length;i++){ const v=Math.abs(d[i]); if(v>m) m=v; } for(let i=0;i<d.length;i++) if(Math.abs(d[i])>m*.10) return Math.max(0,i/b.sampleRate-.001); return 0; };
   function decode(ctx,n){ if(!raw[n]||buf[n]) return; const b=raw[n].slice(0); try{ const p=ctx.decodeAudioData(b,q=>{ buf[n]={b:q,s:n==='whoosh'?0:start(q)}; },()=>{}); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
-  function chain(ctx){ const g=ctx.createGain(), c=ctx.createDynamicsCompressor(); g.gain.value=.9; c.threshold.value=-9; c.knee.value=6; c.ratio.value=5; c.attack.value=.0015; c.release.value=.12; g.connect(c); c.connect(ctx.destination); return g; }
+  // layers add up: a soft ceiling rounds the top off. Not a compressor, which holds everything back 6 ms to look ahead.
+  function chain(ctx){ const g=ctx.createGain(), w=ctx.createWaveShaper(), N=2049, c=new Float32Array(N), K=.55; for(let i=0;i<N;i++){ const x=(i/(N-1)*2-1)*3, a=Math.abs(x); c[i]=Math.sign(x)*(a<K?a:K+(.97-K)*Math.tanh((a-K)/(.97-K))); } g.gain.value=.9/3; w.curve=c; g.connect(w); w.connect(ctx.destination); return g; }
+  // never the same take twice running
+  const was={}; function pick(X,L){ const l=L.filter(n=>n!==was[L[0]]); return was[L[0]]=l[Math.min(l.length-1,X.rnd()*l.length|0)]; }
   // the first touch wakes it
-  function wake(){ try{ if(!sfxOn()) return; const c=_sfxCtx(); if(!c) return; if(c!==ac){ ac=c; out=chain(c); } if(c.state!=='running'&&c.resume){ const q=c.resume(); if(q&&q.catch) q.catch(()=>{}); } NAMES.forEach(n=>decode(c,n)); if(!woke){ woke=true; const s=c.createBufferSource(); s.buffer=c.createBuffer(1,1,22050); s.connect(c.destination); s.start(0); } }catch(e){} }
+  function wake(){ try{ if(!sfxOn()) return; const c=_sfxCtx(); if(!c) return; if(c!==ac){ ac=c; out=chain(c); } if(c.state!=='running'&&c.resume){ const q=c.resume(); if(q&&q.catch) q.catch(()=>{}); } ALL.forEach(n=>decode(c,n)); if(!woke){ woke=true; const s=c.createBufferSource(); s.buffer=c.createBuffer(1,1,22050); s.connect(c.destination); s.start(0); } }catch(e){} }
 
   /* one layer. at: seconds on the clock. o: gain, rate, lp, hp, dur */
-  function layer(X,name,at,o){ const q=buf[name]; if(!q) return; const {ctx,out}=X, s=ctx.createBufferSource(), g=ctx.createGain(); s.buffer=q.b; s.playbackRate.value=(o.rate||1)*(o.live?1:1+(X.rnd()-.5)*.04); let n=s;
+  function layer(X,name,at,o){ const q=buf[name]; if(!q) return; const {ctx,out}=X, s=ctx.createBufferSource(), g=ctx.createGain(); s.buffer=q.b; s.playbackRate.value=(o.rate||1)*(o.live?1:1+(X.rnd()-.5)*.06); let n=s;
     for(const [k,t] of [['hp','highpass'],['lp','lowpass']]) if(o[k]){ const f=ctx.createBiquadFilter(); f.type=t; f.frequency.value=o[k]; f.Q.value=.6; n.connect(f); n=f; } g.gain.value=o.g==null?1:o.g; n.connect(g); g.connect(out); s.start(Math.max(ctx.currentTime,at),q.s); }
-  // a body under a hit: a short falling tone, felt more than heard
-  function body(X,at,f0,f1,d,v){ const {ctx,out}=X, o=ctx.createOscillator(), g=ctx.createGain(), t=Math.max(ctx.currentTime,at); o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+d); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+.003); g.gain.exponentialRampToValueAtTime(.0004,t+d); o.connect(g); g.connect(out); o.start(t); o.stop(t+d+.02); }
-  function noise(X){ const c=X.ctx; if(c.__n) return c.__n; const b=c.createBuffer(1,c.sampleRate*1.2,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return c.__n=b; }
-  function air(X,at,f0,f1,d,v,q){ const {ctx,out}=X, s=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain(), t=Math.max(ctx.currentTime,at); s.buffer=noise(X); f.type='bandpass'; f.Q.value=q||1.1; f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(f1,t+d); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+d*.12); g.gain.exponentialRampToValueAtTime(.0004,t+d); s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t+d+.02); }
+  // the ticks of the swing meter, and nothing else
   function ping(X,at,fs,d,v){ fs.forEach((f,i)=>{ const {ctx,out}=X, o=ctx.createOscillator(), g=ctx.createGain(), t=Math.max(ctx.currentTime,at); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v/(1+i*.6),t+.002); g.gain.exponentialRampToValueAtTime(.0003,t+d/(1+i*.4)); o.connect(g); g.connect(out); o.start(t); o.stop(t+d+.02); }); }
 
   /* THE STRIKE. family: driver wood iron wedge chip sand putt. how: pure good thin fat toe. pw 0 to 1: how much of a swing it was.
@@ -31,34 +33,31 @@
      fat     the ground first, then a dull ball
      toe     hollow and off to one side */
   const HIT={
-    driver:{ pure:[['driver',0,{g:1}],['tin',0,{g:.62,rate:.94}],['driver2',.002,{g:.45}]], good:[['driver2',0,{g:.85}],['tin',0,{g:.26,rate:.9}]], thin:[['dink',0,{g:.95,rate:1.1,hp:700}]], fat:[['land2',-.03,{g:.7,rate:.8}],['driver2',0,{g:.5,lp:1700}]], toe:[['dink',0,{g:.75,rate:.78,lp:3800}],['wood',0,{g:.25,rate:.75,lp:1600}]] },
-    wood:{ pure:[['wood',0,{g:.95}],['driver2',0,{g:.45,rate:.95}],['tin',0,{g:.28,rate:.86}],['dirt',.014,{g:.22,hp:190,lp:1800}]], good:[['wood',0,{g:.8}],['driver2',0,{g:.25}]], thin:[['wood',0,{g:.8,rate:1.2,hp:900}],['dink',0,{g:.35,rate:1.15}]], fat:[['dirt',-.034,{g:.9,rate:.85}],['land2',-.034,{g:.7}],['wood',0,{g:.45,lp:1500}]], toe:[['wood',0,{g:.6,rate:.78,lp:3000}],['dink',0,{g:.28,rate:.75}]] },
-    iron:{ pure:[['iron',0,{g:.92}],['iron2',0,{g:.62}],['iron3',.001,{g:.50}],['dirt',.016,{g:.36,hp:190,lp:2600}]], good:[['iron2',0,{g:.72}],['iron3',0,{g:.46}],['iron',0,{g:.22}],['dirt',.016,{g:.26,hp:190,lp:2200}]], thin:[['iron',0,{g:.95,rate:1.16,hp:1100}],['iron2',0,{g:.6,rate:1.28,hp:800}]], fat:[['dirt',-.038,{g:1,rate:.8}],['land2',-.038,{g:.9,rate:.85}],['iron3',0,{g:.45,lp:1300,rate:.92}]], toe:[['iron2',0,{g:.75,rate:.78,lp:3600}],['iron3',0,{g:.3,rate:.85,lp:1500}]] },
-    wedge:{ pure:[['wedge',0,{g:.85}],['wedge2',0,{g:.55}],['iron',0,{g:.38}],['iron2',0,{g:.30}],['dirt',.013,{g:.50,hp:190,lp:3000}]], good:[['wedge',0,{g:.8}],['wedge2',0,{g:.45}],['dirt',.012,{g:.34,hp:190,lp:2400}]], thin:[['iron',0,{g:.7,rate:1.2,hp:1200}],['wedge',0,{g:.45,rate:1.25,hp:900}]], fat:[['dirt',-.044,{g:1.05,rate:.76}],['land2',-.044,{g:.95,rate:.8}],['wedge2',0,{g:.4,lp:900}]], toe:[['wedge',0,{g:.6,rate:.8,lp:3000}],['iron2',0,{g:.4,rate:.75,lp:3000}]] },
-    chip:{ pure:[['chip',0,{g:.8}],['iron2',0,{g:.22}]], good:[['chip',0,{g:.68}]], thin:[['iron2',0,{g:.55,rate:1.25,hp:900}]], fat:[['dirt',-.036,{g:.6,rate:.9}],['chip',0,{g:.32,lp:1200}]], toe:[['chip',0,{g:.5,rate:.82,lp:2600}]] },
-    sand:{ pure:[['sand',0,{g:1}],['snow',.01,{g:.30,rate:.7}]], good:[['sand',0,{g:.85}],['snow',.01,{g:.35,rate:.65}]], thin:[['iron',0,{g:.75,rate:1.1,hp:900}],['sand',.004,{g:.35}]], fat:[['sand',-.03,{g:.9,rate:.78,lp:3600}],['land2',-.03,{g:.8,rate:.75}]], toe:[['sand',0,{g:.75,rate:.9,lp:4500}]] },
-    putt:{ pure:[['putt',0,{g:.62}]], good:[['putt',0,{g:.52,lp:5200}]], thin:[['putt',0,{g:.45,rate:1.2,hp:900}]], fat:[['putt',0,{g:.42,rate:.8,lp:1800}]], toe:[['putt',0,{g:.42,rate:.84,lp:2600}]] } };
-  const BODY={driver:[190,62,.13,.40],wood:[180,66,.12,.32],iron:[165,72,.10,.26],wedge:[150,64,.11,.24],chip:[170,90,.06,.14],sand:[110,52,.14,.34],putt:[560,360,.045,.16]};
+    driver:{ pure:[['tin',0,{g:1}],['crack',0,{g:.62}],['heavy',0,{g:.42}],['thump',0,{g:.85}],['ring',.001,{g:.20}]], good:[['tin',0,{g:.62,rate:.95}],['crack',0,{g:.30,lp:6500}],['thump',0,{g:.42}]], thin:[['tin',0,{g:.55,rate:1.22,hp:1500}],['dink',0,{g:.75,rate:1.12,hp:1200}]], fat:[['dirt',-.03,{g:.40,rate:.8,lp:1500}],['land2',-.03,{g:.35,rate:.8}],['tin',0,{g:.4,rate:.85,lp:1700}],['thump',0,{g:.4}]], toe:[['dink',0,{g:.55,rate:.74,lp:3400}],['knock',0,{g:.6,rate:.7,lp:2200}]] },
+    wood:{ pure:[['wood',0,{g:.95}],['heavy2',0,{g:.45}],['tin',0,{g:.35,rate:.88}],['thump',0,{g:.65}],['ring',.001,{g:.12,rate:.9}],['dirt',.014,{g:.16,hp:190,lp:1800}]], good:[['wood',0,{g:.66}],['heavy2',0,{g:.22}],['thump',0,{g:.28}]], thin:[['wood',0,{g:.6,rate:1.22,hp:1300}],['dink',0,{g:.55,rate:1.1,hp:1200}]], fat:[['dirt',-.034,{g:.45,rate:.85,lp:1700}],['land2',-.034,{g:.38}],['wood',0,{g:.35,lp:1300}]], toe:[['wood',0,{g:.5,rate:.76,lp:2800}],['knock',0,{g:.45,rate:.75,lp:2400}]] },
+    iron:{ pure:[['iron',0,{g:.85}],['press',0,{g:.72}],['thump',0,{g:.60}],['ring',.001,{g:.13,rate:.86}],['dirt',.016,{g:.30,hp:190,lp:2600}]], good:[['press',0,{g:.60}],['iron',0,{g:.34}],['thump',0,{g:.25}],['dirt',.016,{g:.22,hp:190,lp:2200}]], thin:[['iron',0,{g:.8,rate:1.2,hp:1600}],['dink',0,{g:.5,rate:1.2,hp:1500}]], fat:[['dirt',-.038,{g:.50,rate:.8,lp:1700}],['land2',-.038,{g:.45,rate:.85}],['press',0,{g:.32,lp:1100,rate:.9}]], toe:[['press',0,{g:.5,rate:.78,lp:3000}],['knock',0,{g:.45,rate:.8,lp:2400}]] },
+    wedge:{ pure:[['nip',0,{g:.85}],['iron',0,{g:.55}],['press',0,{g:.45}],['thump',0,{g:.45}],['ring',.001,{g:.10,rate:.8}],['dirt',.013,{g:.44,hp:190,lp:3000}]], good:[['nip',0,{g:.7}],['press',0,{g:.32}],['dirt',.012,{g:.30,hp:190,lp:2400}]], thin:[['iron',0,{g:.7,rate:1.25,hp:1700}],['dink',0,{g:.42,rate:1.25,hp:1500}]], fat:[['dirt',-.044,{g:.53,rate:.76,lp:1600}],['land2',-.044,{g:.47,rate:.8}],['nip',0,{g:.26,lp:900}]], toe:[['nip',0,{g:.5,rate:.78,lp:2600}],['knock',0,{g:.4,rate:.78,lp:2400}]] },
+    chip:{ pure:[['nip',0,{g:.55,lp:9000}],['knock',0,{g:.55}],['iron',0,{g:.16}]], good:[['knock',0,{g:.62}],['nip',0,{g:.22,lp:5000}]], thin:[['iron',0,{g:.45,rate:1.25,hp:1500}]], fat:[['dirt',-.036,{g:.30,rate:.9,lp:1600}],['knock',0,{g:.28,lp:1100}]], toe:[['knock',0,{g:.45,rate:.8,lp:2200}]] },
+    sand:{ pure:[['sand',0,{g:.95}],['thump',0,{g:.55}]], good:[['sand',0,{g:.72}],['thump',0,{g:.28}]], thin:[['iron',0,{g:.75,rate:1.1,hp:1100}],['sand',.004,{g:.22}]], fat:[['sand',-.03,{g:.8,rate:.75,lp:2600}],['land2',-.03,{g:.42,rate:.75}]], toe:[['sand',0,{g:.6,rate:.88,lp:4000}]] },
+    // PUTT is one of the putter's takes, by how long the putt is
+    putt:{ pure:[['PUTT',0,{g:1}]], good:[['PUTT',0,{g:.8,lp:4200}]], thin:[['PUTT',0,{g:.95,rate:1.28,hp:2400}]], fat:[['PUTT',0,{g:.75,rate:.84,lp:900}]], toe:[['PUTT',0,{g:.62,rate:.86,lp:2600}]] } };
   const KIND={
-    strike(X,t,a){ const pw=a.pw==null?1:a.pw, F=HIT[a.fam]||HIT.iron, L=F[a.how]||F.good, lv=.45+.55*pw; L.forEach(q=>layer(X,q[0],t+q[1],Object.assign({},q[2],{g:q[2].g*lv,lp:a.rough?Math.min(q[2].lp||9e3,3800):q[2].lp})));
-      const b=BODY[a.fam], k=a.how==='pure'?1:a.how==='good'?.6:a.how==='fat'?.8:.15; if(b) body(X,t,b[0],b[1],b[2],b[3]*k*lv); if(a.rough) layer(X,'snow',t+.004,{g:.45*lv,rate:.85}); if(a.how==='pure'&&a.fam!=='putt'&&a.fam!=='sand') ping(X,t+.002,a.fam==='driver'?[3120,4660]:[2380,3910],.16,.035*lv);
-      if(a.fam!=='putt') air(X,t+.03,a.how==='thin'?3400:2300,480,.35+.45*pw,(a.how==='pure'?.13:.085)*pw,1.4); },   // and the ball leaving, fizzing as it goes
+    strike(X,t,a){ const pw=a.pw==null?1:a.pw, F=HIT[a.fam]||HIT.iron, L=F[a.how]||F.good, lv=.45+.55*pw; L.forEach(q=>layer(X,q[0]==='PUTT'?pick(X,PUTT[pw<.4?0:pw<.75?1:2]):q[0],t+q[1],Object.assign({},q[2],{g:q[2].g*lv*(.95+X.rnd()*.1),lp:a.rough?Math.min(q[2].lp||9e3,3800):q[2].lp})));
+      if(a.rough) layer(X,'snow',t+.004,{g:.45*lv,rate:.85}); if(a.fam!=='putt'&&a.fam!=='chip') layer(X,'whoosh',t+.03,{g:.05+.05*pw,rate:1.5}); },   // and the club going through
     // the club coming down is under the strike and gone before it: the hit has the moment to itself
-    swish(X,t,a){ layer(X,'whoosh',t-.265,{g:.15*(a.pw||1),rate:1.08,live:1}); air(X,t-.13,700,2300,.11,.03*(a.pw||1),1); },
-    land(X,t,a){ const k=a.k||1; if(a.on==='water'){ layer(X,'splash',t,{g:.95}); body(X,t,120,48,.16,.4); return; } if(a.on==='sand'){ layer(X,'sand',t,{g:.5*k,lp:4200,rate:.92}); return; } if(a.on==='trees'){ layer(X,'snow',t,{g:.5*k,rate:.8}); return; }
-      if(a.on==='rough'){ layer(X,'snow',t,{g:.55*k,rate:.75}); layer(X,'land2',t,{g:.35*k,lp:900}); return; } if(a.on==='green'||a.on==='fringe'){ layer(X,'land2',t,{g:.62*k,rate:1.05}); body(X,t,150,75,.07,.35*k); return; } layer(X,'land',t,{g:.6*k,lp:2600}); body(X,t,130,66,.08,.3*k); },
+    swish(X,t,a){ layer(X,'whoosh',t-.265,{g:.15*(a.pw||1),rate:1.08,live:1}); },
+    land(X,t,a){ const k=a.k||1; if(a.on==='water'){ layer(X,'splash',t,{g:.95}); layer(X,'thump',t,{g:.5,rate:.6}); return; } if(a.on==='sand'){ layer(X,'sand',t,{g:.5*k,lp:4200,rate:.92}); return; } if(a.on==='trees'){ layer(X,'snow',t,{g:.5*k,rate:.8}); return; }
+      if(a.on==='rough'){ layer(X,'snow',t,{g:.55*k,rate:.75}); layer(X,'land2',t,{g:.35*k,lp:900}); return; } if(a.on==='green'||a.on==='fringe'){ layer(X,'land2',t,{g:.75*k,rate:1.05}); return; } layer(X,'land',t,{g:.75*k,lp:2600}); },
     tree(X,t){ layer(X,'snow',t,{g:.8,rate:.7}); layer(X,'wood',t,{g:.35,rate:.55,lp:1400}); layer(X,'snow',t+.10,{g:.4,rate:.9}); },
-    cup(X,t){ layer(X,'cup',t,{g:1}); },
-    pin(X,t){ ping(X,t,[1480,2210,3350],.20,.13); ping(X,t+.045,[1480,2210],.12,.06); },
-    lip(X,t){ ping(X,t,[2100],.05,.06); layer(X,'putt',t,{g:.16,rate:1.5}); },
+    // dying in, it falls and lands. In quick, it hits the far side at once and rattles. v: feet a second
+    cup(X,t,a){ const k=Math.min(1,(a.v||0)/3.2), i=k<.36?0:k<.72?1:2; layer(X,pick(X,CUP[i]),t+.09*(1-k),{g:.95+.45*k,lp:4500+12000*k}); },
+    pin(X,t){ layer(X,'pole',t,{g:.8}); layer(X,'pole',t+.055,{g:.3,rate:1.03}); },
+    lip(X,t){ layer(X,pick(X,LIP),t,{g:.75,rate:1.06}); },
     tick(X,t){ ping(X,t,[1650],.03,.045); }, mark(X,t){ ping(X,t,[980,1960],.07,.07); }, turf(X,t,a){ layer(X,'dirt',t,{g:.17*(a.k||1),lp:1100,rate:1.1}); }, tee(X,t){ ping(X,t,[1240,1980],.06,.05); } };
   const X0=()=>({ctx:ac,out,rnd:Math.random});
   // play a thing, `inS` seconds from now. Early things (a fat one finds the ground first) need the hit booked ahead.
-  function play(kind,a,inS){ a=a||{}; const at=performance.now()/1000+(inS||0); log.push({at,kind,a}); if(log.length>400) log.shift(); try{ if(!sfxOn()||!ac) return; if(ac.state==='suspended') ac.resume(); const lag=Math.min(.03,(ac.outputLatency||ac.baseLatency||0)); KIND[kind](X0(),ac.currentTime+Math.max(0,(inS||0)-lag),a); }catch(e){} }
-  /* the ball on the green: a soft hiss that follows its speed, silent when it stops */
-  let rl=null; function roll(v){ try{ if(!ac||!sfxOn()){ return; } if(!rl){ if(!(v>0)) return; const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); s.buffer=noise(X0()); s.loop=true; f.type='bandpass'; f.frequency.value=420; f.Q.value=.7; g.gain.value=0; s.connect(f); f.connect(g); g.connect(out); s.start(); rl={s,f,g}; } rl.g.gain.setTargetAtTime(Math.min(.055,v*.016),ac.currentTime,.05); rl.f.frequency.setTargetAtTime(300+v*90,ac.currentTime,.08); }catch(e){} }
-  function hush(){ if(rl){ try{ rl.s.stop(); }catch(e){} rl=null; } }
+  function play(kind,a,inS){ a=a||{}; const at=performance.now()/1000+(inS||0); log.push({at,kind,a}); if(log.length>400) log.shift(); try{ if(!sfxOn()||!ac||document.hidden) return; if(ac.state==='suspended') ac.resume(); const lag=Math.min(.03,(ac.outputLatency||ac.baseLatency||0)); KIND[kind](X0(),ac.currentTime+Math.max(0,(inS||0)-lag),a); }catch(e){} }
   /* the same sounds into a file, for a film of the round made off the clock */
-  async function render(events,t0,dur){ const c=new OfflineAudioContext(1,Math.ceil(dur*44100),44100), o=chain(c); for(const n of NAMES) if(!buf[n]&&raw[n]) await new Promise(r=>{ c.decodeAudioData(raw[n].slice(0),q=>{ buf[n]={b:q,s:n==='whoosh'?0:start(q)}; r(); },r); }); let sd=7; const X={ctx:c,out:o,rnd:()=>(sd=(sd*16807)%2147483647)/2147483647}; for(const e of events) if(e.at>=t0-.5&&e.at<t0+dur) KIND[e.kind](X,Math.max(0,e.at-t0),e.a); return c.startRendering(); }
-  window.RTT_PLAY_SOUND={ fetchAll, wake, play, roll, hush, render, log, ready:()=>NAMES.filter(n=>buf[n]).length, NAMES, HIT };
+  async function render(events,t0,dur){ const c=new OfflineAudioContext(1,Math.ceil(dur*44100),44100), o=chain(c); for(const n of ALL) if(!buf[n]&&raw[n]) await new Promise(r=>{ c.decodeAudioData(raw[n].slice(0),q=>{ buf[n]={b:q,s:n==='whoosh'?0:start(q)}; r(); },r); }); let sd=7; const X={ctx:c,out:o,rnd:()=>(sd=(sd*16807)%2147483647)/2147483647}; for(const e of events) if(e.at>=t0-.5&&e.at<t0+dur) KIND[e.kind](X,Math.max(0,e.at-t0),e.a); return c.startRendering(); }
+  window.RTT_PLAY_SOUND={ fetchAll, wake, play, render, log, ready:()=>ALL.filter(n=>buf[n]).length, NAMES, SHARED, HIT };
 })();
