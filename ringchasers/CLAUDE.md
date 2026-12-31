@@ -35,7 +35,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   name (`S.id`, `look()` in `sim.js`): Runners, Bombers, The wall. A name has three steps, Forming, Well known, Feared. The player sees the name, the stripes, the team
   strengths and words. On screen it is the team's **identity** (the side is its second identity), never its "name": a new player reads that as the club's. Before there is one it says "No identity yet", in gray, and what is closest is hollow (`pillYet`). **Never a level, a bar with a number, or points a night, anywhere.** No per stretch targets, no grades.
 - **Eight categories, one set for everything:** Shooting, Inside, Playmaking, Speed, Defense, Rebounds, Stamina, Clutch (`CATS` in `drills.js`, what each means in `MEANS`). A drill belongs to the one it builds
-  the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors and pictures are in `parts.js` (`COL`, `PX`) and nowhere else, and a color never shows without its picture or its name.
+  the most (`cat`, and maybe a `minor`), a skill, a name and a man's best side each belong to one. Their colors are the `col` in `CATS` and nowhere else, their pictures come from the icon sheet, and a color never shows without its picture or its name.
 - **What a step does is a rule on the floor.** The words are in `SYS` (`drills.js`) and are said of us and of a rival, so they never say you, we or they, the rule and its size are `PERK` in `game.js`, and nowhere else. A step changes a trip (a break, a
   kick to the corner, a turnover) and the trip says so (`b.pk`, `T.log`). Never pay a name in points. After a change to one run `node tools/perks.js`, and `SOLVE=1` to size them again.
 - **Every point of a margin has a name.** `nights()` adds up the men, how drilled they are (`drilled`), the building and the bounces. That is `edge`. What a name did is counted in `at.log`: how many,
@@ -51,6 +51,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **Late fouls, timeouts and who is on the floor are rules, not theater.** They live in `game.js`: the bonus, five fouls and he sits, six and he is out, who gets fouled on purpose, when to hold the ball, two for one.
 - **`night.js` makes it look like basketball and changes nothing.** A new set is a script in `RUN` with a place for all five men (`SPOT`). A new shot is an entry in `SHOT` and `GETS`, poses in `rig.js`,
   a clip in `motion.js`, and a way to finish. Then add it to `NIGHT` in `tools/jitter.mjs`. Nobody is ever set down somewhere: he walks, also on and off the bench.
+- **There is one hoop** (`hoop.js`), and every floor uses it. Its sizes follow from the ball (`OPEN`: a rim is 1.9 balls across), and a shot is aimed at the very rim that is drawn. A shot goes up through `Hoop.shoot` with a kind (`swish`, `bank`, `rattle`, `slam`, `short`, `long`, `out`, `glass`),
+  never a `fly` to somewhere near it. The game says made or missed, `way()` in `night.js` only picks the look. The net and the iron are springs that settle, and are still with reduced motion. Run `node tools/hoop.mjs <url>` after a change.
 - **The officials show a call, they never make one** (`refs.js`). `game.js` says what happened, `night.js` tells it, and `C.on` turns it into a signal from the nearest of them. A signal is one still
   shape (`SHOW`, poses `ref...` in `rig.js`). Three of them since 1988 and in 1978, two before (`KITS.crewSize`). Stripes until 1995, grey after, never near either club's shirt (`tools/kits.mjs`).
 - **A dead ball goes through an official's hands**: `inbound()`, `line()`, `jump()` in `night.js`, and `getBall()` for whoever fetches it. After a made basket it does not. After a timeout, and when the page
@@ -83,7 +85,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - A role that needs a man's skill, height or age asks the game's own ratings. Never say more about a real man than that.
 - **Game film is the second thing to spend** (`film.js`). Earned, never bought, never sold, and spent on men only. `FILM.earn(S, reason, amount)` is the only way in and `EARN` is the one table of reasons. Half of what is left goes every summer. Late money cannot buy it: what staff and gym bring tops out (`steady`).
   - **It is always called Game film, or film for short.** The drill family with the key `film` is called Talk it over and its drills never say film, tape or study, or a player would think they cost it. "Work" is what you do with a man and film.
-  - Its picture is `film` in `parts.js` and the larger one in `roles-page.js`: a strip of film with a ball in the frame. It stands on every price and every key that spends film, and the count is in the top bar beside the money.
+  - Its picture is the `film` icon: a strip of film with a ball in the frame. It stands on every price and every key that spends film, and the count is in the top bar beside the money.
   - The range on a key runs from the worst session of the least he could be to the best session of the most he could be, so the truth is always inside it, and it tells nothing the card does not.
 - **The staff grows too** (`retire`, `staff`): a man who retires with a role mastered may come back as an assistant and teach it, in his own look and a suit. An assistant with you long enough may ask for the head coach's chair.
 - **There is always something left to earn** (`HONORS`): they count seasons, not stretches, and `strike()` gives them out once a year.
@@ -161,11 +163,14 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
     It is decided once, in `give()`, when the season is closed. The show only tells it, so a skip, a tap or a reload changes nothing (`S.hall.now.at` is where the night stands).
   - **Executive of the Year can be yours, and is never a gift for a title.** Careless hands about never, sensible rarely, skilled 1 to 3 in ten years. The page says why, or who beat you. After a change to a weight run `node tools/awards.js`.
   - **The commissioner is made up** (`LEADER`, `HALL.boss`): bald, white, glasses, a suit, the same man all run, and older as it goes on. Never a real one's name, words or manner. The hall, the trophies and every line are ours. A line of his has no digit.
-  - **A trophy looks like a real one** (`trophies.js`, the owner's ask): bronze and gold men, cut crystal, a gold ball on a flared cup for the title. Ours in every detail: no league's trophy traced, no logo, no name, no real man's likeness.
-    Each is a sculpture in `FORM`, put into pixels at the size it is shown (`TROPHY.real` for a page), never stretched. The seven are told apart by outline alone at 38 px high. A line that names one says what is on it.
+  - **Trophies and rings are the owner's art** (`trophies.js`): no league's trophy traced, no logo, no name. Cut at the size it is shown (`TROPHY.real`, `TROPHY.ring`), never stretched. A line that names one says what is on it.
+    A title is a ring in the trophy room and on the title night. The ring box (`TROPHY.box`, `view`, `light`) is made and nothing opens it yet.
   - **Other clubs' coaches and executives are made up too.** The coach is the man on their sideline.
   - **What is won is small:** fans, a dearer next deal (`PRIZE` in `sim.js`), a more patient owner, a word from your people.
   - **The hall gets there by itself** (`hall.js`). The page says who sits and who won, and the chairs change in the dark. Never set a man down in the light.
+- **Icons, identities, trophies and rings are never drawn in code.** They come from the owner's art, which does not ship: `tools/art.py <folder>` packs it into five sheets in `assets/` and writes `art-map.js`, and `art.js` cuts each picture
+  for its exact size on the screen. Magenta in the art is the club's color. A picture on a page is `PARTS.ic`, `mark`, `chip` or `way`. A new sheet loads after the first page (`ART.later`), and only the icons are preloaded.
+- **The share picture is our own town** (`tools/share.mjs`, from `home.js`), and the icons are the owner's ring (`tools/icons.py`). A new one gets a new `?v=` in `index.html`, and the manifest for an icon.
 - **A record is a row in `REC`** (`records.js`), counted from games that were played. It is news only when a mark from an earlier season is passed, once a season, in the paper or on the page after the show. What cannot be counted is not in the book.
 - **`records.js` stands in front of `sim.js`** (`door()`): it wraps `verdict`, `closeStretch`, `openPost`, `courtDone`, `nextStretch`, `closeSeason` and `nextSeason`, and `sim.js` does not know it. What it keeps is `S.hall`, and a run without one starts one.
 - **A retired number** takes `STAY` seasons and `BAR` points (`WALL`), and the player says yes, once, before a big night at home. It hangs as a shirt, never a banner, only in your building. Nobody wears it again: `PPL.lookOf` gives a new man the next free one.
@@ -189,7 +194,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 **Pictures have a budget.** An iPhone gives a page about 400 MB of canvas and then draws every new one blank. Anything kept goes on a `PPL.shelf(pixels)`, a page's own canvases are given back when it goes (`PPL.wipe`), and `node -r ./tools/memory.js tools/play.js <url> 41 390x844 - 2022 3` must stay under its limit. Run it after a change to how anything is drawn or kept.
 
  A club of your own: `club-maker.js`. The odds of every trip: `game.js`. Roles, what they do and how they open: `roles.js`. Game film: `film.js`. Every page and sheet for both: `roles-page.js` and `roles.css`. Who goes where on the big night: `night.js`. The officials: `refs.js`. The two who call it: `booth.js`. Motion and drawing: `rig.js`,
-  `motion.js`, `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
+  `motion.js`, `hoop.js` (the rim, the net and how a shot goes in), `plays.js`, `court.js`, `people.js`, `home.js`, `world.js`. Looks data:
   `looks-data.js` is made by `node tools/build-looks.mjs`. Run it and `node tools/check-looks.mjs`
   after `data.js` changes, because ids rely on the order of men in `data.js`.
 
@@ -290,6 +295,7 @@ node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set,
 node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)
 node tools/kits.mjs            what every two clubs of every year wear against each other: far apart, clear of the floor, numbers that read. Prints the closest pair. And every pair of colors a made club can have, against every club of every year, with its panels
+node tools/hoop.mjs <url>      every kind of shot at every hoop: made ones through the middle of the rim and drawn between its back and its front, misses never inside it, the sizes, no jump in the path, and the net still again
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
 node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 drills, one speed, gains the same as before, how often a line comes back, and every line held to the run
 node tools/new-combo.mjs <url> [folder]   a new combo in the gym: the box when it is found and never else, watched, skipped and run again the same, the man it lights, no name too soon, and the report with 1, 2 and 3

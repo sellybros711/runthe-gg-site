@@ -1,8 +1,8 @@
 /* RUN THE RAFTERS: THE DRILL LIBRARY. What there is to practice, what goes with what, and what a team can run.
    Only data and the small questions asked of it. What practice does to a club is in sim.js ("PRACTICE"), what it looks like is in board.js and plays.js. */
 (function (root) {
-/* THE EIGHT CATEGORIES. One set for the whole game: a drill, a skill, a team's shape and a team's name all belong to one. sk: the skill that goes with it. Colors are the page's business */
-const CATS = { shoot: { n: 'Shooting', sk: 'S' }, inside: { n: 'Inside', sk: 'I' }, plays: { n: 'Playmaking', sk: 'P' }, run: { n: 'Speed' }, def: { n: 'Defense', sk: 'D' }, glass: { n: 'Rebounds' }, legs: { n: 'Stamina' }, clutch: { n: 'Clutch' } };
+/* THE EIGHT CATEGORIES. One set for the whole game: a drill, a skill, a team's shape and a team's name all belong to one. sk: the skill that goes with it. col: its color, the owner's palette. This is the only place it is written: PARTS.COL and the panels in club-maker.js read it from here */
+const CATS = { shoot: { col: '#f27a24', n: 'Shooting', sk: 'S' }, inside: { col: '#9258e8', n: 'Inside', sk: 'I' }, plays: { col: '#b9e83d', n: 'Playmaking', sk: 'P' }, run: { col: '#00c1b1', n: 'Speed' }, def: { col: '#3975ee', n: 'Defense', sk: 'D' }, glass: { col: '#ffc83a', n: 'Rebounds' }, legs: { col: '#e53935', n: 'Stamina' }, clutch: { col: '#eb52ac', n: 'Clutch' } };
 /* what each of the eight means, in plain words, for the sheet that names them */
 const MEANS = { shoot: 'Shots from outside.', inside: 'Shots near the basket.', plays: 'Passing, dribbling, and two men working together.', run: 'Getting down the floor first. Fast breaks.', def: 'Stopping the other team.', glass: 'Getting the ball after a miss.', legs: 'A deep bench and rested players.', clutch: 'The last minutes of a close game.' };
 /* WHO A TEAM CAN BE. Eleven ways to play that practice builds, and two rare ones that grow out of two others once a combo has opened them (from: the two).
