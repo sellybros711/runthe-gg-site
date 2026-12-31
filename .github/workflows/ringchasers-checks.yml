@@ -8,7 +8,7 @@ name: Ring Chasers checks
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   world     leagues of 50 seasons with nobody at the desk, held beside the real one
 #   screens   every page and sheet, on two phone sizes
-#   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball
+#   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball. And practice: what is seen is what happened
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
 #   saving    the page stopped at every kind of step, and all of it there again
 #
@@ -130,7 +130,7 @@ jobs:
 
   hoop:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -140,11 +140,12 @@ jobs:
         run: |
           npm install --no-save playwright@1.47.2
           npx playwright install --with-deps chromium
-      - name: The ball, the rim and the net, then the arena and its crowd
+      - name: The ball, the rim and the net, practice as it is seen, then the arena and its crowd
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/gym.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
 
   season:

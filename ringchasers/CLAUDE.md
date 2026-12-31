@@ -78,6 +78,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **Before every drill the team huddles with the coach** (`huddle.js`, the owner's ask). The whistle, everybody in, he says what is next, hands in, and they run to where the drill starts, with no cut. A rest has a short one
   (they sit down) and the last one ends the day. How long is in that file and nowhere else: a drill is `DAY`, a huddle `TALK` by how many slots the day has (3.2 seconds for three, 2.6 for six), so four drills with no combo take about 40 seconds and six about a minute.
   A tap on the floor ends a huddle. It only shows: what practice does is settled before the first whistle.
+- **What you see in practice is what happened** (the owner's ask). `SIM.practice` settles it all before the first whistle: who takes part (`crew`: the ten who play first, up to `CREW`), every shot in the order it is taken (`form`), who is on fire or cold, and the XP (`step.xp`).
+  The floor only shows it: a man on fire makes every shot, a cold one starts with misses, the bar at his feet ends where his skill is. Good and bad days even out, so shots do not speed up growth. Ask `Z.next` before a shot and tell `Z.rep` after it. Run `node tools/gym.mjs <url>` after a change.
 - **A new combo comes up in its box the moment its last drill ends** (the owner's ask), before the huddle, one at a time. `BOARD.comboBox` draws it there and on the report, and nothing else does. One he knew is only called out.
   - **It sets a man on fire** in the next drill that trains a skill (`litDay` in `sim.js`, `q.lit`, one for every drill that finished one). When no such drill is left, he burns in the first one of the day, and nothing on the screen ever says why.
   - **The report leads with how many**, then every new combo at one size and every new drill by name. Only a combo he ran again is a short row. Run `node tools/new-combo.mjs` after a change.
@@ -254,6 +256,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **Shooting, Inside, Playmaking, Speed, Defense, Rebounds, Stamina, Clutch** | the eight, for a drill, a strength and a skill | Plays, Glass, Legs |
 | **season, stretch** | a season has four stretches: one practice, about 20 games and a big night | month, period, spell, year one |
 | **practice, drill, combo** | a practice is one session. Drills go in its slots. Drills that work together are a combo | session, day, click, trick |
+| **XP** | what a man earns in a drill. 100 is one point of a skill | points, progress, experience |
 | **clash** | two drills that cost each other half | fight |
 | **big night** | the game at the end of a stretch that you watch | the big one |
 | **playoffs** | after the season. The last round is The Finals | the spring (a voice may say it as the time of year) |
@@ -332,6 +335,7 @@ node tools/hoop.mjs <url>      every kind of shot at every hoop: made ones throu
 node tools/bodies.mjs <url>    does everybody have a spot of his own: players on players, officials on players, in a passing lane, or in front of the man with the name
 node tools/huddle.mjs <url> [<url of the build before>]   the huddles: how long a day is for 3 to 6 drills, one speed, gains the same as before, how often a line comes back, and every line held to the run
 node tools/new-combo.mjs <url> [folder]   a new combo in the gym: the box when it is found and never else, watched, skipped and run again the same, the man it lights, no name too soon, and the report with 1, 2 and 3
+node tools/gym.mjs <url> [days] [list]   practice as it is seen: every shot, every man on fire and every XP held beside what was settled
 node tools/holds.mjs <url>     a phone four times slower, the first 20 seconds of a night: what a frame costs and who stood stiff (alone on the machine). `4 44 1984 practice` does it for a practice
 node tools/refs-sheet.mjs <url> <out.png>   the officials: each crew, the jump, the handoff, a free throw, every signal, and the coach's wardrobe
 node tools/number.mjs <url>    the number turns, leans and narrows with the shirt in every pose, all eight ways round, and no trim runs into it
