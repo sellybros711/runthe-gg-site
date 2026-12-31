@@ -573,15 +573,15 @@ const kidStarts = S => S.roster.filter(isKid).reduce((a, m) => a + (m.st || 0), 
 /* THE END OF THE SEASON */
 const cut = S => Object.keys(DATA.clubs).length >= 22 ? 16 : 8;
 /* A series is played two games at a time, and you change something between them. S.post is all of it, so a series can be put down and picked up */
-const START_REST = 22, ROUND_REST = 12;
+const START_REST = 22, ROUND_REST = 12, WINS = 4;   // every round is a best of 7, in every year (the owner's call)
 function openPost(S) {
   const CUT = cut(S), T = standings(S), rank = T.findIndex(x => x.me) + 1; S.roster.forEach(m => { if (!m.out) { m.en = Math.min(100, m.en + START_REST); } }); mend(S);
   S.post = { cut: CUT, rank, made: rank <= CUT, T, field: T.slice(0, CUT).map((x, k) => ({ ...x, seed: k + 1 })), rounds: [], now: null, n: 0 }; ready(S); return S.post;
 }
 const hosts = (a, b, k) => (k % 2 === 0) === (a.seed < b.seed), gameMean = (a, b, k) => (a.q - b.q) * .9 + (hosts(a, b, k) ? 1.5 : -1.5), gameMargin = (a, b, k, r) => gameMean(a, b, k) + r.n() * 11;   // the better seed has the first game at home, then turn about. gameMargin: two other clubs, only who won
-function ready(S) { const p = S.post; while (p.field.length > 1) { const L = p.field.length, need = L === p.cut && p.cut === 16 ? 3 : 4, i = p.field.findIndex(x => x.me); if (i >= 0) { const opp = p.field[L - 1 - i]; p.now = { left: L, need, opp, id: knownFor(S, opp.t), g: [], x: 0, y: 0, used: 0, plays: [], plan: 'own' }; return; } settle(S, null); } p.champ = p.field[0]; }
+function ready(S) { const p = S.post; while (p.field.length > 1) { const L = p.field.length, need = WINS, i = p.field.findIndex(x => x.me); if (i >= 0) { const opp = p.field[L - 1 - i]; p.now = { left: L, need, opp, id: knownFor(S, opp.t), g: [], x: 0, y: 0, used: 0, plays: [], plan: 'own' }; return; } settle(S, null); } p.champ = p.field[0]; }
 /* every other series of this round, and mine if it is over */
-function settle(S, me) { const p = S.post, r = rng(S.tag + ':post' + p.field.length + S.W), nx = [], L = p.field.length, need = L === p.cut && p.cut === 16 ? 3 : 4; for (let k = 0; k < L / 2; k++) { const a = p.field[k], b = p.field[L - 1 - k]; if (me && (a.me || b.me)) { nx.push(me.won ? a.me ? a : b : a.me ? b : a); continue; } let x = 0, y = 0; while (x < need && y < need) gameMargin(a, b, x + y, r) > 0 ? x++ : y++; nx.push(x > y ? a : b); } p.field = nx.sort((a, b) => a.seed - b.seed); p.now = null; }
+function settle(S, me) { const p = S.post, r = rng(S.tag + ':post' + p.field.length + S.W), nx = [], L = p.field.length, need = WINS; for (let k = 0; k < L / 2; k++) { const a = p.field[k], b = p.field[L - 1 - k]; if (me && (a.me || b.me)) { nx.push(me.won ? a.me ? a : b : a.me ? b : a); continue; } let x = 0, y = 0; while (x < need && y < need) gameMargin(a, b, x + y, r) > 0 ? x++ : y++; nx.push(x > y ? a : b); } p.field = nx.sort((a, b) => a.seed - b.seed); p.now = null; }
 /* WHAT YOU CHANGE every two games: whether you play your own game or take away theirs, and how hard you ride the starters. What they have just seen works less (SEEN). Riding the starters costs legs you may want next round. Going deep is as good as your bench */
 const RIDE = 3.2, RIDE_EN = 13, DEEP_EN = 9, REST_EN = 4;
 function tweaks(S) { const n = S.post.now, tb = clubMen(S, n.opp.t).sort(byO).slice(5, 8), t = tb.length ? tb.reduce((a, m) => a + m.o, 0) / tb.length : 60; return { ride: { v: RIDE }, even: { v: 0 }, deep: { v: Math.round(clamp((benchQ(S) - t) * .3, -2.5, 2.8) * 10) / 10 } }; }
