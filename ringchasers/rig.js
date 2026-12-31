@@ -310,7 +310,7 @@ function hand(kit, ps, face, what) { const d = dress(kit), st = d.anch[face], id
 
 /* ---------- THE BALL: eight turns of a spin, two seams ---------- */
 const balls = {};
-function ball(z, turn) { z = z || 1; turn = (((turn || 0) % 8) + 8) % 8; const k = z * 8 + turn; if (balls[k]) return balls[k]; const R = 4.2 * z, n = Math.ceil(R * 2 + 2), c = cv(n, n), g = c.getContext('2d'), im = g.createImageData(n, n), r = ramp([238, 118, 40]), a = turn / 8 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+function ball(z, turn) { z = z || 1; turn = (((turn || 0) % 8) + 8) % 8; const k = z + '/' + turn; /* a size and a half is a size of its own: as a sum, one ball's turn was another's size, and it shrank as it spun */ if (balls[k]) return balls[k]; const R = 4.2 * z, n = Math.ceil(R * 2 + 2), c = cv(n, n), g = c.getContext('2d'), im = g.createImageData(n, n), r = ramp([238, 118, 40]), a = turn / 8 * TAU, ca = Math.cos(a), sa = Math.sin(a);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const dx = (x + .5 - n / 2) / R, dy = (y + .5 - n / 2) / R, d = dx * dx + dy * dy, j = (y * n + x) * 4; if (d > 1.32) continue; let q; if (d > 1) q = [58, 26, 20]; else { const dz = Math.sqrt(1 - d), l = dx * LX - dy * LY + dz * LZ; q = r[l > .86 ? 4 : l > .55 ? 3 : l > .15 ? 2 : l > -.2 ? 1 : 0]; const u = dy * ca - dz * sa, w = dy * sa + dz * ca, t = .13 / Math.min(1.6, z); if (Math.abs(u) < t * 1.2 || Math.abs(dx) < t && w > -.2 || Math.abs(Math.abs(dx) - .62 + u * u * .4) < .1) q = mix(q, [70, 24, 14], .72); } im.data[j] = q[0]; im.data[j + 1] = q[1]; im.data[j + 2] = q[2]; im.data[j + 3] = 255; }
   g.putImageData(im, 0, 0); return balls[k] = c; }
 

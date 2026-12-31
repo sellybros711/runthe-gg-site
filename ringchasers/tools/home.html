@@ -1,6 +1,6 @@
 <!doctype html><meta name="robots" content="noindex,nofollow">
 <body style="margin:0;background:#222"><div id=d style="width:390px;height:718px;position:relative;overflow:hidden"></div>
-<script src="../assets/props.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script src="../world.js"></script><script src="../kits.js"></script><script src="../club-maker.js"></script><script src="../home.js"></script><script>
+<script src="../assets/props.js"></script><script src="../people.js"></script><script src="../rig.js"></script><script src="../world.js"></script><script src="../kits.js"></script><script src="../drills.js"></script><script src="../club-maker.js"></script><script src="../home.js"></script><script>
 window.INLINE={}; for(const s of [...SHEETS.flatMap(s=>[s+'.png',s+'_p.png']),'props.png'])INLINE['assets/'+s]='../assets/'+s;
 const q=new URLSearchParams(location.search),u=+q.get('u')||0;PPL.load().then(()=>{const club={name:'Herons',c:'#0f7f86',t:'#ffd35a',mark:'heron'};let t0=performance.now();
 const h=HOME.live(d,()=>({hour:q.get('h')||'morning',up:{arena:u,gym:u,scout:u},banners:u,club,fans:5200+u*4000,men:['PG','SG','SF','PF','C'].map((p,i)=>({p,no:[7,24,33,50,11][i],c:club.c,t:club.t})),coach:PPL.someone(5,{sheet:'short_flatcap'})}));h.step(.01);console.log('bake',performance.now()-t0);t0=performance.now();for(let i=0;i<200;i++)h.step(1/30);console.log('frame',(performance.now()-t0)/200)}).catch(e=>console.log(e.stack))</script>

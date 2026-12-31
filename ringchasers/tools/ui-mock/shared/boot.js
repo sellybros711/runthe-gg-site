@@ -6,7 +6,7 @@
      <i data-drill="spot"></i>                                                      a drill's diagram, as an svg to be styled */
 (function () {
 const HERE = document.currentScript.src.replace(/shared\/boot\.js.*/, ''), GAME = HERE + '../../';
-const FILES = ['looks-data.js', 'looks.js', 'kits.js', 'club-maker.js', 'drills.js', 'assets/props.js', 'people.js', 'rig.js', 'motion.js', 'world.js', 'home.js', 'court.js'];
+const FILES = ['looks-data.js', 'looks.js', 'kits.js', 'club-maker.js', 'drills.js', 'assets/props.js', 'people.js', 'rig.js', 'motion.js', 'world.js', 'home.js', 'hoop.js', 'court.js'];
 const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 const wants = [], M = window.MOCK = { ready: f => wants.push(f) };
 

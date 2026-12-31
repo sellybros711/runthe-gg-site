@@ -26,10 +26,11 @@
 /* the practice report's moments land on the same beat as the rest */
 .rep .win1{animation:pop .42s .33s cubic-bezier(.3,1.4,.5,1) both}.rep .win1+.win1{animation-delay:1.25s}
 /* the trophy room */
-.shlf{height:192px;border-radius:var(--r3);overflow:hidden;box-shadow:var(--edge);display:grid;place-items:center}.shlf canvas{display:block}.trs canvas{flex:none}.cups{display:flex;flex-wrap:wrap;gap:8px 12px}.cups span{text-align:center;font:700 14px/1.2 var(--t)}.cups canvas{display:block;margin:0 auto 2px}.trs span,.bk2 span{flex:1;min-width:0}.bk2 .r{max-width:46%}.trm .rows small{font-size:13.5px;line-height:1.28;margin-top:2px}
+.shlf{height:192px;border-radius:var(--r3);overflow:hidden;box-shadow:var(--edge);display:grid;place-items:center}.shlf canvas{display:block}.trs canvas{flex:none}.cups{display:flex;flex-wrap:wrap;gap:8px 12px}.cups span{text-align:center;font:700 14px/1.2 var(--t)}.cups canvas{display:block;margin:0 auto 3px}.trs span,.bk2 span{flex:1;min-width:0}.bk2 .r{max-width:46%}.trm .rows small{font-size:13.5px;line-height:1.28;margin-top:2px}
 .dh1{margin-top:9px;font:700 14px/1.2 var(--t)}@media(max-height:740px){.shlf{height:148px}.dh1{margin-top:5px;font-size:13px}.ofc .place{margin-top:9px;min-height:54px;padding-top:4px;padding-bottom:9px}.ofc .pf{width:42px;height:42px}}
 /* the cup, in the arms of the man in front the night you win it */
 .jm .cup{position:absolute;left:50%;top:33%;transform:translateX(-50%)}
+.wd .rg{display:flex;align-items:center;justify-content:center;gap:10px}
 /* a number goes up */
 .cer2{display:flex;gap:15px;align-items:center}.cer2 canvas{flex:none}.cer2 h2{font-size:22px}.cer2 small{color:var(--gold);font-size:14px}.cer2 p{margin-top:4px;color:var(--mute)}.cer1>p{margin-top:10px;font:700 15.5px/1.34 var(--t);min-height:62px}.cer1{padding:15px 16px}
 /* the break */

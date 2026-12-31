@@ -52,7 +52,7 @@ FL.expansion = () => {
   /* the eight places, and the eight things they could be good at. m: a man you are looking at */
   const crew = (m, new_) => { const all = m ? [...S.roster, m] : S.roster, a = couldBe(S.roster), b = couldBe(all);
     $('#e8').innerHTML = X.XSPOT.map((s, i) => { const q = all[i], maybe = m && i === S.roster.length; return `<span class="${q ? maybe ? 'may' : 'on' : i === S.roster.length ? 'nx' : ''}${new_ && i === S.roster.length - 1 ? ' pop' : ''}">${q ? bust(kit(q), 'idle', 4, 116) : ''}<b>${s === 'Bench' ? 'Bench' : s}</b></span>`; }).join('');
-    $('#fit').innerHTML = X.CK.map(c => { const v = high(a[c]), w = high(b[c]); return `<i style="--c:${K.COL[c]}"><i class="gl">${K.glyph(c)}</i><i class="tr"><u style="height:${v * 100}%"></u>${m && w > v ? `<s style="height:${Math.max(4, (w - v) * 100)}%"></s>` : ''}</i></i>`; }).join(''); fill(); };
+    $('#fit').innerHTML = X.CK.map(c => { const v = high(a[c]), w = high(b[c]); return `<i style="--c:${K.COL[c]}">${K.mark(c, 18)}<i class="tr"><u style="height:${v * 100}%"></u>${m && w > v ? `<s style="height:${Math.max(4, (w - v) * 100)}%"></s>` : ''}</i></i>`; }).join(''); fill(); };
   crew();
   /* the room is one picture. The three men stand in it, and breathe */
   const mid = $('.mid'), w = mid.clientWidth, h = mid.clientHeight, plates = $('#xs'), sm = h < 420; let foot = h - (sm ? 158 : 176); const z = foot > 284 ? 3 : foot > 246 ? 2.5 : foot > 196 ? 2 : 1.5;
