@@ -39,3 +39,9 @@ test('the Staff page: every job, in words, with the wage the game would pay. A h
   /* a pub on the older rules has none of it */
   delete S.career; assert.equal(C.box('server') + C.jobs('server'), '');
 });
+
+test('somebody\'s own page: every skill in every job says what it is for, and every thing to train has its pictures', async () => {
+  const { FOR, DOING } = await import('../crewpage.js'), { jobOf } = await import('../sim.js');
+  for (const role in CONFIG.hires) for (const k of CONFIG.hires[role].stats) assert.ok(FOR[jobOf(CONFIG, role)][k], role + ' ' + k); for (const k of CONFIG.acts.job.stats) assert.ok(FOR.act[k], k);
+  for (const a in CONFIG.training.acts) assert.equal((DOING[a] || []).length, 2, a);
+});

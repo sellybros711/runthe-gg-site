@@ -1,5 +1,5 @@
 /* Run The Pub (WHY.md) */
-import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=63';
+import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=64';
 
 const Q = Math.PI / 2, IRON = 0x1c1d21, STEEL = 0xaab0b8;
 

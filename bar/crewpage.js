@@ -2,19 +2,11 @@
  * view it very clearly and easily with no confusing language"). A row, or a tap on somebody in the room while the shop is open, opens their own page: who they are,
  * their job and level, their skills, their pay, then what you can do. TRAINING is on that page: pick one thing, pay, watch, and their skills go up.
  *
- * `staff.js` asks for this file and lends it what it has. Every number is the game's own. `training` below is the only place that knows the rules of it. */
-import * as SIM from './sim.js?v=141';
-const { command, statsOf, careerOf, payOf, jobOf } = SIM;
+ * `staff.js` asks for this file and lends it what it has. Every number is the game's own (`trainList`, `trainNot` and `S.tr` in sim.js). */
+import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=142';
 
-/* THE RULES OF TRAINING (api.md): what fits them, why not, and the last one sent. A pub on older rules has the one class there used to be, and `list` is null */
-const training = {
-  on: (S) => S.rules > 8 && !!SIM.trainList,
-  list: (S, C, role) => SIM.trainList(S, C, role),
-  not: (S, C, role, act) => SIM.trainNot(S, C, role, act),
-  last: (S) => S.tr || null,
-};
 /* what a skill is for, in that job */
-const FOR = {
+export const FOR = {
   server: { speed: 'How fast they walk', skill: 'How fast they pour', charm: 'Brings bigger tips' },
   bartender: { speed: 'How fast they walk', skill: 'How fast they pour', charm: 'Brings bigger tips' },
   security: { speed: 'How fast they get to trouble', charm: 'Keeps the room calm' },
@@ -23,7 +15,7 @@ const FOR = {
   act: { talent: 'Guests stay for one more', charm: 'Brings bigger tips' },
 };
 /* how they stand while they train (snap.js `doing`), two pictures that take turns */
-const DOING = { laps: ['carry', 'walk'], tasting: ['pour', 'stand'], lesson: ['stand', 'wave'], flair: ['pour', 'wave'], door: ['stand', 'walk'], stocktake: ['carry', 'stand'], book: ['stand', 'pour'], cooking: ['pour', 'carry'], mic: ['wave', 'stand'], velvet: ['walk', 'wave'] };
+export const DOING = { laps: ['carry', 'walk'], tasting: ['pour', 'stand'], lesson: ['stand', 'wave'], flair: ['pour', 'wave'], door: ['stand', 'walk'], stocktake: ['carry', 'stand'], book: ['stand', 'pour'], cooking: ['pour', 'carry'], mic: ['wave', 'stand'], velvet: ['walk', 'wave'] };
 const WATCH_S = 2.2, POP_S = 0.75;   // seconds they are at it, and between one number and the next
 
 const CSS = String.raw`
@@ -89,8 +81,8 @@ export function createCrewPage(lent) {
   const payFor = (role) => role === 'act' ? money(S().act.wage) + ' for each night they play' : money(payOf(S(), CONFIG, role)) + (role === 'security' && S().rules ? ' for each night on the door' : ' a night');
   const again = () => S().phase === 'open' ? 'tomorrow' : 'in the morning';
   function trainRow(role) {
-    const s = S(), nm = nameOf(role); if (!training.on(s)) return lent.oldClass(role);
-    const no = training.not(s, CONFIG, role), t = training.last(s), up = no === 'done' && t && t.role === role ? Object.keys(t.up).map(k => N[k] + ' +' + t.up[k]).join(', ') + '. ' : '';
+    const s = S(), nm = nameOf(role); if (s.rules < 9) return lent.oldClass(role);
+    const no = trainNot(s, CONFIG, role), t = s.tr, up = no === 'done' && t && t.role === role ? Object.keys(t.up).map(k => N[k] + ' +' + t.up[k]).join(', ') + '. ' : '';
     return row(no === 'done' ? nm + ' has trained' : 'Train', no === 'done' ? up + 'They can go again ' + again() + '.' : 'Pick something to practice. Their skills go up for good.', no === 'done' ? 'Trained' : no ? 'Not yet' : 'Pick', 'data-crew="train"', !!no);
   }
   function person() {
@@ -109,7 +101,7 @@ export function createCrewPage(lent) {
   const gain = (g) => '+' + g[0] + (g[1] > g[0] ? (g[1] - g[0] > 1 ? ' to +' : ' or +') + g[1] : '');
   const WHY = { shut: () => 'Only while the pub is shut.', done: () => 'They\'ve trained. Again ' + again() + '.', job: () => 'Not for this job.', top: () => 'Nothing left to learn here.', cash: (a) => 'You\'re ' + money(Math.max(1, Math.ceil(a.price - cash()))) + ' short.', none: () => '' };
   function trainPage() {
-    const s = S(), nm = nameOf(who), L = training.list(s, CONFIG, who), c = careerOf(s, CONFIG, who), most = L.some(a => a.open && a.gain[2] > a.gain[1]);
+    const s = S(), nm = nameOf(who), L = trainList(s, CONFIG, who), c = careerOf(s, CONFIG, who), most = L.some(a => a.open && a.gain[2] > a.gain[1]);
     return [back('Back to ' + nm, 'one'), '<p class="note">Pick one thing for ' + nm + ' to practice. One a day.' + (most ? ' Now and then it clicks, and they get even better.' : '') + (c && c.need != null ? ' It all counts toward level ' + (c.level + 1) + '.' : '') + '</p>',
       ...L.map(a => { const why = !a.open ? a.need || 'Not open yet.' : a.not ? (WHY[a.not] || WHY.none)(a) : '';
         return row(a.name, a.blurb + '<span class="trUp">' + a.skills.map(k => '<i>' + N[k] + ' ' + gain(a.gain) + '</i>').join('') + '</span>' + (why ? '<span class="why">' + why + '</span>' : ''), a.open ? money(a.price) : 'Locked', 'data-do="' + a.id + '"', !!(a.not || !a.open)).replace('class="item', 'class="item trRow'); })];
@@ -119,7 +111,7 @@ export function createCrewPage(lent) {
   const doing = (role, d) => { const c = S().crew[role]; return portrait(c && c.look != null ? c.look : roleLook(role), { ...uniform(role), doing: d }, '', true); };
   const total = (t) => WATCH_S + 0.4 + Object.keys(t.up).length * POP_S;
   function watchPage() {
-    const t = show.tr, role = t.role, a = training.list(S(), CONFIG, role).find(a => a.id === t.act), D = DOING[t.act] || DOING.laps;
+    const t = show.tr, role = t.role, a = trainList(S(), CONFIG, role).find(a => a.id === t.act), D = DOING[t.act] || DOING.laps;
     return ['<div class="trShow">' + doing(role, D[0]).replace('class="', 'class="a ') + doing(role, D[1]).replace('class="', 'class="b ') + doing(role, 'wave').replace('class="', 'class="c ') + '<p>' + (a ? a.name : nameOf(role)) + (a ? '<small>' + a.blurb + '</small>' : '') + '</p><span class="trBig" role="status">' + (t.big ? 'It clicked!' : 'Nice work!') + '</span></div>',
       '<div class="pSkills">' + Object.keys(t.up).map(k => skill(role, k, t.from[k], t.up[k])).join('') + '</div>', '<p class="trNews" role="status">' + news(t) + '</p>', '<button class="item trDone" data-crew="one"><span><b>Back to ' + nameOf(role) + '</b></span></button>'];
   }
@@ -133,14 +125,14 @@ export function createCrewPage(lent) {
   }
   /* it went through: seen on their page if the shop is still open there */
   function trained(f) {
-    if (!lent.shown()) return false; const tr = training.last(S()); if (!tr || tr.role !== f.role) return false;
+    if (!lent.shown()) return false; const tr = S().tr; if (!tr || tr.role !== f.role) return false;
     who = tr.role; view = 'watch'; show = { tr, at: performance.now() }; topOf(); render(); return true;
   }
   /* ---------------------------------------------------------------- */
   return {
     /* the whole page while somebody's own is open, or null: then it is the list */
     page() {
-      if (who && !here(who)) who = null; if (!who) return null; if (view === 'watch' && (!show || show.tr.role !== who)) view = ''; if (view === 'train' && !training.on(S())) view = '';
+      if (who && !here(who)) who = null; if (!who) return null; if (view === 'watch' && (!show || show.tr.role !== who)) view = ''; if (view === 'train' && S().rules < 9) view = '';
       return view === 'train' ? trainPage() : view === 'watch' ? watchPage() : person();
     },
     rows, trained, FOR, after: () => { if (view === 'watch') play(); },

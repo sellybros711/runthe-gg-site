@@ -6,11 +6,9 @@
  *   a row opens their own page: job, level and a bar, skills with numbers, pay, then what you can do. So does a tap on them in the room, before you open and after you close. Never in a night
  *   a new job: free, with what it does and pays. A hidden one is never named before it is open
  *   training: a list with the price and what goes up, and why not where it cannot be done. One is picked, watched, and the numbers end on what the game says they are
- *   the pages say nothing in the words of a spreadsheet, and on a computer nothing is under 15 px
- * Until the rules of training are in sim.js the page is served one with made-up ones, so the pages can be checked. With the real ones there, the real ones are used. */
+ *   the pages say nothing in the words of a spreadsheet, and on a computer nothing is under 15 px */
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../config.js';
 
@@ -19,21 +17,10 @@ const who = (name, look, wage, speed, skill, charm) => ({ name, look, st: { spee
 const PUB = { v: 3, seed: 15, night: 9, cash: 2600, rep: 4.4, all: 1, built: { tap3: 1, mixers: 1, kitchen: 1 }, feats: [], promo: {}, chap: { n: 2, nights: 2, cheers: 3, season: 0 }, layout: { nextUid: 20, items: [] }, door: [4, 5],
   hires: { server: 1, bartender: 1, cook: 1, security: 1 }, crew: { server: who('Rosa', 4242, 60, 5, 5, 6), bartender: who('Milo', 90210, 80, 5, 6, 4), cook: who('Teddy', 777, 50, 6, 5), security: who('Bridget', 3131, 70, 4, 0, 7) },
   career: { server: { j: 'server', p: { server: 9 } }, bartender: { j: 'bartender', p: { bartender: 26 } }, cook: { j: 'cook', p: { cook: 2 } }, security: { j: 'security', p: { security: 11 } } } };
-/* made up, and in the shapes of the real ones */
-const MADE_UP = String.raw`
-const TR_ = [['laps', 'Tray laps', 'Round the room with a full tray. No spills.', 60, ['speed'], 1], ['tasting', 'Tasting flight', 'Six small glasses. One honest opinion.', 90, ['skill'], 1], ['lesson', 'Charm lesson', 'A regular teaches the art of the wink.', 80, ['charm'], 1], ['velvet', 'Night at the Velvet Hour', 'See how the other half pours.', 9000, ['speed', 'skill', 'charm'], 1], ['cooking', 'Cooking class', 'Burn it here so you don\'t burn it there.', 120, ['skill'], 0, 'Needs a bigger kitchen.'], ['mic', 'Open mic turn', 'Two minutes. One joke. Good luck.', 110, ['charm'], 0, 'Opens in Chapter 3.']];
-export function trainNot(S, cfg, role, act) { if (!(S.phase === 'after' || S.phase === 'open')) return 'shut'; if (!S.hires[role]) return 'none'; if (S.trNo_ && S.trNo_[role]) return 'done'; if (!act) return ''; const a = TR_.find(a => a[0] === act); return !a ? 'job' : !a[5] ? 'locked' : cashNow(S) < a[3] ? 'cash' : ''; }
-export function trainList(S, cfg, role) { const own = cfg.hires[role].stats; return TR_.map(a => ({ id: a[0], name: a[1], blurb: a[2], price: a[3], skills: a[4].filter(k => own.includes(k)), gain: [1, 2, 4], points: 2, open: a[5], ...(a[6] ? { need: a[6] } : {}), not: trainNot(S, cfg, role, a[0]) })).filter(a => a.skills.length); }
-function trainDo_(S, cfg, role, act) { if (trainNot(S, cfg, role, act)) return false; const a = trainList(S, cfg, role).find(a => a.id === act), was = statsOf(S, cfg, role), up = {}, from = {}, to = {}; for (const k of a.skills) { up[k] = act === 'laps' ? 4 : 2; from[k] = was[k]; S.crew[role].st[k] += up[k]; to[k] = statsOf(S, cfg, role)[k]; } (S.trNo_ = S.trNo_ || {})[role] = 1; S.spent += a.price;
-  S.tr = { role, act, up, ...(act === 'laps' ? { big: 1 } : {}), from, to, points: 2, paid: a.price }; fx(S, 'trained', 4, 4, S.crew[role].name, { role, act, up }); return true; }
-`;
-
 export async function crew({ browser, base, ok, notes }, only) {
   for (const [size, vp] of SIZES) {
     if (only && !size.split(' ')[1].startsWith(only)) continue;
     const name = 'the staff tab, ' + size, wide = !vp.hasTouch, context = await browser.newContext(vp), page = await context.newPage(); page.on('pageerror', e => ok(false, name + ': ' + (e.stack || e.message))); await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
-    const src = fs.readFileSync(new URL('../sim.js', import.meta.url), 'utf8'), real = /export (const|function) trainList/.test(src);
-    if (!real) await page.route(/\/bar\/sim\.js/, r => r.fulfill({ contentType: 'text/javascript', body: src.replace("case 'train': {", "case 'train': { if (S.rules > 8) return trainDo_(S, cfg, a, b);") + MADE_UP }));
     await page.addInitScript((bar) => { try { if (!localStorage.getItem('rtbar.v2')) localStorage.setItem('rtbar.v2', JSON.stringify({ bar, queue: [], uid: null, start: { seed: bar.seed, night: bar.night }, kept: true })); } catch (e) {} }, PUB);
     const S = (f, a) => page.evaluate(f, a), until = (f, a, ms = 90000) => page.waitForFunction(f, a, { timeout: ms, polling: 50 }).then(() => true, () => false);
     let n = 0; const shot = async (w) => { n++; await page.waitForTimeout(500); if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, size.split(' ')[1] + '-staff-' + String(n).padStart(2, '0') + '-' + w + '.png') }); };

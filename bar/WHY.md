@@ -5033,7 +5033,7 @@ half way through, and what follows is worked out from the answer. A session nobo
 
 It moved when, not how strong. What a night gave was ideas, three tasters and up to ten perfect pours, three nights running. Pours are now saved up, ten at most, and a drink meets them about twice
 and not three times, so the scores fell by about 1.3 of 40. One more idea a session (6, 2 and 15 for 5, 2 and 14) put them back: a great drink 29 and a good one 25.1 (24 seeds, two kinds of player), where they had been 28.6 and
-25.4. A drink takes about two evenings and not four, so a player who makes them back to back makes 7 in 28 nights and not 5.
+25.4. A drink takes about two evenings and not four, so a player who makes them back to back made 7 in 28 nights and not 5 (11 since the prices came down, see "What a drink costs").
 
 ### Inspired, and the held breath
 
@@ -5041,11 +5041,50 @@ A run of three to five ideas at once, seldom, once a session. The chance goes by
 its nearest one marked. So there is always a moment to hold your breath for, and it does not say how it ends. Never one after the run: that would give it away. With four hands or more there
 can be two in the works, each at three quarters.
 
+### What a drink costs
+
+25, 50, 120, 200 and 260 dollars by chapter. Rules 5 to 8 had 60, 120, 200, 260 and 300 (`was8`). Making drinks is the heart of the game, so somebody who makes them must never fall behind somebody
+who makes none, and they did. Chapter 2 is the one chapter that waits on money: 26 seats and two hires. Every later one waits on its seven nights. A drink took about two evenings by then and not four, so
+an auto-player made four or five of them in chapter 2, 540 dollars of the 5,400 it earned there, and only one can be on the menu in that chapter. The tables came later, and with them every chapter after.
+At the lower prices, 48 seeds of 28 nights, in the order no drinks, random, careful, expert:
+
+| | none | random | careful | expert |
+|---|---|---|---|---|
+| chapter 3, before | 13.9 | 14.2 | 14.4 | 13.8 |
+| chapter 3, now | 13.9 | 13.5 | 13.6 | 13.4 |
+| chapter 5 by night 28, before | 32 | 25 | 20 | 26 |
+| chapter 5 by night 28, now | 32 | 37 | 36 | 39 |
+| profit a night, nights 22 to 28, now | 1162 | 1326 | 1312 | 1316 |
+
+They make 11 to 13 drinks in 28 nights, up from 7 or 8.
+
 ### Careers
 
 A level is a little of every stat and a little on the wage. It was planned as 0.2 and 3%. At 0.15 and 6% a night's profit over nights 22 to 28 is 6% over
 the old game for a pub that makes nothing (1172 for 1102, 24 seeds) and 16% over for one that makes drinks (1273). The old game was measured with no drinks made. What somebody could do when they were hired is not paid for twice: only levels above the ones they came with count. Never more than two points on a stat.
 A pub moved into an account can have no more points than its nights could have given.
+
+### Training
+
+The owner, on the restart: "I want to model staff training after game dev story". One training a person a day, on the clock the test mix has: after close, or before opening. It is `train` role, activity. The
+one-step training of rules 8 (`CONFIG.train`) is gone from rules 9, and whoever had it keeps its lift and its level.
+
+What it gives is whole points on speed, skill and charm, the three there are, kept beside their job (`career[role].t`) and not on the ratings they came with, because those say where a career starts. Three
+points at most on a skill. The luck has dice of its own, one set for each person, activity and day, so loading the page again gives the same. `S.tr` is the last one, for the page to play. It adds
+two points toward the next level of their job.
+
+The price goes up by half for every level and by 180% of the first price for every training they have had. At half the rise a crew that trained every day was at the top of everything by night 21 and earned 19% more.
+A whole crew at the top of all of it earns 24% more. The auto-player trains with money to spare (`--train`): a third of what it has at most, a sixth while it saves for the next chapter.
+Over 48 seeds of 28 nights, profit a night over nights 22 to 28, and chapter 5 by night 28:
+
+| | none | random | careful | expert |
+|---|---|---|---|---|
+| nobody trained | 1162 · 32 | 1326 · 37 | 1312 · 36 | 1316 · 39 |
+| trained | 1231 · 30 | 1406 · 15 | 1435 · 35 | 1441 · 35 |
+
+About 14 trainings each, 9% more by the last week, and the chapters on the same nights. `random` trains whoever it can pay for at once.
+
+Bought with every dollar there was, in chapter 2, training put the tables off by more than a night. That is the choice it is meant to be.
 
 ### Bartender's choice
 
