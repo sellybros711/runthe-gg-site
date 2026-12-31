@@ -91,7 +91,7 @@ export async function choice({ browser, base, ok, notes }, only) {
     ok(await until(() => /got there first/.test(document.getElementById('chPick').innerText)), name + ': it does not say that the crew took it'); await shot('crew-first'); ok(await until(() => !document.querySelector('#chPick.on')), name + ': and it stays up'); ok(await S(() => { const S = window.__bar.state(), p = S.patrons.find(p => p.id === window.__who); return !!p.ch.done || p.state !== 'want' || /'s got it/.test((document.querySelector('.bub.picked') || {}).innerText || ''); }), name + ': who has it is not over their head'); await shot('crew-has-it');
 
     /* ---- careers: the night card */
-    await close(); await see('.crUp'); { const r = await S(() => [...document.querySelectorAll('.crUp')].map(e => e.innerText.replace(/\s+/g, ' '))); ok(r.length === 2 && r.some(t => /Rosa ?Server · level 3/i.test(t)) && r.some(t => /Milo ?Bartender · level 5.*Milo can be a Mixologist now! Switch jobs on the Staff page\./i.test(t)), name + ': who went up: ' + JSON.stringify(r)); } await shot('went-up');
+    await close(); await see('.crUp'); { const r = await S(() => [...document.querySelectorAll('.crUp')].map(e => e.innerText.replace(/\s+/g, ' '))); ok(r.length === 2 && r.some(t => /Rosa ?Server · level 3/i.test(t)) && r.some(t => /Milo ?Bartender · level 5.*Milo can be a Mixologist now! Change their job on the Staff page\./i.test(t)), name + ': who went up: ' + JSON.stringify(r)); } await shot('went-up');
     await context.close();
   }
 }

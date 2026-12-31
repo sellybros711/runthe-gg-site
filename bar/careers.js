@@ -1,6 +1,6 @@
 /* Run The Pub: CREW CAREERS on the Staff page and the night card. What somebody's job is, how far along they are, what else they could be, and a line when they went up.
  * The rules are `careerOf` and the `promote` command in sim.js. This only says it, and every number in it is the game's own. `staff.js` asks for this file and lends it what it has. */
-import { command, careerOf, payOf, jobOf } from './sim.js?v=144';
+import { command, careerOf, payOf, jobOf } from './sim.js?v=145';
 
 /* what the five first jobs do, and what learning one on the side is like: what somebody does on the floor is still the job they were hired for */
 const DOES = { server: 'Takes orders and looks after the tables.', bartender: 'Pours the drinks and looks after the bar.', security: 'Keeps the peace and calls the cabs.', cook: 'Runs the kitchen and the food window.', barback: 'Clears up, and keeps clean glasses coming.' };
@@ -79,7 +79,7 @@ export function createCareers(lent) {
   function went(r) {
     const l = r.careers; if (!l || !l.length) return '';
     return '<h4 class="crH">Moving up</h4>' + l.map(c => { const nm = nameOf(c.role), w = S().crew[c.role], said = UP[own(c.role)];
-      return '<div class="metRow crUp' + (c.opens.length ? ' up' : '') + '"><span class="cPic">' + portrait(w ? w.look : lent.roleLook(c.role), uniform(c.role)) + '</span><span><b>' + nm + '</b><i class="lv">' + J[c.job].name + ' · level ' + c.level + '</i><small>' + said[Math.max(0, Math.min(said.length, c.level - 1) - 1)] + '</small>' + (c.opens.length ? '<em>' + nm + ' can be ' + list(c.opens.map(a)) + ' now! Switch jobs on the Staff page.</em>' : '') + '</span></div>'; }).join('');
+      return '<div class="metRow crUp' + (c.opens.length ? ' up' : '') + '"><span class="cPic">' + portrait(w ? w.look : lent.roleLook(c.role), uniform(c.role)) + '</span><span><b>' + nm + '</b><i class="lv">' + J[c.job].name + ' · level ' + c.level + '</i><small>' + said[Math.max(0, Math.min(said.length, c.level - 1) - 1)] + '</small>' + (c.opens.length ? '<em>' + nm + ' can be ' + list(c.opens.map(a)) + ' now! Change their job on the Staff page.</em>' : '') + '</span></div>'; }).join('');
   }
   return { box, jobs, tap, promoted, went, does, isUp: (role) => { const c = careerOf(S(), CONFIG, role); return !!c && fresh(c).length > 0; }, shut: () => { open = null; } };
 }

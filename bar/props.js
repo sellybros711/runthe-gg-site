@@ -1,6 +1,6 @@
 /* Run The Pub: the prop maker's bench. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { ART } from './art.js?v=57';
+import { ART } from './art.js?v=58';
 
 /* THE WORLD'S SCALE (the owner, 2026-12-08 (WHY.md) */
 export const K = 0.8;

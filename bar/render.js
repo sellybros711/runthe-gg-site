@@ -1,20 +1,20 @@
 /* Run The Pub: the renderer. three.js lives behind this file, room.js and pov.js. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=146';
-import { createPeople, seasonWear } from './people.js?v=68';
-import { createBottleSet, stockOf, poursOf } from './bottles.js?v=40';
-import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=46';
-import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=75';
-import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=144';
+import { W, Zof, K, LOOK, Prop, thinShadow, WOOD, PLAIN, CLOTH, painted, polished, glow, canvasTex, buildRoom, buildDecor, buildPiece, buildMemory, keepAt, seatHeight, drinkSpot, tapTower, glowTex, spill, fuse, placed, isLate, newModels, loadNew, lateHeld } from './room.js?v=147';
+import { createPeople, seasonWear } from './people.js?v=69';
+import { createBottleSet, stockOf, poursOf } from './bottles.js?v=41';
+import { studio, chrome, pintGeometry, shine, goLite, isLite } from './look.js?v=47';
+import { buildMap, layHouse, cellsOf, placeOf, seatsOf } from './map.js?v=76';
+import { ingTarget, traySize, weatherOf, heartsOf, coastersFor } from './sim.js?v=145';
 import { COASTER_COL, coasterKind } from './coasters.js?v=1';
-import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=112';
-import { minuteOf, lightAt } from './dusk.js?v=95';
-import { late } from './late.js?v=13';
-import { createGround } from './relief.js?v=11';
-import { RIM } from './figure.js?v=26';
-import { createHalos } from './halo.js?v=11';
-import { patchSun, createSunlight } from './sunlight.js?v=109';
-import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=130';
+import { buildFront, frontKey, frontGrade, frontHoles } from './front.js?v=113';
+import { minuteOf, lightAt } from './dusk.js?v=96';
+import { late } from './late.js?v=14';
+import { createGround } from './relief.js?v=12';
+import { RIM } from './figure.js?v=27';
+import { createHalos } from './halo.js?v=12';
+import { patchSun, createSunlight } from './sunlight.js?v=110';
+import { buildStreet, seasonOf, setStreetHour, STREET_LIGHT } from './street.js?v=131';
 
 patchSun();   // before the first material is made
 
@@ -261,14 +261,14 @@ export function createRenderer(canvas, { cfg, upgrades }) {
   let pov = null, povComing = null; const told = new Map(), tell = (what, ...a) => { if (pov) return pov[what](...a); const k = what + (what === 'setStation' && a[1] != null ? ' top' : ''); told.delete(k); told.set(k, [what, a]); };
   /* (WHY.md) */
   let prep = null, prepComing = null, bareWant = false, hiddenKey = 0;
-  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=16').then((M) => { prep = M.createReady(renderer); }));
-  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=171'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
+  const loadPrep = () => (prepComing = prepComing || late('./ready.js?v=17').then((M) => { prep = M.createReady(renderer); }));
+  const loadPov = () => pov ? Promise.resolve(true) : (povComing = povComing || Promise.all([late('./pov.js?v=172'), late('./liquid.js?v=1'), loadPrep()]).then(([M, L]) => { const p = M.createPov(cfg, renderer, C, L.createLiquid); prep.add('room', L.roomGlass(prep, P_.glass, DRINK_COL, cfg, scene, camera, () => P_.glass.count && !shown)); if (isLite()) goLite(p.scene); pov = p; for (const [k, a] of told.values()) pov[k](...a); told.clear(); return true; }));
 
   /* THE ENTERTAINMENT is its own file too (acts.js): asked for by the first night with an act on */
   let show = null, showComing = null;
   /* the light round what needs you, and what a tap lands on (touch.js). play.js brings it */
   let touch = null;
-  const loadShow = () => showComing = showComing || late('./acts.js?v=76').then((M) => { show = M.createShow(cfg, world); });
+  const loadShow = () => showComing = showComing || late('./acts.js?v=77').then((M) => { show = M.createShow(cfg, world); });
 
   /* THE WORLD (WHY.md) */
   const world = new THREE.Group(); world.scale.setScalar(K); scene.add(world);
@@ -387,7 +387,7 @@ export function createRenderer(canvas, { cfg, upgrades }) {
     if (t >= 1.7) m.done = true;
   }
   /* WHAT HANGS FOR THE AWARDS (WHY.md) */
-  let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=22').then((M) => { lamp = M.createLantern(world); }));
+  let lamp = null, lampComing = null; const loadLamp = () => (lampComing = lampComing || late('./lantern.js?v=23').then((M) => { lamp = M.createLantern(world); }));
   function sync(L, time, settle, S, say) {
     if (moment && moment.done) endMoment();
     const sh = shellKey(L), sk = sh + JSON.stringify(L.lv || {}) + (moment && ROOM_PIECES.has(moment.id) ? moment.id : '') + (!L.wide && L.items.some(o => o.spot === 'corner') ? 'corner' : '');   // the jukebox moves along for it
