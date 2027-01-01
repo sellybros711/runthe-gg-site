@@ -31,7 +31,7 @@ function value(S, m, how = {}) {
   for (let k = 0; k < last; k++) { const old = Math.max(0, (m.age || 25) + k - OLD), on = k < (m.yrs || 1), g = T(l[k]) * (on ? 1 : HOLD) * Math.pow(LAST, k ? old : 0) * (!k && m.hurt ? HURT : 1), d = on ? fair(l[k]) - pay : 0; v += w[k] * (g + d * MONEY[d < 0 ? 0 : 1]); } return v;
 }
 /* A PICK. CURVE: what an average class is worth at each place, by the sum above (tools/trade.mjs makes it again and holds it) */
-const AHEAD = 4, CURVE = [[170, 3.5], [185, 25]], WAIT = .9, slotValue = k => sum(CURVE.map(([a, b]) => a * Math.exp(-(k - 1) / b))), PLAN = { allin: .6, contend: .75, stuck: 1, rise: 1, rebuild: 1.2, even: 1 };
+const AHEAD = 4, CURVE = [[180, 3.5], [165, 25]], WAIT = .9, slotValue = k => sum(CURVE.map(([a, b]) => a * Math.exp(-(k - 1) / b))), PLAN = { allin: .6, contend: .75, stuck: 1, rise: 1, rebuild: 1.2, even: 1 };
 /* where every club's own next pick falls: [[the chance of each place], ...] by club, from how good the clubs are now and the real lottery. Kept until something changes */
 let odds_ = {}; function odds(S) {
   const x = X(), key = [S.seed, S.tag, S.stretch, S.moves, S.roster.length, x.payroll(S), S.phase].join(); if (odds_.key === key) return odds_.v; const codes = Object.keys(x.DATA.clubs), cut = x.cut(), l = [...codes.map(t => ({ t, q: x.clubQ(S, t) })), { t: 'me', q: x.quality(S.roster.filter(m => !m.out)) }].sort((a, b) => a.q - b.q), n = l.length;

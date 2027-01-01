@@ -220,7 +220,7 @@ function keep(S, V, star) {
   const put = (k, by, d) => V.due.push({ k, by, d }), o = V.owe; V.due = V.due.filter(q => !q.by || X.man(S, q.by));
   if (V.wait && T_(S) > V.wait.t) { const m = X.man(S, V.wait.by), k = V.wait.k; V.wait.t + 1 === T_(S) && m && S.phase !== 'over' && (k === 'legs.good' ? m.en > V.wait.en : m.en <= V.wait.en) && put(k, m.i, { en: Math.round(m.en) }); V.wait = null; }
   if (!o) return; const m = X.man(S, o.by), out = (k, d, g, who) => { V.owe = null; glad(who, g); put(k, who.i, d); }, late = S.n > o.n || S.phase === 'over';
-  if (o.k === 'deal') { if (S.n > o.n) m && !m.out ? out('deal.kept', {}, 0, m) : out('deal.broke', { man: o.man }, -1, star); else if (!m) out('left', { man: o.man }, -1, star); return; }
+  if (o.k === 'deal') { if (S.n > o.n) m && (!m.out || DEV.down(m)) ? out('deal.kept', {}, 0, m) : out('deal.broke', { man: o.man }, -1, star); else if (!m) out('left', { man: o.man }, -1, star); return; }
   if (!m) return S.n > o.n ? void (V.owe = null) : out('left', { man: o.man }, -1, star);
   if (o.k === 'mate') { const q = S.roster.filter(q => !o.had.includes(q.i) && q.o >= o.need && !q.out).sort(X.byO)[0]; if (q && S.n === o.n) return out('mate.kept', { man: name(q), o: q.o }, 1, m); if (late || S.stretch >= X.DEADLINE) out('mate.broke', {}, -1, m); }
   if (o.k === 'kid') { const k = X.man(S, o.kidn); if (!k) { V.owe = null; return; } if (S.n === o.n && (k.st || 0) > o.st0) return out('kid.kept', { kid: name(k) }, 1, m); if (late || S.stretch - o.st >= EFFECT.kidBy) out('kid.broke', { kid: name(k) }, -1, m); }
