@@ -99,12 +99,12 @@ const homeOf = (S, m, codes) => { const t = WO.heir(shown(m, S.year).t, S.year);
 function settleIn(S) { const W = world(S.seed), y = S.year, codes = codesOf(y); if (S.wv) return; S.wv = y; if (S.n === 1 && !Object.keys(S.at).length) return; for (const i in S.lg) { if (!S.lg[i] || (S.gone || {})[i]) continue; const m = W.get(i); if (!(m.r[y] || y > lastOf(m) || DF.early(m, y))) S.at[i] = '-'; else if (!codes.includes(S.at[i])) S.at[i] = codes.includes(shown(m, y).t) ? shown(m, y).t : homeOf(S, m, codes); } sweep(S); }
 /* a man who is gone needs no line in the save once the year he really came is behind us */
 const sweep = S => { const W = world(S.seed); for (const i in S.lg) if (!S.lg[i]) { const m = W.get(i); if (!m || comes_(S, m) <= S.yl) { delete S.lg[i]; delete S.at[i]; } } };
-/* A SAVE FROM BEFORE THE CEILINGS WERE HELD TO HISTORY (no S.up_). Once, on opening: every real man still climbing in the last real season has the higher of the ceiling he has and the one the rule gives him now, from the same seed. Nothing else about him changes.
+/* A SAVE FROM BEFORE THE CEILINGS WERE HELD TO HISTORY (no S.up_). Once, on opening: every real man still climbing in the last real season has the higher of the ceiling he has and the one the rule gives him now, from the same seed, less what injuries in this run took from the one he had. Nothing else about him changes.
    A man past his climbing years has no ceiling to raise. A mark and not a new number for the save: it does not matter what other change gets there first, and a page still open on the old game can read it. A draft night that was put down halfway (mid, in load) is finished as it began, and raised after */
 function raise(S) {
   if (S.up_) return; S.up_ = 1;
   for (const m of world(S.seed).men) { const g = S.lg[m.i], q = (S.roster || []).find(z => z.i === m.i), u = q && ((S.off || {}).up || {})[m.i]; if (!g && !q || !open(m, LAST) || seasonOf(m, S.year) >= PRIME) continue;
-    const y = Math.min(comes_(S, m), S.year), pt = ceil(S.seed, m, y, Math.max(56, shown(m, y).o - DF.short(m, y)));
+    const y = Math.min(comes_(S, m), S.year), o = Math.max(56, shown(m, y).o - DF.short(m, y)), was = ceil(S.seed, m, y, o, LAST, 1), now = ceil(S.seed, m, y, o), pt = now - Math.max(0, was - (q || { pt: g[1] }).pt);
     if (g && !g[7] && pt > g[1]) S.lg[m.i] = [g[0], pt, ...g.slice(2)]; if (q && !q.top && pt > q.pt) { q.pt = pt; q.pp = Math.max(q.pp || 0, pub(q, q.y)); } if (u && !u.top && pt > u.pt) { u.pt = pt; u.pp = Math.max(u.pp, pub({ ...q, o: q.o + u.o, pt }, q.y + 1)); } }
 }
 /* set DATA to this run's year. A man a rival drafted ahead of you stays where he was drafted */
