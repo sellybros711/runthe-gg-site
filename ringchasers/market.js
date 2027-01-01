@@ -52,7 +52,7 @@ function hold(S, men, R, T) {
   for (const q of held) { const b = x.rng(S.tag + ':bid' + q.i), l = R[q.t].slice().sort(byO), w = T[q.t]; S.fa[q.i] = { t: q.t, u: q.u, W: w ? w.W : null, s: w && w.W + w.L ? w.W / (w.W + w.L) : .3, up: l.indexOf(q) < 5 ? 1 : 0, pay: PAY_().pay(S.year, q.o, card(S, q.i).y, .96 + b() * .2), d: 1 + Math.floor(b() * 3) + (q.o >= 82 ? 0 : q.o >= 76 ? b() < .3 ? 1 : 0 : 1) }; if (q.o >= 82) S.fa[q.i].d = Math.min(2, S.fa[q.i].d); } return held;
 }
 /* he signs with the club that wanted him */
-function gone(S, i) { const f = S.fa[i]; delete S.fa[i]; if (S.gone[i] || !S.lg[i]) return; S.at[i] = f.t; S.lg[i] = S.lg[i].slice(); S.lg[i][8] = f.u; if (S.lg[i][0] >= WO().NEWS) WO().tell(S, ['s', S.year, 0, '', f.t, [i], S.lg[i][0]]); return f; }
+function gone(S, i) { const f = S.fa[i]; delete S.fa[i]; if (S.gone[i] || !S.lg[i]) return; S.at[i] = f.t; root.TRADE.came(S, i); S.lg[i] = S.lg[i].slice(); S.lg[i][8] = f.u; if (S.lg[i][0] >= WO().NEWS) WO().tell(S, ['s', S.year, 0, '', f.t, [i], S.lg[i][0]]); return f; }
 /* the market is over: everybody who is left goes to the club that wanted him, and a club that lost a man to you takes somebody else. The last day closes it, and so does your first practice */
 function close(S) { if (!S.fa || S.dry) return; const x = X(); for (const i of Object.keys(S.fa)) gone(S, i); delete S.fa; delete S.fd; for (const t of S.fs || []) { const m = unsigned(S)[0]; if (m) { S.at[m.i] = t; S.lg[m.i] = S.lg[m.i].slice(); S.lg[m.i][8] = S.year; } } delete S.fs; stock(S); x.load(S); S.offers = list(S); }
 

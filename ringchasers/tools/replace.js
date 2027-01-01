@@ -20,7 +20,7 @@ for (const y of YEARS) for (let n = 0; n < N * 4; n++) {
   for (let q = 0; q < 4; q++) { while (X.tooMany(S)) X.waive(S, X.tooMany(S)[0].i); stretch(S); } const subs = S.roster.filter(m => m.for).map(m => m.i); over(S); ok('he is still here next season', !S.roster.some(m => subs.includes(m.i) || m.for), ''); ok('too many next season', S.roster.length <= X.MOST, S.roster.length);
 }
 /* two clubs, one seed, the same moves. One signs the best man it can for everybody who is out, and keeps the best twelve when they are back */
-const W = [[], []], Q = [[], []], V = [[], []], OUT = []; let signed = 0; const worth = S => S.roster.reduce((a, m) => a + (m.fresh === S.year || m.fill ? 0 : X.value(m)), 0);
+const W = [[], []], Q = [[], []], V = [[], []], OUT = []; let signed = 0; const worth = S => S.roster.reduce((a, m) => a + (m.fresh === S.year || m.fill ? 0 : X.value(S, m)), 0);
 for (const y of YEARS) for (let n = 0; n < N * 3; n++) for (const c of [0, 1]) { const S = start('ab' + n, y); for (let yr = 0; yr < 3; yr++) { for (let q = 0; q < 4; q++) {
   for (let L; (L = X.tooMany(S));) { const w = L.slice().sort((a, b) => a.o - b.o)[0]; if (!X.waive(S, w.i)) X.waive(S, L[0].i); } const o = S.offers.filter(o => !S.roster.some(m => m.i === o.i) && X.canSign(S, o, 3)).sort(X.byO)[0]; if (o && o.o > 68) X.sign(S, o, 3);
   if (c) for (const h of X.outs(S)) { const L = X.standIns(S, h), m = [...L.real, ...L.fill].sort(X.byO)[0]; if (m && X.sign(S, m, 1, null, h.i)) signed++; } if (!c) OUT.push(X.outs(S).length); S.five = X.bestFive(S); Q[c].push(X.myQ(S)); V[c].push(worth(S)); stretch(S); } W[c].push(S.W); over(S); } }
