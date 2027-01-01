@@ -8,11 +8,153 @@ html,body{height:100dvh}
 /* the date gives way first: its year goes under its month when the bar is full */
 #top .day{flex:0 1 auto;min-width:min-content;line-height:1.12;text-align:right;white-space:normal}
 @media(max-width:379px){
-  #top{gap:7px;padding-left:68px;padding-right:11px}
+  #top{gap:7px;padding-left:68px;padding-right:11px}.inf::after{left:-26px}
   .hues{gap:5px;margin-left:-3px;margin-right:-3px}
-  .lks{gap:14px 4px;margin-left:-3px;margin-right:-3px}.lk::after{inset:-7px -2px}
+  .lks{gap:14px 4px;margin-left:-8px;margin-right:-8px}.lk::after{inset:-7px -2px}
   .slot{letter-spacing:-.35px}.sch .foot{gap:8px}.sch .go{font-size:20px;gap:8px;white-space:nowrap;padding-left:8px;padding-right:8px}
   .vs2 .side:last-child{align-items:center}.vs2 .side:last-child .pl{align-self:flex-end;margin-right:-7px}
 }
 /* a man who may stop soon has a line more over his card */
 @media(max-height:740px){.man .hd:has(.end){padding-top:5px}.man .hd:has(.end) p{margin-top:2px;line-height:1.15}.man .hd .end{margin-top:1px;line-height:1.2;padding-top:0;padding-bottom:0}}
+
+/* ---------- A BIG SCREEN: data-w=desk. Three parts. A rail on the left with the club and the five rooms, the scene or the list in the middle, and a column on the right (--side) with what the
+   phone shows under the scene and the orange key at its foot. A page keeps its own markup: it is only laid out anew here.
+   The rail is gone where a page takes the whole screen (#app.full) and where there is no club yet ---------- */
+[data-w=desk]{--rail:200px;--side:324px;--out:22px}
+@media(max-width:1099px){[data-w=desk]{--rail:172px;--side:320px;--out:16px}}
+@media(min-width:1600px){[data-w=desk]{--rail:232px;--side:380px;--out:32px}}
+[data-w=desk] #app,[data-w=tab] #app{max-width:none}
+[data-w=desk] #app{background:var(--mat)}[data-w=desk] #app:not(.full):has(>#top:not(:empty)){padding-left:var(--rail)}
+/* the club */
+[data-w=desk] #top{position:absolute;left:0;top:0;bottom:0;width:var(--rail);height:auto;flex-direction:column;align-items:flex-start;gap:0;padding:calc(18px + var(--st)) 18px 0;background:linear-gradient(90deg,#0000 calc(100% - 8px),var(--trim) 0 calc(100% - 5.5px),var(--club) 0 calc(100% - 2.5px),var(--trim) 0),var(--mat)}
+[data-w=desk] #top .crest{position:relative;left:auto;top:auto;width:96px;height:96px;margin:0 0 8px -4px}[data-w=desk] #top .crest canvas{width:96px!important;height:96px!important}
+[data-w=desk] #top::before{content:attr(data-club);order:0;max-width:100%;font:700 17px/1.1 var(--h);white-space:normal;margin-bottom:4px}[data-w=desk] #top .crest{order:-1}
+[data-w=desk] #top #rec{font-size:25px;min-height:44px}[data-w=desk] #top .cash{flex:none;font-size:18px;min-height:46px;margin:0;padding:0}[data-w=desk] #top .film{margin:6px 0 0 -4px;height:36px}
+[data-w=desk] #top .day{position:absolute;right:22px;top:calc(18px + var(--st));margin:0;text-align:right}
+/* the rooms */
+[data-w=desk] #tabs{position:absolute;left:0;top:calc(290px + var(--st));width:calc(var(--rail) - 8px);height:auto;flex-direction:column;gap:3px;padding:0 10px;background:none;z-index:9}
+[data-w=desk] #tabs button{flex:none;flex-direction:row;gap:12px;height:50px;padding:0 12px;font-size:16px;text-align:left}[data-w=desk] #tabs .badge{right:12px;top:13px}[data-w=desk] [data-nav=lock] #tabs{background:none}
+@media(max-height:700px){[data-w=desk] #top{padding-top:10px}[data-w=desk] #top .crest{width:64px;height:64px;margin-bottom:4px}[data-w=desk] #top .crest canvas{width:64px!important;height:64px!important}[data-w=desk] #top .day{top:14px}[data-w=desk] #tabs{top:236px}}
+/* a page: the middle, and the column */
+[data-w=desk] .page{padding-right:var(--side)}
+[data-w=desk] .wside{position:absolute;z-index:0;right:0;top:0;bottom:0;width:var(--side);background:var(--mat);box-shadow:-2px 0 var(--ink);overflow:hidden;animation:none!important}
+[data-w=desk] .page>.foot{position:absolute;right:0;bottom:0;width:var(--side);padding:12px 12px 16px;background:none;box-shadow:none}
+[data-w=desk] #cap{margin-right:var(--side)}
+[data-w=desk] .page>.scroll,[data-w=desk] .page>.sg,[data-w=desk] .page>.bar{padding-left:max(var(--out),calc(50% - var(--side)/2 - 430px));padding-right:max(var(--out),calc(50% - var(--side)/2 - 430px))}
+[data-w=desk] .page>.scroll{padding-bottom:36px}
+/* home: the town is the page, and what he says stands beside it */
+[data-w=desk] .home .mid{overflow:visible}[data-w=desk] .home .low{left:calc(100% + 12px);right:calc(12px - var(--side));bottom:98px}[data-w=desk] .me:not(.r){left:20px;top:20px}
+/* practice: every drill in the middle, the plan beside it */
+[data-w=desk] .sch{padding-right:0}[data-w=desk] .sch .scroll{display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:auto auto auto 1fr;background:none}
+[data-w=desk] .sch .plan{grid-column:2;grid-row:1;position:sticky;top:var(--under);z-index:7;margin:var(--under) 12px 0;border-radius:10px;padding:12px 12px 13px;box-shadow:var(--edge),0 4px 0 2px #a9713d}
+[data-w=desk] .sch #coach{grid-column:2;grid-row:2;position:sticky;margin:16px 12px 0;white-space:normal;height:auto;min-height:44px}
+[data-w=desk] .sch #stick{grid-column:1;grid-row:1;align-self:start;top:0;margin:0;padding:12px var(--out) 6px;background:var(--deep)}[data-w=desk] .sch #lib{grid-column:1;grid-row:1/5;margin-top:66px;padding:0 calc(var(--out) - 12px)}[data-w=desk] .sch #end,[data-w=desk] .sch #slim,[data-w=desk] .sch #pop{display:none}
+[data-w=desk] .sch .mid{background:linear-gradient(90deg,var(--deep) calc(100% - var(--side)),#0000 0)}[data-w=desk] .sch .fam .two2{grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}[data-w=desk] .sch .foot{z-index:8}
+/* the gym and the night take the whole screen, and the column is what you watch them by */
+[data-w=desk] .prc .hud{position:absolute;right:0;top:0;width:var(--side);grid-template-columns:1fr 1fr;gap:10px 16px;padding:18px 16px;background:none;box-shadow:none}
+[data-w=desk] .crt .st{order:0}[data-w=desk] .crt .ocp{position:absolute;right:0;top:0;width:var(--side);padding-top:8px;box-shadow:none;background:none}
+[data-w=desk] .crt .pcall{left:auto;right:0;top:0;width:var(--side)}
+/* a draft: the stage in the middle, who went where beside it */
+[data-w=desk] .wn.dr .st{flex:1;height:auto}[data-w=desk] .wn.dr:not(.mine)>.scroll{position:absolute;right:0;top:0;bottom:92px;width:var(--side);padding:12px;margin-top:var(--under)}
+
+/* a sheet is a dialog in the middle of the screen */
+:is([data-w=desk],[data-w=tab]) #sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(480px,92%);max-height:min(86%,860px);border-radius:var(--r4);box-shadow:var(--edge),0 24px 60px rgba(0,0,0,.5);transform:translate(-50%,calc(-50% + 18px));opacity:0;transition:transform .2s var(--in),opacity .16s,visibility 0s .2s}
+:is([data-w=desk],[data-w=tab]) #sheet.on{transform:translate(-50%,-50%);opacity:1;transition:transform .2s var(--in),opacity .16s,visibility 0s}
+:is([data-w=desk],[data-w=tab]) #sheet .grab{display:none}:is([data-w=desk],[data-w=tab]) #sheet.tall{height:auto;min-height:min(50%,420px)}:is([data-w=desk],[data-w=tab]) #sheet.bxs{width:min(560px,92%)}
+:is([data-w=desk],[data-w=tab]) #sheet.man{max-height:min(calc(100% - 150px),800px);top:calc(50% + 50px)}
+
+/* THE SAVED SPOTS. A box of one of the usual sizes, with a name, empty. The layout has its room already, so a picture in it later moves nothing. Never on a page that is being played (#app.full) */
+.saved{display:none}[data-w=desk] .saved-side{display:block;width:300px;height:250px;margin:12px auto 0}[data-spots] .saved{outline:1px dashed rgba(255,255,255,.55);outline-offset:-1px}
+/* --ad: how tall the one in the column is. --under: where the column's own things may begin */
+[data-w=desk]{--ad:250px;--under:calc(var(--ad) + 24px)}@media(min-height:1060px){[data-w=desk]{--ad:600px}}[data-w=desk] .saved-side{height:var(--ad)}[data-w=desk] .full,[data-w=desk] .title,[data-w=desk] .eras,[data-w=desk] .mkp{--under:0px}.title .saved,.eras .saved,.mkp .saved{display:none!important}
+/* under the rooms on the rail, where the window is tall enough. Under everything on a tablet held upright */
+@media(min-height:1190px){[data-w=desk] #app:not(.full):has(>#top:not(:empty)) .saved-rail{display:block;position:absolute;z-index:9;left:calc((var(--rail) - 8px)/2 - 80px);top:576px;width:160px;height:600px}}
+@media(min-height:960px){[data-w=tab] #app:not(.full):is([data-nav=on],[data-nav=lock]) .saved-base{display:block;flex:none;order:9;width:728px;height:90px;margin:8px auto calc(8px + var(--sb))}}
+.full .saved{display:none!important}
+.wmark{position:absolute;left:50%;top:137px;transform:translate(-50%,-50%);opacity:.1;filter:grayscale(1) brightness(1.6);pointer-events:none}.wmark canvas{display:block}
+
+/* your five in the column */
+.side5{position:relative;margin:22px 18px 0}.side5 h3{margin-bottom:6px}.side5>div{display:grid;grid-template-columns:30px minmax(0,1fr) 30px 58px;gap:8px;align-items:center;min-height:36px;border-top:1px solid var(--hair);font:700 15px/1.1 var(--t)}.side5 u{text-decoration:none;color:var(--mut);font-size:13.5px}.side5 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side5 b{font-weight:800;text-align:right}.side5 .leg{width:100%;height:9px}
+[data-w=desk] .sch .plan h1{flex-direction:column;gap:3px;align-items:flex-start}[data-w=desk] .sch .slots{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);gap:9px 8px;margin:10px 0 12px}
+[data-w=desk] .sch .go{font-size:21px;white-space:nowrap;gap:8px}
+/* the stat sheet beside the game: both sides where there is room, yours where there is not */
+.live2{position:absolute;left:10px;right:10px;top:132px;bottom:78px;overflow-y:auto;scrollbar-width:none;color:var(--cream)}.live2::-webkit-scrollbar{display:none}.bx2+.bx2{margin-top:16px}.live2 .bxr{grid-template-columns:minmax(0,1fr) repeat(7,27px);padding:4px;min-height:27px}.live2 .bxr small{display:none}.live2 .bxh{position:static;background:none;color:var(--mute)}.live2 .bxr.top{background:var(--mat2);box-shadow:inset 3px 0 var(--gold)}.live2 .bxp{display:none}
+@media(max-height:899px){.live2 .bx2+.bx2{display:none}}
+[data-w=desk] .full{--side:384px}@media(max-width:1099px){[data-w=desk] .full{--side:348px}}@media(min-width:1600px){[data-w=desk] .full{--side:460px}.live2 .bxr{font-size:15px;min-height:31px;grid-template-columns:minmax(0,1fr) repeat(7,34px)}}
+[data-w=desk] .live2 .bxh i{letter-spacing:-.4px}
+/* a big night before it starts: the two men have the floor, and the question stands beside them */
+[data-w=desk] .eve .mid{overflow:visible}[data-w=desk] .eve .ask:not(.k){left:calc(100% + 12px);right:calc(12px - var(--side));bottom:104px}[data-w=desk] .eve .vs2{left:28px;right:28px}[data-w=desk] .eve .dim::after{background:linear-gradient(#14161f66 0,#14161f00 34%)}
+[data-w=desk] .go{white-space:nowrap}[data-w=desk] .page>.foot .k:not(.go){width:88px}[data-w=desk] .page>.foot .go{font-size:20px;gap:9px;padding-left:8px;padding-right:8px}
+/* a word on the page is over the middle of it, not over the whole window */
+:is([data-w=desk],[data-w=tab]) .toast{left:calc(50% - 215px);right:auto;width:430px;top:20px}[data-w=desk] #app:not(.full) .toast{left:calc(50% + var(--rail)/2 - var(--side)/2 - 215px)}
+
+/* the roster: the floor is the page, and the bench is a table beside it, a row a group */
+[data-w=desk] .ros .mid{overflow:visible}[data-w=desk] .ros .floor{bottom:0}[data-w=desk] .ros .bench{left:100%;right:calc(-1*var(--side));bottom:96px;height:auto;max-height:calc(100% - var(--under) - 96px);background:none;box-shadow:none;padding:0 12px;overflow:visible}
+[data-w=desk] .bench .rail:not(.all){grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-template-columns:70px repeat(2,minmax(0,1fr));align-items:center;gap:10px 8px}[data-w=desk] .bench .rail.all{max-height:calc(100dvh - var(--under) - 110px);padding-top:8px}
+[data-w=desk] .ros .five:not(.two),[data-w=desk] .ros .mup{left:20px;right:auto;width:min(460px,calc(100% - 40px))}[data-w=desk] .ros .five.two{left:20px;right:auto;width:250px}[data-w=desk] .ros .gapk{left:280px;right:auto;width:210px}
+
+/* the way in: the town is the page, and who you take stands beside it */
+[data-w=desk] .title{--side:440px}[data-w=desk] .title .choose{left:auto;width:var(--side);top:0;display:flex;flex-direction:column;justify-content:center;padding:24px 24px 110px;background:none}[data-w=desk] .title .st{right:var(--side)}[data-w=desk] .title .foot{position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px 24px 24px;background:none;box-shadow:none}
+[data-w=desk] .title .lg2{right:var(--side);padding-top:28px}[data-w=desk] .title .lg2 img{width:min(560px,80%)}
+[data-w=desk] .eras>.foot{width:var(--side)}
+
+/* ---------- A TABLET HELD UPRIGHT: data-w=tab. The order of a phone, with the rooms under the thumbs. The scene has the whole width, what is read has a column in the middle ---------- */
+[data-w=tab]{--nav:70px;--hud:60px;--col:max(24px,calc(50% - 330px))}[data-w=tab] #top{gap:26px;padding-right:24px;font-size:18px}
+[data-w=tab] #tabs{justify-content:center;gap:10px}[data-w=tab] #tabs button{max-width:124px;height:60px;font-size:14px}[data-w=tab] #tabs .badge{right:26px}
+[data-w=tab] .page>.scroll,[data-w=tab] .page>.sg,[data-w=tab] .page>.bar{padding-left:var(--col);padding-right:var(--col)}[data-w=tab] .page>.foot{padding-left:max(24px,calc(50% - 250px));padding-right:max(24px,calc(50% - 250px))}
+[data-w=tab] .home .low,[data-w=tab] .eve .ask:not(.k){left:max(24px,calc(50% - 250px));right:max(24px,calc(50% - 250px))}[data-w=tab] .me:not(.r){left:24px}[data-w=tab] .eve .vs2{left:12%;right:12%}
+[data-w=tab] .ros .five:not(.two),[data-w=tab] .ros .mup{left:max(24px,calc(50% - 250px));right:max(24px,calc(50% - 250px))}[data-w=tab] .bench{padding-left:var(--col);padding-right:var(--col)}
+[data-w=tab] .sch .scroll>*{padding-left:var(--col);padding-right:var(--col)}[data-w=tab] .sch #coach{padding-left:calc(var(--col) + 46px)}[data-w=tab] #coach .hd{left:var(--col)}[data-w=tab] .fam .two2{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}[data-w=tab] #slim{padding-left:var(--col);padding-right:var(--col)}
+[data-w=tab] .hud.h3{grid-template-columns:repeat(6,1fr)}[data-w=tab] .hud{padding-left:24px;padding-right:24px}[data-w=tab] .clk,[data-w=tab] .plate{padding-left:var(--col);padding-right:var(--col)}[data-w=tab] .pcall{padding-left:var(--col);padding-right:var(--col)}[data-w=tab] .booth{padding-left:24px;padding-right:24px}
+[data-w=tab] .title .choose{padding-left:max(24px,calc(50% - 260px));padding-right:max(24px,calc(50% - 260px))}[data-w=tab] .title .lg2 img{width:min(560px,80%)}
+[data-w=desk] .eras .ers{flex:none;box-sizing:border-box;width:min(900px,100% - 44px);margin:0 auto}[data-w=tab] .eras .ers{flex:none;box-sizing:border-box;width:min(660px,100% - 48px);margin:0 auto}[data-w=tab] .eras>.foot{margin-top:auto}[data-w=desk] .eras>.bar{width:min(900px,100% - 44px);margin:0 auto;padding-left:14px}[data-w=tab] .eras>.bar{padding-left:calc(var(--col) + 2px)}
+[data-w=tab] #app{background:var(--mat)}[data-w=tab] .sch{--col:20px}[data-w=tab] .sch #stick{padding-left:20px;padding-right:20px}
+.boxed{background:var(--clubD)}
+/* the day's drills beside the gym */
+.day5{position:absolute;left:16px;right:16px;top:206px}.day5 h3{margin-bottom:8px}.day5>div{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px 0 8px;border-radius:10px;font:700 15px/1.15 var(--t);color:var(--mut)}.day5 .on{background:var(--well);color:#fff;box-shadow:inset 3px 0 var(--gold)}.day5 .done{opacity:.55}
+
+/* ---------- A MOUSE AND A KEYBOARD: what can be pressed lifts under the pointer, and what is in focus has a white ring. A finger sees neither ---------- */
+@media(hover:hover) and (pointer:fine){
+  .k:not(:disabled):hover,button.card:not(:disabled):hover,.dc:hover,.slot:not(.no):hover,.er:hover,.gm:not(:disabled):hover,.lk:hover,.crest:hover,.film:hover{filter:brightness(1.07)}
+  .quiet:not(:disabled):hover{filter:brightness(1.18)}#tabs button:not([aria-current]):not([aria-disabled]):hover{background:rgba(255,255,255,.09);color:#fff}
+  .seg button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.08)}#rec:hover,.cash:hover{color:var(--gold)}[aria-disabled=true]{cursor:default}
+}
+#sheet:focus{outline:none}#sheet:not(.dark):not(.man) button:focus-visible,.card button:focus-visible{outline-color:var(--ink);box-shadow:0 0 0 5px #fff}
+:is([data-w=desk],[data-w=tab]) #app.manup:has(#sheet.on) #tabs{z-index:6}
+[data-w=desk] .six .slot{flex-direction:column;justify-content:center;height:56px;padding:1px 2px 5px}[data-w=desk] .six .slot.no{padding:0}[data-w=desk] .six .lnk{top:18px}
+/* a club of his own: what it looks like so far stands in the column, and what he picks is in the middle */
+[data-w=desk] .mkp>.pv{position:absolute;z-index:1;right:12px;top:12px;width:calc(var(--side) - 24px);height:232px;margin:0}[data-w=desk] .mkp>.lgv{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) 96px 96px;height:min(470px,62vh)}[data-w=desk] .mkp .lg-d{grid-area:1/1/2/3}[data-w=desk] .mkp .lg-c{grid-area:3/1/4/3}
+[data-w=desk] .mkp .ems{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}:is([data-w=desk],[data-w=tab]) .mkp .lgr{grid-template-columns:repeat(auto-fill,72px)}:is(.mkp-names,.mkp-arena) .it{max-width:600px;margin:0 auto}
+/* a big moment is a card in the middle of the floor, not a strip across it */
+:is([data-w=desk],[data-w=tab]) .cbx{justify-content:center;grid-template-columns:minmax(0,460px)}
+
+/* ---------- A PHONE ON ITS SIDE: practice and a night have the scene and a narrow column. Everything else waits for the phone to be upright ---------- */
+.turn{display:none}[data-flat] #app:not(.full)>.turn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;position:absolute;inset:0;z-index:60;background:var(--mat);color:var(--cream)}
+.turn i{width:38px;height:66px;border:4px solid var(--gold);border-radius:9px;transform:rotate(-90deg);animation:turnup 2.4s var(--in) infinite}@keyframes turnup{0%,25%{transform:rotate(-90deg)}60%,100%{transform:none}}@media(prefers-reduced-motion:reduce){.turn i{animation:none;transform:none}}
+[data-flat] .full{--side:300px}[data-flat] .live2,[data-flat] .day5,[data-flat] .wmark{display:none}[data-flat] .page>.foot{padding:8px 10px 10px}[data-flat] #sheet,[data-flat] #sheet.tall{max-height:96%;min-height:0}
+[data-flat] .crt .ocp{grid-template-columns:1fr;gap:12px;height:auto;padding:8px 8px 0}[data-flat] .oc+.oc{box-shadow:none}
+@media(max-width:700px){[data-flat] .full{--side:272px}[data-flat] .fmk{gap:5px;padding-left:6px;padding-right:6px;letter-spacing:-.2px}}
+[data-w=desk] .page>.foot .k:not(.go){width:78px;font-size:15px;padding-left:5px;padding-right:5px}[data-w=desk] .page>.foot .go small{letter-spacing:-.2px}
+/* an offer you put together: what their GM thinks of it and the keys are in the column, like everywhere */
+[data-w=desk] .tbl>.tfoot{position:absolute;right:0;bottom:0;width:var(--side);background:none;box-shadow:none}[data-w=desk] .tbl .tfoot .foot{padding:6px 12px 16px}[data-w=tab] .tbl>.tfoot{padding:0 max(10px,calc(50% - 264px))}
+/* a tall window: the two men come down and in, off the board over the floor */
+@media(min-height:900px){[data-w=desk] .eve .vs2{left:max(28px,calc(50% - 450px));right:max(28px,calc(50% - 450px));top:110px}[data-w=desk] .eve .fo{top:254px}[data-w=desk] .eve .fo.l{left:max(8px,calc(50% - 470px))}[data-w=desk] .eve .fo.rr{right:max(8px,calc(50% - 470px))}}
+/* two keys side by side in the column: the words have the room, not the picture */
+[data-w=desk] .page>.foot>.k+.go>:not(span){display:none}
+[data-w=desk] .bench .bm.none{min-height:54px;align-self:stretch}
+[data-w=desk] .five5.pk .his{width:66px;font-size:13.5px;flex:none}[data-w=desk] .five5.pk .go{font-size:18px;letter-spacing:-.2px}[data-w=desk] .five5.pk .go small{white-space:normal;line-height:1.05}
+[data-w=desk] .go.l{white-space:normal;font-size:17px;line-height:1.1}
+/* somebody with news stands in the middle, his words over him and your answer under him. Not as wide as the window */
+:is([data-w=desk],[data-w=tab]) .vx{align-items:center}:is([data-w=desk],[data-w=tab]) .vx>*{box-sizing:border-box;width:min(520px,calc(100% - 40px));margin-left:0;margin-right:0}:is([data-w=desk],[data-w=tab]) .vx-ans{left:calc(50% - min(260px,50% - 20px));right:auto}
+[data-w=desk] .vx{--nav:0px;--hud:0px;padding-bottom:24px}[data-w=desk] .vx-ans{bottom:112px}
+@media(min-height:960px){[data-w=tab] #app:is([data-nav=on],[data-nav=lock]) .vx{--nav:172px}}
+/* the big nights (scenes.js): the floor is the page, and who speaks and what happens stand beside it */
+[data-w=desk] .scn .scp{position:absolute;right:0;bottom:104px;width:var(--side);box-sizing:border-box;padding:0 20px;background:none;box-shadow:none}[data-w=desk] .scn .sca{margin-top:22px;min-height:190px}[data-w=desk] .scn .sca h2.pop{font-size:36px}
+[data-w=tab] .scn .scp{padding-left:var(--col);padding-right:var(--col)}[data-flat] .scn .scp{bottom:84px;padding:0 12px}[data-flat] .scn .sca{margin-top:8px;min-height:100px}[data-flat] .scn .sca h2.pop{font-size:24px}
+/* a small phone with its browser bars out: the five need the floor, so everything round it is lower */
+@media(max-width:559px) and (max-height:639px){
+  .ros .bench{height:102px;padding-top:5px}.ros .rail:not(.all)>em{display:none}.ros .rail{gap:6px 8px}.ros .rail:not(.all) .bm{min-height:0;height:45px;padding-top:2px;padding-bottom:5px}.ros .floor{bottom:102px}
+  .ros .foot{padding-top:3px;padding-bottom:3px}.ros .foot .go{font-size:20px;white-space:nowrap;gap:8px;padding-left:8px;padding-right:8px;min-height:54px}.ros .five:not(.two) .ovp{transform:scale(.84);margin:-5px -4px}.ros .five:not(.two){padding-top:1px;padding-bottom:4px;top:2px}
+}
+/* the trade news is as wide as the table under it */
+[data-w=desk] .page>.tnews{width:auto;margin-left:max(var(--out),calc(50% - var(--side)/2 - 430px));margin-right:max(var(--out),calc(50% - var(--side)/2 - 430px))}[data-w=tab] .page>.tnews{width:auto;margin-left:var(--col);margin-right:var(--col)}
