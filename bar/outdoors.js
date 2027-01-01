@@ -1,8 +1,5 @@
-/* Run The Pub: what stands on the street and at the pub's front, made on the same bench as the furniture (`props.js`).
- *
- * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations", and of the street before it:
- * "the scenery needs to have the exact same design treatment as the bar". (WHY.md) */
-import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=56';
+/* Run The Pub (WHY.md) */
+import { WOOD, PLAIN, CROSS, STONE } from './props.js?v=73';
 
 const Q = Math.PI / 2, IRON = 0x1c1d21, STEEL = 0xaab0b8;
 
@@ -42,7 +39,7 @@ export function keg(s) {
   s.as(PLAIN).lathe([[0.18, 0], [0.2, 0.17], [0.218, 0.19], [0.2, 0.21], [0.2, 0.36], [0.218, 0.38], [0.2, 0.4], [0.175, 0.57], [0.155, 0.53], [0, 0.53]], 9, STEEL);
   s.lathe([[0.04, 0.53], [0, 0.575]], 6, 0x6a7078); s.patch(-0.07, 0.07, 0.24, 0.33, 0.202, 0xb23a2e);
 }
-/* a hanging basket: a coir bowl on three chains, a mound of leaf, flowers and trailing ivy. `h` is the bracket's height */
+/* a hanging basket (WHY.md) */
 export function basket(s, h, snow) {
   s.as(PLAIN); s.tube([[0, h - 0.2, -0.5], [0, h + 0.02, -0.46], [0, h + 0.04, -0.1], [0, h, 0], [0, h - 0.05, 0.02]], 0.012, IRON, 4); s.rod([0, h - 0.24, -0.46], [0, h + 0.02, -0.14], 0.009, IRON, 4);
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; s.rod([0, h - 0.05, 0], [Math.cos(a) * 0.17, h - 0.4, Math.sin(a) * 0.17], 0.005, IRON, 3); }
@@ -62,7 +59,7 @@ export function leaves(p, r, h, n, seed = 1, col = [0x2f6f3a, 0x3f8a4a, 0x58a85c
 export function windowBox(w, s, L, k, snow) {
   w.as(WOOD).bx(-L / 2, L / 2, 0, 0.15, -0.02, 0.22, 0x4a2c1a, { r: 0.012, off: 'back' }); s.as(PLAIN);
   const n = Math.max(3, Math.round(L / 0.24)), F = [0xe8485a, 0xf4cf4c, 0xf09ac8, 0xfff4e8, 0xe87a3a];
-  /* a row of clumps that spill over the front, not one hedge: snow lies on them in winter, flowers stand on them the rest of the year */
+  /* a row of clumps that spill over the front, not one hedge (WHY.md) */
   for (let i = 0; i < n; i++) {
     const x = -L / 2 + (i + 0.5) * L / n, r = 0.12 + (i * 5 + k) % 3 * 0.016;
     if (snow) { s.push(x, 0.14, 0.1).lathe([[r * 1.15, -0.02], [r, r * 0.6], [0, r]], 6, 0xe6ecf3).pop(); continue; }
@@ -70,18 +67,18 @@ export function windowBox(w, s, L, k, snow) {
     for (const [a, b, c] of [[-0.05, 0.13, 0.07], [0.06, 0.09, 0.12], [0.01, 0.03, 0.15]]) s.ball(x + a, 0.15 + b, 0.12 + c, 0.036, F[(i + k + (a > 0 ? 1 : 0)) % 5], 4, 2);
   }
 }
-/* a swan neck lamp over a sign: a rose on the wall, a bent arm and an enamel shade. The bulb is the caller's */
+/* a swan neck lamp over a sign (WHY.md) */
 export function swan(s, out = 0.5) { s.as(PLAIN).bx(-0.04, 0.04, 0.28, 0.38, 0, 0.02, IRON, { r: 0, off: 'back' }); s.tube([[0, 0.33, 0], [0, 0.36, out * 0.6], [0, 0.31, out * 0.96], [0, 0.17, out]], 0.018, IRON, 3); s.push(0, 0, out).lathe([[0.125, 0.03], [0.06, 0.12], [0.025, 0.17]], 8, IRON).pop(); }
 
 /* ---------------------------------------------------------------- the street's own */
-/* A STREET LAMP: a fluted foot, a post with a collar, a scrolled arm each side of a four sided lantern */
+/* A STREET LAMP (WHY.md) */
 export function lampPost(s, H = 3.3) {
   s.as(PLAIN).lathe([[0.19, 0], [0.18, 0.09], [0.11, 0.14], [0.11, 0.5], [0.14, 0.54], [0.055, 0.64], [0.05, H - 0.32]], 5, 0x20262a);
   for (const k of [-1, 1]) s.tube([[0, H - 0.75, 0], [k * 0.24, H - 0.68, 0], [k * 0.14, H - 0.54, 0]], 0.014, 0x20262a, 3);
   s.push(0, H - 0.3, 0).lathe([[0.07, 0], [0.13, 0.03]], 4, 0x20262a, { ph: Q / 2, flat: true }).lathe([[0.24, 0.36], [0.24, 0.385], [0.1, 0.5], [0.03, 0.53], [0.03, 0.6], [0, 0.62]], 4, 0x20262a, { ph: Q / 2, flat: true });
   for (let i = 0; i < 4; i++) { const c = Math.cos(Q / 2 + i * Q), d = Math.sin(Q / 2 + i * Q); s.rod([c * 0.13, 0.02, d * 0.13], [c * 0.22, 0.37, d * 0.22], 0.012, 0x20262a, 3); } s.pop();
 }
-/* the lantern's glass: four faces for the lit batch, [corner, corner, corner, corner] each, from the lamp's own foot */
+/* the lantern's glass (WHY.md) */
 export const lanternPanes = (H = 3.3) => [0, 1, 2, 3].map(i => { const P = (r, y, k) => [Math.cos(Q / 2 + (i + k) * Q) * r, H - 0.3 + y, Math.sin(Q / 2 + (i + k) * Q) * r]; return [P(0.12, 0.03, 1), P(0.12, 0.03, 0), P(0.21, 0.36, 0), P(0.21, 0.36, 1)]; });
 export function hydrant(s) { s.as(PLAIN).lathe([[0.13, 0], [0.13, 0.05], [0.085, 0.06], [0.085, 0.4], [0.118, 0.42], [0.115, 0.46], [0.07, 0.54], [0.03, 0.57], [0, 0.61]], 8, 0xc8372c); for (const [x, z, t] of [[0, 0.085, 0], [0.085, 0, Q], [-0.085, 0, -Q]]) s.push(x, 0.31, z, 0, t).push(0, 0, 0, Q).lathe([[0.045, 0], [0.045, 0.05], [0, 0.055]], 7, 0xe8c24a).pop().pop(); }
 /* a blue letter box: a rounded hood, a pull down flap, legs */
@@ -98,7 +95,7 @@ export function bicycle(s, col = 0x2f8a86) {
   for (const [a, b] of [[[-0.42, 0.27], [-0.06, 0.25]], [[-0.06, 0.25], [-0.18, 0.6]], [[-0.42, 0.27], [-0.15, 0.53]], [[-0.15, 0.53], [0.3, 0.55]], [[-0.06, 0.25], [0.3, 0.49]], [[0.42, 0.27], [0.27, 0.68]]]) s.rod([a[0], a[1], 0], [b[0], b[1], 0], 0.017, col, 4);
   s.tube([[0.16, 0.7, 0.18], [0.27, 0.7, 0.06], [0.27, 0.7, -0.06], [0.16, 0.7, -0.18]], 0.013, 0xaab0b8, 4); s.bx(-0.3, -0.06, 0.6, 0.65, -0.06, 0.06, 0x3a2216, { r: 0.02 }); s.bx(0.33, 0.55, 0.5, 0.68, -0.11, 0.11, 0xa87444, { r: 0.012, off: 'back' }); s.pop();
 }
-/* A SHOP'S AWNING, from its wall out over the pavement: stripes, a scalloped hem, a pole and an arm at each end */
+/* A SHOP'S AWNING, from its wall out over the pavement (WHY.md) */
 export function awning(s, x0, x1, y, out, drop, c1, c2) {
   s.as(PLAIN); const n = Math.max(6, Math.round((x1 - x0) / 0.42)), w = (x1 - x0) / n, y1 = y - drop;
   for (let i = 0; i < n; i++) { const a = x0 + i * w, c = i % 2 ? c2 : c1; s.quad([a, y, 0], [a, y1, out], [a + w, y1, out], [a + w, y, 0], c); s.quad([a, y1, out], [a + w * 0.5, y1 - 0.17, out + 0.005], [a + w, y1, out], [a + w * 0.5, y1, out], c); }
@@ -112,7 +109,7 @@ export function car(c, lamps, color, o = {}) {
   const arch = (cx) => { const a = []; for (let i = 0; i <= 6; i++) { const t = Math.PI * (1 - i / 6); a.push([cx + Math.cos(t) * 0.43, 0.34 + Math.sin(t) * 0.4]); } return a; };
   const side = [[-2.42, 0.34], ...arch(-1.5), ...arch(1.5), [2.44, 0.34], [2.5, 0.44], [2.5, 0.72], [2.42, 0.85], [2.1, 0.93], [1.2, 0.99], [-1.3, 0.99], [-2.2, 0.96], [-2.44, 0.88], [-2.5, 0.72], [-2.5, 0.44]];
   rolled(c, side.map(([x, y]) => [X(x), y]), H, 0.07, color, dark);
-  /* the cabin: glass in a painted frame. The roof and its pillars are the colour, the rest is dark glass with the sky on it */
+  /* the cabin: glass in a painted frame. (WHY.md) */
   const cab = [[-1.42, 0.98], [-1.02, 1.4], [-0.86, 1.47], [0.42, 1.47], [0.6, 1.41], [1.2, 0.98]]; rolled(c, cab.map(([x, y]) => [X(x), y]), 0.88, 0.09, o.snow ? 0xeef2f7 : color, o.snow ? 0xdfe6ee : color);
   const zg = 0.884, glass = (P) => c.sawn(P.map(([x, y]) => [X(x), y]), zg, zg, GL), shine = (P) => c.sawn(P.map(([x, y]) => [X(x), y]), zg + 0.004, zg + 0.004, 0x5a7ea8);
   glass([[-1.24, 1.02], [-0.92, 1.37], [-0.28, 1.37], [-0.28, 1.02]]); glass([[-0.18, 1.02], [-0.18, 1.37], [0.44, 1.37], [0.95, 1.02]]); shine([[-0.8, 1.02], [-0.58, 1.37], [-0.46, 1.37], [-0.68, 1.02]]); shine([[0.02, 1.02], [0.24, 1.37], [0.34, 1.37], [0.12, 1.02]]);
@@ -132,7 +129,7 @@ export function car(c, lamps, color, o = {}) {
   if (o.taxi) { for (let i = 0; i < 20; i++) for (const r of [0, 1]) if ((i + r) % 2) c.patch(-1.05 + i * 0.105, -0.945 + i * 0.105, 0.6 + r * 0.055, 0.655 + r * 0.055, H + 0.004, 0x17181c); lamps.push(0, 1.47, 0).pic(-0.3, 0.3, 0.03, 0.2, 0.12, 'taxi').pop(); lamps.push(0, 1.47, 0, 0, Q).pic(-0.12, 0.12, 0.03, 0.2, 0.3, 'taxi').pop(); c.bx(-0.33, 0.33, 1.46, 1.505, -0.13, 0.13, 0x17181c, { r: 0 }); lamps.lay(-0.3, 0.3, -0.12, 0.12, 1.67, 0xfff2c0); }
   if (o.far) { c.pop(); lamps.pop(); }
 }
-/* an outline pushed out to `h` each side with its edge rolled over by `r`: the near side, the skin over the top, no far side */
+/* an outline pushed out to `h` each side with its edge rolled over by `r` (WHY.md) */
 export function rolled(p, pts, h, r, col, low) {
   let A = 0; pts.forEach(([x, y], i) => { const [a, b] = pts[(i + 1) % pts.length]; A += x * b - a * y; }); const P = A < 0 ? pts.slice().reverse() : pts, n = P.length;
   const nr = P.map((q, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], f = (u, w) => { const x = w[1] - u[1], y = u[0] - w[0], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, s = f(a, q), t = f(q, b), x = s[0] + t[0], y = s[1] + t[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { CONFIG } from '../config.js';
-import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, cashNow, shopNow, weatherOf, dayOf, liveMap } from '../sim.js';
+import { newBar, upgradeBar, startNight, step, endNight, makeCtx, command, replay, resume, midSum, cashNow, shopNow, weatherOf, dayOf, liveMap, crewStats } from '../sim.js';
 import * as LAB from '../lab.js';
 import { makeBot } from '../bot.js';
 import { createStore } from '../store.js';
@@ -44,7 +44,7 @@ const ALL = [
   ['new walls', {}, [['style', 'walls', 'wood']], null],
   ['clothes, the name on the sign', {}, [['wear', 'shirt', 'denim'], ['rename', 'The Early Bird']], (n) => assert.equal(n.S.layout.name, 'The Early Bird')],
   ['more glasses', {}, [['glasses', 'pint'], ['glasses', 'pint']], (n) => assert.equal(n.S.clean.pint, CONFIG.glasses.racks.pint.n + 2 * CONFIG.glasses.buy.n)],
-  ['train the server', {}, [['train', 'server']], (n) => assert.ok(n.S.staff.find(V => V.role === 'server').trained)],
+  ['train the server', {}, [['train', 'server', 'laps']], (n) => assert.ok(n.S.staff.find(V => V.role === 'server').st.speed >= crewStats(CONFIG, n.S.crew, 'server').speed + 1)],
   ['let the server go', {}, [['fire', 'server']], (n) => assert.ok(!n.S.staff.some(V => V.role === 'server'))],
   ['a night on the door', {}, [['door', 3, 1]], (n) => assert.ok(n.S.staff.some(V => V.job === 'door'))],
   ['the house act plays tonight', { act: OTTO }, [['act', 'days', 3, 1]], (n) => assert.equal(n.S.show && n.S.show.id, 'gloria')],
@@ -55,8 +55,8 @@ const ALL = [
   ['happy hour', {}, [['promo', 'happy', 1]], (n) => assert.ok(n.S.arrivals.some(a => a.by === 'h'))],
   ['happy hour called off', { promo: { happy: 1 } }, [['promo', 'happy', 0]], (n) => assert.ok(!n.S.arrivals.some(a => a.by === 'h'))],
   ['the one on the house', {}, [['promo', 'treat', 1]], (n) => assert.ok(n.S.arrivals.some(a => a.by === 'h'))],
-  ['a drink of your own, begun', {}, [['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste']], (n) => assert.ok(n.S.lw, 'it is not worked on tonight')],
-  ['its question', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['advise', 1, 'push']], (n) => assert.equal(n.S.lab.p.d[0], 'push')],
+  ['a drink of your own, begun', { lab: { n: 1, d: [] } }, [['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste']], (n) => assert.ok(n.S.auto && n.S.auto[0].n === 1 && n.S.lab.p.n === 1, 'its first session did not run as the sign went round')],
+  ['its question', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['craft'], ['advise', 1, 'push']], (n) => { assert.equal(n.S.lab.p.d[0], 'push'); assert.equal(n.S.lab.p.n, 2); assert.ok(!n.S.auto); }],
   ['it is scrapped', { lab: { n: 0, d: [], p: { ...WORK, n: 1, x: [30, 30, 30, 30] } } }, [['scrap']], (n) => assert.ok(!n.S.lw)],
   ['it is named and on the menu', { lab: { n: 0, d: [], p: { ...WORK, n: 3, x: [90, 90, 90, 90] } } }, [['launch', 'Low Embers', 'ck1'], ['launch', 'Late Embers']], (n) => { assert.equal(n.S.lc && n.S.lc.id, 'h1', 'tonight is not launch night'); assert.equal(n.ctx.map.stations.ck1.drink, 'h1'); assert.equal(n.ctx.cfg.drinks.h1.name, 'Late Embers'); }],
 ];
@@ -105,7 +105,7 @@ test('EVERY COMMAND OF THE SHOP before you open: taken, there tonight as if it w
       const last = evening(more, cmds).end(cmds), S = startNight(last, CONFIG), ctx = makeCtx(last, CONFIG), E = early.S;
       assert.equal(cashNow(E), cashNow(S), what + ': another price'); assert.deepEqual(E.built, S.built); assert.deepEqual(copy(E.layout), copy(S.layout)); assert.deepEqual(early.ctx.seats, ctx.seats); assert.deepEqual(copy(early.ctx.map), copy(ctx.map)); assert.deepEqual(early.ctx.fun, ctx.fun);
       const crew = (q) => q.staff.map(V => [V.role, V.trained, V.name, V.look, V.st, V.job]); assert.deepEqual(crew(E), crew(S), what + ': another crew');
-      for (const k of ['clean', 'wages', 'show', 'reserved', 'vibe', 'cookMul', 'foodMul', 'call', 'lc', 'lw', 'places', 'fun', 'promo']) assert.deepEqual(copy({ v: E[k] }), copy({ v: S[k] }), what + ': ' + k + ' is not what it would have been');
+      for (const k of ['clean', 'wages', 'show', 'reserved', 'vibe', 'cookMul', 'foodMul', 'call', 'lc', 'places', 'fun', 'promo']) assert.deepEqual(copy({ v: E[k] }), copy({ v: S[k] }), what + ': ' + k + ' is not what it would have been');
       /* as many are coming as would have, for each reason */
       assert.deepEqual(copy(E.due), copy(S.due), what + ': another crowd'); for (const [by] of S.due) if (!/^(afterwork|party|r\d|h)$/.test(by)) assert.equal(heads(E, by), heads(S, by), what + ': ' + by);
     }
@@ -177,11 +177,11 @@ test('SAVED BEFORE OPENING with things bought: a refresh has them all, another p
   const db = memoryDb(), io = (method, sub, body, query = {}) => handle({ method, sub, body, query, uid: 'u' }, db), fetchFn = async (u, o) => { const q = new URL(u, 'http://x'), r = await io(o.method, q.pathname.split('/').pop(), o.body ? JSON.parse(o.body) : null, Object.fromEntries(q.searchParams)); return { status: r.status, json: async () => copy(r.json) }; };
   const box = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, shop = (storage) => createStore({ cfg: CONFIG, fetchFn, storage, auth: () => ({ token: 't', userId: 'u' }), randomSeed: () => 77 });
   const b = pub(); db.bars.set('u', { bar: copy(b), nights_filed: 10, claimed: false }); const one = box(), A = shop(one); await A.sync(); const bar = A.bar(), n = begin(bar);
-  for (const c of [['expand', 'wide2'], ['place', 'table4', 12, 6, 0], ['menu', 'tap0', 'ipa'], ['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste'], ['train', 'server']]) assert.ok(did(n, ...c), c.join()); for (let i = 0; i < 40; i++) step(n.S, n.ctx);
+  for (const c of [['expand', 'wide2'], ['place', 'table4', 12, 6, 0], ['menu', 'tap0', 'ipa'], ['create', 'c', 'whiskey', 'bright', 'lemon+soda', 'tall:lemon:taste'], ['train', 'server', 'laps']]) assert.ok(did(n, ...c), c.join()); for (let i = 0; i < 40; i++) step(n.S, n.ctx);
   A.keepMid(n.S.tick, n.S.log, midSum(n.S)); assert.equal(await A.sendMid(), 'sent');
   const again = shop(one), m = again.mid(), r = resume(again.bar(), m.log, m.tick, CONFIG); assert.equal(midSum(r.S), midSum(n.S)); assert.equal(JSON.stringify({ ...r.S, queue: [] }), JSON.stringify({ ...n.S, queue: [] })); assert.deepEqual(copy(r.ctx.map), copy(n.ctx.map));
   const B = shop(box()); await B.sync(); const m2 = B.mid(); assert.ok(m2, 'the other phone has nothing of it'); const other = resume(B.bar(), m2.log, m2.tick, CONFIG); assert.equal(other.S.layout.wide2, 1); assert.equal(cashNow(other.S), cashNow(n.S)); assert.equal(other.S.phase, 'open');
-  finish(other); const end = endNight(other.S, other.ctx, B.bar()); assert.equal(await B.finish(end.bar, end.result, other.S.log), 'saved'); assert.equal(db.bars.get('u').bar.night, 12); assert.equal(db.bars.get('u').bar.cash, end.bar.cash); assert.equal(db.bars.get('u').bar.hires.server, 2); assert.ok(db.bars.get('u').bar.lab.p.n === 1, 'the work did not count tonight');
+  finish(other); const end = endNight(other.S, other.ctx, B.bar()); assert.equal(await B.finish(end.bar, end.result, other.S.log), 'saved'); assert.equal(db.bars.get('u').bar.night, 12); assert.equal(db.bars.get('u').bar.cash, end.bar.cash); assert.equal(db.bars.get('u').bar.career.server.n, 1); assert.ok(db.bars.get('u').bar.lab.p.n === 1, 'the work did not count tonight');
 });
 
 test('A PAGE FROM BEFORE THIS picks up a night that was shopped in: it is played without the shopping, never lost', () => {
@@ -196,7 +196,7 @@ test('ANYTHING AT ALL BEFORE OPENING, forty nights of it: every night ends, nobo
     const n = begin(b);
     for (let i = 0; i < 40; i++) {
       const L = n.S.layout, uid = (of(L.items) || {}).uid, m = liveMap(n.S), c = of([['buy', of(Object.keys(CONFIG.economy.upgrades))], ['expand', of(Object.keys(CONFIG.expand))], ['level', of(Object.keys(CONFIG.upgrade.pieces))], ['place', of(Object.keys(I)), 4 + rnd(m.w - 4), 2 + rnd(10), rnd(2)], ['hang', of(Object.keys(I)), of(['b', 'e']), of(m.wallSlots).at], ['stand', of(Object.keys(I)), of(m.spots).id], ['move', uid, 4 + rnd(m.w - 4), 2 + rnd(10), 0], ['remove', uid], ['stow', uid],
-        ['fire', of(['server', 'security', 'cook'])], ['hire', of(Object.keys(CONFIG.hires))], ['train', of(Object.keys(CONFIG.hires))], ['door', rnd(7), rnd(2)], ['act', 'days', rnd(7), rnd(2)], ['glasses', of(Object.keys(CONFIG.glasses.racks))], ['menu', of(Object.keys(CONFIG.menu.lines)), of(Object.keys(CONFIG.drinks))], ['mark', of(Object.keys(CONFIG.drinks)), rnd(5) - 2], ['star', of(Object.keys(CONFIG.drinks))], ['promo', 'happy', rnd(2)], ['create', 'c', 'gin', 'garden', 'lime+tonic', 'tall:lime:twist'], ['launch', 'Drink ' + k, of(['ck0', 'ck1', 'mix0'])], ['scrap'], ['book', of(Object.keys(CONFIG.events))], ['use', 'st', 'ice'], ['goto', 1 + rnd(12), 1 + rnd(12)]]);
+        ['fire', of(['server', 'security', 'cook'])], ['hire', of(Object.keys(CONFIG.hires))], ['train', of(Object.keys(CONFIG.hires)), of(Object.keys(CONFIG.training.acts))], ['door', rnd(7), rnd(2)], ['act', 'days', rnd(7), rnd(2)], ['glasses', of(Object.keys(CONFIG.glasses.racks))], ['menu', of(Object.keys(CONFIG.menu.lines)), of(Object.keys(CONFIG.drinks))], ['mark', of(Object.keys(CONFIG.drinks)), rnd(5) - 2], ['star', of(Object.keys(CONFIG.drinks))], ['promo', 'happy', rnd(2)], ['create', 'c', 'gin', 'garden', 'lime+tonic', 'tall:lime:twist'], ['launch', 'Drink ' + k, of(['ck0', 'ck1', 'mix0'])], ['scrap'], ['book', of(Object.keys(CONFIG.events))], ['use', 'st', 'ice'], ['goto', 1 + rnd(12), 1 + rnd(12)]]);
       if (did(n, ...c)) taken.add(c[0]); assert.ok(cashNow(n.S) >= 0, c.join());
     }
     if (k % 5 === 0) n.S.log.length > 1 && assert.equal(midSum(resume(b, copy(n.S.log), n.S.tick, CONFIG).S), midSum(n.S)); finish(n); assert.equal(replay(b, copy(n.S.log), CONFIG).result.checksum, n.S.result.checksum, 'night ' + k);
