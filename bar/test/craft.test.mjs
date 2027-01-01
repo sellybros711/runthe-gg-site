@@ -257,6 +257,18 @@ test('BARTENDER\'S CHOICE: one or two a night from the third, only with one of y
   assert.equal(begin({ ...booked(), night: 2 }).S.bc, undefined); const none = booked(); delete none.layout.house; assert.equal(begin(none).S.bc, undefined, 'nothing of your own on the menu');
 });
 
+test('THE GLASS IN YOUR HAND is not your answer: saying hello to somebody who leaves it to you, with a drink for somebody else on the tray, hands them nothing', () => {
+  let met = 0; for (let k = 0; k < 20 && met < 6; k++) {
+    const n = begin({ ...booked(), seed: 300 + k }), bot = makeBot(), who = () => n.S.patrons.find(p => asksNow(p) && p.state === 'want' && !p.taken && p.ch.best); let p = null;
+    while (n.S.phase !== 'closed' && !(p = who())) { bot(n.S, n.ctx); step(n.S, n.ctx); } if (!p) continue; const P = n.S.player; command(n.S, 'leave'); step(n.S, n.ctx); P.parts = []; P.at = P.task = null; P.queue = [];
+    P.tray = [{ d: p.want, q: 1, pf: 1, g: n.ctx.cfg.drinks[p.want].glass }]; command(n.S, 'then', 'p', p.id); for (let i = 0; i < 300 && !p.taken; i++) step(n.S, n.ctx); assert.ok(p.taken); met++; for (let i = 0; i < 15; i++) step(n.S, n.ctx);
+    assert.ok(!p.ch.done && p.state === 'want' && P.tray.length === 1, 'they were handed what was on the tray before you could pick'); assert.equal(n.S.bc.log.filter(c => c.who === p.ch.who).length, 0);
+    /* picked, and it happens to be the one in your hand: then it is theirs on the next visit */
+    assert.ok(did(n, 'choice', p.id, 'h1')); if (P.tray[0].d === 'h1') { command(n.S, 'then', 'p', p.id); for (let i = 0; i < 300 && !p.ch.done; i++) step(n.S, n.ctx); assert.ok(p.ch.done, 'picked and in hand, and not handed over'); }
+  }
+  assert.ok(met >= 3, met + ' met');
+});
+
 test('THE WRONG DRINK costs a tip and a laugh, never a star; the crew step in when you do not; and the command is refused when it should be', () => {
   const find = (n) => n.S.patrons.find(p => asksNow(p) && p.state === 'want'); let wrong = 0, crewed = 0;
   for (let k = 0; k < 14; k++) {

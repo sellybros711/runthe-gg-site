@@ -1,12 +1,12 @@
 /* Run The Pub: the room and everything placed in it, built from a layout. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { cellsOf } from './map.js?v=79';
-import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=50';
-import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=70';
-import { late } from './late.js?v=17';
-import { sheet } from './art.js?v=61';
-import { reliefOf, reliefed } from './relief.js?v=15';
-import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=84';
+import { cellsOf } from './map.js?v=80';
+import { chrome, lacquer, handleGeometry, pixelSurface, prints, backlit } from './look.js?v=51';
+import { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CROSS, CLOTH, STONE } from './props.js?v=71';
+import { late } from './late.js?v=18';
+import { sheet } from './art.js?v=62';
+import { reliefOf, reliefed } from './relief.js?v=16';
+import { drawPiece, setTableLevel, bulbString } from './pieces.js?v=85';
 
 /* the bench's things, for the files that have always had them from here */
 /* THE PIECES THAT COME LATER (WHY.md) */
@@ -16,7 +16,7 @@ export const isLate = (def) => !!(def && def.styles);
 export const holdNew = (on) => { held = !!on; };
 export const newModels = (any) => (held && !any ? null : NEW);
 export const lateHeld = () => held;
-export function loadNew() { if (!coming) { late('./art2.js?v=61'); coming = late('./pieces2.js?v=96').then((N) => (NEW = N)); } return coming; }
+export function loadNew() { if (!coming) { late('./art2.js?v=62'); coming = late('./pieces2.js?v=97').then((N) => (NEW = N)); } return coming; }
 
 export { K, W, Zof, Prop, thinShadow, WOOD, PLAIN, CLOTH, setTableLevel };
 const TAU = Math.PI * 2, Q = Math.PI / 2;

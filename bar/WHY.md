@@ -3492,6 +3492,9 @@ a hire has it poured, or is pouring it: it is on its way and nobody should make 
 
 one tap on a guest is whatever comes next with them: take the order, go and pour it, hand it over
 
+A hello to somebody who leaves it to you hands them nothing, whatever is on your tray. Until you pick, their `want` is the best fit on the menu, so a glass carried for somebody else
+used to be given to them in the same tick, and was their answer before you had been asked (2027-01-01, found on a slow CI machine). Nobody else's hello at their table does it either.
+
 ### `function nextQueued(S, ctx) {`
 
 what was tapped to do next (`then`): start on the first that can still be done, once the hands are free

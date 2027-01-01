@@ -1,7 +1,7 @@
 /* Run The Pub: the simulation. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=79';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=80';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -1436,7 +1436,7 @@ export function owes(ctx, p) {
 const party = (S, ctx, p) => { const t = p.place < 0 && p.seat >= 0 && ctx.seats[p.seat].table; return t ? [p, ...S.patrons.filter(q => q !== p && q.seat >= 0 && q.place < 0 && q.state === 'want' && ctx.seats[q.seat].table === t)] : [p]; };
 function lacking(S, ctx, P, p) {
   const left = P.tray.map(c => c.d), out = [];
-  for (const q of party(S, ctx, p)) if (q.taken) for (const d of owes(ctx, q)) { const i = left.indexOf(d); if (i >= 0) left.splice(i, 1); else out.push(d); }
+  for (const q of party(S, ctx, p)) if (q.taken && (q === p || !yetToPick(q))) for (const d of owes(ctx, q)) { const i = left.indexOf(d); if (i >= 0) left.splice(i, 1); else out.push(d); }
   return out;
 }
 const trayFor = (ctx, V) => ctx.cfg.hires[V.role].tray || ctx.cfg.share.tray;
@@ -1462,7 +1462,7 @@ function after(S, ctx, p) {
   if (p.state === 'drink') { p.mine = 0; takeAway(S, ctx, p); }
   else if (p.state === 'rest' && p.place >= 0) { letPlace(S, p); p.mine = 0; setState(S, p, 'back'); goHome(ctx, p); }
 }
-function giveAll(S, ctx, P, p) { for (const q of party(S, ctx, p)) if (q.state === 'want' && q.taken && (q === p || owes(ctx, q).some(d => bestOf(P.tray, d) >= 0))) give(S, ctx, P, q); }
+function giveAll(S, ctx, P, p) { for (const q of party(S, ctx, p)) if (q.state === 'want' && q.taken && (q === p || !yetToPick(q) && owes(ctx, q).some(d => bestOf(P.tray, d) >= 0))) give(S, ctx, P, q); }
 /* the plate is up: they take it from the window themselves */
 function eat(S, ctx, p, k) {
   const cfg = ctx.cfg, d = S.kitchen.splice(k, 1)[0].d, D = cfg.drinks[d], tbl = ctx.seats[p.seat].kind !== 'stool', [cost, tm] = platePrice(S, cfg, p, d);
@@ -1695,7 +1695,7 @@ function meet(S, ctx, id) {
   p.mine = S.tick;
   if (!p.taken) {
     for (const q of party(S, ctx, p)) if (!q.taken) { if (q === p) takeOrder(S, ctx, q); else q.taken = true; q.mine = S.tick; }
-    if (isFood(ctx.cfg, p.want)) fireTickets(S, ctx); else if (canGive(S, ctx, P, p)) giveAll(S, ctx, P, p);
+    if (isFood(ctx.cfg, p.want)) fireTickets(S, ctx); else if (!yetToPick(p) && canGive(S, ctx, P, p)) giveAll(S, ctx, P, p);   // what you carry for somebody else is not your answer (WHY.md)
     return;
   }
   if (isFood(ctx.cfg, p.want)) { fireTickets(S, ctx); return; }
@@ -2099,6 +2099,8 @@ function stepCrew(S, ctx, V) {
   if (V.tray.length) give(S, ctx, V, p);
 }
 /* a guest who left it to you, and has nothing yet */
+/* they left it to you, something in the book suits them, and you have not picked */
+const yetToPick = (p) => asksNow(p) && !p.ch.d && !!p.ch.best;
 export const asksNow = (p) => !!p && !!p.ch && !p.ch.reg && !p.ch.done;
 /* somebody who left it to you: the crew wait a while for you to pick */
 const yoursToPick = (S, cfg, p) => !!asksNow(p) && !p.ch.d && S.tick - p.since < cfg.originals.choice.staffS * cfg.tickHz;

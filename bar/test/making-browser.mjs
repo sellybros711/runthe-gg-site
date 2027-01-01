@@ -87,12 +87,17 @@ export async function making({ browser, base, ok, notes }, only, part) {
   for (const [size, vp] of SIZES) {
     if (only && !size.includes(' ' + only)) continue; if (part === 'real') { await real({ browser, base, ok }, size, vp); continue; }
     const context = await browser.newContext(vp), page = await context.newPage(), errs = [], say = (t) => 'the making of it, ' + size + ': ' + t; page.on('pageerror', e => errs.push(e.message));
-    await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort()); await page.clock.install();
+    await page.route(/cdn\.jsdelivr\.net|supabase\.co/, r => r.abort());
     await page.addInitScript(b => { try { localStorage.setItem('rtbar.v2', JSON.stringify({ bar: b, queue: [], uid: null, start: { seed: b.seed, night: b.night }, kept: true })); } catch (e) {} }, late());
     await page.goto(base + '?play&noopening&making', { waitUntil: 'load', timeout: 120000 }); await page.waitForFunction(() => window.__bar && document.body.classList.contains('ready') && window.__making && __making.room, null, { timeout: 120000 });
     await page.evaluate(() => { __bar.auto(true); __bar.scale(12); }); await page.waitForFunction(() => __bar.state().phase === 'service' && __bar.state().tick > 700, null, { timeout: 240000 });
     await page.evaluate(() => { __bar.auto(false); __bar.scale(0); });
-    await page.clock.pauseAt(Date.now() + 5000); const step = async (ms, n = 1) => { for (let i = 0; i < n; i++) await page.clock.fastForward(ms); }, info = () => page.evaluate(() => __bar.info());
+    /* THE CHECK'S OWN CLOCK TAKES OVER HERE, and not before the page is loaded. Playwright 1.49, which CI has, lets its clock run by playing every frame that was missed, one by one. Where a frame
+       takes longer to draw than it lasts, that is more behind every time, and the page never finishes loading. So the page loads and plays on real time, its next frame is held, and this clock is
+       put in, stopped, and set no earlier than the page's own. From then on it only moves when it is stepped: one frame a step, whatever the machine */
+    await page.evaluate(() => { const raf = window.requestAnimationFrame; window.__kept = []; window.requestAnimationFrame = (f) => { window.__kept.push(f); return 0; }; window.__raf = raf; }); await page.waitForFunction(() => window.__kept.length > 0, null, { polling: 50, timeout: 60000 });
+    const was = await page.evaluate(() => { window.requestAnimationFrame = window.__raf; return performance.now(); }); await page.clock.install(); await page.clock.pauseAt(Date.now() + 5000); await page.clock.fastForward(Math.max(0, Math.ceil(was - await page.evaluate(() => performance.now())) + 50)); await page.evaluate(() => { for (const f of window.__kept) requestAnimationFrame(f); });
+    const step = async (ms, n = 1) => { for (let i = 0; i < n; i++) await page.clock.fastForward(ms); }, info = () => page.evaluate(() => __bar.info());
     /* serving: nothing of it, whatever the rules might send */
     await page.evaluate(() => { for (const k of ['idea', 'inspired', 'ppoint', 'worked']) __making.fx({ k, stat: 'taste', text: 'taste', v: 4, who: 'you' }); }); await step(100, 4); const bare = (await info()).calls;
     ok(await page.evaluate(() => !document.querySelector('.mwRack') && !__making.scene && !__making.points() && ![...document.querySelectorAll('#mw *')].some(e => e.getBoundingClientRect().width)), say('something of a drink in the works shows while the pub is serving'));
