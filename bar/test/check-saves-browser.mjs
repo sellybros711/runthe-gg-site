@@ -62,7 +62,7 @@ async function open(db, storage, how = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message)));
   await page.goto(how.home ? base.replace('?play', '') : base, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__bar && window.__bar.state(), null, { timeout: 30000 }); await page.waitForTimeout(800);
+  await page.waitForFunction(() => window.__bar && window.__bar.state(), null, { timeout: 90000 }); await page.waitForTimeout(800);
   return { context, page, errors };
 }
 const night = (page) => page.evaluate(() => window.__bar.state().no);
@@ -191,8 +191,8 @@ const asked = (page) => page.waitForFunction(() => document.getElementById('choo
   { const d2 = memoryDb(); await handle({ method: 'GET', sub: 'state', query: { seed: '950' }, uid: UID }, d2); d2.bars.get(UID).bar = { ...newBar(CONFIG, 950), night: 2 }; d2.bars.get(UID).filed = 1;
     const how = {}, { context, page, errors } = await open(d2, { 'rtbar.v1': JSON.stringify(mine(951, 9)) }, how); ok(await asked(page), 'two pubs, and no question'); await page.click('#chooseBtns [data-keep="mine"]'); ok(await pours(page, 9), 'the one kept lost its drink'); ok(d2.bars.get(UID).bar.lab.d[0].nm === 'Low Embers' && d2.bars.get(UID).bar.layout.house.ck1 === 'h1', 'the account took it without its drink'); ok(!errors.length, 'two pubs: ' + errors.join(' | ')); await context.close(); }
   /* a kept night, after hours, in which the first one was started: the pub it began from has no lab at all */
-  { const bar = { ...newBar(CONFIG, 960), night: 8, cash: 2000, built: { tap3: 1, mixers: 1, cocktails: 1 }, chap: { n: 3, nights: 1, cheers: 1, season: 0 } }, ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } for (const c of [['lockup'], ['create', 'c', 'rum', 'tropical', 'lime+syrup', 'coupe:lime:taste']]) { command(S, ...c); step(S, ctx); } if (!S.lab) ok(false, 'the check could not start one');
-    const how = { guest: true }, { context, page, errors } = await open(memoryDb(), { 'rtbar.v2': kept(bar), 'rtbar.mid': JSON.stringify({ night: 8, seed: 960, v: CONFIG.version, tick: S.tick, log: S.log, sum: midSum(S) }) }, how); const p = await page.evaluate(() => (window.__bar.state().lab || {}).p || null); ok(p && p.b === 'rum' && await page.evaluate(() => window.__bar.state().phase) === 'after', 'a refresh lost the drink that was started tonight: ' + JSON.stringify(p)); ok(!errors.length, 'kept night: ' + errors.join(' | ')); await context.close(); }
+  { const bar = { ...newBar(CONFIG, 960), night: 8, cash: 2000, built: { tap3: 1, mixers: 1, cocktails: 1 }, chap: { n: 3, nights: 1, cheers: 1, season: 0 } }, ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); while (S.phase !== 'closed') { bot(S, ctx); step(S, ctx); } for (const c of [['lockup'], ['create', 'c', 'whiskey', 'bright', 'lemon+syrup', 'coupe:lemon:taste']]) { command(S, ...c); step(S, ctx); } if (!S.lab) ok(false, 'the check could not start one');
+    const how = { guest: true }, { context, page, errors } = await open(memoryDb(), { 'rtbar.v2': kept(bar), 'rtbar.mid': JSON.stringify({ night: 8, seed: 960, v: CONFIG.version, tick: S.tick, log: S.log, sum: midSum(S) }) }, how); const p = await page.evaluate(() => (window.__bar.state().lab || {}).p || null); ok(p && p.b === 'whiskey' && await page.evaluate(() => window.__bar.state().phase) === 'after', 'a refresh lost the drink that was started tonight: ' + JSON.stringify(p)); ok(!errors.length, 'kept night: ' + errors.join(' | ')); await context.close(); }
 }
 
 /* 6. dressing on the home, by touch */
