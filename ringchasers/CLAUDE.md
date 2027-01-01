@@ -93,7 +93,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The big nights are told on one stage** (`scenes.js`): the trophy and the Finals MVP before the page with the banner, the rings in front of the first big night at home after a title, and a ring for a man who won it here and comes back in another shirt.
   Nothing is decided there. `S.hall.won_` holds who was on each title team and who has his ring, `S.po.cer` says the trophy has been told. It is given when the scene has landed, so a kill in the middle begins it again. Hold it with `node tools/scenes.mjs <url>`.
   **The Finals MVP is counted, not voted** (`finalsMvp`, `awards.js`): from the box scores of those games (`n.box`), only a man of the club that won, only when you were in it. He is not one of the seven.
-- **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
+- **The bench is asked, never made to play, and it waits** (the owner's call). Nothing answers for him, however long he takes: the booth says that it waits. `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
 - **Practice has no timed input, and one speed** (the owner's call). Watch it or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
@@ -385,7 +385,7 @@ node tools/build-careers.mjs   the ages in `careers.js`. Run it after `data.js` 
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
 node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
-node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to
+node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to, and a question left alone for half a minute is still there
 node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
 node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)

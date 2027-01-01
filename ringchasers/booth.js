@@ -92,6 +92,7 @@ const CALL = {
   win: L('{A} wins it!|At the horn, it is good, and it is over!|{A} at the buzzer, would you believe it!|It goes in, and they pour onto the floor!'),
   gone: L('No good at the horn!|It is off, and that is the ball game!|He missed it, and time is gone!|The horn beats them, and it is over.'),
   ot: L('Tied at the horn, so we play five more!|Nobody wins it yet, so overtime!|Five more minutes, folks.|We are not done, it is overtime!'),
+  waits: L('The bench is waiting on you, coach.|Your call, coach.|Nobody moves until you pick, coach.'),
   otback: L('{q} seconds left in overtime, {a} to {b}.|Into the end of overtime, {a} to {b}.|What a five minutes, {a} to {b}.'),
   finW: L('That is it, {C} win, {a} to {b}!|It is over, {C} hold on, {a} to {b}!|Put it in the book, {C} by {m}!|{C} win it, and listen to this place!|Final horn, {C} {a}, {O} {b}.|{C} get it done, {a} to {b}!'),
   finL: L('It is over, {O} win it, {b} to {a}.|{O} walk off with it, {b} to {a}.|Final horn, {O} by {m}.|And {O} steal one tonight.|That will do it, {O} {b}, {C} {a}.')
@@ -203,6 +204,7 @@ function booth(o) {
       if (n === 'board') { if (b.ro) { say(0, CALL.oreb, b, { X: b.reb }, 3, 1.8); if (b.pk === 'reb1') why('reb1', b, { side: b.pks }, 1, 2.6); else if (b.rk && b.rk.how === 'board' && r() < .7) why('r_' + b.rk.k, b, { X: b.rk.p }, 1, 2.6); else if (r() < .4) why('oreb', b, {}, 1, 2.4); } else if (/^(zone2|reb3)$/.test(b.pk) && b.pks !== b.side && r() < .5) why(b.pk, b, { side: b.pks }, 1, 2.4); return; }
       if (n === 'timeout') { say(0, CALL.timeout, b, {}, 3, 3); if (b.inb === 2 && b.t0 < 40) why('towhy', b, {}, 2, 4); return; }
       if (n === 'sub') { const I = x.in.who, U = x.out.who, s = x.in.team; if (r() < .75) say(0, CALL.sub, null, { I, U, side: s }, 1, 2.6); if (U.pf >= 6) return; if (U.pf >= 5) why('sits', null, { U, f: U.pf }, 2, 4); else if (I.ft > U.ft + .06 && b.t0 < 55) why('hands', null, { I, U }, 2, 4); else if (I.m.o > U.m.o + 3) why('closer', null, { I, U }, 0, 3); return; }
+      if (n === 'waits') { say(1, CALL.waits, null, { side: 0 }, 6, 8); return; }
       if (n === 'ot') { lastRun = [0, 0]; empty = [0, 0]; say(0, CALL.ot, null, { side: 0 }, 6, 6); return; } if (n === 'otback') { say(0, CALL.otback, null, { side: 0, q: x }, 6, 8); why('otwhy', null, {}, 2, 9); return; }
       if (n === 'final') { queue = []; const w = sc[0] > sc[1], P = o.post, b1 = B.top(w ? 0 : 1); const over_ = P && (w ? P.clinch : P.out); if (P) P.ser2 = `${P.need} games to ${w ? P.y : P.x}`; if (over_ && P.final) { say(0, w ? SPRING.title : SPRING.lostTitle, null, { side: 0 }, 9, 30); say(1, w ? SPRING.titlewhy : SPRING.lostwhy, null, { side: 0 }, 8, 60); if (w) say(0, CALL.finW, null, { side: 0 }, 7, 60); } else { say(0, w ? CALL.finW : CALL.finL, null, { side: 0 }, 9, 30); if (P) { say(0, !over_ ? SPRING.more : w ? SPRING.won : SPRING.lost, null, { side: 0 }, 8, 60); if (!w && over_) say(1, SPRING.lostwhy, null, { side: 0 }, 7, 60); } } say(1, w ? WHY.finW : WHY.finL, null, { side: 0, B: b1, n: b1.pts }, 6, 90); return; }
   };
