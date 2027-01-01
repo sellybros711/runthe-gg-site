@@ -296,6 +296,7 @@ node --test bar/test/*.test.mjs
 node bar/headless.mjs --nights 20
 node bar/check-posture.mjs
 node bar/test/check-browser.mjs
+node bar/test/making-browser.mjs
 node scripts/check-dashes.mjs bar
 node scripts/check-cachebust.mjs
 ```
@@ -516,7 +517,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the loading screen is gone, gzipped as it is sent, under
-  496 KB for a new pub (`START_KB`, 490 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 526 now). The dartboard every pub has is not one of them. See "What the home waits for".
+  496 KB for a new pub (`START_KB`, 478 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 513 now, and 529 with four drinks of its own in the book). The dartboard every pub has is not one of them. See "What the home waits for".
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## What the home waits for
@@ -814,7 +815,7 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
   in `GARNISH`. No shader is made on the way in.
 - The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.
 - A drink or a project this page cannot read is kept and not poured, never dropped. An ingredient's place in `ING` is its letter in the notebook: add to the end.
-- The test corner is part of the mixers in the room and glows only while the shop is open, when something waits. In a night nothing of a drink in the works shows: no jar, no glow, no tap (`choice-browser.mjs`).
+- The test corner is part of the mixers in the room and glows only while the shop is open, when something waits. In a night nothing of a drink in the works shows: no jar, no glow, no sign. A tap on the corner says "We make our own drinks here after hours." and nothing else (`choice-browser.mjs`).
 
 ## The shop before you open
 

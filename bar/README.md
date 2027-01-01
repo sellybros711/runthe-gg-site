@@ -353,6 +353,7 @@ node bar/headless.mjs --nights 20 --train          the crew are trained too, wit
 node bar/headless.mjs --nights 20         twenty nights with no renderer; every replay must match
 node bar/check-posture.mjs                unlisted, linked from nowhere
 node bar/test/check-browser.mjs           a whole night at 390x844 and 1440x900 in Chromium
+node bar/test/making-browser.mjs 390      a drink made, watched, and Awards Night, at one size (390, 844 or 1440)
 ```
 
 A change to any module here is the edit, its `?v=` bump in every file that imports it, and
