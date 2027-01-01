@@ -43,7 +43,7 @@ function planOf(S, t, l, rank, n, W, was, gm, r) {
 
 /* A MOVE, for the papers. kind: trade | sign | retire | out. Trades are kept whole, the rest only for men somebody has heard of (NEWS). Old seasons keep the big ones */
 const NEWS = 76, BIG = 87, tell = (S, e) => { (S.mv = S.mv || []).push(e); };
-/* [kind, year, when (0: summer, 1: deadline), from, to, ids that go, ids that come back, picks that go back as [year, club], the best rating in it] */
+/* [kind, year, when (0: summer, 1: deadline, 2: in the season before it), from, to, ids that go, ids that come back, picks that go back as [year, club], the best rating in it] */
 const trade = (S, w, a, b, out, back, picks) => tell(S, ['t', S.year, w, a, b, out.map(q => q.i), back.map(q => q.i), picks.map(p => [p.y, p.t]), Math.max(0, ...out.concat(back).map(q => q.o))]);
 
 /* the summer after season S.year - 1. T: last season's table. Everybody who is not on a club has S.at '-' */
@@ -69,11 +69,13 @@ function summer(S, T) {
 
   /* TRADES */
   const picksOf = t => [1, 2].map(k => ({ y: y + k, t })).filter(p => !S.picks.some(q => q.y === p.y && q.t === p.t)), pv = p => pickWorth(rank[p.t], codes.length, p.y > y + 1);
+  /* nobody is left without a first round pick two summers in a row, the same rule as in trade.js */
+  const bare = (b, l) => l.length > 0 && [1, 2].every(k => l.some(p => p.y === y + k && p.t === b) || S.picks.some(p => p.y === y + k && p.t === b && p.h !== b)) && !S.picks.some(p => p.h === b && (p.y === y + 1 || p.y === y + 2) && !l.some(q => q.y === p.y && q.t === p.t));
   /* t gives up q. Who gives the most for him, in men and picks the seller likes, without paying more than he is worth to them */
   const sell = (t, q, w, only) => {
     let best = null; const ask = price(q, plan(t) === 'contend' ? 'stuck' : plan(t)) * .5 + price(q, 'stuck') * .5; for (const b of codes) { if (b === t || only && !only(b)) continue; const p = plan(b), gives = price(q, p), l = R[b].slice().sort(byO), need = l.filter(z => z.p === q.p).slice(0, 1).some(z => z.o >= q.o) ? .85 : 1.08;
       const bits = [...l.filter(z => z.o < q.o - 1 && !(C.star(z.o, z.pt) && z.o >= STARS) && z !== l[0]).map(z => ({ z, v: price(z, plan(t)), c: price(z, p) })), ...picksOf(b).map(k => ({ k, v: pv(k) * (plan(t) === 'rebuild' ? 1.3 : 1), c: pv(k) * (p === 'allin' ? .6 : p === 'contend' ? .75 : 1.1) }))].filter(e => e.v > 25).sort((a, b) => b.v / b.c - a.v / a.c).slice(0, 9);
-      for (let m = 1; m < 1 << bits.length; m++) { let v = 0, c = 0, n = 0; for (let k = 0; k < bits.length; k++) if (m >> k & 1) { v += bits[k].v; c += bits[k].c; n++; } if (n > 4 || v < ask * FAIR[0] || v > ask * FAIR[1] || c > gives * need) continue; const s = gives * need - c + r() * ask * .25; if (!best || s > best.s) best = { s, b, l: bits.filter((_, k) => m >> k & 1) }; } }
+      for (let m = 1; m < 1 << bits.length; m++) { let v = 0, c = 0, n = 0; for (let k = 0; k < bits.length; k++) if (m >> k & 1) { v += bits[k].v; c += bits[k].c; n++; } if (n > 4 || v < ask * FAIR[0] || v > ask * FAIR[1] || c > gives * need || bare(b, bits.filter((e, k) => m >> k & 1 && e.k).map(e => e.k))) continue; const s = gives * need - c + r() * ask * .25; if (!best || s > best.s) best = { s, b, l: bits.filter((_, k) => m >> k & 1) }; } }
     if (!best) return null; const back = best.l.filter(e => e.z).map(e => e.z), pk = best.l.filter(e => e.k).map(e => e.k); go(q, best.b); for (const z of back) go(z, t); for (const k of pk) S.picks.push({ y: k.y, t: k.t, h: t }); if (q.u <= y) q.u = y - 1 + len(q); trade(S, w, t, best.b, [q], back, pk); return best;
   };
   for (const q of restless.sort(byO)) if (!sell(q.t, q, 0, b => plan(b) !== 'rebuild')) q.u = y - 1 + len(q);   // nobody could pay for him: he stays after all
@@ -92,20 +94,22 @@ function summer(S, T) {
   /* who changes clubs with his deal over: some of them hear you out first, and are on no club until then (market.js) */
   const held = new Set(root.MARKET.hold(S, went.filter(q => R[q.t]), R, was_)); for (const q of went) if (R[q.t] && !held.has(q) && q.o >= NEWS) tell(S, ['s', y, 0, q.left || '', q.t, [q.i], q.o]);
   /* and who is left waits for a call (free), for a season. After that he is out of the league */
-  const wait = pool.filter(q => q.o >= 60 && q.o <= LOW && q.age < 36 && q.wait !== 1 && S.at[q.i] !== '-').slice(0, 14), stay = new Set(wait); for (const q of L) { if (R[q.t]) { S.at[q.i] = held.has(q) ? '-' : q.t; q.g[8] = q.u; if (q.g[7] === undefined) q.g[7] = 0; } else if (stay.has(q)) { S.at[q.i] = '-'; q.g[8] = 0; if (q.g[7] === undefined) q.g[7] = 0; } else { S.lg[q.i] = 0; delete S.at[q.i]; if (q.o >= NEWS) tell(S, ['o', y, 0, q.left || '', '', [q.i], q.o]); } } root.MARKET.stock(S);
+  const wait = pool.filter(q => q.o >= 60 && q.o <= LOW && q.age < 36 && q.wait !== 1 && S.at[q.i] !== '-').slice(0, 14), stay = new Set(wait); for (const q of L) { if (R[q.t]) { if (q.o >= 70 && !held.has(q) && heir(S.at[q.i] || '', y) !== q.t) root.TRADE.came(S, q.i); S.at[q.i] = held.has(q) ? '-' : q.t; q.g[8] = q.u; if (q.g[7] === undefined) q.g[7] = 0; } else if (stay.has(q)) { S.at[q.i] = '-'; q.g[8] = 0; if (q.g[7] === undefined) q.g[7] = 0; } else { S.lg[q.i] = 0; delete S.at[q.i]; if (q.o >= NEWS) tell(S, ['o', y, 0, q.left || '', '', [q.i], q.o]); } } root.MARKET.stock(S);
 }
 /* the last season of the deal a man had when this world took over (S.wv): a kid is on his first one, and the rest are somewhere in theirs. Seeded, so it need not be kept */
 const firstDeal = (S, m) => { const y = S.wv || S.year, e = X().seasonOf(m, y); return e > 0 && e <= 4 ? y + 4 - e : y + Math.floor(X().rng(S.seed + ':ends' + m.i)() * 4); };
 
-/* THE DEADLINE: clubs that are in it buy from clubs that are not. Men for men and picks, and a man you own or a hurt man is never in it */
-function deadline(S) {
-  const x = X(), D = x.DATA, y = S.year, r = x.rng(S.tag + ':deadline'), T = Object.keys(D.clubs).map(t => ({ t, w: S.table[t].W / Math.max(1, S.table[t].W + S.table[t].L) })).sort((a, b) => b.w - a.w), n = T.length; if (!S.cl) return; const P = new Map(people(S).map(q => [q.i, q])), men = t => D.men.filter(m => m.t === t && !S.gone[m.i] && !m.hurt).map(m => P.get(m.i)).filter(Boolean).sort(byO); let done = 0;
-  for (const { t } of T.slice(Math.floor(n * .6))) { const p = (S.cl[t] || [])[2] || 'stuck'; if (p === 'rise' || done > 4 || r() > (p === 'rebuild' ? .6 : .3)) continue; const q = r.pick(men(t).slice(0, 5).filter(q => q.age >= 27 && q.o >= 74 && q.o < FACE)); if (!q) continue; let best = null; const ask = price(q, 'rebuild') * .5 + price(q, 'stuck') * .5;
-    for (const b of T.slice(0, Math.ceil(n * .4))) { const l = men(b.t), first = { y: y + 1, t: b.t }, pk = S.picks.some(k => k.y === first.y && k.t === first.t) ? 0 : pickWorth(n * .2, n, 0) * 1.3; for (const a of l.slice(5)) for (const c of [null, ...l.slice(5).filter(z => z !== a)]) for (const k of pk ? [0, 1] : [0]) { const v = price(a, 'rebuild') + (c ? price(c, 'rebuild') : 0) + (k ? pk : 0); if (v < ask * FAIR[0] || v > ask * FAIR[1]) continue; const s = price(q, 'allin') * (l[0].p === q.p ? .8 : 1) - price(a, 'allin') - (c ? price(c, 'allin') : 0) - (k ? pk * .5 : 0) + r() * 40; if (!best || s > best.s) best = { s, b: b.t, back: [a, c].filter(Boolean), k: k ? first : null }; } }
-    if (!best || best.s < 0) continue; const put = (z, to) => { S.at[z.i] = to; D.men.find(m => m.i === z.i).t = to; }; put(q, best.b); for (const z of best.back) put(z, t); if (best.k) S.picks.push({ ...best.k, h: t }); trade(S, 1, t, best.b, [q], best.back, best.k ? [best.k] : []); done++; }
+/* CLUBS TRADE WITH EACH OTHER in the season too: once in a while (when 0), and most of all at the deadline (when 1). Clubs that are out of it sell to clubs that are in it, and both have to like it by the same numbers you get (TRADE.between). So a star hardly ever moves.
+   A man you own or a hurt man is never in it, and nobody goes twice in a season */
+const SELLS = [[.12, 1], [.8, 4]];   // the chance a club looks for a trade, and the most there are
+function deadline(S, when = 1) {
+  const x = X(), D = x.DATA, r = x.rng(S.tag + ':deadline' + (when ? '' : S.stretch)), A = root.TRADE, T = Object.keys(D.clubs).map(t => ({ t, w: S.table[t].W / Math.max(1, S.table[t].W + S.table[t].L) })).sort((a, b) => b.w - a.w), n = T.length, [odds, most] = SELLS[when]; let done = 0;
+  for (const { t } of r.shuf(T.slice(Math.floor(n * .55)))) { const p = A.plan(S, t); if (done >= most || r() > odds * (p === 'rebuild' ? 1 : .5)) continue; const q = r.shuf(A.theirs(S, t).filter(q => q.age >= 26 && q.o >= 72 && !A.status(S, t, q)).slice(0, 6)); let best = null;
+    for (const m of q.slice(0, 3)) for (const b of T.slice(0, Math.ceil(n * .45))) { const l = A.theirs(S, b.t).filter(z => !A.status(S, b.t, z) && z.o < m.o), pk = A.picksOf(S, b.t).slice(0, 2); for (const a of [null, ...l]) for (const c of a ? [null, ...l.filter(z => z.i > a.i)] : [null]) for (const k of [null, ...pk]) { const back = [a, c].filter(Boolean), picks = k ? [k] : [], v = A.between(S, t, b.t, m, back, picks); if (v != null && (!best || v > best.v)) best = { v, m, b: b.t, back, picks }; } }
+    if (!best) continue; const put = (z, to) => { S.at[z.i] = to; root.TRADE.came(S, z.i); D.men.find(m => m.i === z.i).t = to; }; put(best.m, best.b); for (const z of best.back) put(z, t); for (const k of best.picks) A.hand(S, k, t); trade(S, when ? 1 : 2, t, best.b, [best.m], best.back, best.picks); done++; }
 }
 /* you released a man somebody can use: the club where he would help most takes him, a small one before a full one */
-function claim(S, m) { let best = null; for (const t of Object.keys(X().DATA.clubs)) { const l = X().clubMen(S, t), v = m.o - Math.max(0, ...l.filter(q => q.p === m.p).map(q => q.o)) - Math.max(0, l.length - size(S.year)) * 8; if (!best || v > best.v) best = { t, v }; } S.lg[m.i][8] = S.year; return best.t; }
+function claim(S, m) { let best = null; for (const t of Object.keys(X().DATA.clubs)) { const l = X().clubMen(S, t), v = m.o - Math.max(0, ...l.filter(q => q.p === m.p).map(q => q.o)) - Math.max(0, l.length - size(S.year)) * 8; if (!best || v > best.v) best = { t, v }; } S.lg[m.i][8] = S.year; root.TRADE.came(S, m.i); return best.t; }
 /* who is hurt right now goes on the men of the season (m.hurt: stretches left, counting this one). Yours are looked after by sim.js */
 function fit(S) { const W = X().world(S.seed); for (const m of X().DATA.men) if (!S.gone[m.i]) m.hurt = C.hurt(S, m.i, S.year, S.stretch || 0, m.age || C.age(W.get(m.i), S.year)); }
 const crown = S => { const c = S.po && S.po.champ; if (c) (S.wh = S.wh || []).push([S.year, c.me ? 'me' : c.t]); };
@@ -117,13 +121,14 @@ function club(S, t) { const l = X().clubMen(S, t).sort(byO), c = (S.cl || {})[t]
 /* before the first summer nobody has written a plan down yet: it is read off the club as it stands */
 const first0 = {}; function first(S, t) { const k = S.seed + S.year, codes = Object.keys(X().DATA.clubs); if (first0.k !== k) { const P = people(S), R = {}; for (const c of codes) R[c] = P.filter(q => q.t === c).sort(byO); const o = codes.slice().sort((a, b) => strong(R[b]) - strong(R[a])); first0.k = k; first0.v = Object.fromEntries(codes.map(c => [c, [0, S.year, planOf(S, c, R[c], o.indexOf(c), codes.length, .5, null, gmOf(S, c, 0), () => 1), S.year, 0]])); } return first0.v[t] || [0, S.year, 'stuck', S.year, 0]; }
 const clubs = S => Object.keys(X().DATA.clubs).map(t => club(S, t));
-/* what happened, newest first: { kind: trade | sign | out | gm | retire, y, when: summer | deadline, from, to, men, back, picks: [{ y, t }], o: the best rating in it, big } */
+/* what happened, newest first: { kind: trade | sign | out | gm | retire, y, when: summer | season | deadline, from, to, men, back, picks: [{ y, t }], o: the best rating in it, big } */
 const KIND = { t: 'trade', s: 'sign', o: 'out', g: 'gm', r: 'retire' };
-const moves = (S, o = {}) => (S.mv || []).map(e => ({ kind: KIND[e[0]], y: e[1], when: e[2] ? 'deadline' : 'summer', from: e[3], ...(e[0] === 'g' ? { gm: gmOf(S, e[3], e[4]) } : { to: e[4], men: e[5].map(i => man(S, i)), back: e[0] === 't' ? e[6].map(i => man(S, i)) : [], picks: e[0] === 't' ? e[7].map(([y, t]) => ({ y, t })) : [], o: e[0] === 't' ? e[8] : e[6] }) })).map(e => ({ ...e, big: (e.o || 0) >= BIG })).filter(e => (!o.y || e.y === o.y) && (!o.kind || e.kind === o.kind) && (!o.big || e.big)).reverse();
+const moves = (S, o = {}) => (S.mv || []).map(e => ({ kind: KIND[e[0]], y: e[1], when: ['summer', 'deadline', 'season'][e[2]], from: e[3], ...(e[0] === 'g' ? { gm: gmOf(S, e[3], e[4]) } : { to: e[4], men: e[5].map(i => man(S, i)), back: e[0] === 't' ? e[6].map(i => man(S, i)) : [], picks: e[0] === 't' ? e[7].map(([y, t]) => ({ y, t })) : [], o: e[0] === 't' ? e[8] : e[6] }) })).map(e => ({ ...e, big: (e.o || 0) >= BIG })).filter(e => (!o.y || e.y === o.y) && (!o.kind || e.kind === o.kind) && (!o.big || e.big)).reverse();
 const free = S => Object.keys(S.at).filter(i => S.at[i] === '-' && S.lg[i]).map(i => man(S, i)).sort(byO), out = S => X().DATA.men.filter(m => m.hurt && !S.gone[m.i]).map(m => ({ ...man(S, m.i), hurt: m.hurt })).sort(byO);
 /* the stars who said this is their last season */
 const farewells = S => Object.keys(S.last || {}).filter(i => S.last[i] === S.year && S.lg[i]).map(i => man(S, i)).sort(byO), champs = S => (S.wh || []).map(([y, t]) => ({ y, t }));
 /* seasons left on his deal, this one included */
 const left = (S, i) => { const g = S.lg[i], m = X().world(S.seed).get(i); return !g || !m ? 0 : Math.max(1, (g[8] || (X().seasonOf(m, S.year) <= 1 ? S.year + 3 : firstDeal(S, m))) - S.year + 1); };
-root.WORLD = { heir, size, summer, deadline, claim, fit, crown, tell, clubs, club, moves, free, hurt: out, farewells, champs, deal: left, man, STYLES, PLANS, BIG, NEWS };
+const planNow = (S, t) => ((S.cl || {})[t] || first(S, t))[2], styleOf = (S, t) => gmOf(S, t, ((S.cl || {})[t] || [0])[0]).style;
+root.WORLD = { plan: planNow, style: styleOf, heir, size, summer, deadline, claim, fit, crown, tell, clubs, club, moves, free, hurt: out, farewells, champs, deal: left, man, STYLES, PLANS, BIG, NEWS };
 })(typeof window !== 'undefined' ? window : globalThis);

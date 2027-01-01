@@ -94,14 +94,15 @@ const L = {
   outl: ['Outlet and go', 'tran', { brk: .8, reb: .5 }, 'P', 'bigs', 2, 'combo', 'boards', 'Get it, turn, throw it, run.', 'H o11,9 p13,10>23,14 o25,14 a25,17>25,26 b17,11'],
   eleven: ['Eleven man break', 'tran', { brk: 1.25, press: .25, deep: .3 }, 'P', 'all', 3, 'head:Nell Vance:0', 'layup', 'Three on two and it never ends.', 'H o6,22 o14,24 o22,22 x10,12 x18,12 a14,21>14,14'],
   early: ['Early offense', 'tran', { brk: .8, three: .5 }, 'S', 'wings', 2, 'asst', 'layup', 'Shoot before they turn around.', 'H a3,25>4,12 a25,25>24,12 k11,17,7,7 b14,13'],
-  back: ['Sprint back', 'tran', { man: .6, brk: .3, press: .2 }, 'D', 'all', 2, 'combo', 'run', 'First three steps. All of you.', 'H x6,8 x14,8 x22,8 a6,11>6,24 a14,11>14,24 a22,11>22,24'],
+  back: ['Sprint back', 'tran', { brk: .7, man: .4 }, 'P', 'all', 2, 'combo', 'run', 'First three steps. All of you.', 'H x6,8 x14,8 x22,8 a6,11>6,24 a14,11>14,24 a22,11>22,24'],
   fullc: ['Full court press', 'tran', { press: 1.2 }, 'D', 'all', 3, 'combo', 'run', 'Guard them the whole way. All of it.', 'r2,2,24,24 l2,14,26,14 x8,8 x20,8 x14,14 x8,21 x20,21'],
   race: ['Race and space', 'tran', { brk: .85, three: .8 }, 'S', 'all', 2, 'era:2005', 'layup', 'Run to the corners, not the rim.', 'H u a10,26>2,9 a18,26>26,9 b14,22'],
+  /* running: speed first, stamina second (the owner: "running should be speed or playmaking") */
+  sprint: ['Line sprints', 'tran', { brk: .8, press: .2, deep: .4 }, 'P', 'all', 2, 'start', 'run', 'Baseline and back. Again.', 'l3,4,25,4 l3,11,25,11 l3,18,25,18 l3,25,25,25 a9,24>9,6 a19,6>19,24', { wind: 6 }],
+  hills: ['Hill runs', 'tran', { brk: 1, deep: .6 }, 'P', 'all', 3, 'trainer:2', 'run', 'There is a hill behind the gym. Up it.', 'l2,26,26,8 l2,26,26,26 a6,20>21,9 o7,17', { wind: 10 }],
   /* legs */
-  sprint: ['Line sprints', 'cond', { brk: .3, press: .3, deep: .8 }, 'P', 'all', 2, 'start', 'run', 'Baseline and back. Again.', 'l3,4,25,4 l3,11,25,11 l3,18,25,18 l3,25,25,25 a9,24>9,6 a19,6>19,24', { wind: 6 }],
-  hills: ['Hill runs', 'cond', { press: .5, deep: 1.1 }, 'P', 'all', 3, 'trainer:2', 'run', 'There is a hill behind the gym. Up it.', 'l2,26,26,8 l2,26,26,26 a6,20>21,9 o7,17', { wind: 10 }],
   lift: ['Weight room', 'cond', { reb: .6, post: .3, deep: .3 }, 'I', 'all', 2, 'gym:1', 'talk', 'Push the building down.', 'w14,14'],
-  rope: ['Jump rope', 'cond', { brk: .3, man: .3, deep: .5 }, 'P', 'guards', 1, 'combo', 'handle', 'Light feet win in March.', 'o14,8 l14,11,14,20 a7,12>7,22 a21,22>21,12 l7,24,21,24', { wind: 3 }],
+  rope: ['Jump rope', 'tran', { brk: .5, man: .2, deep: .4 }, 'P', 'guards', 1, 'combo', 'handle', 'Light feet win in March.', 'o14,8 l14,11,14,20 a7,12>7,22 a21,22>21,12 l7,24,21,24', { wind: 3 }],
   pool: ['Pool day', 'cond', { deep: .5 }, null, 'all', 0, 'trainer:1', 'talk', 'Heavy legs float.', '~4,10 ~4,16 ~4,22 o14,7', { rest: 12 }],
   stret: ['Stretching', 'cond', { deep: .35 }, null, 'all', 0, 'combo', 'talk', 'Boring. That is why it works.', 'o8,10 l8,13,20,20 l20,20,25,20 l8,18,20,20', { rest: 6, safe: .4 }],
   bands: ['Core and bands', 'cond', { man: .4, reb: .3, deep: .5 }, 'D', 'all', 0, 'gym:2', 'slide', 'Small rubber. Big pain.', 'o14,8 l5,16,23,16 l5,18,23,18 a11,17>5,17 a17,17>23,17', { rest: 3 }],
@@ -112,7 +113,7 @@ const L = {
   chalk: ['Chalk talk', 'film', { half: .8, clu: .3 }, null, 'five', 0, 'head:Ruth Amsel:1', 'talk', 'Draw it. Say it back to me.', 'k3,4,22,18 o8,9 x18,9 a9,12>17,17'],
   study: ['Learn from the greats', 'film', { clu: .3 }, null, 'kids', 0, 'asst', 'talk', 'Look at his feet. Look again.', 't3,5,22,16 h14,13 l10,24,18,24', { kids: 2 }],
   mind: ['See it first', 'film', { clu: .95 }, null, 'five', 0, 'head:Walt Okoro:1', 'talk', 'Eyes shut. Ball in. Do it again.', 'e14,10 b14,20 l5,16,9,16 l19,16,23,16'],
-  quiet: ['The veterans talk', 'film', { clu: .7 }, null, 'all', 0, 'vet', 'talk', 'Phones off. Listen to him.', 'o14,8 o5,19 o11,22 o17,22 o23,19 h20,7', { rest: 2 }],
+  quiet: ['The veterans talk', 'film', { clu: .7 }, null, 'all', 0, 'vet', 'talk', 'Phones off. Listen to them.', 'o14,8 o5,19 o11,22 o17,22 o23,19 h20,7', { rest: 2 }],
   dinner: ['Team dinner', 'film', { clu: .4, deep: .5 }, null, 'all', 0, 'mile:made', 'talk', 'Everybody eats together.', 'r5,10,18,8 o5,6 o14,6 o23,6 o5,23 o14,23 o23,23', { rest: 6 }],
   open: ['Open practice', 'film', { brk: .3 }, 'P', 'all', 1, 'mile:fans', 'layup', 'Let the town in. Show off a little.', 'H h5,21 h14,24 h23,21 b14,14', { fans: 500 }],
   /* the ones a team shows itself, once it is known for something */
