@@ -14,7 +14,7 @@ const loves = n => (BOOK.HEADS[n] || []).map(s => K.wayPill(s)).join(' '), loveC
 const price = n => U.ROLE.price(n, 1);
 
 /* ---------- THE PAGE ---------- */
-const trainKey = (j, w) => { const S = U.S, no = F.no(S, j), c = F.price(w); return `<button class="k trn" data-tr="${j}" ${no ? 'disabled' : ''} aria-label="Train ${w.n}">${no === 'top' ? 'Top level' : `<span>Train</span>${price(c)}${no ? `<small>${c - S.film} short</small>` : ''}`}</button>`; };
+const trainKey = (j, w) => { const S = U.S, no = F.no(S, j), c = F.price(w); return `<button class="k trn" data-tr="${j}" ${no ? 'disabled' : ''} aria-label="Train ${w.n}">${no === 'top' ? 'Top level' : `<span>Train</span>${price(c)}${no ? `<small>· ${c - S.film} short</small>` : ''}`}</button>`; };
 const card = j => { const w = U.S.staff[j], flat = j === 'head' ? w && `Loves ${loveC(w.n)}` : j === 'teacher' ? '+1 drill a practice' : ''; return `<div class="stc"><button class="k quiet dor job${w ? '' : ' mt'}" data-j="${j}"><span class="pw">${w ? bust(kitOf(w, j), 'idle', 4, 236) : K.ic('plus', 2.4)}${w ? pips(w) : ''}</span><em>${SHORT[j]}${w ? ` · ${F.tier(w)}` : ''}</em><b>${w ? w.n : 'Nobody yet'}</b>${w ? `${flat ? `<small>${flat}</small>` : ''}<small>${line(j, w)}</small>${F.up(w) ? `<small class="rc">${reach(j, w)}</small>` : ''}` : `<small>${NONE[j]}</small>`}</button>${w ? trainKey(j, w) : ''}</div>`; };
 function page(how) {
   const S = U.S, N = nextUp(), grew = S.stretch === 0 && S.grew || [];
