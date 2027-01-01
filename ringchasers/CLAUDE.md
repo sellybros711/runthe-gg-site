@@ -424,6 +424,7 @@ node tools/account.mjs <url> [folder]   the account and the board against a made
 node tools/decades.mjs [runs]  the rule of the board against whole decades by the bots, decades that were tampered with, and the server's answers
 node tools/copy-check.mjs      no word that was misread before, one word for one thing, no slot nobody fills, nobody called he with no name before it. Fast: run it after every change to a word. --glossary prints the words
 node tools/copy-truth.mjs      36 seasons in three eras, and every big night with the booth: is what it says what happened (add seasons and years to watch more)
+node tools/same-night.mjs      a night or a run put down and opened again is the same one, trip by trip, and no club is ever short of men (`[seasons] [years]`)
 node tools/copy-list.mjs       every string a player can read, with file and line
 node tools/arena.mjs [url]     the arena's pieces do what they say, old saves lose nothing, and the crowd waits for the ball
 node tools/promises.js [runs] [table|bands|variety|offers|power]   the promises: is each word about the chance true, does anything come back too soon, real cards, and the same seeds with and without them. `fit` and then `cal` make the chances again
