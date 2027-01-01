@@ -7,7 +7,10 @@ html,body{height:100dvh}
 /* ---------- A SMALL PHONE ---------- */
 /* the date gives way first: its year goes under its month when the bar is full */
 #top .day{flex:0 1 auto;min-width:min-content;line-height:1.12;text-align:right;white-space:normal}
+/* the longest names of drills: the picture beside one is smaller, so the name ends on its card */
+@media(max-width:559px){.dc:has(b.l) .dt{width:30px;height:30px}}
 @media(max-width:379px){
+  .dc .dt{width:30px;height:30px}.dc .bd>span:first-child:nth-last-child(n+2){letter-spacing:-.7px;padding-left:2px;padding-right:2px}.dc:has(b.l) .dt{width:24px;height:24px}
   #top{gap:7px;padding-left:68px;padding-right:11px}.inf::after{left:-26px}
   .hues{gap:5px;margin-left:-3px;margin-right:-3px}
   .lks{gap:14px 4px;margin-left:-8px;margin-right:-8px}.lk::after{inset:-7px -2px}
@@ -158,3 +161,5 @@ html,body{height:100dvh}
 }
 /* the trade news is as wide as the table under it */
 [data-w=desk] .page>.tnews{width:auto;margin-left:max(var(--out),calc(50% - var(--side)/2 - 430px));margin-right:max(var(--out),calc(50% - var(--side)/2 - 430px))}[data-w=tab] .page>.tnews{width:auto;margin-left:var(--col);margin-right:var(--col)}
+/* lottery night: the lists stand in from the edge, so a row that pops up stays on the page */
+:is([data-w=desk],[data-w=tab]) .lnight .ltop,:is([data-w=desk],[data-w=tab]) .lnight .lrest{padding-left:var(--out,24px);padding-right:var(--out,24px)}
