@@ -14,7 +14,7 @@ root.VOICE_LINES = {
 'c.hot': ['{man} was on fire today.', '{man} didn\'t want to go home.', 'Best man in the gym? {man}.', '{man} got it today. Don\'t tell him.', '{man} ran the place today.'],
 'c.snag': ['{man} ran out of gas in practice.', '{man} had to sit one. Worn out.', 'Lost {man} for a drill. Tired.', '{man} hit the wall. He sat one.'],
 'c.skill': ['{man} got better. {skill} +{n}.', '{skill} +{n} for {man}. Good day.', '{man} worked. {skill} +{n}.', '{man}: {skill} +{n}. It adds up.', '{skill} +{n}, {man}. He stayed late.'],
-'c.ovr': ['{man} is OVR {o} now. That\'s the gym.', 'The work\'s showing. {man} is up to OVR {o}.', '{man} went up today. OVR {o}.', 'I don\'t hand out praise. {man} is OVR {o}.', '{man} is OVR {o}. I\'ll find something new to yell about.'],
+'c.ovr': ['{man} is OVR {o} now. That\'s the gym.', 'The work\'s showing. {man} is up to OVR {o}.', '{man} went up today. OVR {o}.', 'I don\'t hand out praise. {man} is OVR {o}.', '{man} is OVR {o}. I\'ll find something new to yell about.', 'OVR {o} for {man}. Back to work.', '{man}, OVR {o}. He earned it.'],
 'c.rise': ['{man} was OVR {was} last season. He\'s {o} today.', '{man} is the story here. OVR {was} last season, {o} now.', 'I yelled at {man} all year. He went from OVR {was} to {o}.'],
 'c.name': ['We\'ve got an identity now: {team}. {perk}', 'Heard it on the radio. Our identity is {team}. {perk}', 'So our identity is {team} now. {perk} Keep doing {work} and it sticks.'],
 'c.step': ['{team}: {step}. {perk}', 'Watch the floor. {perk} We couldn\'t do that before.', '{perk} That\'s what all the {work} was for. {step}, they say.', 'Our identity took a step. {team}, and people know it. {perk}'],
@@ -128,7 +128,7 @@ root.VOICE_LINES = {
 's.back': ['Season {n} here. The guys look hungry.', 'Feels good to be back. Same lockers, same smell.', 'I came in early. Half the room was already here.', 'Season {n} here for me. I know every squeak on this floor.'],
 's.win': ['Did you hear that place? We beat {city}, {a}-{b}.', '{a}-{b} over {city}. The guys are still singing in the showers.', 'We got {city}, {a}-{b}. I\'m not even tired.', '{a}-{b} over {city}. Everybody had a hand in it.'],
 's.win.me': ['{a}-{b} over {city}. I told you to give me the ball.', '{a}-{b}. {city} kept leaving me open.', 'I had it going with {city}. The guys found me all night.'],
-'s.loss': ['{city} got us, {a}-{b}. Nobody\'s pointing fingers.', '{a}-{b}, {city}. They wanted it more.', '{city} by {gap}. The guys are sick about it.'],
+'s.loss': ['{city} got us, {a}-{b}. Nobody\'s pointing fingers.', '{a}-{b}, {city}. They wanted it more.', '{city} by {gap}. The guys are sick about it.', '{city}, {a}-{b}. I don\'t like this feeling.', 'We lost to {city}, {a}-{b}. I still like this room.', '{a}-{b} to {city}. The guys sat there a while.'],
 's.loss.close': ['{a}-{b}, {city}. I\'ve played that last minute back all night.', '{city} by {gap}. That\'s a bounce.', '{a}-{b}, {city}. {by} got loose, and that\'s on all of us.'],
 's.streak': ['{n} big nights straight. The guys don\'t even look nervous anymore.', '{n} in a row when the lights are on. Nobody wants to end it.', '{n} straight big ones. The room walks different now.'],
 's.high': ['{w} and {l} last stretch. Nobody\'s asking what time we\'re done.', '{w} and {l} last stretch. This is the most fun I\'ve had.', '{w} and {l}. The guys are loud on the bus.'],
@@ -191,8 +191,8 @@ root.VOICE_LINES = {
 'w.kid': ['My piece this week is on {kid}.', '{kid} starts, and he\'s still learning.', 'I asked {kid} what he\'s learned. A lot.', 'I keep watching {kid} between plays.'],
 'w.good': ['The {club} are lighting up my phone lines!', 'All my callers want is the {club}!', 'What a show lately! {w} and {l}!', 'I\'m opening the show with the {club}!'],
 'w.bad': ['The {club} got page nine today.', '{w} and {l}. I wrote it short.', 'I saved ink on the {club} today.', '{w} and {l}. My editor cut it to one line.'],
-'w.upset': ['{club} {us}, {city} {them}. They played as one.', '{club} {us}, {city} {them}. Nobody picked that.', '{city} lost to the {club}, {us}-{them}. I love it.'],
+'w.upset': ['{club} {us}, {city} {them}. They played as one.', '{club} {us}, {city} {them}. Nobody picked that.', '{city} lost to the {club}, {us}-{them}. I love it.', '{club} {us}, {city} {them}. Lovely to see.', '{us}-{them} over {city}. They trust each other.', '{us}-{them}, and {city} was the better club.', '{club} {us}, {city} {them}. I had to ask how.'],
 'w.table': ['{club}, {rank} of {clubs}. Page one.', 'The {club} are {rank} of {clubs}. Noted.', '{club}: {rank} of {clubs} this morning.'],
-'w.star': ['{man}! {pts} against {city}!', '{pts} from {man} against {city}! My voice!', '{man}, {pts} against {city}! What a night!']
+'w.star': ['{man}! {pts} against {city}!', '{pts} from {man} against {city}! My voice!', '{man}, {pts} against {city}! What a night!', '{pts}! {man} did that to {city}!', '{man} dropped {pts} on {city}! Turn it up!', '{man}! {city} gave up {pts}!']
 };
 })(typeof window !== 'undefined' ? window : globalThis);
