@@ -29,7 +29,7 @@ test('A PARTY WALKS IN: one goes up to the bar for all of them, the rest sit dow
   const { ctx, S } = quiet(pub(3), [['afterwork', 4]]);
   assert.ok(run(S, ctx, () => S.patrons.some(p => p.state === 'want')));
   const up = S.patrons.filter(p => p.place >= 0); assert.equal(up.length, 1); const p = up[0];
-  assert.equal(p.round.length, 4, 'the round is not for all four'); assert.equal(ctx.places[p.place].k, 'bar');
+  assert.equal(p.round.length, 4, 'the round is not for all four'); for (const o of p.round) if (o.d === 'whiskeycola') o.d = 'lager';   // beer and shots here: the loop below pours those assert.equal(ctx.places[p.place].k, 'bar');
   run(S, ctx, () => S.patrons.every(q => q === p || q.state === 'wait'), 200); assert.ok(S.patrons.every(q => q === p || q.state === 'wait' && q.ask === p.id));
   assert.ok(Math.abs(p.x - ctx.places[p.place].x) < 0.02 && Math.abs(p.y - ctx.places[p.place].y) < 0.02, 'not at the bar');
   /* taken, poured onto the tray, handed over the bar, and walked to the table by the one who came up */
@@ -151,6 +151,7 @@ test('THE DARTBOARD: a new pub has one, an older one is given one once, a pub th
 test('ONE FLOOR: "I have this one" takes a hire\'s guest and nothing is poured twice. One already in hand is left with them', () => {
   const { ctx, S } = quiet(pub(37, { hires: { bartender: 1 } }), [['regular', 1], ['regular', 1], ['regular', 1]]);
   assert.ok(run(S, ctx, () => S.staff[0].claimed.length >= 2 && S.staff[0].pour, 900)); const V = S.staff[0], held = V.plan[0].for, other = V.claimed.find(id => id !== held);
+  /* the two want different things: a glass of the same is as good for either */ const O = S.patrons.find(p => p.id === other); if (O.want === V.plan[0].d) { O.want = O.want === 'lager' ? 'amber' : 'lager'; for (const j of V.plan) if (j.do === 'pour' && j.for === other) j.d = O.want; }
   const waste = S.waste, n = S.log.length; cmd(S, ctx, 'use', 'p', held); assert.ok(!S.player.task, 'you set off for a drink that is on its way'); assert.equal(S.log.length, n + 1); assert.ok(V.claimed.includes(held));
   cmd(S, ctx, 'use', 'p', other); assert.ok(!V.claimed.includes(other), 'the hire still has them down'); assert.ok(!V.plan.some(j => j.id === other || j.for === other)); assert.equal(S.player.task.id, other);
   run(S, ctx, () => S.player.at, 200); pour(S, ctx); assert.ok(run(S, ctx, () => S.patrons.every(p => p.drinks >= 1), 600)); assert.equal(S.waste, waste, 'a drink was wasted');

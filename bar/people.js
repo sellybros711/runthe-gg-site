@@ -1,26 +1,20 @@
-/* Run The Pub: the people.
- *
- * Every person in the room (you, your staff, the patrons, the morning's visitor) is one posed rig whose
- * parts are drawn as instanced meshes: nine draw calls for the whole crowd, whatever they wear (`figure.js`).
- *
- * THE RIG: hips, a torso, a neck and head, upper and lower arms with hands, thighs, shins and shoes, a hairstyle and
- * a face. (WHY.md) */
-import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=16';
+/* Run The Pub: the people. (WHY.md) */
+import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=33';
 
-/* the people are drawn in code, so they are ready at once (snap.js asks before it draws a portrait) */
+/* the people are drawn in code (WHY.md) */
 export const peopleReady = () => true;
-/* MORE THINGS A BODY CAN DO, taught by cast.js when it arrives (`opts.pose`). `$` strikes one and eases in and out of it */
+/* MORE THINGS A BODY CAN DO (WHY.md) */
 export const POSES = {};
 
 const CREAM = 0xf2ede2, TAU = Math.PI * 2;
 /* how many of a part a full room needs, for each person */
 const PER = ['palA', 'palB', 'palC', 'palD', 'ins', 'feat', 'mood'], MANY = { limb: 8, hand: 2, shoe: 2, torso: 2, glasses: 2 };
 
-/* ---------------------------------------------------------------- the wardrobe a crowd is dealt from */
+/* (WHY.md) */
 const SKIN = [0xf2c9a1, 0xd9a47a, 0xa86f48, 0x7a4b2e, 0xf6d7b8, 0xe6b48c, 0xc48a5e, 0x8f5b3a, 0x5f3a26, 0xf0c4a8];
 const HAIRC = [0x2b1d14, 0x5a3a22, 0xb88c48, 0x15120f, 0x8a4a2a, 0x87868a, 0x3d2a1c, 0xa8622e, 0xc8a062, 0x6e4a2e, 0xa8432a, 0xb4aea4, 0x2b1d14, 0x4a2e1c, 0x1c1512, 0x7a4a26, 0xb08a4a];
 const DARKHAIR = [0x15120f, 0x241812, 0x1c1512, 0x3d2a1c, 0x87868a, 0x2b1d14, 0x4a2e1c];   // most of what grows over a deep skin
-/* EYE COLOUR: browns are the most common, as they are, and every one is bright enough to read at a pixel's size */
+/* EYE COLOUR (WHY.md) */
 const IRIS = [0x6b4423, 0x2f86d6, 0x3fa05a, 0x4a2c16, 0xb9862f, 0x6b4423, 0x7f9bb0, 0x5fb7e6, 0x4a2c16, 0x7a8f3a, 0x8a5a2a, 0x2f86d6];
 /* a colour goes with the cloth: a suit is sober, a raincoat is yellow, a tee is anything */
 const TEE = [0x3d6fb5, 0xc4483f, 0xd9992e, 0x6a55b0, 0x2f8f82, 0xc9678f, 0x5b8a3f, 0xe9e4d8, 0x30475e, 0xb5652e, 0x7a2f3c, 0x8fb0bd, 0x3a3d44, 0xd8c08a, 0x4f7f6a, 0xe08a6a];
@@ -72,7 +66,7 @@ export function seasonWear(wear, season) {
   const key = wear.shirt + season; if (!dressed.has(key)) dressed.set(key, { ...wear, shirt: d[0], pants: d[1], sleeves: 0, known: { ...KNOWN[wear.shirt], ...d[2] } });
   return dressed.get(key);
 }
-/* WHO WALKS INTO THE STORY. `CONFIG.story` gives each a shirt and trousers and no more, and they are found by those. */
+/* (WHY.md) */
 const CALLERS = {
   0x8a2b22: { outfit: 5, hair: 0, hairColor: 0xc2c0ba, skin: 0xf2c9a1, face: 'beard', glasses: false, body: 'broad' },   // Earl, as he is on his stool
   0x7a2a22: { outfit: 29, hair: 20, skin: 0xf2c9a1, face: 'stache', glasses: false, body: 'broad' },                             // Uncle Ray. The opening gives his hair, young or old
@@ -93,7 +87,7 @@ export function createPeople(THREE, scene, opt) {
   let near = opt.near ? 1 : 0;   // the fine grids or the coarse ones (figure.js)
   if (!opt.near) warm(THREE);
 
-  /* ---------------------------------------------------------------- the instanced parts, one mesh a family */
+  /* the instanced parts (WHY.md) */
   const counts = new Map(), meshes = new Map();
   /* a family is made the first time someone wears any of it */
   const mesh = (name) => {
@@ -104,8 +98,7 @@ export function createPeople(THREE, scene, opt) {
     x = new THREE.InstancedMesh(geo, peopleMaterial(THREE, q), n); x.count = 0; x.frustumCulled = false; x.name = 'people:' + name; x.userData.q = q; x.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(x); meshes.set(key, x); counts.set(x, 0); return x;
   };
-  /* THE SHADOW is thrown by one plain shape stood in for a head, a body and four limbs, never by the parts: nobody can tell
-     on the floor. (WHY.md) */
+  /* THE SHADOW is thrown by one plain shape stood in for a head (WHY.md) */
   const cast = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, -1], [0.92, -0.72], [0.92, 0.72], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 7), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), MAXF * 10);
   cast.castShadow = true; cast.count = 0; cast.frustumCulled = false; scene.add(cast); counts.set(cast, 0);
   { let n = 0; cast.onBeforeRender = () => { n = cast.count; cast.count = 0; }; cast.onAfterRender = () => { cast.count = n; }; }
@@ -130,7 +123,7 @@ export function createPeople(THREE, scene, opt) {
     counts.set(m, i + 1);
   }
 
-  /* ---------------------------------------------------------------- the skeleton, reused for everyone */
+  /* the skeleton (WHY.md) */
   const O = () => new THREE.Object3D();
   const root = O(), hips = O(), pelvisN = O(), spine = O(), chest = O(), neck = O(), head = O();
   const side = (s) => ({ sh: O(), up: O(), el: O(), palm: O(), hand: O(), hip: O(), thigh: O(), knee: O(), shin: O(), ankle: O(), shoe: O(), s });
@@ -152,7 +145,7 @@ export function createPeople(THREE, scene, opt) {
     for (const S of [L, Rt]) { S.sh.rotation.set(0, 0, S.s * 0.08); S.up.rotation.set(0, 0, 0); S.el.rotation.set(0, 0, 0); S.palm.rotation.set(0, 0, 0); S.hip.rotation.set(0, 0, 0); S.thigh.rotation.set(0, 0, 0); S.knee.rotation.set(0, 0, 0); S.ankle.rotation.set(0, 0, 0); }
   };
 
-  /* ---------------------------------------------------------------- per person: where they are shown, and their stride */
+  /* per person (WHY.md) */
   const mem = new Map();
   let frame = 0; const face = {};
   const ease = (k) => k * k * (3 - 2 * k), rig = { root, hips, spine, chest, neck, head, L, Rt, reach };
@@ -164,14 +157,13 @@ export function createPeople(THREE, scene, opt) {
     S.sh.rotation.z *= 1 - k; root.updateMatrixWorld(true);
     S.sh.worldToLocal(from.localToWorld(rv.set(x * U, y * U, z * U)));
     const a = UPPER, b = FORE + 3 * U, d = Math.max(a * 0.5, Math.min((a + b) * 0.995, rv.length())), bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b))));
-    /* the arm as it is, a line to the hand and the elbow's side of it, turned onto the line it should be on */
+    /* the arm as it is (WHY.md) */
     const basis = (m, along, side) => { r1.copy(along).normalize(); r2.copy(side).addScaledVector(r1, -side.dot(r1)).normalize(); r3.crossVectors(r1, r2); m.makeBasis(r1, r2, r3); };
     const to = rv.clone(); basis(mE, handLW.set(0, -a - b * Math.cos(bend), b * Math.sin(bend)), headW.set(0, -1, 0)); basis(mF, to, headW.set(S.s * 0.55, -1, -0.15));
     qa.setFromRotationMatrix(mF.multiply(mE.transpose())); S.up.quaternion.slerp(qa, k); S.el.rotation.set(S.el.rotation.x * (1 - k) - bend * k, S.el.rotation.y * (1 - k), S.el.rotation.z * (1 - k));
   }
 
-  /* mode: 'stand' | 'walk' | 'sit' | 'head-down' | 'pour' | 'carry' | 'cheer'. opts: lift, shirt, pants,
-     apron, tray (how many in hand), sip (seated with a drink: lift it now and then), talk, wave (a hand up to order), size (a kid is smaller) */
+  /* (WHY.md) */
   function put(key, x, y, yaw, mode, t, sway, look, opts, dt) {
     if (opts.pants != null && opts.outfit == null && opts.pattern == null && !opts.size && CALLERS[opts.shirt]) opts = { ...opts, ...CALLERS[opts.shirt] };
     let s = mem.get(key);
@@ -199,7 +191,7 @@ export function createPeople(THREE, scene, opt) {
     const kin = LIKE[opts.outfit === 9 && opts.hair == null ? [1, 2, 7, 8][also(6, 4)] : also(6, 13)], born = kin[more(3, kin.length)];
     let hairStyle = K && K.hair != null ? K.hair : opts.hair != null ? opts.hair : born;
     const whiskers = opts.face != null ? opts.face : SOFT.has(opts.hair != null ? opts.hair : born) ? 'clean' : ['beard', 'stache', 'clean', 'clean', 'clean', 'beard', 'clean'][bit(15, 7)];
-    /* a softer look: lashes, a finer brow, a narrower frame, and the only ones a dress or a skirt is dealt to */
+    /* a softer look (WHY.md) */
     const femme = !!(K && K.her) || SOFT.has(hairStyle) && whiskers === 'clean', cut = femme ? 1 : 0;
     /* a hat for the weather goes on over the hair they have */
     if (opts.hat != null) hairStyle = femme ? 31 : opts.hat;
@@ -232,7 +224,7 @@ export function createPeople(THREE, scene, opt) {
       for (const S of [L, Rt]) { S.thigh.rotation.x = -1.42; S.knee.rotation.x = 1.32 + S.s * 0.06; S.ankle.rotation.x = 0.1; S.hip.rotation.y = S.s * 0.08; }
     } else {
       /* standing: a little weight shift; walking: thighs swing, knees bend on the swing, a heel lifts */
-      /* the weight goes to one leg and rests there a while: that hip rises, the other knee gives, the feet stay put */
+      /* the weight goes to one leg and rests there a while (WHY.md) */
       const lean = Math.max(-1, Math.min(1, Math.sin(t * 0.42 + look) * 2.4)), shift = lean * 0.03 * (1 - w);
       hips.position.x = shift; hips.rotation.z = shift * 1.6; spine.rotation.z = -shift * 2.2;
       for (const S of [L, Rt]) {
@@ -257,7 +249,7 @@ export function createPeople(THREE, scene, opt) {
       S.up.rotation.x = -Math.sin(ph) * 0.42 * w + 0.03; S.el.rotation.x = -0.18 - Math.max(0, -Math.sin(ph)) * 0.35 * w;
       S.sh.rotation.z = S.s * (0.1 + Math.max(0, fat) * 0.1 + 0.02 * Math.sin(t * 1.8 + look));   // a bigger body holds its arms a little wider
     }
-    /* DRUNK, and it shows (the owner, 2026-12-04: "I also want the characters to get visibly drunk"). (WHY.md) */
+    /* DRUNK, and it shows (the owner, 2026-12-04 (WHY.md) */
     const drunk = Math.max(0, Math.min(1, opts.drunk || 0));
     let hic = 0;
     if (drunk >= 0.4) {
@@ -293,7 +285,7 @@ export function createPeople(THREE, scene, opt) {
       const k = Math.sin(t * 5 + look);
       Rt.up.rotation.x = -2.5; Rt.up.rotation.z = 0.35 + k * 0.18; Rt.el.rotation.x = -0.35; Rt.el.rotation.z = k * 0.25; head.rotation.y = 0;
     }
-    /* GUESTS SETTLE IN (the owner, 2026-12-13: a cozy game; "guests settle in" from the cozy plan). (WHY.md) */
+    /* GUESTS SETTLE IN (the owner, 2026-12-13 (WHY.md) */
     if (opts.peer && !seated) head.rotation.y = Math.sin(t * 2.3 + look) * 0.75;
     if (opts.settle > 0 && seated) {
       /* down onto the seat with a bounce, and a shuffle to get comfortable */
@@ -326,7 +318,7 @@ export function createPeople(THREE, scene, opt) {
 
     /* DRUNK: the body sways and the head wobbles a beat behind */
     if (sway) { spine.rotation.z = Math.sin(t * 2.1 + look) * sway; head.rotation.z = Math.sin(t * 1.7 + look) * sway * 1.6; if (!seated) hips.position.x += Math.sin(t * 1.3 + look) * sway * 0.4; }
-    /* THE FACE: a blink now and then, and a look for what they are doing. Eyes: 0 open, 1 heavy, 2 shut, 3 happy. */
+    /* THE FACE: a blink now and then, and a look for what they are doing. (WHY.md) */
     const bt = (t * 0.27 + (look % 89) / 89) % 1;
     let eyes = bt < 0.03 ? 2 : 0, mouth = also(18, 3) || paintedLips != null ? 0 : 4, lift = 0, tilt = 0;
     if (mode === 'cheer') { eyes = 3; mouth = 1; lift = 1; }
@@ -344,7 +336,7 @@ export function createPeople(THREE, scene, opt) {
       if (drunk >= 0.8) { const k = Math.sin(t * 1.3 + look); lift = k > 0 ? 1 : 0; tilt = k * 0.16; }   // one thing is always very interesting, or very sad
       head.rotation.z += Math.sin(t * 1.1 + look) * 0.22 * drunk;
     }
-    /* THE EYES GO FIRST: they look at a thing a moment before the head comes round, and hold. A drunk's wander. */
+    /* THE EYES GO FIRST (WHY.md) */
     let gx, gy; { const T = t * 0.55 + (look % 61) / 61, n = Math.floor(T), h = Math.sin(n * 12.9898 + (look % 97)) * 43758.5453, r = h - Math.floor(h); gx = (r - 0.5) * 1.1; gy = r > 0.8 ? -0.35 : r < 0.12 ? 0.3 : 0; }
     if (opts.gaze != null && (opts.lean > 0.3 || opts.toast > 0 || opts.bye > 0)) { gx = 0; gy = 0; } else if (opts.chat != null && seated) gx = opts.chat * 0.5; else if (opts.wave || opts.talk) { gx = 0; gy = 0; }
     if (drunk >= 0.45) { gx = Math.sin(t * 0.9 + look) * 0.7; gy = Math.sin(t * 0.6 + look * 2) * 0.35; }
@@ -354,7 +346,7 @@ export function createPeople(THREE, scene, opt) {
     /* what the hands are doing: 0 at rest, 1 round a glass, 2 open. A tray lies on an open palm. */
     let trays = opts.tray || 0, holdR = sipping || toastE > 0.25 || trays === 1 || mode === 'pour' ? 1 : opts.wave ? 2 : trays > 1 ? 2 : 0, holdL = opts.bye > 0.2 && !seated ? 2 : trays > 1 ? 2 : mode === 'pour' ? 1 : 0;
     if (trays > 1) for (const S of [L, Rt]) S.palm.rotation.y = S.s * 1.35;
-    /* somebody who plays, or who listens (acts.js): it has the last word on the pose, and may give a face */
+    /* somebody who plays, or who listens (acts.js) (WHY.md) */
     { const act = opts.act || (opts.pose || s.pose) && POSES.$, f = act && act(rig, t, opts, s); if (f) { if (f.lift != null) { if (eyes !== 2) eyes = f.eyes; mouth = f.mouth; lift = f.lift; } if (f.hold) holdR = holdL = f.hold; if (f.holdR != null) holdR = f.holdR; if (f.holdL) holdL = f.holdL; } }
     root.updateMatrixWorld(true);
 
@@ -390,7 +382,7 @@ export function createPeople(THREE, scene, opt) {
     if (beard >= 0) emit('beard', head, beard, 0, K && K.whisk || (grey ? hairC : shade(hairC, 1.08)));
     if (specs >= 0) emit('glasses', head, specs, 0, K && K.frame || opts.frame || (specs === 3 || (specs === 1 && opts.glasses == null) ? 0xc89a40 : opts.glasses != null ? 0x1c1a1e : FRAMES[also(14, FRAMES.length)]), K && K.lens || opts.lens || (specs === 3 ? 0x4a4030 : 0x26242c));
     if (ear >= 0) emit('glasses', head, ear, 0, K && K.earC || (also(2, 2) ? 0xe0b040 : 0xe8e4dc));
-    /* the sleeves: the top's own cloth, but a waistcoat shows its shirt and a raglan its trim. A shirt's are rolled at work. */
+    /* the sleeves (WHY.md) */
     const arm = outfit === 16 ? CREAM : outfit === 19 ? under : shirt, bare = outfit === 12 || outfit === 9, sl = outfit === 16 || outfit === 19 || outfit === 22 || outfit === 28 ? 0 : sleeveOf(outfit), roll = !shortSleeves && (K && K.roll || outfit === 31 || (COLLARED.has(outfit) || outfit === 27 || outfit === 0) && (opts.apron || (opts.body == null && !K && also(9, 3) === 0)));
     const cuff = outfit === 8 || outfit === 34 ? 0xf6f2ea : KNIT.has(outfit) ? (outfit === 30 ? under : shirt) : outfit === 3 ? under : shade(arm, lum(arm) > 0.62 ? 0.86 : 1.2), puff = outfit === 25, loose = outfit === 24 || outfit === 26 || outfit === 2;
     const A = shapeAt.limb, P = paintAt.limb, upper = bare ? [A('armBare'), P('bare')] : shortSleeves ? [A('armShort'), P('short' + sl)] : [A(puff ? 'armPuff' : loose ? 'armLoose' : 'arm'), P('arm' + sl)], fore = shortSleeves || bare ? [A('foreBare'), P('bare')] : roll ? [A('foreRoll'), P('roll' + sl)] : [A(puff ? 'forePuff' : loose ? 'foreLoose' : 'fore'), P('fore' + sl)];
@@ -423,9 +415,9 @@ export function createPeople(THREE, scene, opt) {
     let calls = 0, tris = 0; for (const [m, n] of counts) if (n) { calls++; const g = m.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * n; }
     return { calls, tris };
   }
-  /* the close look or the room. The renderer says before it draws a frame (the home, the Look panel and the opening are close) */
+  /* the close look or the room. (WHY.md) */
   const look = (on) => { near = on ? 1 : 0; };
-  /* before anyone is seen (pov.js): a mesh for every family of parts, and the shapes and paintings one person will take, each given to `say` */
+  /* before anyone is seen (pov.js) (WHY.md) */
   const all = () => FAMILIES.map(mesh);
   function ahead(mode, look, opts, say) { const a = counts.get(cast), b = counts.get(bubbles); dry = say; try { put('ahead', 0, 0, 0, mode, 0, 0, look, opts, 1); } finally { dry = null; mem.delete('ahead'); counts.set(cast, a); counts.set(bubbles, b); } }
   return { put, begin, end, stats, near: look, all, ahead };
