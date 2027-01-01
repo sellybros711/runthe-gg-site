@@ -228,7 +228,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **What a guest says can be read** (the owner, 2026-12-28: "speech bubbles drawn on top of the hand and drink chips"). It is on the screen in full, over every chip, and takes no tap.
   IT STAYS OVER WHO SAID IT (the owner, 2026-12-29: "It should always remain over the person who said it"): `stepSays` in `play.js` places it every frame, after the room is drawn, as they walk and as the view moves,
   clear of the lines already up, their own chip, their face and what is fixed to the screen (`SAY_FIXED`: a new fixed thing joins it). ITS TAIL POINTS AT THEM (the owner: "a small tail on a guest's line pointing at
-  who said it"), one shape with the bubble, and short of anything that is tapped or read. Transforms only: the screen is measured four times a second, never each frame. When they go off the screen the line fades. A new line goes through `floatAt(..., 'say', id)`.
+  who said it"), one shape with the bubble, and short of anything that is tapped or read. Transforms only: the screen is measured four times a second, never each frame. When they go off the screen the line fades.
+  TWO GUESTS TALK AT ONCE AND NO MORE (the owner's yes, 2026-12-29): one more waits for a place, up to `SAY_WAIT` (3 s), then shows over its guest or is dropped. Only one waits, never a queue. A new line goes through `floatAt(..., 'say', id)`.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
   turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
@@ -783,12 +784,14 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
   Rules 5 to 8 still work through the night.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.
 - THE FOUR CRITICS judge the first four glasses of it handed over on launch night (stage 4 brings them in). A low line is about the glass, never about the player. Every score says why.
-- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Originals, never twice, and the rest are in the recipe book. It is
+- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Your drinks, never twice, and the rest are in the recipe book. It is
   named where it is made: the menu never offers to.
 - THE RECIPE BOOK (the owner, 2026-12-29: "After you make a drink, it should go into your recipe book. And you should be able to pull from your recipe book to put drinks onto the
   menu"). It is `lab.d`: every drink that was named and launched, for good, with no limit. Off the menu it keeps its counts, its awards and its price. How many are on the menu is still `capOf`, "so
   choosing from the book matters". Nothing may ever take one out of `lab.d`. `lab.book` is something else: the pairs that were tried, which are the book's back pages (What mixes well).
 - ONLY A DRINK ON THE MENU THAT NIGHT CAN WIN (rules 8). Before that one in the cellar could.
+- A PLAYER NEVER READS "ORIGINAL" (the owner, 2026-12-29): the tab is "Your drinks". Code names stay. `originals.mjs` reads the pages for it.
+- A drink's page says what the crew's advice did to its parts, from the saved drink alone (`z`, the parts, and `cut` for the part left out). What the drink does not say is not guessed at.
 - THE BOOK'S PAGE is `recipes.js`, a view of the Originals page. `labpage.js` asks for it the first time that page is looked at, never sooner: it is in no start. It sends the menu's own `menu` command and no
   other. A line is never empty: one of yours that comes off gives its line back to a classic (`under`). A swap from the rail to the cocktails is two commands in one tick.
 - THE DATABASE TAKES 32,000 BYTES A PUB (`bar_bars_bar_ck`), and a drink in full is about 560 of them. `functions/_bar/shelf.js` writes the ones off the menu small on the way in and whole on the way out, so
