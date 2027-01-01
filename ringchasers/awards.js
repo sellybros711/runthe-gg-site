@@ -59,11 +59,20 @@ function give(S) {
   for (const { k, L } of out) { const w = L[0]; if (w.i) { const c = H.cnt = H.cnt || {}; if (k === 'mvp') { c[w.i] = (c[w.i] || 0) + 1; R.mark(S, 'lmvp', c[w.i], w.n, w.i); } R.mark(S, 'lvote', w.votes, w.n, w.i); } if (w.t !== 'me') continue; H.trophies.push({ k, y: S.year, n: w.n, i: w.i, v: w.votes }); N.fans += FANS[k]; if (root.FILM) root.FILM.earn(S, 'award'); if (!w.i) continue; const m = X.man(S, w.i), h = R.man(H, m); h.aw.push([S.year, k]); m.prize = Math.min(3, (m.prize || 0) + (k === 'mvp' ? 2 : 1)); R.mark(S, 'caw', h.aw.length, m.n, m.i); if (!m.old) R.mark(S, 'quick', m.y, m.n, m.i); }
   S.fans += N.fans; H.won = H.trophies.filter(q => q.y === S.year).length; H.aw.push({ y: S.year, w: Object.fromEntries(out.map(({ k, L }) => [k, [L[0].n, L[0].t]])) }); return N;
 }
+/* THE BEST MAN OF THE FINALS. Not a vote: it is counted, from what every man of the club that won did in those games (n.box, which sim.js keeps). What he did a game, each thing at its worth (BEST), and he played in more than half of them.
+   Only when you were in it. Nobody saw the box scores of the others. It is given with the title, before awards night, so it is not one of the seven */
+const BEST = [1, 1.2, 1.5, 2.6, 2.6], FMVP = 400;
+function finalsMvp(S) {
+  const po = S.po, n = po && po.rounds[po.rounds.length - 1]; if (!n || n.left !== 2 || !n.box) return null; if (po.fmvp) return po.fmvp; const F = n.box[n.won ? 0 : 1], G = n.g.length; let b = null;
+  for (const i in F) { const q = F[i], l = [q[1], q[2], q[4], q[5], q[6]].map(v => v / q[0]); if (q[0] <= G / 2) continue; const v = l.reduce((a, x, k) => a + x * BEST[k], 0); if (!b || v > b.v) b = { i, v, l, g: q[0] }; } if (!b) return null;
+  const m = X.man(S, b.i) || X.DATA.men.find(m => m.i === b.i); if (!m) return null; const H = hall(S), r = po.fmvp = { i: b.i, n: m.n, t: n.won ? 'me' : n.opp.t, y: S.year, line: ['PTS', 'REB', 'AST'].map((k, j) => [b.l[j].toFixed(1), k]) };
+  if (n.won) { H.trophies.push({ k: 'fmvp', y: S.year, n: m.n, i: m.i }); R.man(H, m).aw.push([S.year, 'fmvp']); m.prize = Math.min(3, (m.prize || 0) + 1); S.fans += r.fans = FMVP; } return r;
+}
 /* one of yours in the race, as it stands today */
 function chase(S) { if (S.hist.length < 2) return ''; const F = field(S); let b = null; for (const k of ['mvp', 'dpoy', 'roy', 'six', 'mip']) { const L = finalists(F, k), i = L.findIndex(q => q.t === 'me'); if (i >= 0 && (!b || i < b.i)) b = { k, i, n: L[i].n }; } return b ? `${last(b.n)} is in the race for ${NAME[b.k]}.` : ''; }
 /* what a trade or a signing brought, so the voters can tell */
 { const swap = X.swap, sign = X.sign; X.swap = (S, ...a) => { const n = swap(S, ...a); if (n) n.by = 'trade'; return n; }; X.sign = (S, m, ...a) => { const r = sign(S, m, ...a), n = r && S.roster.find(q => q.i === m.i); if (n) n.by = 'sign'; return r; }; }
-root.AWARDS = { AW, NAME, VOTERS, LEADER, FANS, OFFICE, give, field, finalists, chase, office, moves, person };
+NAME.fmvp = 'Finals MVP'; root.AWARDS = { finalsMvp, AW, NAME, VOTERS, LEADER, FANS, OFFICE, give, field, finalists, chase, office, moves, person };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ---------- THE SHOW, and the page after it ---------- */
@@ -81,6 +90,7 @@ function cast(S, k, q) {
 /* the commissioner, close up, with his mouth going. It is a picture of its own that is put on the page and never drawn from */
 function closeUp(k, el, w) { const d = Math.min(3, window.devicePixelRatio || 1), z = Math.max(1, Math.min(4, Math.round(w * d / 24))), c = PPL.card(k, 'idle', 4, z), v = PPL.cv(24 * z, 25 * z), g = v.getContext('2d'), ox = -11 * z, oy = -24 * z; v.style.cssText = `width:${w}px;height:${Math.round(w * 25 / 24)}px;display:block`; el.replaceChildren(v); let was = -1; return m => { if (m === was) return; was = m; g.clearRect(0, 0, v.width, v.height); g.drawImage(c, ox, oy); PPL.talk(g, c, ox, oy, 1, m); }; }
 
+A.closeUp = closeUp;
 async function stageShow(after) {
   const S = U.S, H = R.hall(S), N = A.give(S), p = (U.at('club'), flow(true), U.full(true), U.sp = 1, show('live shw', `<div class="st"></div><section class="mat pym"><div class="cm"><span id="cf"></span><p><small>Commissioner ${last(A.LEADER)}</small><span id="cs"></span></p></div><div class="aws" id="aw"></div></section><div class="foot"><button class="k" data-sp>Watch at 1x</button><button class="k" data-skip>Skip</button>${K.go('Go on', ' ', '', 'data-on')}</div>`, 'push'));
   const st = COURT.stage($('.st'), 1.5), boss = HALL.boss(S.n), five = X.five(S).filter(Boolean).slice(0, 5).map(m => HALL.dressed(m, PPL.lookOf(m, S.year), S.club.t)), O = HALL.hall(st, { boss, tie: S.club.t, club: S.club.c, bench: five }), P = pacer(p, 'show', '[data-on]'), mouth = closeUp(boss, $('#cf'), 58); let t = 0, said = 9, long = 0; PPL.warm([boss], ['walk0', 'walk2', 'walk4', 'walk6', 'idle', 'idleB'], [2, 4], PPL.fineOf(st.fine));
