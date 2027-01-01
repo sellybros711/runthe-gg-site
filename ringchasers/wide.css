@@ -164,3 +164,5 @@ html,body{height:100dvh}
 /* lottery night: the lists stand in from the edge, so a row that pops up stays on the page */
 :is([data-w=desk],[data-w=tab]) .lnight .ltop,:is([data-w=desk],[data-w=tab]) .lnight .lrest{padding-left:var(--out,24px);padding-right:var(--out,24px)}
 [data-w=desk] .bench .rail.all{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 -4px;padding-left:4px;padding-right:4px}[data-w=desk] .bench .rail>em{padding-left:0}[data-w=desk] .bench .bm small{letter-spacing:-.4px}
+/* the line through a color that cannot be had is as long as on a phone, never as long as the box is wide */
+[data-w] .hue.no::after{left:50%;right:auto;width:27px;margin-left:-13.5px}

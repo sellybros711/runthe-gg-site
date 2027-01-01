@@ -44,6 +44,10 @@ for (const [w, h, kind, spots] of [[360, 560, 'phone', ''], [430, 932, 'phone', 
   for (let i = 0; i < 3 && await p.locator('#sheet.on').count(); i++) { await p.keyboard.press('Escape'); await ms(450); } if (await p.locator('#sheet.on').count()) say('Escape does not close a sheet');
   await S(() => { document.activeElement.blur(); UI.goTab('club', 'none'); }); await ms(300); const was = await S(() => UI.page.className); await p.keyboard.press('Enter'); await ms(600); if (await S(() => UI.page.className) === was) say('Enter does not press the orange key'); done++; await c.close(); }
 
+/* a club of his own: the line through a color that cannot be had stays in its own box, whichever box that is */
+for (const [w, h] of [[768, 1024], [1280, 800], [1920, 1080]]) { const { p, c, S, ms } = await open(w, h); await p.click('[data-make]'); await ms(400); await p.selectOption('#f-state', 'own'); await p.fill('#f-city', 'Juniper Falls'); await p.fill('#f-name', 'Lamplighters'); await p.click('.foot .go'); await ms(700);
+  const q = await S(() => { const e = document.querySelector('.hue'); e.classList.add('no'); const a = getComputedStyle(e, '::after'); return { h: e.offsetHeight, l: a.content === 'none' ? 0 : parseFloat(a.width) }; }); if (!q.l) say(`${w}x${h} no line through a gray color`); else if (q.l * .71 > q.h) say(`${w}x${h} the line through a gray color is ${q.l} long in a box ${q.h} high`); done++; await c.close(); }
+
 /* the phone's own Back */
 { const { p, c, S, ms } = await open(360, 640); await S(CLUB); await p.mouse.click(180, 300); await ms(200); await S(() => { UI.shut(); UI.goTab('roster', 'none'); UI.player(SIM.five(UI.S)[0].i); }); await ms(500);
   const back = async () => { await S(() => history.back()); await ms(500); return S(() => ({ sheet: !!document.querySelector('#sheet.on'), tab: (document.querySelector('#tabs [aria-current]') || { dataset: {} }).dataset.tab, here: location.href.includes('/ringchasers/') })); };
