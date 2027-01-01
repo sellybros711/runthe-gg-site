@@ -1,0 +1,18 @@
+/* RING CHASERS: EVERY SCREEN. The phone is drawn in the other sheets. Here is only what a small phone, a tablet and a desktop do differently.
+   wide.js says which one this is, on <html data-w>: nothing for a phone. */
+
+/* the page is as tall as what the browser leaves free, whether its bars are in or out */
+html,body{height:100dvh}
+
+/* ---------- A SMALL PHONE ---------- */
+/* the date gives way first: its year goes under its month when the bar is full */
+#top .day{flex:0 1 auto;min-width:min-content;line-height:1.12;text-align:right;white-space:normal}
+@media(max-width:379px){
+  #top{gap:7px;padding-left:68px;padding-right:11px}
+  .hues{gap:5px;margin-left:-3px;margin-right:-3px}
+  .lks{gap:14px 4px;margin-left:-3px;margin-right:-3px}.lk::after{inset:-7px -2px}
+  .slot{letter-spacing:-.35px}.sch .foot{gap:8px}.sch .go{font-size:20px;gap:8px;white-space:nowrap;padding-left:8px;padding-right:8px}
+  .vs2 .side:last-child{align-items:center}.vs2 .side:last-child .pl{align-self:flex-end;margin-right:-7px}
+}
+/* a man who may stop soon has a line more over his card */
+@media(max-height:740px){.man .hd:has(.end){padding-top:5px}.man .hd:has(.end) p{margin-top:2px;line-height:1.15}.man .hd .end{margin-top:1px;line-height:1.2;padding-top:0;padding-bottom:0}}
