@@ -5,7 +5,7 @@
    WHO      in his first YEARS seasons, healthy, here on a deal of his own. MOST of them at once. TEN fit men and somebody for every position have to stay
    WHEN     from the summer until the first practice. One chance to call him back: before stretch BACK + 1, the halfway point. In the summer he is back by himself
    A man who is down stays in S.roster with m.out = 1, which is what keeps him out of practice, games, trades and the lineup everywhere. What is his own is m.dev = { y the season, k stretches done, l his line in each, r his range the day he went, back: 1 when you called him back },
-   and m.dn, how many stretches he was ever down: the range only ever gets smaller with it. S.down: rookies you chose to send on draft night, before there is a place to send them from. They go when the year turns (summer, below) */
+   and m.dk, how many stretches he was ever down: the range only ever gets smaller with it. S.down: rookies you chose to send on draft night, before there is a place to send them from. They go when the year turns (summer, below) */
 (function (root) {
 /* THE NAME. One edit changes it everywhere. It is ours and nobody else's. It has to read well after "to" and "at" */
 const NAME = 'The Annex';
@@ -14,7 +14,7 @@ const X = () => root.SIM, man = (S, i) => S.roster.find(m => m.i === i), down = 
 /* what he is paid, of the deal he has. Full pay again the day he is back */
 const share = m => Math.round(m.pay * PAID / 5) * 5, pay = m => m.out ? down(m) ? share(m) : 0 : m.pay || 0;
 /* stretches of this season he played down there */
-const played = (S, m) => m.dev && m.dev.y === S.year ? m.dev.k : 0, minutes = (S, m) => (m.st || 0) + PLAYS * played(S, m), narrow = m => Math.pow(NARROW, m.dn || 0);
+const played = (S, m) => m.dev && m.dev.y === S.year ? m.dev.k : 0, minutes = (S, m) => (m.st || 0) + PLAYS * played(S, m), narrow = m => Math.pow(NARROW, m.dk || 0);
 const early = S => S.phase === 'plan' && !S.stretch && !S.hist.length, half = S => S.phase === 'plan' && S.stretch === BACK && S.hist.length === BACK;
 /* why he cannot go, as a word for the page. '' when he can. Who is too old for it is not asked about anywhere */
 const young = m => m.y > 0 && m.y <= YEARS && !m.for && !m.fill;
@@ -34,7 +34,7 @@ function recall(S, id) { let m = man(S, id); if (noBack(S, m)) return false; m =
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
 function stretch(S, m) {
   if (!down(m)) return; const r = X().rng(S.tag + ':down' + S.stretch + m.i), k = POS.indexOf(m.p), u = (v, lo, hi) => Math.max(0, lo + (hi - lo) * Math.max(0, v - 40) / 50 + r.n() * (hi - lo) * .07), one = v => Math.round(v * 10) / 10;
-  m.dev.l.push([X().GAMES[S.stretch], one(u(m.S * .6 + m.I * .4, 5, 27)), one(u(m.I, 2 + k * .5, 6 + k * 2)), one(u(m.P, 1, 10 - k * 1.5))]); m.dev.k++; m.dn = (m.dn || 0) + 1; m.en = 100;
+  m.dev.l.push([X().GAMES[S.stretch], one(u(m.S * .6 + m.I * .4, 5, 27)), one(u(m.I, 2 + k * .5, 6 + k * 2)), one(u(m.P, 1, 10 - k * 1.5))]); m.dev.k++; m.dk = (m.dk || 0) + 1; m.en = 100;
 }
 /* the season so far: [games, points, rebounds, assists] a game. null before the first one */
 const line = m => { const l = m.dev ? m.dev.l : [], g = l.reduce((a, q) => a + q[0], 0); return g ? [g, ...[1, 2, 3].map(j => Math.round(l.reduce((a, q) => a + q[0] * q[j], 0) / g * 10) / 10)] : null; };
