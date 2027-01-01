@@ -8,6 +8,7 @@ name: Ring Chasers checks
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   market    who can be signed, and how often a good man can be had
 #   trade     thousands of offers: nobody gives a man away, every roster and payroll is legal
+#   mood      temperaments never change, moods move only when they may and for a true reason, a word to a man is kept or broken by what happened
 #   world     leagues of 50 seasons with nobody at the desk, held beside the real one
 #   screens   every page and sheet, on two phone sizes
 #   wide      the same pages on a small Android phone, a tablet and two desktops, and what belongs to them: the saved spots, the keyboard, the phone's Back
@@ -120,6 +121,16 @@ jobs:
         with:
           node-version: '22'
       - run: node ringchasers/tools/dev.mjs
+
+  mood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/mood.mjs
 
   world:
     runs-on: ubuntu-latest
