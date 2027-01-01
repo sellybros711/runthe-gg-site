@@ -36,7 +36,7 @@ export const GLOSSARY = [
   ['role', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second', 'job, position, fit'],
   ['advanced role', 'a role nobody has at the start. It is found, never hinted at', 'secret role, hidden role, class'],
   ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his role', 'level, rank, stars'],
-  ['The Annex', 'the development team, by the one name in dev.js. A man goes down, or is called back. In a small cell: 2 down', 'minors, farm, affiliate, assigned'],
+  ['down, called back', 'a young man who plays for the development team this season. The team goes by NAME in dev.js, on every page', 'minors, farm, affiliate, assigned'],
   ['Game film', 'what you spend on one man to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
 ];
 /* [what, why, where not to look]. A voice (voices-lines.js, booth.js) talks. A page tells. So a few are for pages only */

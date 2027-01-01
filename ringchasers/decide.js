@@ -12,6 +12,7 @@
        odds    { q, w, k, say } a chance, in a word the engine stands behind: the question, the word, up or dn, and why [[words, 'up' | 'dn' | '']]
        cash    what it takes out of the bank now      next  1: the bar is next season's payroll
        fin     the last line         yes, bad, off          the key, red for a loss, or why it cannot be pressed
+       html    () => the whole page, for a decision with a picture of its own (trade-page.js). Then only yes, bad and off are read
        cmp     () => page            what is behind the Compare key       more  a key at the very end
      fn      at => do it             wire    (sheet, at) => your own keys
    DECIDE.body(v, at)  the same as a string, for a page of its own (keep) or a wide screen. Its parts are .d-ask .d-man .d-chg .d-pick .d-cap .d-fin, so two columns are css and nothing else
@@ -46,7 +47,7 @@ function open(o) {
   const at = (o.at || []).slice(), see = () => ({ ...o.view(at), back: () => open({ ...o, at }) }); let v = see(), sh = null, cmp = false;
   /* an answer takes one tap. The guard, the way back and the saving are all in UI.sure */
   U.sure({ ask: v.ask, yes: v.yes, bad: v.bad, fn: () => o.fn(at) }); sh = document.getElementById('sheet'); sh.classList.add('dec'); const key = sh.querySelector('[data-sure]'), sc = sh.querySelector('.scroll');
-  const draw = first => { if (!first) v = see(); const y = sc.scrollTop; sc.innerHTML = body(v, at); key.disabled = !!v.off; K.regoing(key, v.yes, v.off || ''); const box = sc.querySelector('.d-cmp'), show = () => { if (!v.cmp) return; box.hidden = !cmp; box.innerHTML = cmp ? v.cmp() : ''; sc.querySelector('[data-cmp]').setAttribute('aria-expanded', cmp); U.fill(); }; show(); U.fill(); sc.scrollTop = y;
+  const draw = first => { if (!first) v = see(); const y = sc.scrollTop; sc.innerHTML = v.html ? v.html() : body(v, at); key.disabled = !!v.off; K.regoing(key, v.yes, v.off || ''); const box = sc.querySelector('.d-cmp'), show = () => { if (!v.cmp) return; box.hidden = !cmp; box.innerHTML = cmp ? v.cmp() : ''; sc.querySelector('[data-cmp]').setAttribute('aria-expanded', cmp); U.fill(); }; show(); U.fill(); sc.scrollTop = y;
     U.on('[data-cmp]', () => { cmp = !cmp; show(); }, sc); U.on('.opt[data-j]', (d, b) => { const j = +d.j, i = [...b.parentNode.querySelectorAll('.opt')].indexOf(b); if (at[j] !== i) { at[j] = i; draw(); } }, sc); if (o.wire) o.wire(sc, at); }; draw(1);
 }
 /* two men, skill by skill: the one you have and the one you get */
