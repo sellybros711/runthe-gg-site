@@ -111,14 +111,14 @@ function gm(how) {
     <section class="mat dcd"><small>${D ? `Final Decade Score, ${D.from} to ${D.to + 1}` : 'Decade Score so far'}</small><b>${num(D ? D.score : sum)}</b>${decadeBars(Y, from)}${D ? '<button class="k quiet wide" data-dec>See it again</button>' : ''}</section>
     <div class="tot"><div>Big nights won<b>${S.hist.filter(h => h.won).length} of ${S.hist.length}</b></div><div>Fans<b>${num(S.fans)}</b></div></div>
     ${MAKER.door()}
-    <div class="keys"><button class="k quiet" data-guide>How the game works</button><button class="k quiet" data-set>Settings</button></div></div>${foot(N)}`, how); back(); onward(p, N);
+    <div class="keys"><button class="k quiet" data-guide>How the game works</button><button class="k quiet" data-set>Settings</button></div>${GUIDE.door()}</div>${foot(N)}`, how); back(); onward(p, N); GUIDE.wire(settings);
   PROMISES.wire(); MAKER.doors(); on('[data-guide]', guide); on('[data-dec]', () => FLOW.decade(true)); on('[data-set]', settings);
 }
 /* a club that is about to be deleted: what goes with it, and what stays on this phone */
 const goneR = S => [['You lose', `${S.club.city} ${S.club.name}`, `Season ${S.n}, ${U.rec(S).W}-${U.rec(S).L}${S.titles ? `, ${S.titles} ${S.titles === 1 ? 'title' : 'titles'}` : ''}. All deleted.`, MAKER.badge(S.club, 52)], ['You keep', 'The combos you found', 'You learn the drills again.']];
 function settings() {
-  const S = U.S; open(`<div class="scroll"><h2>Settings</h2><div class="me2"><span class="pw">${bust(you(), 'hips', 4, 250)}</span><div><b>${S.club.city} ${S.club.name}</b><small>${season(S.year)}</small><button class="k" data-look>Change your face</button></div></div><button class="k quiet place" data-snd role="switch" aria-checked="${FXS.on}"><span>Sound</span><span class="sw ${FXS.on ? 'on' : ''}"></span></button><button class="k bad wide" data-new><span>Start over<small>Deletes this club. We ask first</small></span></button></div>`, s => {
-    on('[data-look]', () => { U.you++; gm('none'); settings(); }, s); on('[data-snd]', () => { FXS.set(!FXS.on); settings(); }, s);
+  const S = U.S; open(`<div class="scroll"><h2>Settings</h2><div class="me2"><span class="pw">${bust(you(), 'hips', 4, 250)}</span><div><b>${S.club.city} ${S.club.name}</b><small>${season(S.year)}</small><button class="k" data-look>Change your face</button></div></div><button class="k quiet place" data-snd role="switch" aria-checked="${FXS.on}"><span>Sound</span><span class="sw ${FXS.on ? 'on' : ''}"></span></button>${GUIDE.knob()}<button class="k bad wide" data-new><span>Start over<small>Deletes this club. We ask first</small></span></button></div>`, s => {
+    GUIDE.wire(settings, s); on('[data-look]', () => { U.you++; gm('none'); settings(); }, s); on('[data-snd]', () => { FXS.set(!FXS.on); settings(); }, s);
     on('[data-new]', () => sure({ ask: `Delete the ${S.club.name}?`, rows: goneR(S), yes: 'Delete and start over', bad: 1, fn: () => { shut(); U.KEEP.set('rtr_run', null, 1); U.title(); } }), s); });
 }
 /* the guide. Behind a button, like all of them */
