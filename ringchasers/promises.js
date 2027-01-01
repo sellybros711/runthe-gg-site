@@ -280,7 +280,7 @@ function close(S) {
   settle(S, p, state(S, p).ok);
 }
 /* what only the summer knows: is he still here when the deals are done (sim.js, nextSeason, before anybody goes) */
-const stays = (S, p) => { const m = man(S, p.d.m); return !!m && !m.out && (m.yrs > 1 || !!(S.keep || {})[m.i] && X.dealsUp(S).some(a => a.m === m)); };
+const stays = (S, p) => { const m = man(S, p.d.m); return !!m && !m.out && (m.yrs > 1 || !!(S.keep || {})[m.i] && X.dealsUp(S).some(a => a.m === m && !a.no)); };
 /* the same, before it is settled: { t, ok }, for the page after it (SIM.turn keeps it) */
 const waited = S => { const p = S.promise; return p && p.wait && !p.done ? { p: JSON.parse(JSON.stringify(p)), ok: stays(S, p) ? 1 : 0, lost: Math.round(S.fans * p.cost.fans) } : null; };
 function summer(S) { const p = S.promise; if (p && p.wait && !p.done) settle(S, p, stays(S, p)); }

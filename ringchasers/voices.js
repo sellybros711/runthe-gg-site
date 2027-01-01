@@ -87,6 +87,7 @@ on('c.s.big', 'coach', 1, 72, 0, 'S', 'nod', game((q, d) => d >= FARB)); on('c.s
 /* the club owner */
 on('o.hello', 'owner', 2, 99, 'r', 'P', 'talk', c => c.S.n === 1 && !c.S.promise && { me: owner(c.S).n, club: c.S.club.name });
 on('o.aim', 'owner', 2, 75, 'y', 'P', 'talk', c => c.opening && !c.S.promise && c.S.n < X.YEARS && { n: c.S.n, of: X.YEARS, tickets: usd(c.S.tickets) });
+on('o.guide', 'owner', 2, 98, 'r', 'P', 'nod', c => c.S.n === 2 && !c.S.off && !!c.S.gd && !!c.S.gd.on && { club: c.S.club.name });
 on('o.last', 'owner', 2, 96, 'y', 'P', 'talk', c => c.opening && !c.S.promise && c.S.n === X.YEARS && { n: c.S.n, of: X.YEARS });
 on('o.after', 'owner', 2, 90, 'r', 'P', 'nod', c => c.opening && c.S.decade && { score: num(c.S.decade.score) });
 on('o.said', 'owner', 2, 64, 'y', 'P', 'nod', c => c.said && { promise: c.S.promise.t, fans: num(c.S.fans), _hot: 1 });
@@ -167,6 +168,11 @@ on('s.title', 'star', 2, 99, 'y', 'A', 'cheer', c => c.S.po.champ.me && { club: 
 on('s.out', 'star', 2, 82, 'y', 'A', 'down', c => c.fell && { city: c.fell.city, x: c.fell.x, y: c.fell.y, _must: 1 });
 on('s.missed', 'star', 2, 81, 'y', 'A', 'down', c => !c.S.po.made && { w: c.S.W, _must: 1 });
 on('s.end', 'star', 2, 72, 'y', 'PGB', 'shrug', c => c.fall && X.nearEnd(c.S, c.star) && {});
+
+/* one of your best men, whose mood changed when the last stretch or season ended (mood.js). One of them at most, and what he says is the reason the engine holds */
+const moody = c => { const l = c.S.roster.filter(m => !m.out).sort(X.byO).slice(0, 5); return ((c.S.mood || {}).news || []).map(e => ({ e, m: l.find(m => m.i === e.i) })).filter(q => q.m && (q.m.md || 0) === q.e.v && q.m.mw && q.m.mw[0] === q.e.k); }, asksOut = c => MOOD.answers(c.S);
+for (const [k, move] of [['bench', 'shrug'], ['lose', 'down'], ['dry', 'down'], ['pay', 'shrug'], ['role', 'shrug'], ['friend', 'down'], ['lied', 'down'], ['kept', 'fist']]) on('m.' + k, 'star', 2, 80, 1, 'P', move, c => { const q = !asksOut(c) && moody(c).filter(q => q.e.k === k).sort((a, b) => X.byO(a.m, b.m))[0], a = q && q.m.mw[1]; return q && { ...(k === 'bench' ? { n: some(a, 'stretch') } : k === 'lose' || k === 'dry' ? { n: WORD[a] || a } : k === 'friend' ? { man: a } : {}), _m: q.m, _k: q.m.i }; });
+on('m.ask', 'star', 2, 91, 0, 'P', 'down', c => { const q = asksOut(c); return q && { _m: q.m, _k: q.a.y + q.m.i, _must: 1 }; });
 
 /* the rest, now and then */
 on('k.range', 'scout', 2, 64, 'y', 'P', 'talk', c => c.S.staff.scouts && c.range && { ...c.range });
@@ -338,7 +344,7 @@ GO.screen = (p, awards) => {
   if (off) return; if (!awards) shutNow(); const S = U.S; if (S && p.querySelector('.ply')) return U.save(); /* a series page: you may be just back from a night you watched, and that one is in the book (event) */ const home = p.classList.contains('home') && !p.classList.contains('first'); if (!S || !S.phase || S.phase === 'expand' || !(home || awards) || S.five.length < 5) return; const where = awards ? 'A' : { plan: 'P', games: 'G', big: 'B', over: 'O' }[S.phase], V = mem(S); if (!where || where === 'O' && S.po) return; if (home) button(p); if (busy()) return;
   /* he was still talking when you left: he says it again */
   const key = S.n + '.' + S.stretch + '.' + where; let q; if (V.now && V.now.key === key && !V.now.wait && V.log.some(e => e.q === V.now.e.q)) q = { msg: V.now.e }; else { const held = V.now && V.now.key === key && waiting(V) ? V.now : null; if (!held) { lapse(V); V.now = null; } q = choose(S, where); if (held) { if (q.msg) held.e.ans = '-'; else V.now = held; } saving = true; U.save(); saving = false; }
-  badge(); if (q.msg) message(q.msg, back => ticker(p, [back, q.tick])); else ticker(p, [q.tick]);
+  badge(); if (q.msg) message(q.msg, back => ticker(p, [back, q.tick])); else if (!(window.GUIDE && GUIDE.soon(S))) ticker(p, [q.tick]); /* somebody is about to show him something (guide.js). The line is in the log */
 };
 /* something was saved. In the spring that is a game or two played, or a series over: the coach has a line for it. Never while a game is on, the horn and the title with it: the night
    you watch is saved at the horn, and his line waits for the page of the series. A series that is won but not closed yet waits for the save that closes it */

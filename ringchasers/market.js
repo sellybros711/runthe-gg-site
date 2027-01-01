@@ -28,7 +28,7 @@ const well = (S, m) => !C.hurt(S, m.i, S.year, S.stretch || 0, m.age);
 /* everybody without a club who could play for you tonight, the best first */
 /* nobody's free agent in his first four seasons, whatever happened: a lottery pick, and a man who could be a star */
 const prize = m => { const p = m.i[0] === 'r' && root.DRAFT && root.DRAFT.realPick(m.i); return m.y <= 4 && (!!p && p <= 14 || m.pt >= 82); };
-const unsigned = S => at(S).map(i => card(S, i)).filter(m => m.o <= LOW && !prize(m) && !((S.let || {})[m.i] === S.year) && well(S, m)).sort(byO);
+const unsigned = S => at(S).map(i => card(S, i)).filter(m => m.o <= LOW && !prize(m) && !root.MOOD.never(S, m.i) && !((S.let || {})[m.i] === S.year) && well(S, m)).sort(byO);
 /* one more made up man at this position */
 function more(S, p) { for (let k = POS.indexOf(p); ; k += 5) { const i = `nu${S.year}_${k}`; if (i in S.lg || (S.gone || {})[i]) continue; S.lg[i] = X().arrive(S, X().world(S.seed).get(i), S.year); S.at[i] = '-'; return card(S, i); } }
 /* THE SEASON A RUN STARTS IN has had no summer, so nobody is out of work yet. These are: men who really were on no club that year and really played again later (nobody who had stopped, and nobody the file does not know about), as good as they were the last time. Low ones only */
@@ -59,17 +59,17 @@ function close(S) { if (!S.fa || S.dry) return; const x = X(); for (const i of O
 /* ---------- WHAT HE THINKS OF YOU ---------- */
 const LEANS = ['money', 'win', 'role', 'town'], WEIGHT = { money: 1, win: .8, role: .9, town: .5 }, LEANS_ON = 1.7;
 const START = -1.4, STAR = [.22, .006], STEEP = 1.5, NEVER = .04, MOST = .95, TOLD = .35, SHOWN = .5, LONG = [.15, .5];   // STAR: every point over 70 costs this much, and from 80 up more and more. TOLD: your word that he starts, when he would anyway. SHOWN: an evening with film. LONG: what three years are worth, to a young man and to one past 30
-const lean = (S, i) => LEANS[Math.floor(X().rng(S.seed + ':lean' + i)() * LEANS.length)];
+const lean = (S, i) => root.MOOD.off ? LEANS[Math.floor(X().rng(S.seed + ':lean' + i)() * LEANS.length)] : root.MOOD.lean(i), EVEN = (LEANS_ON + LEANS.length - 1) / LEANS.length;   // his temperament says it (mood.js). One who leans nowhere weighs all of them a little more, so the sum is as large. Switched off, a tool gets the lean there was before moods
 /* would he start for you? The rule that puts a new man in the five (SIM.sign does the same) */
 let kept = {}; function starts(S, m) { const k = [S.tag, m.i, m.o, S.five, S.roster.map(q => [q.i, q.o, q.en, q.hurt, q.out])].join(); if (kept.k === k) return kept.v; let v = false; X().trial(S, c => { const n = X().join(c, m, 100, 1); v = X().slotIn(c, n).k >= 0; }); kept = { k, v }; return v; }
 const lastW = S => { const y = S.years[S.years.length - 1]; return y ? { W: y.W, s: y.W / Math.max(1, y.W + y.L) } : { W: null, s: .2 }; };
 /* o: { d: which of DEALS, start: you say he starts, film: you show him film, pay: what was offered on an earlier day }. Hands back { p, w (WORDS), say: the two or three things that count most, why: what counts against you most, pay, yrs, bid } */
 function odds(S, m, o = {}) {
   const f = (S.fa || {})[m.i]; if (!f) return null; const [yrs, k] = DEALS[o.d || 0], bid = Math.max(PAY_().low(S.year, m.y), PAY_().neat(f.pay * fall(S))), ask = m.ask[yrs > 1 ? 1 : 0], pay = o.pay || Math.min(PAY_().top(S.year, m.y), PAY_().neat(ask * k)), me = lastW(S), L = lean(S, m.i), first5 = starts(S, m), old = m.age > 30;
-  const raw = { money: clamp((pay / bid - 1) / .22, -1.4, 1.4), win: clamp((me.s - f.s) / .25, -1.6, 1.6), role: (first5 || o.start ? 1 : 0) - f.up, town: clamp((S.fans - 13000) / 9000, -1, 1) }, part = {}; for (const q of LEANS) part[q] = raw[q] * WEIGHT[q] * (q === L ? LEANS_ON : 1);
-  const star = -STAR[0] * Math.max(0, m.o - 70) - STAR[1] * Math.max(0, m.o - 80) ** 2, sum = START + star + LEANS.reduce((a, q) => a + part[q], 0) + (o.start && first5 ? TOLD : 0) + (o.film ? SHOWN : 0) + (yrs > 1 ? LONG[old ? 1 : 0] : 0), z = 1 / (1 + Math.exp(-STEEP * sum)), p = z < NEVER ? 0 : Math.min(MOST, z);
+  const raw = { money: clamp((pay / bid - 1) / .22, -1.4, 1.4), win: clamp((me.s - f.s) / .25, -1.6, 1.6), role: (first5 || o.start ? 1 : 0) - f.up, town: clamp((S.fans - 13000) / 9000, -1, 1) }, part = {}; for (const q of LEANS) part[q] = raw[q] * WEIGHT[q] * (!L ? EVEN : q === L ? LEANS_ON : 1);
+  const star = -STAR[0] * Math.max(0, m.o - 70) - STAR[1] * Math.max(0, m.o - 80) ** 2, sum = START + star + LEANS.reduce((a, q) => a + part[q], 0) + (o.start && first5 ? TOLD : 0) + (o.film ? SHOWN : 0) + (yrs > 1 ? LONG[old ? 1 : 0] : 0), z = 1 / (1 + Math.exp(-STEEP * sum)), mad = root.MOOD.never(S, m.i), p = mad || z < NEVER ? 0 : Math.min(MOST, z);
   const L2 = [...LEANS.map(q => [q, part[q]]), ['star', star]].filter(q => Math.abs(q[1]) > .12).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), against = L2.filter(q => q[1] < 0)[0];
-  return { p, w: word(p), lean: L, say: L2.slice(0, 3).map(([q, v]) => ({ k: q, good: v > 0 })), why: against ? against[0] : 'close', pay, yrs, bid, more: Math.round((pay / ask - 1) * 100), t: f.t, d: f.d, W: f.W, mine: me.W, first: first5, there: !!f.up };
+  return { p, w: word(p), lean: L, say: L2.slice(0, 3).map(([q, v]) => ({ k: q, good: v > 0 })), why: mad ? 'mad' : against ? against[0] : 'close', pay, yrs, bid, more: Math.round((pay / ask - 1) * 100), t: f.t, d: f.d, W: f.W, mine: me.W, first: first5, there: !!f.up };
 }
 /* the words for a chance: [up to, the word]. They have no hole between them, and tools/market.mjs counts the answers under every one of them */
 const WORDS = [[0, 'No chance'], [.25, 'Unlikely'], [.5, 'Maybe'], [.75, 'Good chance'], [1, 'Very likely']], word = p => WORDS.find(w => p <= w[0])[1];
@@ -94,6 +94,6 @@ function next(S) {
   S.fd++; if (S.fd > DAYS) close(S); else { x.load(S); S.offers = list(S); } S.fn = N; return N;
 }
 /* YOU SAID HE STARTS. He had to be in the five in all but one of the stretches he was fit for. Kept: he trusts you more. Broken: he asks for more next time (SIM.GLAD a step) */
-const BROKE = 3; function word_(S) { for (const m of S.roster) if (m.sworn === S.year) { const ok = (m.st || 0) + (m.miss || 0) >= X().GAMES.length - 1; m.glad = clamp((m.glad || 0) + (ok ? 1 : -BROKE), -3, 3); m.sworn = 0; m.lied = ok ? 0 : S.year; } }
+const BROKE = 3; function word_(S) { for (const m of S.roster) if (m.sworn === S.year) { const ok = (m.st || 0) + (m.miss || 0) >= X().GAMES.length - 1; m.glad = clamp((m.glad || 0) + (ok ? 1 : -BROKE), -3, 3); m.sworn = 0; m.lied = ok ? 0 : S.year; m.held = ok ? S.year : 0; } }
 root.MARKET = { LOW, POOL, EACH, SHOW, TALKS, FILM$, DAYS, FALL, DEALS, WORDS, LEANS, BROKE, madeUp, extra, unsigned, more, stock, check, open, wants, list, hold, close, odds, starts, lean, reserve, left, bar, offer, take, broken, next, luck, keptWord: word_ };
 })(typeof window !== 'undefined' ? window : globalThis);

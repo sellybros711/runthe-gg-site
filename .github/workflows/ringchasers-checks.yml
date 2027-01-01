@@ -8,12 +8,13 @@ name: Ring Chasers checks
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   market    who can be signed, and how often a good man can be had
 #   trade     thousands of offers: nobody gives a man away, every roster and payroll is legal
+#   mood      temperaments never change, moods move only when they may and for a true reason, a word to a man is kept or broken by what happened
 #   world     leagues of 50 seasons with nobody at the desk, held beside the real one
 #   screens   every page and sheet, on two phone sizes
 #   wide      the same pages on a small Android phone, a tablet and two desktops, and what belongs to them: the saved spots, the keyboard, the phone's Back
 #   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball. And practice: what is seen is what happened
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
-#   pace      every moment that pops up: a tap before it has landed does nothing, and the second time is shorter
+#   pace      every moment that pops up: a tap before it has landed does nothing, and the second time is shorter. And the first season guide: at its time, over nothing, and then gone
 #   account   the club on the account and the board of Decade Scores, against a made up server
 #   saving    the page stopped at every kind of step, and all of it there again
 #
@@ -123,6 +124,16 @@ jobs:
         with:
           node-version: '22'
       - run: node ringchasers/tools/dev.mjs
+
+  mood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/mood.mjs
 
   world:
     runs-on: ubuntu-latest
@@ -289,6 +300,7 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/pace.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/guide.mjs http://localhost:8000/ringchasers/
 
   maker:
     runs-on: ubuntu-latest

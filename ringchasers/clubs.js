@@ -64,7 +64,7 @@ function summer(S, T) {
   /* DEALS THAT RAN OUT. A star stays, or he is moved before he can go for nothing */
   const restless = [], len = q => q.age > 34 ? 1 : q.age > 31 || q.o < 72 ? 1 + Math.floor(r() * 2) : 2 + Math.floor(r() * 2.6);
   for (const t of codes) for (const q of R[t].slice()) {
-    if (q.u >= y) continue; const p = plan(t), wants = price(q, p), rk = R[t].filter(z => z.o > q.o).length, big = q.o >= STARS; if (big) { const stay = { contend: .96, allin: .96, rise: .94, stuck: .88, rebuild: q.age <= 27 ? .93 : .7 }[p]; if (r() < stay + (q.o >= FACE ? (1 - stay) * .6 : 0)) { q.u = y - 1 + len(q); continue; } if (r() < .86) { q.u = y; restless.push(q); continue; } go(q, ''); q.left = t; continue; }
+    if (q.u >= y) continue; const p = plan(t), wants = price(q, p), rk = R[t].filter(z => z.o > q.o).length, big = q.o >= STARS; if (big) { const stay = { contend: .96, allin: .96, rise: .94, stuck: .88, rebuild: q.age <= 27 ? .93 : .7 }[p] + root.MOOD.stays(S, q, t); if (r() < stay + (q.o >= FACE ? (1 - stay) * .6 : 0)) { q.u = y - 1 + len(q); continue; } if (r() < .86) { q.u = y; restless.push(q); continue; } go(q, ''); q.left = t; continue; }
     const over = Math.max(0, bill(t) / room[t] - 1), fit = rk < 5 ? .7 : rk < 8 ? .46 : .28, w = fit + (G[t].style === 'loyal' ? .12 : 0) + (q.y <= 4 && q.pt > q.o + 3 ? .2 : 0) - over * .9 - (p === 'rebuild' && q.age > 28 ? .3 : 0) - (p !== 'rebuild' && q.o < 66 && q.age > 28 ? .2 : 0); if (r() < w) q.u = y - 1 + len(q); else { go(q, ''); q.left = t; }
   }
 

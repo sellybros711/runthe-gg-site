@@ -19,7 +19,7 @@ const LOW = 67, UP = 9, worth = o => 100 * Math.exp((o - 70) / UP), T = o => Mat
 const WHEN = { allin: [.6, .2, .1, .06, .04], contend: [.48, .22, .13, .1, .07], stuck: [.32, .25, .19, .14, .1], rise: [.24, .24, .21, .17, .14], rebuild: [.1, .18, .23, .25, .24], even: [.3, .24, .19, .15, .12] };
 const HOLD = .6, OLD = 35, LAST = .55, HURT = .5;       // after his deal, and every season past OLD. HURT: what is left of this season
 const MONEY = [1500, 800], KID = 4;                      // what the whole cap is worth, in the same points: on a bad deal, and on a good one
-const EYE = .05, LEAN = .06, NEED = .08, RELIEF = 300;   // RELIEF: a club that wants a smaller payroll, for the whole cap
+const EYE = .05, LEAN = .06, NEED = .08, RELIEF = 300, FREE = 8;   // RELIEF: a club that wants a smaller payroll, for the whole cap. FREE: the most of it when you give nothing at all, so nobody hands you a good man only to be rid of his pay
 const LEANS = { builder: m => m.y <= KID ? 1 : -1, bold: m => m.o >= 78 ? 1 : 0, dealer: () => .5, saver: (m, s) => s > .1 ? -1 : 0, loyal: () => 0, patient: m => m.age <= 25 ? 1 : 0 };
 /* pay as a share of the cap, and what a man this good is paid for the same */
 const unit = S => X().LINE * X().dear(S), shareOf = (S, m) => (m.pay || 0) / unit(S), fair = o => Math.min(.35, X().market(o) / X().LINE);
@@ -103,7 +103,7 @@ function rules(S, D) {
 const MOOD = [[1, 'yes'], [.82, 'close'], [.5, 'warm'], [-1e9, 'cold']];
 function see(S, D, no) {
   const { t } = D, give = D.give || [], get = D.get || [], pk = D.picks || [], bk = D.back || [], p = plan(S, t), want = wantOf(S, t); no = no || rules(S, D);
-  const gm = give.map(m => toThem(S, t, m)), gp = pk.map(q => pickTo(S, q, p) * (want === 'kids' ? 1.05 : 1)), am = get.map(m => asks_(S, t, m)), ap = bk.map(q => Math.max(pickTo(S, q, p), pickValue(S, q)) * EDGE), save = want === 'wages' ? clamp((pays(get) - pays(give)) / unit(S), 0, .1) * RELIEF : 0;
+  const gm = give.map(m => toThem(S, t, m)), gp = pk.map(q => pickTo(S, q, p) * (want === 'kids' ? 1.05 : 1)), am = get.map(m => asks_(S, t, m)), ap = bk.map(q => Math.max(pickTo(S, q, p), pickValue(S, q)) * EDGE), save = want === 'wages' ? Math.min(clamp((pays(get) - pays(give)) / unit(S), 0, .1) * RELIEF, give.length + pk.length ? 1e9 : FREE) : 0;
   const got = pile([...gm, ...gp]) + save, ask = sum(am) + sum(ap), need = ask > 0 ? ask * EDGE * more(S, t) : ask, r = need > 1 ? got / need : got >= need && give.length + pk.length + get.length + bk.length ? 2 : 0, mood = MOOD.find(q => r >= q[0])[1], ok = !no.length && r >= 1;
   return { got, need, r, mood, no, ok, plan: p, want, why: why(S, D, { mood, gm, gp, am, r, p, want, got, need }) };
 }
