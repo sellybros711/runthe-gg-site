@@ -7,8 +7,8 @@
    A man who is down stays in S.roster with m.out = 1, which is what keeps him out of practice, games, trades and the lineup everywhere. What is his own is m.dev = { y the season, k stretches done, l his line in each, r his range the day he went, back: 1 when you called him back },
    and m.dk, how many stretches he was ever down: the range only ever gets smaller with it. S.down: rookies you chose to send on draft night, before there is a place to send them from. They go when the year turns (summer, below) */
 (function (root) {
-/* THE NAME. One edit changes it everywhere. It is ours and nobody else's. It has to read well after "to" and "at" */
-const NAME = 'The Annex';
+/* THE NAME, the owner's. NAME on a key, a chip or a tight line, LONG where it is explained or there is room. One edit changes it everywhere. Both read after "the" */
+const NAME = 'Dev Squad', LONG = 'Development squad';
 const MOST = 2, YEARS = 3, PAID = .5, NARROW = .7, PLAYS = 1, BACK = 2;
 const X = () => root.SIM, man = (S, i) => S.roster.find(m => m.i === i), down = m => !!(m.out && m.dev), men = S => S.roster.filter(down), chosen = S => (S.down || []).filter(i => man(S, i)), left = S => MOST - men(S).length;
 /* what he is paid, of the deal he has. Full pay again the day he is back */
@@ -48,5 +48,5 @@ const spare = (S, m) => !m.out && !(m.dev && m.dev.y === S.year - 1);
 
 /* THE OTHER CLUBS do the same with the same rule: the MOST youngest men past the eighth, in their first YEARS seasons, grow like a starter of theirs. rank: who is which on his club. season: which one it is for him */
 function theirs(men, rank, season) { const by = {}, on = new Set(); for (const m of men) { const e = season(m); if (X().DATA.clubs[m.t] && rank[m.i] > 8 && e > 0 && e <= YEARS) (by[m.t] = by[m.t] || []).push([e, -m.o, m.i]); } for (const t in by) for (const q of by[t].sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, MOST)) on.add(q[2]); return on; }
-root.DEV = { NAME, MOST, YEARS, PAID, NARROW, PLAYS, BACK, down, men, left, share, pay, played, minutes, narrow, early, half, young, no, send, noBack, recall, stretch, line, may, choose, unchoose, chosen, summer, spare, theirs };
+root.DEV = { NAME, LONG, MOST, YEARS, PAID, NARROW, PLAYS, BACK, down, men, left, share, pay, played, minutes, narrow, early, half, young, no, send, noBack, recall, stretch, line, may, choose, unchoose, chosen, summer, spare, theirs };
 })(typeof window !== 'undefined' ? window : globalThis);
