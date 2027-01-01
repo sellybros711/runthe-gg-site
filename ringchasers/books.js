@@ -6,7 +6,7 @@
 (function (root) {
 const X = () => root.SIM, KEEP = 12;
 /* every kind of money there is. In: what comes in. What it is called on a page is in money.js */
-const IN = ['gate', 'food', 'league', 'season', 'loan', 'prize'], OUT = ['pay', 'tax', 'staff', 'run', 'build', 'fee', 'rub', 'release', 'back', 'held', 'doors'];
+const IN = ['gate', 'food', 'league', 'season', 'playoffs', 'title', 'loan', 'prize'], OUT = ['pay', 'tax', 'staff', 'run', 'build', 'fee', 'rub', 'release', 'back', 'held', 'doors'];
 const fresh = S => ({ y: S.year, at0: S.cash, sum: {}, t: [], c: [], log: [] });
 /* a save from before there were books: what its stretches brought and cost is in its own record. The bills were one number then */
 function old(S) { const L = fresh(S), h = S.hist || []; let net = 0; for (const q of h) { L.t.push(q.gate); for (const [k, v] of [['gate', q.gate - (q.food || 0)], ['food', q.food || 0], ['league', q.tv || 0], ['loan', q.topup || 0], ['bills', -q.wages]]) if (v) { L.sum[k] = (L.sum[k] || 0) + v; net += v; } } L.at0 = S.cash - net; return L; }
