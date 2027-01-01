@@ -405,7 +405,7 @@ node tools/number.mjs <url>    the number turns, leans and narrows with the shir
 node tools/shirt.mjs <url>     no bare chest on any cut in any time or pose, straps wide, and loose shirts that look loose beside today's
 node tools/play.js             a scripted run by touch, ten seasons into season 11. The last word is the club: 0, 1, 2, or City/Name/Arena to make one
 node tools/jitter.mjs          motion numbers for all eleven kinds of drill, a whole day of it, the huddles part by part (the jog in, the talk, hands, the break, a rest), and a night with every shot, set and whistle in it, and the name over the ball
-node tools/street.mjs <url>    everyone on the street: steady under resizes, hide and show, slow and fast screens
+node tools/street.mjs <url>    everyone on the street (`first`: the ten of a new club walking in): steady under resizes, hide and show, slow and fast screens
 node tools/rotation.mjs        who may play where: nobody out of his list, ten play, old saves, the best lineup, what minutes and the ways back do
 node tools/drag.mjs <url>      the roster by touch: all ten in view, tap two men to swap them, twenty drags a size, every way a drag can be cut short, and a list that rolls
 node tools/ten.js              what the first ten are worth as the years go by
