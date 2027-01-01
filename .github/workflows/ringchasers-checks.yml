@@ -187,6 +187,8 @@ jobs:
           node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/box.mjs http://localhost:8000/ringchasers/ 6
           node ringchasers/tools/last.mjs http://localhost:8000/ringchasers/ 60
+          node ringchasers/tools/scenes.mjs http://localhost:8000/ringchasers/ 390x844
+          node ringchasers/tools/scenes.mjs http://localhost:8000/ringchasers/ 375x667
 
   season:
     runs-on: ubuntu-latest
