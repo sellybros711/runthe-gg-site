@@ -89,11 +89,13 @@ function screen(p) {
   page = p; t0 = performance.now(); drop(); const S = U.S; if (off || !S || !S.phase || S.phase === 'expand') return point(null); keep(S); if (!live(S)) return point(null);
   const C = p.classList; if (C.contains('ros')) mark('roster'); if (C.contains('mny')) mark('money'); if (way && did(S, way.id)) point(null); if (C.contains('home') && !C.contains('first')) { point(null); key(p); }
 }
+/* NOTHING COMES UP UNDER A FINGER: while one is down, or just was, the page stays as it is. A list over the key he was pressing took his tap, and sent him somewhere else */
+let held = false; addEventListener('pointerdown', () => { held = true; }, true); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { held = false; t0 = Math.max(t0, performance.now()); }, true);
 /* looked at a few times a second, and only where there is room for it */
 setInterval(() => {
   const S = U.S; if (off || !page || !page.isConnected || U.page !== page || !live(S)) return; if (page.matches('.lge.sked')) mark('schedule'); if (way && did(S, way.id)) { drop(); point(null); } if (tip) { if (front() && !document.querySelector('.toast')) drop(); return; }
-  if (spent === page || !room(page) || front() || performance.now() - t0 < 700 / U.base) return; const g = S.gd;
-  if (page.classList.contains('home') && S.phase === 'plan' && S.stretch > g.list && g.on) { const [n, all] = count(S); g.list = S.stretch; spent = page; if (n < all) return sheet(); }
+  if (spent === page || !room(page) || front() || held || performance.now() - t0 < 700 / U.base) return; const g = S.gd;
+  if (page.classList.contains('home') && S.phase === 'plan' && S.stretch > g.list && g.on) { const [n, all] = count(S); g.list = S.stretch; spent = page; if (n < all) { sheet(); /* it came by itself: a tap already on its way was meant for the page */ return U.still(450, 0); } }
   const q = due(S), e = q && aim(q); if (e) show(q, e);
 }, 200);
 /* what the run does not keep: two men who traded places, a piece of the arena, an offer that was heard, a stat sheet that was read */
