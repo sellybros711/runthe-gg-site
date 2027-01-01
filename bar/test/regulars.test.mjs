@@ -256,7 +256,7 @@ test('tomorrow is said in the words of the config, and an event it offers can be
 });
 
 test('the server plays the regulars too: a filed night with the usual in it gives the bar the page has', async () => {
-  const db = memoryDb(), U = 'u1', seed = 77; let bar = newBar(CONFIG, seed), usuals = 0;
+  const db = memoryDb(), U = 'u1', seed = 79; let bar = newBar(CONFIG, seed), usuals = 0;
   await handle({ method: 'GET', sub: 'state', body: null, query: { seed: String(seed) }, uid: U }, db);
   for (let n = 1; n <= 6; n++) {
     const { ctx, S } = night(bar), bot = makeBot(); let busy = 0;

@@ -1,19 +1,16 @@
-/* Run The Pub: the street outside.
- *
- * The owner, 2026-12-09: "I also want the bar to be sitting on an actual street with people walking and cars driving
- * by and other establishments around you that you can pan and see around your bar. (WHY.md) */
+/* Run The Pub: the street outside. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=132';
-import { pixelSurface } from './look.js?v=36';
-import { sheet } from './art.js?v=47';
-import { STONE } from './props.js?v=56';
-import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=44';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=153';
+import { pixelSurface } from './look.js?v=53';
+import { sheet } from './art.js?v=64';
+import { STONE } from './props.js?v=73';
+import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=61';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-/* a season lasts as long as one of the game's own seasons (`config.js` `season.nights`); a new pub opens in spring */
+/* (WHY.md) */
 export const seasonOf = (cfg, night) => SEASONS[Math.floor((Math.max(1, night || 1) - 1) / cfg.season.nights) % 4];
 
-/* THE WEATHER is `weatherOf` in sim.js ('clear', 'rain' or 'snow', from the night and the pub's seed). (WHY.md) */
+/* THE WEATHER is `weatherOf` in sim.js ('clear' (WHY.md) */
 const DRESS = {
   spring: { leaf: [0xe9a9c6, 0xd98bb0, 0xf3c3d8], grass: 0x3f7a45, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0xf3c3d8 },
   summer: { leaf: [0x3c8a48, 0x2f7239, 0x4d9a55], grass: 0x3a7d42, walk: 0x8a847c, road: 0x2a2b31, roof: 0x34343a, bits: 0 },
@@ -28,7 +25,7 @@ export const STREET_LIGHT = { fill: { value: new THREE.Vector3(0.13, 0.16, 0.27)
 /* an hour is [the fill, the pools, the painted fronts' tint]. (WHY.md) */
 export const STREET_HOURS = { night: [[0.13, 0.16, 0.27], 0.5, [1, 1, 1]], dusk: [[0.86, 0.66, 0.6], 0.16, [2.3, 1.7, 1.42]],
   golden: [[0.76, 0.46, 0.5], 0.03, [2.1, 1.6, 1.45]], grey: [[0.4, 0.44, 0.54], 0.06, [1.5, 1.6, 1.85]], blue: [[0.26, 0.33, 0.62], 0.34, [1.15, 1.35, 1.9]] };
-/* `hour` is a name, or a mix of names and their shares ({ golden: 0.6, night: 0.4 }, adding up to 1) */
+/* `hour` is a name, or a mix of names and their shares ({ golden (WHY.md) */
 export function setStreetHour(hour, k = 1) {
   const f = STREET_LIGHT.fill.value, H = typeof hour === 'string' ? STREET_HOURS[hour] || STREET_HOURS.night : blend(hour);
   f.set(f.x + (H[0][0] - f.x) * k, f.y + (H[0][1] - f.y) * k, f.z + (H[0][2] - f.z) * k);
@@ -43,8 +40,7 @@ function blend(parts) {
 }
 /* THE NEIGHBOURS PUT THEIR LIGHTS ON one window at a time as it gets dark. (WHY.md) */
 const windowsOn = (id) => `mix(vec3(0.1, 0.11, 0.17), diffuseColor.rgb, smoothstep(${id} * 0.8, ${id} * 0.8 + 0.2, uWindows))`;
-/* a painted front: what is lit on it is known by its colour (warm and bright), and which window it is by where it is:
-   `cols` is the first window's corner and the step to the next, in the painting's pixels. (WHY.md) */
+/* a painted front (WHY.md) */
 const faceMat = (map, cols, shop) => {
   const m = new THREE.MeshBasicMaterial({ map }), grid = new THREE.Vector4(...cols), from = { value: shop };
   m.onBeforeCompile = (sh) => {
@@ -59,8 +55,7 @@ const faceMat = (map, cols, shop) => {
   };
   m.customProgramCacheKey = () => 'face'; return m;
 };
-/* EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14: "The surrounding scene has the same texture as the wood
-   flooring. (WHY.md) */
+/* EVERY SURFACE HAS ITS OWN GRAIN (the owner, 2026-12-14 (WHY.md) */
 const HASH = (v, a, b, c) => `fract(sin(dot(${v}, vec2(${a}, ${b}))) * ${c})`;
 const GRAIN = {
   asphalt: `diffuseColor.rgb *= 0.9 + 0.045 * floor(pxh * 4.0) + step(0.988, pxh) * 0.16;`,
@@ -98,8 +93,7 @@ const night = (o, size, kind) => {
 const DUSK = '#6a7396';
 const rnd = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-/* A FRONT, painted the way the pub's walls are: its bricks, washed with the building's own colour, then its windows and its
-   name. (WHY.md) */
+/* A FRONT, painted the way the pub's walls are (WHY.md) */
 const face = (o) => canvasTex(512, 384, (g, w, h) => {
   const box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
   const r = rnd(o.seed);
@@ -128,7 +122,7 @@ const PIZZA = (box, g, w, h, r) => {
   box(0, h * 0.7, w, h * 0.3, '#8a2a20'); box(0, h * 0.7, w, 6, '#f4ead0'); for (let x = 0; x < w; x += 24) box(x, h * 0.76, 12, 12, '#f4ead0');
   box(18, 14, 92, 46, '#22302a'); for (let k = 0; k < 4; k++) { box(26, 22 + k * 9, 36 + (k * 17) % 24, 4, '#f4ead0'); box(92, 22 + k * 9, 10, 4, '#ffd070'); }
   for (const x of [140, 200, 260]) { box(x, 0, 3, 26, '#2a1c14'); box(x - 13, 26, 29, 10, '#b3261e'); box(x - 6, 36, 15, 6, '#fff6d8'); }
-  /* the cook, in blue so he shows on a lit wall: a tall hat, a red scarf, a disc of dough turning on one hand */
+  /* the cook, in blue so he shows on a lit wall (WHY.md) */
   box(200, h * 0.38, 42, h * 0.32, '#4a6a8a'); box(208, h * 0.46, 26, h * 0.26, '#e8e0d0'); box(210, h * 0.35, 22, 7, '#b3261e'); box(190, h * 0.4, 10, 26, '#4a6a8a'); box(190, h * 0.4 + 26, 10, 12, '#c88a62'); box(242, h * 0.32, 10, 24, '#4a6a8a'); box(243, h * 0.24, 9, 14, '#c88a62'); box(232, h * 0.2, 34, 6, '#d8a860'); box(238, h * 0.2 - 4, 22, 4, '#e8c080');
   box(208, h * 0.2, 26, 28, '#c88a62'); box(206, h * 0.17, 30, 8, '#5a3420'); box(204, h * 0.13, 34, 9, '#9fb0c0'); box(200, h * 0.04, 42, 20, '#c2d0dc'); box(213, h * 0.26, 4, 5, '#2a1c14'); box(225, h * 0.26, 4, 5, '#2a1c14'); box(212, h * 0.31, 18, 4, '#5a3420');
   for (const [x, y] of [[62, h * 0.62], [140, h * 0.64], [272, h * 0.62]]) { g.fillStyle = '#c98a3a'; g.beginPath(); g.ellipse(x, y, 32, 12, 0, 0, 7); g.fill(); g.fillStyle = '#e8b040'; g.beginPath(); g.ellipse(x, y - 1, 26, 9, 0, 0, 7); g.fill(); for (let k = 0; k < 5; k++) box(x - 18 + k * 8, y - 4 + (k % 2) * 5, 6, 4, '#b8301e'); box(x - 3, y + 11, 6, h * 0.7 - y - 10, '#9aa0a8'); }
@@ -141,7 +135,7 @@ const BOOKS = (box, g, w, h, r) => {
   for (const x of [80, 170]) { box(x, 0, 3, 18, '#2a1c14'); box(x - 10, 18, 23, 18, '#fff6d8'); }
 };
 
-/* where the park's trees stand (the same in every season, and for every size of pub), and the gap nearest the middle of a phone's home: its path goes there */
+/* where the park's trees stand (WHY.md) */
 const parkTrees = (x1) => { const r = rnd(7), out = []; for (let x = -21; x < x1; x += 2.6 + r() * 1.6) out.push([x, -12.2 - r() * 3.6, 1.2 + r() * 0.6]); return out; };
 const parkGate = (w) => { const T = parkTrees(40), c = w / 2 + 2.7; let best = 0; for (let i = 1; i < T.length; i++) { const m = (T[i][0] + T[i - 1][0]) / 2; if (Math.abs(m - c) < Math.abs(best - c)) best = m; } return best; };
 const dim = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
@@ -165,7 +159,7 @@ export function buildStreet(map, season, east, weather) {
   const X0 = -15, X1 = east + 9, door = map.door[0];
   const WALK = D.walk, ROAD = D.road, LINE = snow ? 0xaab2bc : 0xd8c26a, KERB = snow ? 0xdfe6ee : 0xa39d94, SNOW = 0xeef2f7;
 
-  /* ---- the ground: it runs on well past what a drag can reach, so the world never ends in a void ---- */
+  /* ---- the ground (WHY.md) */
   Rd.box(X0 - 30, X1 + 26, -46, 52, -0.3, -0.1, ROAD);
   Wk.box(X0 - 30, X1 + 26, -2.7, -0.22, -0.3, -0.03, WALK);                    // your sidewalk
   Pl.box(X0 - 30, X1 + 26, -2.82, -2.7, -0.3, -0.01, KERB);
@@ -179,7 +173,7 @@ export function buildStreet(map, season, east, weather) {
   Rd.box(X0 - 30, -0.3, -0.22, 52, -0.3, -0.06, 0x26262b);                     // the lots next door and behind
   Rd.box(-0.3, east + 0.05, 14.35, 52, -0.3, -0.06, 0x26262b);
 
-  /* the road is used: darker where the wheels run, covers, drains at the kerb, a stop line each side of the crossing */
+  /* the road is used (WHY.md) */
   for (const y of [-4.15, -5.35, -6.6, -7.8]) flat(Rd, X0 - 30, X1 + 26, y - 0.22, y + 0.22, -0.097, dim(ROAD, 0.86));
   for (const x of [door - 2.3, door + 2.75]) flat(Pl, x, x + 0.22, x < door ? -5.6 : -8.6, x < door ? -3.1 : -6.0, -0.085, snow ? 0xc9d1da : 0xe4e2da);
   for (const [x, y] of [[-3.5, -5.0], [east - 1, -7.1], [2, -6.9], [-11, -4.6]]) { Pl.go(x, y, 0, -0.1).disc(0, 0.006, 0, 0.34, 0x3a3c42, null, 8).ring(0, 0.01, 0, 0.25, 0.29, 0x55585f, 8); for (const k of [-0.1, 0, 0.1]) Pl.lay(-0.18, 0.18, k - 0.015, k + 0.015, 0.011, 0x55585f); }
@@ -187,7 +181,7 @@ export function buildStreet(map, season, east, weather) {
   for (let x = X0; x < X1; x += 1.6) { Pl.go(x, -2.76, 0, -0.005).lay(-0.012, 0.012, -0.075, 0.075, 0.001, dim(KERB, 0.62)); }
   Pl.go();
 
-  /* ---- the neighbours: a roof and a body here; the faces you can see are painted brick, lit from inside ---- */
+  /* ---- the neighbours (WHY.md) */
   /* THE SHOP'S FRONT, standing out from its painting. (WHY.md) */
   const shopfront = (x, y, hw, h, o) => {
     const u = (px) => -hw + px / 512 * hw * 2, v = (py) => h * (1 - py / 384), top = shopTop(o), t = o.trim, F = (px0, px1, py0, py1, d, col, e) => Pl.bx(u(px0), u(px1), v(py1), v(py0), 0, d, col, { r: 0, off: 'back', ...e });
@@ -251,12 +245,12 @@ export function buildStreet(map, season, east, weather) {
   const put = (x, y, t, f, ...a) => { Pl.go(x, y, t); f(...a); Pl.go().as(PLAIN); };
   put(-4.75, -0.72, 0, bench, Pl, Pl, 1.9); put(-8.2, -2.3, 0, litter, Pl); put(1.2, -2.42, 0, hydrant, Pl); put(Math.min(east - 0.7, door + 6.2), -2.4, 0, letterBox, Pl); put(-11.9, -0.38, 0, bicycle, Pl);
   put(-6.3, -9.3, 0, bench, Pl, Pl, 1.6); put(east + 4.6, 1.3, -0.5, bench, Pl, Pl, 1.6); put(east + 3.2, 0.9, 0, litter, Pl, 0x3a4a5a);
-  /* outside the slice house a board and empties by the wall, outside the book shop a cart of old ones, a tub by each door */
+  /* outside the slice house a board and empties by the wall (WHY.md) */
   Pl.go(-3.2, -1.0); for (const t of [0, Math.PI]) Pl.push(0, 0, 0, 0, t).push(0, 0.8, 0.02, -0.24).bx(-0.26, 0.26, -0.8, 0.02, -0.02, 0.012, 0x7a4a2a, { r: 0.01, tc: 0xffffff, t: { front: 'slice' } }).pop().pop();
   Pl.go(-6.6, -0.55); crate(Pl, 0x2f6fb0); Pl.push(0.06, 0.28, 0, 0, 0.12); crate(Pl, 0xb8383a, true); Pl.pop();
   Pl.go(-9.4, -0.62).bx(-0.62, 0.62, 0.42, 0.72, -0.3, 0.3, 0x3a6a5c, { r: 0.015, off: 'back top' }).push(0, 0.62, 0, 0.32).mat(-0.58, 0.58, -0.26, 0.26, 0.08, 'books').pop(); for (const x of [-0.46, 0.46]) Pl.push(x, 0.2, 0.24, Math.PI / 2).hoop(0, 0, 0, 0.18, 0.02, 0x2a2420, 8, 3).pop().rod([x, 0.2, 0.24], [x, 0.45, 0.2], 0.02, 0x2a2420, 4);
   for (const x of [-1.95, -8.55]) { Pl.go(x, -0.62).lathe([[0.15, 0], [0.22, 0.34], [0.24, 0.35], [0.24, 0.4], [0.2, 0.4]], 7, x > -5 ? 0xa6562f : 0x3d6f78); Pl.push(0, 0.36, 0); if (snow) Pl.lathe([[0.2, 0], [0.14, 0.12], [0, 0.17]], 8, SNOW); else leaves(Pl, 0.24, 0.42, 14, 3); Pl.pop(); }
-  /* the green: a path in, a low hedge along the paving, beds of flowers. All of it below the knee, so nothing hides the pub */
+  /* the green: a path in, a low hedge along the paving, beds of flowers. (WHY.md) */
   const LF = snow ? [0xd5dde6, 0xe6ecf3, 0xf4f7fb] : [dim(D.leaf[0], 0.62), D.leaf[1], D.leaf[2]], hedge = (x, y, t, L) => { Pl.go(x, y, t).as(STONE).bx(-L / 2, L / 2, 0, 0.44, -0.2, 0.2, snow ? 0xc9d3de : season === 'autumn' ? 0x6e6a30 : 0x2f6636, { r: 0.07, top: snow ? SNOW : season === 'autumn' ? 0x8a7a34 : 0x3f8044 }); Pl.go().as(PLAIN); };
   for (const y of [5.6, 9.4, 13.2]) hedge(east + 2.85, y, Math.PI / 2, 3.4); for (const x of [-9, -1.5, 5, 11.5]) hedge(x, -11.35, 0, 3.8);
   Wk.box(east + 2.4, X1 + 26, 2.6, 3.5, -0.3, -0.034, dim(WALK, 0.92));
@@ -305,13 +299,13 @@ export function buildStreet(map, season, east, weather) {
 
   /* ---- cars, in the bar top's lacquer: a cab at the kerb and two passing ---- */
   const lights = glowing();   // the room's own lit surface, so the two share one shader
-  /* the car itself is `car` in outdoors.js, built round the room's own origin (4, 7), so the mesh's position is the car's */
+  /* the car itself is `car` in outdoors.js (WHY.md) */
   const car = (color, o) => { const C = new Prop(900), L = new Prop(60); C.go(4, 7); L.go(4, 7); carModel(C, L, color, { snow, ...o }); const m = C.mesh(paint); m.add(L.mesh(lights)); group.add(m); return m; };
   const cab = car(0xe9b520, { taxi: true }); cab.position.set(W(Math.min(door + 3.4, east - 0.4)), 0, Zof(-3.75));
   const span = X1 - X0 + 22;
   const cars = [{ m: car(0x2f6fd0), lane: -4.9, v: 5.2, at: 3 }, { m: car(0xb8383a, { far: true }), lane: -7.4, v: -4.4, at: 17 }];
 
-  /* ---- trees: instanced trunks and blobs of leaves in the pixel material, dressed for the season ---- */
+  /* ---- trees (WHY.md) */
   const spots = [[-12.2, -2.1, 1], [-5.0, -2.1, 1], [east + 6, 3, 1.1], [east + 7, 9.5, 1.3], [east + 5.6, 15, 1.2]];
   spots.push(...parkTrees(X1 + 6));
   /* a trunk that spreads at the foot and forks under the leaves */
@@ -319,7 +313,7 @@ export function buildStreet(map, season, east, weather) {
   const BOUGH = snow ? [[0.7, 0.78, 1.14, 0.28], [0.62, -0.76, 1.08, 0.34], [0.8, -0.32, 1.34, -0.62], [0.86, 0.52, 1.44, -0.44], [0.94, -0.52, 1.52, 0.14], [0.94, 0.16, 1.68, 0.18], [0.74, 0.12, 1.18, 0.74]] : [[0.72, 0.4, 1.18, 0.12], [0.72, -0.36, 1.18, -0.14]];
   for (const [h, x, y, z] of BOUGH) tk.tube(snow ? [[0, h, 0], [x * 0.62, h + (y - h) * 0.42, z * 0.62], [x, y, z]] : [[0, h, 0], [x, y, z]], snow ? [0.06, 0.042, 0.014] : [0.07, 0.04], 0xffffff, 3);
   const trunks = new THREE.InstancedMesh(tk.mesh(null).geometry, night({ color: 0x5a3d28 }, 14, 'plain'), spots.length);
-  /* THE CROWN is one shape: a few clumps, each lumpy, with what is buried inside another one left out. (WHY.md) */
+  /* THE CROWN is one shape (WHY.md) */
   const blobs = snow ? [] : [[-0.05, 2.25, 0, 0.92], [0.58, 2.0, 0.22, 0.62], [-0.5, 1.88, 0.3, 0.52]];
   const crown = new Prop(300); { const ico = new THREE.IcosahedronGeometry(1, 1).attributes.position, P = [0, 1, 2].map(() => []), lump = (x, y, z) => 1 + 0.13 * Math.sin(x * 5.1 + z * 3.3) * Math.cos(y * 4.7 + x * 2.1);
     blobs.forEach(([bx, by, bz, br], k) => { for (let i = 0; i < ico.count; i += 3) { for (let c = 0; c < 3; c++) { const x = ico.getX(i + c), y = ico.getY(i + c), z = ico.getZ(i + c), l = lump(x + k, y, z); P[c] = [bx + x * br * l, by + y * br * l * 0.94, bz + z * br * l, x, y, z]; }
@@ -335,12 +329,12 @@ export function buildStreet(map, season, east, weather) {
   });
   group.add(trunks, leaf);
 
-  /* ---- the lamps: a glow on every head, and a warm pool painted on the pavement under five of them (`POOLS`) ---- */
+  /* ---- the lamps (WHY.md) */
   const lp = []; for (const [x, y] of lamps) lp.push(W(x), 3.3, Zof(y));
   const heads = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)),
     new THREE.PointsMaterial({ map: glowTex, color: 0xffd9a0, size: 3.4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
   group.add(heads); const real = [];
-  /* two real lamps, as the street has had since it was built: they light the people walking by, who are not painted */
+  /* two real lamps, as the street has had since it was built (WHY.md) */
   for (const [x, y] of [[-6.5, -1.6], [door + 2.5, -1.5]]) { const L = new THREE.PointLight(0xffcf90, 60, 13, 1.3); L.position.set(W(x), 3.1, Zof(y)); group.add(L); real.push(L); }
   POOLS.length = 0;
   for (const [x, y, r] of [[-10.5, -2.2, 6.5], [-3.6, -1.8, 6.5], [door + 2.5, -1.7, 6], [1, -9.2, 6.5], [east + 3, -9.2, 6]]) POOLS.push(new THREE.Vector3(x - 4, 7 - y, r));
@@ -384,7 +378,7 @@ export function buildStreet(map, season, east, weather) {
   const dispose = () => group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { for (const k of ['map', 'emissiveMap']) if (o.material[k] && o.material[k] !== glowTex && !o.material[k].userData.sheet) o.material[k].dispose(); o.material.dispose(); } });
   /* the street lamps come up as it gets dark: 1 is full on */
   const lampsAt = (k) => { heads.material.opacity = 0.8 * k; for (const L of real) L.intensity = 60 * k; };
-  /* what stands out here and would throw a shadow, for `sunlight.js`: the trees, and the cars where they are now */
+  /* what stands out here and would throw a shadow, for `sunlight.js` (WHY.md) */
   const trees = spots.map(([x, y, s]) => [x, y, s]), autos = () => [[cab.position.x, cab.position.z], ...cars.map(c => [c.m.position.x, c.m.position.z])].map(([x, z]) => [x * K + 4, 7 - z * K]);
   return { group, update, lampsAt, trees, autos, walkers, season, weather: weather || 'clear', dispose };
 }
