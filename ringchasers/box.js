@@ -32,7 +32,10 @@ function book(B) {
 }
 /* XP, ONE LOOK: the skill's own icon and color and the number the engine gives (SIM.called). fold: one entry a man and skill */
 const SK = { S: 'shoot', I: 'inside', P: 'plays', D: 'def' }, xpOf = (sk, n) => `<em class="bxp" style="--c:${K.COL[SK[sk]]}">${K.chip(SK[sk], 18)}+${n} XP</em>`, fold = l => Object.values(l.reduce((a, x) => { const k = x.i + x.sk; (a[k] = a[k] || { i: x.i, sk: x.sk, n: 0 }).n += x.n; return a; }, {}));
-const learned = l => l && l.length ? `<div class="lab">Your calls paid off</div><div class="mat bxl">${fold(l).map(x => { const m = U.S.roster.find(q => q.i === x.i); return m ? `<div><span>${m.n}</span>${xpOf(x.sk, x.n)}</div>` : ''; }).join('')}</div>` : '';
+const learned = l => l && l.length ? `<div class="lab">Your calls paid off</div><div class="mat bxl">${fold(l).map(x => { const m = U.S.roster.find(q => q.i === x.i); if (!m) return ''; const q = barOf(m, x.sk); return `<div data-pay="${m.i},${x.sk},${q.v},${q.at}"><span>${m.n}</span>${xpOf(x.sk, x.n)}${K.xpbar(q)}${K.xpnum(q, null, { bare: 1 })}</div>`; }).join('')}</div>` : '',
+  /* the bar of that skill, as everywhere else. It stands where he was until the stretch is closed and the engine has given it to him. paid: then it goes to where he is now, when it is looked at */
+  barOf = (m, sk) => ({ ...U.xpq(SIM.bars(U.S, m).sk[sk], K.COL[SK[sk]]), down: false }),   /* this is what he won, so it is never the red of a man who slips */
+  paid_ = root => { const play = e => K.xpPlay(e, { wait: 250, at: up => FXS.fx(up > 0 ? 'coin' : 'bad') }), io = window.IntersectionObserver && !MOTION.calm && new IntersectionObserver(l => l.forEach(q => { if (q.isIntersecting) { io.unobserve(q.target); play(q.target); } }), { root: root.querySelector('.scroll'), threshold: .8 }); for (const e of root.querySelectorAll('[data-pay]')) { const [i, sk, v, at] = e.dataset.pay.split(','), m = U.S.roster.find(q => String(q.i) === i); e.removeAttribute('data-pay'); if (!m) continue; e.querySelector('.xpb,.xpw').outerHTML = K.xpbar(barOf(m, sk), { v: +v, at: +at }); io ? io.observe(e) : play(e); } };
 /* THE BEST MAN SO FAR: what he scored, what he gave the others, what he took away, less the shots he missed */
 const worth = l => l.pts + l.reb * .9 + l.ast * 1.3 + l.stl * 1.8 + l.blk * 1.8 - (l.fga - l.fg) * .7 - (l.fta - l.ftm) * .4;
 const best = (B, K_) => B.G.T.flatMap((T, i) => T.P.map(q => ({ q, i, w: worth(K_.line(q)) }))).sort((a, b) => b.w - a.w || (a.q.m.i < b.q.m.i ? -1 : 1))[0];
@@ -72,5 +75,5 @@ function cards(a, o) {
 /* a club we did not make has no logo here, so its shirt stands for it. Drawn in 18 by 18 */
 const SH = ['..................', '...000......000...', '...0110....0110...', '...01120..02110...', '...011120021110...', '...011112211110...', '..01111111111110..', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0222222222222220.', '.0000000000000000.', '..................'];
 const shirts = new Map(), shirt = k => { const key = k.c + k.t; let c = shirts.get(key); if (!c) { c = PPL.cv(18, 18); const g = c.getContext('2d'); SH.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.') return; g.fillStyle = ['#0c0d13', k.c, k.t][q]; g.fillRect(x, y, 1, 1); })); if (shirts.size > 40) shirts.clear(); shirts.set(key, c); } return c; };
-window.BOX = { learned, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, sheet, cards, shirt, best, word, KEYS };
+window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, sheet, cards, shirt, best, word, KEYS };
 })();
