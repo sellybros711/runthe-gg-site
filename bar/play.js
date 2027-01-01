@@ -4,23 +4,23 @@
  *
  * `hub` is what main.js lends. What changes is read through it each time and never kept: the night (`hub.S`), its map (`hub.ctx`), the pub
  * (`hub.bar`), whether the home is up (`hub.homeOn`) and whether a card holds the clock (`hub.paused`). */
-import { CONFIG } from './config.js?v=125';
-import { canPlace, canHang, canSpot, placeOf } from './map.js?v=73';
-import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes, shopNow, played } from './sim.js?v=142';
-import { wearOpts } from './render.js?v=200';
-import { seasonWear } from './people.js?v=66';
-import { seasonOf } from './street.js?v=128';
-import { loadNew } from './room.js?v=144';
-import { late } from './late.js?v=11';
+import { CONFIG } from './config.js?v=128';
+import { canPlace, canHang, canSpot, placeOf } from './map.js?v=76';
+import { weatherOf, finishOf, isAway, nextStep, chapNow, pieceLevel, levelCost, levelBlock, levelTier, command, goalOf, clockOf, stageOf, stationOpen, cashNow, upgradeList, ownsStyle, itemUnlocked, liveMap, cashSeat, chapterName, nextChapter, route, rentOf, chapterLabel, askMet, happyNow, priceOf, fightMarker, dayName, eventsFor, unlockInfo, bigNightOn, vibeProfile, needsOf, messCovered, recipeOf, glassFor, groupOf, groupLines, wellOf, traySize, partOf, nextIng, covers, agentIn, usualUp, heartsOf, toNextHeart, visitMax, coastersFor, dueOn, dayOf, actOff, nameOk, dirty, standAt, owes, shopNow, played, castLook } from './sim.js?v=145';
+import { wearOpts } from './render.js?v=203';
+import { seasonWear } from './people.js?v=69';
+import { seasonOf } from './street.js?v=131';
+import { loadNew } from './room.js?v=147';
+import { late } from './late.js?v=14';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
-const { tomorrowOf } = await late('./tomorrow.js?v=91');
-const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=46');
+const { tomorrowOf } = await late('./tomorrow.js?v=94');
+const { drinkArt, ingArt, stationArt, glassArt, coasterArt, heartArt } = await late('./icons.js?v=49');
 const { buzz, coins, slide, sparkle, countTo, reveal, veil, isCalm } = await late('./juice.js?v=1');
-const { makeBot } = await late('./bot.js?v=145');
+const { makeBot } = await late('./bot.js?v=148');
 const { GUIDE } = await late('./guide.js?v=22');
-const { PLAY_CSS } = await late('./playstyle.js?v=35');
-const LIVING = await late('./living.js?v=52');
-const TOUCH = await late('./touch.js?v=45');
+const { PLAY_CSS } = await late('./playstyle.js?v=38');
+const LIVING = await late('./living.js?v=55');
+const TOUCH = await late('./touch.js?v=48');
 /* the old bar of station buttons, for whoever has its switch on (the menu). Off, it is never asked for. On, it is here before the pub is */
 const RAIL_KEY = 'rtb-stations', loadRail = () => late('./rail.js?v=5');
 const wantsRail = () => { try { return localStorage.getItem(RAIL_KEY) === '1'; } catch (_) { return false; } };
@@ -123,7 +123,7 @@ function learn(k) { if ((known[k] || 0) >= KNOWN) return; known[k] = (known[k] |
 const inService = () => hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
 /* may it be tapped now? The ice and the sign before you open, the rest after. A clean table is only floor */
 function live(t) {
-  if (t.id === 'corner') return !!labp && !labp.making() && (inService() || shopOn() && !deco.open);
+  if (t.id === 'corner') return !!labp && !labp.making() && shopOn() && !deco.open;   // nothing of a drink in the works is in a night
   if (hub.S.phase === 'open') return !deco.open && (t.id === 'ice' || t.id === 'sign');
   if (!inService() || t.id === 'ice' || t.id === 'sign') return false;
   return t.seat != null ? !!now[t.id] : t.id === 'bell' ? hub.S.staff.length > 0 && !!hub.S.rules : true;
@@ -140,13 +140,15 @@ function nearLine(l, x, y) { renderer.project(l[0], l[2], 0.2, la); renderer.pro
 function pickAt(x, y, g) {
   let best = null, bs = 1e9;
   for (const t of things) {
-    if (!live(t)) continue; const q = touch.shape(t); if (!q) continue;
+    if (!live(t) && !(g && t.id === 'corner' && labp && inService())) continue; const q = touch.shape(t); if (!q) continue;   // the test corner says one line to a tap in a night, and nothing points at it
     const k = now[t.id] ? now[t.id].k : 0, ppm = renderer.ppm(); let d = touch.away(t, x, y, midOf(q)); const on = d < 1.5, low = Math.min(q.half[0], q.half[1]) * ppm;
     if (t.lane) for (const l of t.lane) d = Math.min(d, 3 + nearLine(l, x, y));
     if (d > Math.max(REACH[k], 23 - low)) continue;
     /* right on it beats anything beside it, however much that wants you. On two at once, one behind the other: the one you are nearer the middle of */
     const far = Math.hypot(mid.x - x, mid.y - y), sc = on ? -30 - PULL[k] * 0.4 + far * 0.3 : d - PULL[k] + far * 0.03; if (sc < bs) { bs = sc; best = t; }
   }
+  /* one of your crew, while the shop is open: their page. What is under the finger itself, and lit, comes before them */
+  if (shopOn()) for (const V of hub.S.staff) { if (!hub.S.hires[V.role]) continue; const at = renderer.crewAt(V, hub.S); renderer.where(V.role, at[0], at[1], gl); renderer.project(gl.x, gl.y, 1.0, pt); const d = Math.hypot(pt.x - x, (pt.y - y) * 0.8); if (d < 26 && d - 26 < bs) { bs = d - 26; best = { crew: V.role }; } }
   for (const p of hub.S.patrons) {
     if (!((p.seat >= 0 && (!hub.S.rules || standAt(hub.ctx, p))) || p.state === 'ride')) continue;
     const ask = p.state === 'want' || p.state === 'ride' || p.state === 'trouble'; renderer.where('p' + p.id, p.x, p.y, gl); renderer.project(gl.x, gl.y, 1.1, pt);
@@ -164,8 +166,8 @@ function act(id) {
   const w = now[id] || {}, t = things.find(o => o.id === id); hideCut(); touchedAt = performance.now(); taps[id] = performance.now() / 1000; asking = 0;
   if (w.k && t) learn(kindOf(t));
   if (id === 'till') { askTill(); return; }
-  /* the test corner: the page it is made on after hours, and one line while you serve */
-  if (id === 'corner') { if (shopOn()) { labp.open(); deco.show('originals'); } else { const [x, y] = renderer.jarAt; floatAt(x, y, 2.2, labp.line() || 'No drink in the works. Come back when you\'re closed.', 'say'); } return; }
+  /* the test corner: the page it is made on, and one line while you serve */
+  if (id === 'corner') { if (shopOn()) { labp.open(); deco.show('originals'); } else { const [x, y] = renderer.jarAt; floatAt(x, y, 2.2, 'We make our own drinks here after hours.', 'say'); } return; }
   if (id === 'bell') { if (crew.ring()) buzz(8); else sound.ding(); return; }
   if (w.go) { command(hub.S, 'then', 'p', w.go[1], 'glass'); return; }
   if (t && t.seat != null) { command(hub.S, 'then', 'm', w.seat != null ? w.seat : t.seat); return; }
@@ -258,7 +260,7 @@ function patEl(p) {
   return o;
 }
 /* A TAP ON A GUEST. A regular who knows you and wants the usual is one tap: you go and pour it, and it is walked over. */
-function tapGuest(p) { touchedAt = performance.now(); if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
+function tapGuest(p) { touchedAt = performance.now(); if (choicer && choicer.tap(p)) return; if (!hub.S.rules && usualUp(p) && hub.ctx.seats[p.seat] && hub.ctx.seats[p.seat].kind === 'stool') command(hub.S, 'then', 'u', p.id); else command(hub.S, 'then', 'p', p.id, p.state === 'ride' ? 'cab' : null); }
 /* a regular's hearts beside their name */
 /* one of the cast wears their own small picture on the bubble until they have had a drink: it says who is asking */
 const propTag = (p) => { const a = p.cast && !p.drinks && LIVING.castArt(p.cast); return a ? '<i class="prop">' + a.icon + '</i>' : ''; };
@@ -344,7 +346,7 @@ function floatAt(x, y, h, text, cls, id) {
 /* A LINE SOMEBODY SAYS STAYS OVER THEM FOR AS LONG AS IT IS UP, as they walk and as the view moves (the owner: "It should always remain over the person who said it"). It can be read, all of it: it is
    on the screen, drawn over every chip and name, and clear of the other lines, their own chip, their face and what is fixed to the screen. It takes no tap. `stepSays` places it each frame,
    after the room is drawn, so it is never a frame behind. It moves with their face to the dot. Only its place beside them eases, when the old one is no good any more. (WHY.md) */
-const SAY_FIXED = '#top,#chips,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on', SAY_GAP = 9, SAY_EDGE = 6, SAY_HEAD = 1.55, SAY_LOOK = 250, SAY_STAY = 40, TAIL = 8, SAY_MOST = 2, SAY_WAIT = 3000;
+const SAY_FIXED = '#top,#chips,#goalText,#askQ,#tray,#crew,#rail,#meBtn,.edgechip,.wayto,#won.on,#banner.on,#chPick.on,.chAns', SAY_GAP = 9, SAY_EDGE = 6, SAY_HEAD = 1.55, SAY_LOOK = 250, SAY_STAY = 40, TAIL = 8, SAY_MOST = 2, SAY_WAIT = 3000;
 const says = [], sayCam = {}, sayWas = {}, sayP = {}; let sayRects = [], sayAt = 0, sayT = 0, sayNext = null;
 const sayFit = (v, size, most) => Math.max(SAY_EDGE, Math.min(most - SAY_EDGE - size, v));
 function speak(el, x, y, h, id) {
@@ -356,7 +358,8 @@ function speak(el, x, y, h, id) {
   if (id && sayFull()) { el.remove(); sayNext = sayNext || { x, y, h, id, text: el.textContent, at: L.born }; return; }
   says.push(L); sayAt = 0; stepSays(); const A = id && says.find(o => o !== L && o.id && !o.gone); if (A) { sayPair(A, L); stepSays(); }
 }
-const sayFull = () => says.filter(L => L.id && L.el.isConnected).length >= SAY_MOST;
+/* what somebody asks of you stands over them till you pick (choice.js), and is one of the two */
+const sayFull = () => says.filter(L => L.id && L.el.isConnected).length + (choicer ? hub.S.patrons.filter(choicer.asks).length : 0) >= SAY_MOST;
 /* where their face is on the screen now. A line with nobody to it goes by the place it was said over */
 function sayFace(L) {
   const p = L.id && hub.S.patrons.find(q => q.id === L.id); L.lost = !!L.id && !p; if (L.lost) return;
@@ -367,12 +370,12 @@ const sayOff = (L) => L.lost || renderer.povShown() || L.f.x < 0 || L.f.y < 0 ||
 /* what is on the screen is measured four times a second, never each frame. In between, a chip in the room goes along with the view, and a guest's own chip with them */
 function sayLook() {
   sayRects = [];
-  for (const e of document.querySelectorAll(SAY_FIXED + ',#over .bub,#over .tag')) { if (getComputedStyle(e).visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (r.width) sayRects.push({ e, l: r.left, r: r.right, t: r.top, b: r.bottom, room: e.matches('.bub,.tag'), i: e.classList.contains('bub') ? 5 : 0 }); }
+  for (const e of document.querySelectorAll(SAY_FIXED + ',#over .bub,#over .tag')) { if (getComputedStyle(e).visibility === 'hidden') continue; const r = e.getBoundingClientRect(); if (r.width) sayRects.push({ e, l: r.left, r: r.right, t: r.top, b: r.bottom, room: e.matches('.bub,.tag'), keep: e.classList.contains('wish'), i: e.classList.contains('bub') ? 5 : 0 }); }
   Object.assign(sayWas, sayCam); for (const L of says) { Object.assign(L.was, L.f); const p = L.id && hub.S.patrons.find(q => q.id === L.id), st = p && hub.ctx.seats[p.seat]; L.own = [pats.get(L.id), st && tblEls.get(st.table)].filter(Boolean).map(o => o.el); }
 }
 /* what this line has to mind: `hard` it may not lie on, and its tail stops at all but the ways and the face. Of two lines the older has the say, and nothing goes between a line and its guest */
 function sayBoxes(L) {
-  const B = sayRects.map(q => { const own = L.own.some(e => e.contains(q.e)), x = own ? L.f.x - L.was.x : q.room ? sayCam.x - sayWas.x : 0, y = own ? L.f.y - L.was.y : q.room ? sayCam.y - sayWas.y : 0; return { l: q.l + x, r: q.r + x, t: q.t + y, b: q.b + y, i: q.i, hard: own || !q.room, by: own ? 0 : q.room ? 2 : 4 }; });
+  const B = sayRects.map(q => { const own = L.own.some(e => e.contains(q.e)), x = own ? L.f.x - L.was.x : q.room ? sayCam.x - sayWas.x : 0, y = own ? L.f.y - L.was.y : q.room ? sayCam.y - sayWas.y : 0; return { l: q.l + x, r: q.r + x, t: q.t + y, b: q.b + y, i: q.i, hard: own || !q.room || q.keep, by: own ? 0 : q.room ? 2 : 4 }; });
   for (const o of says) { if (o === L) break; if (o.box) B.push({ ...o.box, i: 0, hard: true, by: 20 }); if (o.way) B.push({ ...o.way, i: 0, hard: true, by: -1 }); }
   if (L.id) B.push({ l: L.f.x - 9, r: L.f.x + 9, t: L.f.y - 9, b: L.f.y + 9, i: 0, hard: true, by: -1 });
   /* the faces of the others near them: better not lain on, and a tail does not go across one */
@@ -459,7 +462,7 @@ function drawOverlays() {
   const pov = renderer.povShown();   // the buttons change with the picture, in the same frame
   document.body.classList.toggle('pov', pov); dip.classList.toggle('on', renderer.dip());
   const service = hub.S.phase === 'service' || hub.S.phase === 'last' || hub.S.phase === 'closing';
-  const g = goalOf(hub.S, hub.ctx);
+  const g0 = goalOf(hub.S, hub.ctx), g = g0.act === 'choice' ? { ...g0, k: 'p' } : g0;   // who has left it to you is a guest to go to
   const here = new Set(), edges = [0, 0], tbls = new Map();
   chips.length = 0;
   drawThings(g, pov); if (railer && railOn()) railer.draw(g, pov, hub.S.phase); stepWait();
@@ -476,10 +479,10 @@ function drawOverlays() {
     /* AT A TABLE the order and the drinks owed are the table's: one chip for all of it (below), none a guest */
     /* counter service: at the bar or the food window a guest wears a chip of their own, and a round is one chip with all of it on */
     const up = p.place >= 0 && p.state === 'want', afoot = p.state === 'up' || p.state === 'carry' || p.state === 'back';
-    const tbl = seat && seat.table && p.state === 'want' && !up ? seat.table : 0, his = p.state === 'want' ? crew.colourOf(p) : '', ordered = p.round && p.taken ? owes(hub.ctx, p) : null;
+    const tbl = seat && seat.table && p.state === 'want' && !up && !(choicer && choicer.keyOf(p)) ? seat.table : 0, his = p.state === 'want' ? crew.colourOf(p) : '', ordered = p.round && p.taken ? owes(hub.ctx, p) : null;
     if (tbl) { let T = tbls.get(tbl); if (!T) tbls.set(tbl, T = { ps: [], seat }); T.ps.push(p); }
     const mood = p.state === 'want' ? moodOf(Math.max(0, p.pat / p.patMax)) : -1;
-    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl + '|' + mood + '|' + (ordered ? ordered.join() : '') + '|' + (p.fired || '') + '|' + his;
+    const key = p.state + '|' + (p.want || '') + '|' + !!p.taken + '|' + stage + '|' + pov + '|' + tbl + '|' + mood + '|' + (ordered ? ordered.join() : '') + '|' + (p.fired || '') + '|' + his + (choicer && p.ch ? choicer.keyOf(p) : '');
     if (key !== o.key) {
       o.key = key;
       o.el.classList.toggle('theirs', !!his); o.el.style.setProperty('--crew', his || 'transparent'); o.el.classList.toggle('cast', !!p.cast);
@@ -497,6 +500,7 @@ function drawOverlays() {
       else if (p.state === 'trouble') { renderer.look(p.x, p.y); o.bub.classList.add('trouble'); o.bub.innerHTML = '<b class="bang">!</b><span>Trouble</span>'; }
       else if (p.state === 'ride' || p.state === 'cab') { o.bub.classList.add('ride'); o.bub.innerHTML = ICON.cab() + '<span>' + (p.state === 'cab' ? 'Cab coming' : 'Needs a ride') + '</span>'; }
       else o.bub.style.display = 'none';
+      if (choicer && !tbl) choicer.paint(p, o, mood);
       o.tag.style.setProperty('--c', STAGE_COL[stage] || '#8a7d70');
       o.tag.innerHTML = '<b>' + p.name + '</b>' + heartTag(p) + (STAGE_WORD[stage] ? '<em>' + STAGE_WORD[stage] + '</em>' : '');
       /* a guest with a bubble up needs no name beside it, until the drink shows: then the tag is back, and opens Cut off */
@@ -522,14 +526,15 @@ function drawOverlays() {
       /* AT THE BAR the chip sits over the guest's own head and is just the picture (the owner, 2026-12-09: "the buttons to
          interact with each guest are overlapping. We need to solve this"). Beside the stool, with the drink's name spelled out,
          a row of stools seen from the corner stacked every chip on its neighbour. Words stay for a ride home and for trouble. */
-      const words = p.state === 'ride' || p.state === 'cab' || p.state === 'trouble';
+      const words = o.wish || p.state === 'ride' || p.state === 'cab' || p.state === 'trouble';
       o.el.classList.add('up'); o.el.classList.toggle('mini', shown && !words); place(o.el, p.x, p.y, 2.15);
     } else {
       /* at a table: just the icon, and the name only when they need watching */
-      const watch = stage === 'sloppy' || stage === 'done' || p.state === 'ride' || p.state === 'cab';
+      const watch = o.wish || stage === 'sloppy' || stage === 'done' || p.state === 'ride' || p.state === 'cab';
       o.el.classList.add('up'); o.el.classList.toggle('mini', !watch); place(o.el, p.x, p.y, 2.4);
     }
-    if (shown) chips.push([o.el, pt.x, pt.y, p.state === 'trouble' || p.state === 'ride']); else { if (o.el.style.translate) o.el.style.translate = ''; const w = o.el.offsetWidth; if (w) chips.push([{ offsetWidth: w + 6, offsetHeight: o.el.offsetHeight + 8, style: {} }, pt.x, pt.y, 'thing', 'tag']); }   /* a name: signs keep off it */
+    if (o.wish) choicer.hold(o, pt);
+    if (shown) chips.push([o.el, pt.x, pt.y, o.wish || p.state === 'trouble' || p.state === 'ride']); else { if (o.el.style.translate) o.el.style.translate = ''; const w = o.el.offsetWidth; if (w) chips.push([{ offsetWidth: w + 6, offsetHeight: o.el.offsetHeight + 8, style: {} }, pt.x, pt.y, 'thing', 'tag']); }   /* a name: signs keep off it */
   }
   for (let i = 0; i < 2; i++) { const e = edgeEls[i]; e.classList.toggle('hot', edgeHot === i && !way.classList.contains('on')); e.style.display = edges[i] ? '' : 'none'; if (edges[i]) e.innerHTML = (i ? '' : '&#8592; ') + edges[i] + ' waiting' + (i ? ' &#8594;' : ''); }
   for (const [id, o] of pats) if (!here.has(id)) { o.el.remove(); pats.delete(id); }
@@ -647,7 +652,10 @@ function drawOverlays() {
     if (f.k === 'coaster') { if (hub.S.phase !== 'closed') toast(coasterArt(CONFIG, coasterOf(f.text)), 'A new coaster', coasterName(coasterOf(f.text)), 'cst'); continue; }
     if (labp && labp.fx(f)) continue;
     if (f.k === 'idea' || f.k === 'thimble') { if (pov) { if (f.k === 'idea' && fxLater.length < 8) fxLater.push(f); } else if (labp) { const q = f.id ? hub.S.patrons.find(p => p.id === f.id) : null; renderer.project(q ? q.x : f.x, q ? q.y : f.y, 1.9, pt); if (f.k === 'thimble' && q) floatAt(q.x + 0.3, q.y, 3.0, labp.sip(f), 'say', q.id); if (!offScreen(pt)) labp.token(f, { x: pt.x, y: pt.y }); } continue; }
-    if (f.k === 'worked') { toast(glassArt('tall'), 'Your new drink', f.text, 'he'); continue; }
+    if (choicer && f.k === 'say' && choicer.mute(f)) continue;
+    if (f.k === 'choice') { if (pov) fxLater.push(f); else if (choicer) choicer.answer(f); continue; }
+    /* a session that ran by itself as you opened: one line, and one for two drinks when it is the same line. On your own there is no crew to thank */
+    if (f.k === 'worked') { const t = f.last || hub.S.staff.length ? f.text : 'You worked on it a bit before opening.'; if (!toasts.some(o => o[2] === t)) toast(glassArt('tall'), 'Your new drink', t, 'he'); continue; }
     if (f.k === 'gigoff') { toast(ICON.cash(), 'Money back', f.text, 'he'); continue; }
     if (f.k === 'heart' && f.up) toast(heartArt(true), CONFIG.regulars.list[f.who].name + ' · ' + f.up + (f.up === 1 ? ' heart' : ' hearts'), gives(f.who, f.up), 'he');
     if (pov && f.k !== 'pour') { if ((f.k === 'serve' || f.k === 'cash' || f.k === 'hand') && fxLater.length < 8) fxLater.push(f); continue; }
@@ -663,7 +671,7 @@ function drawOverlays() {
       /* the glass slides from your hand to the guest. A round slides over at the bar, and is only counted once it lands on the table */
       if (at && !(f.k === 'serve' && hub.S.rules && !near(at))) { const did = drinkByName[f.text]; renderer.where('me', hub.S.player.x, hub.S.player.y, gl); renderer.project(gl.x, gl.y, 1.35, pt); const fx0 = pt.x, fy0 = pt.y; renderer.project(at.x, at.y, 1.25, pt);
         if (did && !offScreen(pt)) slide(over, drinkArt(CONFIG, did), { x: fx0, y: fy0 }, { x: pt.x, y: pt.y }); buzz(6); }
-      if (f.tip) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', (f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '') + ' tip');
+      if (f.tip && !(choicer && choicer.hushTip(f.id))) floatAt(x, y, 2.6, '+$' + f.tip.toFixed(2) + ' tip', (f.q >= 1 ? 'good' : f.q < 0.7 ? 'bad' : '') + ' tip');
     }
     else if (f.k === 'cash') {
       /* the money hops to the till: the readout jumps as the first coin lands */
@@ -671,6 +679,8 @@ function drawOverlays() {
       if (offScreen(pt)) bump(); else coins(over, { x: pt.x, y: pt.y }, $('take'), Math.max(2, Math.min(6, Math.round((parseFloat(String(f.text).replace(/[^0-9.]/g, '')) || 0) / 12) + 2)), () => { bump(); sound.coin(); });
     }
     else if (f.k === 'leveled') { const at = lvAt(f.id); if (at) floatAt(at[0], at[1], at[2], f.text + ' level ' + f.lv + '!', 'good'); sound.cash(); renderer.leveled(f.id, f.lv, at, hub.S.layout); setTimeout(() => sound.cheer(), 800); }
+    else if (f.k === 'hired' && f.id && deco.promoted(f)) { /* said on the Staff page's own banner */ }
+    else if (f.k === 'trained') deco.trained(f);   // watched on their page
     else if (f.k === 'built' || f.k === 'placed' || f.k === 'hired') { if (f.room) banner(f.text + '!'); else floatAt(x, y, 1.6, f.text + (f.k === 'hired' ? ' hired!' : ' is in!'), 'good'); if (f.uid && hub.S.layout.items.some(o => o.uid === f.uid && o.id === 'piano')) sound.piano(); }
     else if (f.k === 'styled') banner(f.text + '!');
     /* a visit that went well: a heart floats up as they get their coat */
@@ -678,11 +688,12 @@ function drawOverlays() {
     else if (f.k === 'story') { /* said back in the visitor's bubble */ }
     else floatAt(x, y, f.k === 'say' ? 3.0 : 2.6, f.text, cls, f.id);
   }
+  if (choicer) choicer.frame(!pov && !rest && !hub.paused && !hub.homeOn && inService());
   stepSays();
 }
 /* A SMALL CARD UP TOP for something won: a picture, a line, a smaller line. One at a time, no tap needed, none takes one. */
 const toasts = [], TOAST_S = 2.3, TOAST_GAP = 0.26; let toastOn = null, toastT = 0;
-function toast(pic, title, sub, cls) { toasts.push([pic, title, sub, cls]); }
+function toast(pic, title, sub, cls, s) { toasts.push([pic, title, sub, cls, s]); }
 /* It keeps its own time, a frame at a time, and only while the room is yours to look at: not over the pause card or its count,
    not under a card you opened, not on the home. One that was up when you left comes back whole. On the night card it is
    already written down, so what is left is let go. */
@@ -692,7 +703,7 @@ function stepToast(dt) {
   if (held) { if (toastOn) { toasts.unshift(toastOn); toastOn = null; toastT = 0; el.classList.remove('on'); } return; }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0 && toastOn) { toastOn = null; toastT = TOAST_GAP; el.classList.remove('on'); } return; }
   if (!toasts.length) return;
-  const [pic, title, sub, cls] = toastOn = toasts.shift(); toastT = TOAST_S;
+  const [pic, title, sub, cls, s] = toastOn = toasts.shift(); toastT = s || TOAST_S;
   el.className = 'on ' + cls; el.innerHTML = '<i>' + pic + '</i><span><b></b><small></small></span>';
   /* on a tall screen: under the chalkboards in the room, and right under the top bar while you pour, clear of the grade */
   { const r = $(document.body.classList.contains('pov') ? 'top' : 'chips').getBoundingClientRect(); el.style.top = r.height && innerHeight > innerWidth ? Math.round(r.bottom + 8) + 'px' : ''; }
@@ -975,7 +986,7 @@ function showResults() {
   $('resFeats').innerHTML = shown + (r.feats || []).map(id => {
     const f = CONFIG.feats[id];
     return '<div class="feat"><i class="fi">★</i><div><b>' + f.name + '</b><span>' + f.text + ' Unlocked: ' + unlockOf(id) + '.</span></div></div>';
-  }).join('');
+  }).join('') + (choicer ? choicer.told(r) : '') + deco.went(r); snap.fill($('results'));
   /* LAUNCH NIGHT: the four critics' cards, under the take */
   { const was = $('resCards'); if (was) was.remove(); const box = r.lab && labp && labp.cards(r); if (box) $('resHero').after(box); }
   $('results').scrollTop = 0; $('resMore').open = false;
@@ -1060,7 +1071,7 @@ function showBook(pg, from) {
 function hideBook() { $('book').classList.remove('on'); $('scrim').classList.remove('on'); hub.paused = false; }
 /* what is on its pages is its own file (book.js), asked for with the Staff page a little after the pub is up */
 let bookIn = null, bookComing = null;
-const loadBook = () => (bookComing = bookComing || late('./book.js?v=75').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive,
+const loadBook = () => (bookComing = bookComing || late('./book.js?v=78').then((M) => { bookIn = M.createBook({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, get page() { return bookPage; }, $, CONFIG, REGS, snap, facePic, hearts5, nextGive, coasterOf, coasterName, drinkIcon, an, chapLive,
   key: () => '.' + hub.bar.seed, idOf: (n) => drinkByName[n], clear: (p) => (renderer.project(p.x + 0.3, p.y, 3.0, pt), !offScreen(pt)), say: (p, t) => floatAt(p.x + 0.3, p.y, 3.0, t, 'say', p.id) }); if ($('book').classList.contains('on')) paintBook(); }));
 function paintBook() { if (bookIn) bookIn.paint(); else loadBook(); }
 $('bookTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (b) { bookPage = b.dataset.bk; paintBook(); $('book').scrollTop = 0; } });
@@ -1395,8 +1406,12 @@ function christen() {
   christened = { d: o.d, was: { name: D.name, short: D.short } }; D.name = o.n; D.short = undefined;
 }
 /* ORIGINALS (labpage.js): the drinks the pub makes up. Here before the first look inside for a pub that has one, and with the shop for the rest */
+/* BARTENDER'S CHOICE (choice.js): somebody who leaves it to you. With the shop's pages. Till then they are any other guest */
+let choicer = null, choicerComing = null;
+const loadChoice = () => (choicerComing = choicerComing || hub.needLab({ lab: 1 }).then(() => late('./choice.js?v=1')).then((M) => { choicer = M.createChoice({ get S() { return hub.S; }, get ctx() { return hub.ctx; }, $, CONFIG, renderer, snap, sound, over, drinkIcon, moodFace, money, sparkle, buzz, toast, lookOf: (who) => castLook(who, 0), bubOf: (id) => pats.get(id) && pats.get(id).bub,
+  esc: (t) => String(t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])), top: () => Math.max($('top').getBoundingClientRect().bottom, innerHeight > innerWidth ? $('chips').getBoundingClientRect().bottom : 0), bottom: () => (innerHeight < 520 ? 12 : 64) }); for (const o of pats.values()) o.key = ''; }));
 let labp = null, labpComing = null;
-const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=29')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), pub: () => hub.bar.seed, named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
+const loadLab = () => (labpComing = labpComing || hub.needLab({ lab: 1 }).then(() => late('./labpage.js?v=32')).then((M) => { labp = M.createLabpage({ get S() { return hub.S; }, $, CONFIG, money, ingArt, drinkArt, renderer, sound, tint: hub.tint, over, an, KIND_WORD, calm: isCalm, wait: hub.wait, render: () => deco.render(), pub: () => hub.bar.seed, named: () => { hub.showOwn(hub.ctx.cfg.base && hub.ctx.cfg.drinks); christen(); nameDrinks(); },
   banner, clear: () => !hub.paused && !rest && !(vis && /in|talk|say/.test(vis.phase)) && !deco.open && !document.querySelector('#results.on,#restCard.on,#chapCard.on,#scrim.on'), closeShop: () => deco.close(), openShop: () => { if (shopOn()) deco.show('originals'); }, jarAt() { const [x, y] = renderer.jarAt; renderer.project(x, y, 1.1, jarPt); jarPt.x = Math.max(24, Math.min(innerWidth - 24, jarPt.x)); jarPt.y = Math.max(80, Math.min(innerHeight - 40, jarPt.y)); return jarPt; } }); if (deco.open) deco.render(); }));
 const jarPt = { x: 0, y: 0 };
 const deco = (() => {
@@ -1429,7 +1444,7 @@ const deco = (() => {
   tabs.innerHTML = TABS.map(([k, n, pages]) => '<button data-top="' + k + '" data-tab="' + pages[0] + '">' + TAB_ICON[k] + '<span>' + n + '</span><b></b></button>').join('');
   /* a tab opens on the page it was last left at */
   const lastPage = {};
-  const go = (t) => { if (tab !== t) list.scrollTop = 0; if (groupOfTab(tab)[0] !== 'menu') dress(t); tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; sel = null; render(); };
+  const go = (t) => { if (tab !== t) list.scrollTop = 0; if (staff) staff.home(); if (groupOfTab(tab)[0] !== 'menu') dress(t); tab = t; lastPage[groupOfTab(t)[0]] = t; mode = null; sel = null; render(); };
   /* a tap opens the sheet on that tab, or swaps what is in it. The open tab again closes it, or puts away a piece being placed */
   tabs.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; const k = b.dataset.top, t = lastPage[k] || b.dataset.tab;
@@ -1472,9 +1487,9 @@ const deco = (() => {
   const row = itemRow, NOPE = '<p class="nope" role="alert" hidden>That name won\'t do here. Try another.</p>';
   /* STAFF, and THE HIRE SCREEN, are their own file (staff.js): nobody hires in the first seconds, so it is asked for a little after the
      pub is up, or by whoever needs it first */
-  const portrait = (look, opts, cls) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts) + '">';
+  const portrait = (look, opts, cls, full) => '<img class="snapImg ' + (cls || '') + '" alt="" data-snap="' + snap.personKey(look, opts, full) + '">';
   let staff = null, staffComing = null;
-  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=74').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, juneIn, icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
+  const loadStaff = () => (staffComing = staffComing || late('./staff.js?v=77').then((M) => { staff = M.createStaff({ get S() { return hub.S; }, get find() { return findFor; }, get letGo() { return letGo; }, set letGo(v) { letGo = v; }, $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, renderer, banner, render, later, juneIn, sound, sparkle, me: () => [ME_LOOK, wearOpts(CONFIG, hub.S.layout.me)], goLook: () => go('look'), shown: () => open && tab === 'staff', icon: TAB_ICON.staff }); if (open && tab === 'staff') render(); }));
   /* YOU, and THE WARDROBE under it (wardrobe.js, the same one the home's Look panel has). Both are kept and put back each time the page is drawn, and your
      picture changes only once the new one is made, so nothing on the page goes blank when you put something on. */
   let rack = null, rackComing = null;
@@ -1484,10 +1499,10 @@ const deco = (() => {
   const loadRack = () => (rackComing = rackComing || Promise.all([hub.loadWard().then((w) => { const b = w.box('shop', { pill: pricePill }); return b.show('tops').then(() => { rack = b; }); }), youPic()]).then(() => { if (open && tab === 'look') render(); }));
   /* ---------------- the pieces to furnish with. Each one's own page is piece.js, asked for with the Staff page */
   let pages = null, pagesComing = null;
-  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=74').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
+  const loadPages = () => (pagesComing = pagesComing || late('./piece.js?v=77').then((M) => { pages = M.createPieces({ get S() { return hub.S; }, CONFIG, money, cash, row, itemCard, itemPic, placed, doesOf, tagLine, NOPE }); if (open && (sel || tab === 'back')) render(); }));
   /* ---------------- the menu. It is dressed for what the pub reads as each time it is come to */
   let board = null, boardComing = null;
-  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=40').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
+  const loadMenu = () => (boardComing = boardComing || late('./menu.js?v=43').then((M) => { board = M.createMenu({ get S() { return hub.S; }, CONFIG, sheet: el, money, money2, drinkIcon, KIND_WORD, VIBE_WORD, VIBE_COL: VCOL, DRAWS, an, chapLive, slot: () => '.' + hub.bar.seed, tick: () => sound.tick(), calm: isCalm, render, named: christen, ours: () => labp, goOurs: () => go('originals'), real: (d) => christened && christened.d === d ? christened.was.name : CONFIG.drinks[d].name, build: (id) => { go('build'); const r = list.querySelector('[data-up="' + id + '"]'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); } } }); const now = open && groupOfTab(tab)[0] === 'menu'; board.dress(!now); if (now) render(); }));
   const dress = (t) => { if (board && groupOfTab(t)[0] === 'menu') { board.dress(); list.scrollTop = 0; } };
   const lvPic = (d) => d.seats && !d.styles ? pieceLevel(hub.S.layout, 'tables') : 1;
   const itemPic = (id, fin, cls) => '<img class="snapImg' + (cls ? ' ' + cls : '') + '" alt="" data-snap="i:' + id + ':' + lvPic(CONFIG.items[id]) + (fin ? ':' + fin : '') + '">';
@@ -1519,7 +1534,7 @@ const deco = (() => {
     lit();
     subs.innerHTML = grp[2].length > 1 ? grp[2].map(t => '<button data-tab="' + t + '"' + (t === tab ? ' class="on"' : '') + '>' + PAGE[t] + '</button>').join('') : '';
     $('decoCash').textContent = money(cash());
-    $('decoTitle').textContent = TITLES[tab] || 'Your pub';
+    $('decoTitle').textContent = tab === 'staff' && staff && staff.title() || TITLES[tab] || 'Your pub';
     /* the vibe meter where what you pick changes it: the room, the menu and the look */
     $('decoVibe').innerHTML = sel || tab === 'staff' || tab === 'events' || tab === 'menu' || tab === 'originals' || tab === 'levels' ? '' : vibeMeter();
     /* THE MENU is a thing of its own (menu.js): a chalkboard or a card in leather. This week is on the same board */
@@ -1634,7 +1649,7 @@ const deco = (() => {
     list.innerHTML = out.join('');
     if (onMenu) board.letter(list);
     if ($('rackAt')) { $('rackAt').replaceWith(you, rack.el); rack.refresh(); youPic(); }
-    snap.fill(list);
+    snap.fill(list); if (tab === 'staff' && staff) staff.after();
     /* A NAME: the pub's or the dog's. One we will not put up (sim.js `nameOk`, which the server asks too) says so, and the field stays as it is */
     for (const [id, btn, send] of [['petName', 'petBtn', (n) => command(hub.S, 'petname', sel.uid, n)], ['barName', 'nameBtn', (n) => command(hub.S, 'rename', n)]]) {
       const f = $(id); if (!f) continue; const say = f.closest('.rename').querySelector('.nope');
@@ -1655,6 +1670,7 @@ const deco = (() => {
     else if (b.dataset.see) { staff.hire.show(b.dataset.see, 0); }
     else if (b.dataset.gigfire) { if (letGo === 'act') { command(hub.S, 'act', 'fire'); letGo = null; later(); } else { letGo = 'act'; render(); } }
     else if (b.dataset.fire) { if (letGo === b.dataset.fire) { command(hub.S, 'fire', letGo); letGo = null; later(); } else { letGo = b.dataset.fire; render(); } }
+    else if (staff && staff.tap(b.dataset)) { /* a job of theirs (careers.js) */ }
     else if (b.dataset.glass) { command(hub.S, 'glasses', b.dataset.glass); later(); }
     else if (b.dataset.train) { command(hub.S, 'train', ...b.dataset.train.split(':')); later(); }
     else if (b.dataset.book != null) { if (b.dataset.book) command(hub.S, 'book', b.dataset.book); else command(hub.S, 'unbook'); later(); }
@@ -1744,7 +1760,7 @@ const deco = (() => {
     show(t, row) { lvPick = shopPick = null; loadNew();
       if (hub.S.phase === 'open' && (hub.S.player.task || {}).id === 'sign') command(hub.S, 'goto', hub.S.player.x, hub.S.player.y);   // on the way to open, and then not yet
       $('decoTop').firstChild.firstChild.textContent = hub.S.phase === 'open' ? 'Before you open' : 'After hours';
-      hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } dress(tab); open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render();
+      hub.loadWard().then((w) => w.warm('tops', () => open)); if (t) { tab = t; lastPage[groupOfTab(t)[0]] = t; } dress(tab); if (staff) staff.home(); open = true; mode = null; sel = null; el.classList.add('on'); document.body.classList.add('decorating'); render();
       const r = row && list.querySelector(row); if (r) { const a = r.getBoundingClientRect(), l = list.getBoundingClientRect(); list.scrollTop += a.top - l.top - (l.height - a.height) / 2; r.classList.add('hit'); } },
     close() { open = false; mode = null; snap.stop(list); el.classList.remove('on', 'min'); $('placeBar').classList.remove('on'); slotsEl.innerHTML = ''; document.body.classList.remove('decorating'); lit(); },
     /* a tap on the floor while decorating: move the ghost, or pick up a placed piece */
@@ -1784,8 +1800,10 @@ const deco = (() => {
     hint() { return mode ? (mode.kind === 'place' ? 'Tap the floor to place it.' : mode.kind === 'stand' ? 'Pick a spot.' : 'Pick a wall spot.') : tab === 'build' || tab === 'levels' ? 'Tap one to see it in the room.' : 'Set up your pub.'; },
     mode: () => mode,
     render,
+    /* somebody's own page: a tap on them in the room */
+    person(role) { const see = () => { api.show('staff'); staff.see(role); list.scrollTop = 0; render(); }; if (staff) see(); else loadStaff().then(() => { if (shopOn() && !hub.homeOn) see(); }); },
     /* the hiring agent's list, opened by the agent reaching the bar */
-    agent: () => { if (staff) staff.hire.agent(); else loadStaff(); }, loadStaff, loadPages, loadMenu, restIn: () => !!staff && !!pages && !!board && !!labp,
+    agent: () => { if (staff) staff.hire.agent(); else loadStaff(); }, loadStaff, loadPages, loadMenu, promoted: (f) => !!staff && staff.promoted(f), trained: (f) => !!staff && staff.trained(f), onStaff: () => open && tab === 'staff', went: (r) => staff ? staff.went(r) : '', restIn: () => !!staff && !!pages && !!board && !!labp,
   };
   return api;
 })();
@@ -1844,11 +1862,13 @@ view.addEventListener('pointerup', (e) => {
   if (moved > 14 || hub.paused || panning) return;
   const at = renderer.unproject(e.clientX, e.clientY);
   lvPick = null; shopPick = null;   // a tap on the room puts the shop's card away
+  if (deco.onStaff()) { const c = pickAt(e.clientX, e.clientY); if (c && c.crew) { deco.person(c.crew); return; } }
   if (deco.open && at && deco.tap(at)) return;
   touchedAt = performance.now(); asking = 0;
   /* a thing or a guest under the finger first (`pickAt`) */
   const hit = pickAt(e.clientX, e.clientY, goalOf(hub.S, hub.ctx));
   if (hit && hit.boxes) { act(hit.id); return; }
+  if (hit && hit.crew) { sound.tick(); deco.person(hit.crew); return; }
   if (hit) { tapGuest(hit); return; }
   /* the dog: a scratch behind the ears. No command and no number: it lifts its head, and the tail goes */
   const dog = renderer.dog();
@@ -1924,6 +1944,7 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'KeyE' || e.code === 'Enter' && !(shopOn() && e.target.closest('button'))) && !e.repeat) {   // after close Enter presses the button you are on
     const t = reach(); if (!t) return;
     e.preventDefault();
+    if (t.k === 'p' && choicer && choicer.tap(hub.S.patrons.find(p => p.id === t.id))) return;
     if (t.k === 'st') command(hub.S, 'use', 'st', t.id); else command(hub.S, 'use', 'p', t.id, t.ride ? 'cab' : null);
   }
 });
@@ -2028,7 +2049,7 @@ let gigSaid = -1;
 function reset() {
   christen(); nameDrinks();
   seen = 0; fxLater.length = 0; toasts.length = 0; toastOn = null; toastT = 0; $('won').classList.remove('on'); for (const f of hub.S.fx) seen = Math.max(seen, f.n);
-  if (labp) labp.close();
+  if (labp) labp.close(); if (choicer) choicer.close();
   closeCards(); endRest(); deco.close(); document.body.classList.remove('after');
   $('nightLabel').textContent = 'Night ' + hub.S.no;
   if (railer) railer.label(hub.ctx.map);
@@ -2049,13 +2070,14 @@ function faces() {
   return keys;
   }
 /* the shop's pages, asked for as you go in and waited for by nobody: the tabs are up at once, and one whose page is not here yet waits by itself */
-const rests = () => { deco.loadStaff(); deco.loadPages(); deco.loadMenu(); loadLab(); loadBook(); };
+const rests = () => { deco.loadStaff(); deco.loadPages(); deco.loadMenu(); loadLab(); loadBook(); loadChoice(); };
 const wantsRest = () => hub.S.phase === 'after' || hub.S.phase === 'closed' || juneIn();
+let jarOn = null;
 /* each frame, before the room is drawn: what moves by itself, and what the renderer should know */
 function before(dt) {
   stepVisit(dt); stepMovie(dt); stepRest(dt); stepToast(dt);
   const ui = deco.ui(); ui.spot = shopPick; ui.held = !!rest || hub.paused || hub.homeOn; ui.visitor = visitorUi(); ui.movie = movieUi(); ui.ing = selIng; ui.round = onRound; ui.things = things; ui.taps = taps; ui.glow = hub.homeOn || movie || deco.open || cardWas ? null : glowNow();
-  if (labp && !hub.homeOn) Object.assign(ui, labp.ui(dt, ui));
+  if (labp && !hub.homeOn) Object.assign(ui, labp.ui(dt, ui)); if (inService()) ui.jar = null; jarOn = ui.jar || null;   // the drink in the works is put away while you serve
   return ui;
 }
 /* and after it. Whoever plays tonight is said once */
@@ -2071,11 +2093,11 @@ return {
   /* the parts nobody opens in the first seconds are files of their own */
   loadRest: rests,
   /* walking in on the shop, or on June with her list: those pages are wanted at once */
-  restIn: () => { if (hub.S.phase === 'open') rests(); return (!hub.S.lab || !!labp) && (!wantsRest() || deco.restIn()); }, needRest: () => Promise.all([hub.S.lab && loadLab(), ...(wantsRest() ? [deco.loadStaff(), deco.loadPages(), deco.loadMenu(), loadLab(), loadBook()] : [])]),
+  restIn: () => { if (hub.S.phase === 'open') rests(); return (!hub.S.lab || !!labp) && (!wantsRest() || deco.restIn() && !!choicer); }, needRest: () => Promise.all([hub.S.lab && loadLab(), ...(wantsRest() ? [deco.loadStaff(), deco.loadPages(), deco.loadMenu(), loadLab(), loadBook(), loadChoice()] : [])]),
   faces, showChoose,
   /* for the checks: what a tap at a spot on the screen would do, and everything that can be tapped with where it is */
   at: (x, y) => { const h = pickAt(x, y, goalOf(hub.S, hub.ctx)); return h ? h.boxes ? h.id : 'p' + h.id : null; },
   things: () => things.map(t => { const q = live(t) && touch.shape(t); if (!q) return null; midOf(q); const m = renderer.ppm(); return { id: t.id, k: now[t.id] ? now[t.id].k : 0, x: mid.x, y: mid.y, w: q.half[0] * 2 * m, h: q.half[1] * 2 * m }; }).filter(Boolean),
-  hold: (now) => !!rest || now < hitUntil, resting: () => rest, visit: () => vis, movie: () => movie, deco,
+  jar: () => jarOn, hold: (now) => !!rest || now < hitUntil, resting: () => rest, visit: () => vis, movie: () => movie, deco,
 };
 }

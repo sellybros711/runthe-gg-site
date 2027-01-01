@@ -7,15 +7,15 @@
  * made one at a time between frames (`fill` finds the <img data-snap> that are waiting and fills them), and kept
  * for the visit. */
 import * as THREE from './three.min.js?v=1';
-import { createPeople, peopleReady } from './people.js?v=66';
-import { studio, chrome } from './look.js?v=44';
-import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=144';
-import { createBottleSet, stockOf } from './bottles.js?v=38';
-import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=200';
-import { buildMap, defaultLayout } from './map.js?v=73';
-import { late } from './late.js?v=11';
+import { createPeople, peopleReady } from './people.js?v=69';
+import { studio, chrome } from './look.js?v=47';
+import { W, Zof, Prop, buildPiece, buildRoom, setTableLevel, patch, painted, polished, isLate, newModels, loadNew } from './room.js?v=147';
+import { createBottleSet, stockOf } from './bottles.js?v=41';
+import { C, drawUpgrade, wellOfLine, openBottle } from './render.js?v=203';
+import { buildMap, defaultLayout } from './map.js?v=76';
+import { late } from './late.js?v=14';
 
-const { finisher } = await late('./ready.js?v=14');
+const { finisher } = await late('./ready.js?v=17');
 export function createSnap(cfg) {
   let R = null, people = null, scene = null, cam = null, env = null, rim = null;
   const cache = new Map(), size = 384, KEEP = 260;   // more than the wardrobe and any one page show; past it the oldest picture goes
@@ -38,7 +38,7 @@ export function createSnap(cfg) {
   }
   /* one of the cast (cast.js, asked for the first time one is wanted), with what they carry: the waist up, or `full`. `prop` is the thing alone */
   let castIn = null, castComing = null, stage = null;
-  const loadCast = () => (castComing = castComing || late('./cast.js?v=50').then((M) => { castIn = M; }));
+  const loadCast = () => (castComing = castComing || late('./cast.js?v=53').then((M) => { castIn = M; }));
   function member(id, how) {
     if (!castIn) { loadCast(); return null; } const c = castIn.castOf(id); if (!c || !init()) return '';
     if (how === 'prop') { const g = new THREE.Group(); g.add(c.build().mesh(painted({ roughness: 0.6 }))); return take(g, [0.5, 0.5, 1.6]); }
@@ -66,7 +66,7 @@ export function createSnap(cfg) {
      the picture head to toe, for a build. 'head' comes in close on a haircut, 'top' shows the clothes to the knee. */
   function person(look, opts, full) {
     if (!peopleReady() || !init()) return null;
-    people.begin(); const at = people.put('snap', 0, 0, 0.35, 'stand', 0.6, 0, look, opts || {}, 1); people.end();
+    people.begin(); const at = people.put('snap', 0, 0, 0.35, opts && opts.doing && opts.doing !== 'wave' ? opts.doing : 'stand', 0.6, 0, look, opts && opts.doing === 'wave' ? { ...opts, wave: 1 } : opts || {}, 1); people.end();
     if (!made()) { people.begin(); people.end(); return () => person(look, opts, full); }
     /* frame the head and shoulders around the head bone the rig reports */
     const hy = at && at.head && isFinite(at.head.y) && at.head.y > 0.3 && at.head.y < 4 ? at.head.y : 1.6;
