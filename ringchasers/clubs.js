@@ -30,7 +30,8 @@ function people(S) {
 }
 /* what a man is worth to a club with this plan. A good one who will be gone soon is worth little to a club that is years away */
 const price = (q, plan) => { const w = NOW[plan] == null ? .6 : NOW[plan], old = q.age > 32 ? Math.max(.35, 1 - (q.age - 32) * .1) : 1; return w * worth(q.o) + (1 - w) * worth(q.late) * old + (q.y <= 4 ? (1 - w) * worth(q.pt) * .3 : 0); };
-const byO = (a, b) => b.o - a.o || (a.i < b.i ? -1 : 1), strong = l => X().quality(l), payOf = q => X().market(q.o) * (q.y <= 4 ? .65 : 1);
+/* payOf: what a man costs ANOTHER club when it builds its roster, in units of LINE. It is not what he is paid (pay.js), and no page shows it. A star costs less here than his real pay, so a good club can keep two of them: on the real curve the best clubs were weaker, and titles came easier to you */
+const byO = (a, b) => b.o - a.o || (a.i < b.i ? -1 : 1), strong = l => X().quality(l), payOf = q => X().LINE * Math.exp((q.o - 70) / 11) / 26 * (q.y <= 4 ? .65 : 1);
 /* a pick in the first round, by how good the club it comes from should be. far: a year later */
 const pickWorth = (rank, n, far) => (60 + 330 * Math.exp(-(n - 1 - rank) / 6)) * (far ? .85 : 1);
 

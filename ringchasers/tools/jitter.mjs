@@ -11,7 +11,7 @@
      slip     how much of the ground he covers while a foot is down that foot slides too. 0 is planted, 1 is skating. Read as each new picture of him comes up
      tag      frames where the name over the ball jumped by more than 3 px against its own speed, the worst of them, and tagPop: times it came or went in one frame
      swaps    times two men who touch on the screen traded who is in front
-   What a frame costs is another question, asked in real time: tools/pace.mjs */
+   What a frame costs is another question, asked in real time: tools/frames.mjs */
 import { open, SCENE } from './clock.mjs';
 export const SPY = () => {
   const LOG = window.__log = []; let F = null; const balls = new Set(); for (let z = 1; z < 4; z++) for (let i = 0; i < 8; i++) balls.add(PPL.ball(z, i)); const pb = PPL.ball; PPL.ball = (...a) => { const c = pb(...a); if (c.width < 14) balls.add(c); return c; };
