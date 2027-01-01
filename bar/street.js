@@ -1,10 +1,10 @@
 /* Run The Pub: the street outside. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=147';
-import { pixelSurface } from './look.js?v=47';
-import { sheet } from './art.js?v=58';
-import { STONE } from './props.js?v=67';
-import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=55';
+import { W, Zof, K, Prop, PLAIN, canvasTex, glowTex, paintWall, glowing } from './room.js?v=148';
+import { pixelSurface } from './look.js?v=48';
+import { sheet } from './art.js?v=59';
+import { STONE } from './props.js?v=68';
+import { bench, litter, hydrant, letterBox, bicycle, lampPost, lanternPanes, awning, swan, leaves, car as carModel, crate } from './outdoors.js?v=56';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /* (WHY.md) */

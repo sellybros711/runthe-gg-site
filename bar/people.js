@@ -1,5 +1,5 @@
 /* Run The Pub: the people. (WHY.md) */
-import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=27';
+import { U, HH, TH, FAMILIES, HATS, SOFT, TOPS, family, peopleMaterial, shapeAt, paintAt, faceCell, sleeveOf, warm } from './figure.js?v=28';
 
 /* the people are drawn in code (WHY.md) */
 export const peopleReady = () => true;

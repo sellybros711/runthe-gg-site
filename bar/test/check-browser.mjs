@@ -28,6 +28,7 @@
  *   a drink of your own is made, named, poured and judged at three sizes (originals.mjs)
  *   a guest leaves it to you, and the crew move up: at three sizes (choice-browser.mjs)
  *   everybody who works here, a page each, a new job and training: at three sizes (crew-browser.mjs)
+ *   a drink made, watched: the session, its question, a refresh on it, the tasting, Awards Night and the cards, at three sizes (making-browser.mjs)
  *   leaving the page stops the night: a short look away goes straight on, a longer one (or Continue on the home) gets
  *   the welcome back card with the night's own numbers, then 3, 2, 1, and only then does the clock run
  *   the room's buttons are there until the pour is drawn, and no shader is made while the view changes (view-switch.mjs)
@@ -45,6 +46,7 @@ import { originals, maker } from './originals.mjs';
 import { early } from './early-browser.mjs';
 import { choice } from './choice-browser.mjs';
 import { crew } from './crew-browser.mjs';
+import { making } from './making-browser.mjs';
 import { CONFIG } from '../config.js';
 import { buildMap, canPlace, canHang, canSpot } from '../map.js';
 import { coastersFor } from '../sim.js';
@@ -56,7 +58,7 @@ catch (_) { for (const p of ['/opt/node22/lib/node_modules/playwright', '/root/n
 if (!chromium) { console.error('playwright is not installed'); process.exit(2); }
 
 /* THE PARTS. None needs another. A name that is not here is an error, and parts.test.mjs holds the workflow to this list, so none can be left out without a test failing */
-const PARTS = ['phone', 'desktop', 'switch', 'originals', 'early', 'choice', 'crew'], asked = process.argv.slice(2), odd = asked.filter(a => !PARTS.includes(a));
+const PARTS = ['phone', 'desktop', 'switch', 'originals', 'early', 'choice', 'crew', 'making'], asked = process.argv.slice(2), odd = asked.filter(a => !PARTS.includes(a));
 if (odd.length) { console.error('no such part: ' + odd.join(', ') + '. The parts: ' + PARTS.join(', ')); process.exit(2); }
 const parts = asked.length ? PARTS.filter(p => asked.includes(p)) : PARTS, does = (p) => parts.includes(p);
 const problems = [], notes = [];
@@ -1507,6 +1509,7 @@ if (does('originals')) await originals({ browser, base, ok, notes }).then(() => 
 if (does('early')) await early({ browser, base, ok, notes });
 if (does('choice')) await choice({ browser, base, ok, notes });
 if (does('crew')) await crew({ browser, base, ok, notes });
+if (does('making')) await making({ browser, base, ok, notes });
 await browser.close(); await s.close();
 for (const n of notes) console.log('  ' + n);
 if (problems.length) { console.error('\nRun The Pub browser check: ' + problems.length + ' problem(s)'); for (const p of problems) console.error('  ' + p); process.exit(1); }
