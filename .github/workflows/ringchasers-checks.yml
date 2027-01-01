@@ -1,7 +1,7 @@
 name: Ring Chasers checks
 
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
-# when the game changes, or a page that could list it. Eleven jobs at the same time:
+# when the game changes, or a page that could list it. Twelve jobs at the same time:
 #
 #   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
@@ -12,6 +12,7 @@ name: Ring Chasers checks
 #   screens   every page and sheet, on two phone sizes
 #   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball. And practice: what is seen is what happened
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
+#   pace      every moment that pops up: a tap before it has landed does nothing, and the second time is shorter
 #   account   the club on the account and the board of Decade Scores, against a made up server
 #   saving    the page stopped at every kind of step, and all of it there again
 #
@@ -236,6 +237,26 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node -r ./ringchasers/tools/memory.js ringchasers/tools/play.js http://localhost:8000/ringchasers/ 41 390x844 - 2022 1
+
+  pace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every moment lands before it can be left
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/pace.mjs http://localhost:8000/ringchasers/
 
   maker:
     runs-on: ubuntu-latest
