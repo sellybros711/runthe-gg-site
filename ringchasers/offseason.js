@@ -24,7 +24,7 @@ function steps(S) {
     { k: 'arena', t: 'The arena', ic: 'club', s: `${U.num(X.seats(S))} seats. ${X.TIX[S.tix].n} tickets`, st: 'open', half: 1, go: () => U.BUILD.arena() },
     { k: 'gym', t: 'The gym', ic: 'gym', s: `Level ${S.gym + 1}`, st: 'open', half: 1, go: () => U.PAGES.gym('push') },
     { k: 'grow', t: 'How your men changed', ic: 'bolt', s: !o ? 'After free agency' : o.seen ? 'Seen' : mk ? 'After free agency' : 'Who got better, who did not', st: !o || mk ? 'lock' : o.seen ? 'done' : 'need', go: () => FL.summer() },
-    { k: 'dev', t: DEV.NAME, art: U.devIcon(36), s: U.devSay(S), st: 'open', go: () => U.dev('push') },
+    { k: 'dev', t: DEV.LONG, art: U.devIcon(36), s: U.devSay(S), st: 'open', go: () => U.dev('push') },
     { k: 'word', t: 'Your promise to the town', ic: 'star', s: S.promise && o ? S.promise.t : 'Last, before the season', st: !o || !o.seen ? 'lock' : S.promise ? 'done' : 'need', go: () => U.promise() }];
 }
 const SHORT = { men: 'your own deals', fa: 'free agency', grow: 'how your men changed', word: 'a promise' }, KEY = { men: ['Settle your deals', 'swap'], fa: ['Go to free agency', 'swap'], grow: ['See how they changed', 'bolt'], word: ['Make a promise', 'talk'] };
