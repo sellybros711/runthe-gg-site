@@ -5,6 +5,7 @@ name: Ring Chasers checks
 #
 #   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
+#   same      a night put down and opened again is the same night, and a run opened again before every step is the same run
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
 #   market    who can be signed, and how often a good man can be had
 #   trade     thousands of offers: nobody gives a man away, every roster and payroll is legal
@@ -80,6 +81,16 @@ jobs:
           node-version: '22'
       - run: node ringchasers/tools/copy-truth.mjs
       - run: node ringchasers/tools/decades.mjs
+
+  same:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/same-night.mjs
 
   draft:
     runs-on: ubuntu-latest
