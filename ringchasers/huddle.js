@@ -196,6 +196,6 @@ const HANDS = [['idle', 'pass'], ['pass', 'cheerA'], ['cheerA', 'idle']].flatMap
 /* the pictures of what comes next, asked for while he talks (rig.js makes them on another core) */
 const GO = ['run', 'walk', 'sprint'].flatMap(g => [0, 2, 4, 6, 1, 3, 5, 7].map(i => g + i)), BALL = ['dash', 'carry', 'amble'].flatMap(g => [0, 2, 4, 6, 1, 3, 5, 7].map(i => g + i)), IN = ['hips', 'idle', 'idleB', 'stand', 'arms', 'pass', 'cheerA'];
 const NEED = { L: ['ready', 'readyB', 'gather', 'rise', 'release', 'follow', 'land'], S: ['defA', 'defC', ...[0, 1, 2, 3, 4, 5].map(i => 'slide' + i)], G: ['ready', 'readyB', 'chest', ...BALL], H: ['chest', ...BALL], A: ['ready', 'readyB', 'wind', 'pass', 'passB', 'catch', 'chest'], Y: ['ready', ...BALL], O: ['ready', 'chest', 'backs'], B: ['ready', 'box', 'jumpup', 'grab', 'rip'], F: ['ready', 'gather', 'rise', 'release', 'follow'], R: ['sad', 'sadB'], T: ['hips', 'stand', 'clapA', 'clapB'] };
-const warm = (kits, mode, z) => PPL.warm([[kits, IN, [2, 4, 6, 3, 5, 1, 7, 0], true], [kits, GO, [4, 0, 2, 6], false], ...(NEED[mode] ? [[kits, NEED[mode], [0, 4, 1, 7, 2, 6], false]] : [])], null, null, z);
+const warm = (kits, mode, z, there) => PPL.warm([...(there || []), [kits, IN, [2, 4, 6, 3, 5, 1, 7, 0], true], [kits, GO, [4, 0, 2, 6], false], ...(NEED[mode] && !there ? [[kits, NEED[mode], [0, 4, 1, 7, 2, 6], false]] : [])], null, null, z);
 window.HUDDLE = { LINES, DAY, TALK, REST, CLOSE, HOME, BOARD, START, snap, plan, boss, gather, inIt, warm };
 })();

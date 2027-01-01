@@ -27,7 +27,7 @@ const CLIP = {
   land: [['land', .04, .07], ['idle', .12, 0]], pump: [['pumpA', .1, .1], ['pump', .08, .34], ['idle', .16, 0]], flex: [['flex', .12, .5], ['idle', .18, 0]], woe: [['woe', .16, .6], ['idle', .2, 0]], slap: [['slap', .1, .1], ['defA', .1, 0]], hop: [['crouch', .05, .02], ['cheerB', .06, .12], ['idle', .1, 0]]
 };
 /* the standing poses breathe: each has another a hair away */
-const ALT = { idle: ['idleB', .95], ready: ['readyB', .42], sad: ['sadB', .7], defA: ['defC', .3], hips: ['hips', 1], stand: ['stand', 1], sit: ['sitB', 1.3] }, still = n => !/\d$/.test(n) || n.includes('~');
+const ALT = { idle: ['idleB', .95], ready: ['readyB', .42], sad: ['sadB', .7], defA: ['defC', .3], hips: ['hips', 1], stand: ['stand', 1], sit: ['sitB', 1.3], din: ['dinB', 1.1], haha: ['hahaB', .22], ears: ['earsB', 1.2], chin: ['chinB', 1.4], edge: ['edgeB', .55], plank: ['plankB', .8], lotus: ['lotusB', 1.5] }, still = n => !/\d$/.test(n) || n.includes('~');
 const name = {}; for (const [k, n] of [['walk', 8], ['run', 8], ['sprint', 8], ['amble', 8], ['dash', 8], ['bolt', 8], ['carry', 8], ['carryS', 8], ['slide', 6], ['dr', 8], ['lift', 8]]) name[k] = Array.from({ length: n }, (_, i) => k + i);
 
 class Man {
@@ -71,7 +71,7 @@ class Man {
     /* standing: a pose, and the same one breathing */
     let b = this.act || (this.has ? 'chest' : this.slide ? 'defA' : this.base); if (b === 'clap') b = Math.floor(this.t * 5.4 + this.q) & 1 ? 'clapA' : 'clapB'; else if (b === 'cheer') { const q = (this.t * 1.9 + this.q) % 1, k = ease(MOTION.calm ? 0 : 1); b = q < .34 ? 'cheerA' : 'cheerB'; if (!this.j) { this.up = q > .34 && k ? Math.sin((q - .34) / .66 * Math.PI) * 6 : 0; this.hopping = 1; } } else if (ALT[b]) b = Math.floor(this.t / ALT[b][1] + this.q * 2) & 1 ? ALT[b][0] : b;
     if (this.hopping && b[0] !== 'c' && !this.j) { this.hopping = 0; this.up = 0; }
-    if (b !== this.key) { this.from = this.p; this.key = b; this.tw = 0; this.ts = /^c(lap|heer)/.test(b) ? .1 : ALT[b] && ALT[b][0] === this.from || b.endsWith('B') || b === 'defC' ? .16 : .14; } if (this.tw < 1) this.tw = Math.min(1, this.tw + h / this.ts); this.p = tween(this.from, this.key, this.tw);
+    if (b !== this.key) { this.from = this.p; this.key = b; this.tw = 0; this.ts = /^c(lap|heer)/.test(b) ? .1 : ALT[b] && ALT[b][0] === this.from || b.endsWith('B') || b === 'defC' ? .16 : .14; } if (this.tw < 1) this.tw = Math.min(1, this.tw + h / (this.act && this.slow || this.ts)); this.p = tween(this.from, this.key, this.tw);
   }
   pose() { return this.p; }
   view(a) { this.rx = this.px + (this.x - this.px) * a; this.rd = this.pd + (this.d - this.pd) * a; this.rup = this.pup + (this.up - this.pup) * a; }
