@@ -262,7 +262,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - On `desk` the page's foot, and what a phone shows under the scene, stand in the column on the right. So the orange key is at its foot, not over the rooms.
   - **The saved spots** (`.saved`, `data-ad`) are empty boxes of a usual size. They show nothing, and there are none on a phone, in practice or in a night. `SPOTS` in `wide.js` draws their outline for us.
   - A scene is drawn in whole pixels of the screen (`fit`). The phone's Back closes a sheet, then leaves the page, and never the game by surprise.
-- **The development team is `dev.js`, its page is `dev-page.js`.** Its name is `NAME` in `dev.js`, and nowhere else in the code.
+- **The development team is `dev.js`, its page is `dev-page.js`.** Its name is the owner's: **Dev Squad** on a key, a chip or a tight line (`NAME` in `dev.js`), **Development squad** where it is explained or there is room (`LONG`). Neither is written anywhere else.
   - A man who is down stays in `S.roster` with `m.out = 1` and `m.dev`. So anything that reads `S.roster` has to skip `m.out`. Places go through `SIM.places`, pay through `DEV.pay`.
   - It is a trade, not a gift. It may not make a well run club win more titles: `node tools/dev.mjs balance` after a change to a number in it, to growth or to scouting.
   - The range on him (`SIM.pot`) only ever gets smaller. He goes only before the first practice, and comes back only halfway or in the summer.

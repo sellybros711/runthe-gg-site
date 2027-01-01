@@ -36,7 +36,7 @@ export const GLOSSARY = [
   ['role', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second', 'job, position, fit'],
   ['advanced role', 'a role nobody has at the start. It is found, never hinted at', 'secret role, hidden role, class'],
   ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his role', 'level, rank, stars'],
-  ['down, called back', 'a young man who plays for the development team this season. The team goes by NAME in dev.js, on every page', 'minors, farm, affiliate, assigned'],
+  ['Dev Squad', 'where young players play all season, away from the club. Development squad where it is explained. He is sent there, and called back', 'minors, farm, affiliate, assigned'],
   ['Game film', 'what you spend on one man to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
 ];
 /* [what, why, where not to look]. A voice (voices-lines.js, booth.js) talks. A page tells. So a few are for pages only */
@@ -74,6 +74,7 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/\b(let him walk|walks away|let .* go)$/i, 'reads as harmless. Say release, leave or fire'],
   [/\bput (you|us) out\b|for real\?|dapped|\bdropp?(s|ed)? \{|drops \{/i, 'slang that hides what happened'],
   [/\bYMCA\b/, 'a real organization'],
+  [/\bannex\b|\bd-squad\b/i, 'an old name of it. Say Dev Squad, or development squad where there is room (NAME and LONG in dev.js)'],
   [/\b(game tape|own tape|the tape|opponent film|film and talk|film session)\b/i, 'film is what you spend on a man, and a drill never costs it. Say Game film, or what the drill does'],
   [/play like \{\}\.|\{\} lower\.?$|\{\} better\b|\{\} over$/, 'a number with nothing to say of what. OVR, dollars, energy', V, 'num'],
 ];
