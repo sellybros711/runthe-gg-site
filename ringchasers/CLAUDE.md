@@ -258,7 +258,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - **How many you have at each position is `depth.js`, on every page that asks.** `DEPTH.strip(S, men)` is the five chips, `DEPTH.sheet(S, men, opts)` the roster behind them, `DEPTH.count(S, men)` the rule (in the file's head). `men` is who would be there after the choices made so far. No page counts positions its own way.
   - **Scouting trips** (`SCOUT.look`): a few a season, sent from a man's report, from the office door or before the lottery starts. A trip is saved at once.
   - Positions (`DRAFT.places`) are data, and the lineup rules ask for them. The owner's corrections go in `tools/positions-hand.mjs`.
-- **The development team is `dev.js`, its page is `dev-page.js`.** Its name is `NAME` in `dev.js`, and nowhere else in the code.
+- **The development team is `dev.js`, its page is `dev-page.js`.** Its name is the owner's: **Dev Squad** on a key, a chip or a tight line (`NAME` in `dev.js`), **Development squad** where it is explained or there is room (`LONG`). Neither is written anywhere else.
   - A man who is down stays in `S.roster` with `m.out = 1` and `m.dev`. So anything that reads `S.roster` has to skip `m.out`. Places go through `SIM.places`, pay through `DEV.pay`.
   - It is a trade, not a gift. It may not make a well run club win more titles: `node tools/dev.mjs balance` after a change to a number in it, to growth or to scouting.
   - The range on him (`SIM.pot`) only ever gets smaller. He goes only before the first practice, and comes back only halfway or in the summer.
