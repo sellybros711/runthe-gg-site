@@ -15,6 +15,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   known stays null in the data. On the floor he then gets a haircut and a beard his era wore
   (`standIn` in `rig.js`), so nobody is bald for want of a look. Skin tone is never guessed.
   Add a look in `tools/looks-hand.txt`, then `node tools/hand-looks.mjs`.
+- **One number a man, and never two of one on a club** (the owner's rule, `settle` in `records.js`). Two come in with the same one: the better man has it, and the other takes the next free one up. It is settled when he joins and is his as long as he is there, yours and every other club. `PPL.lookOf` is where every page gets it. `copy-truth` holds it at every step of a season.
 - **The Decade Score is struck after season 10 and never changes after.** Play goes on without
   limit. After the last real season, invented rookies arrive.
 - **The account is the site's own** (`account.js`): `arcade/auth.js`, its one sheet, `assets/cloudsave.js`. They are named in a `template` in `index.html` and load on a tap, or when somebody has signed in here before. Signed out, the game asks no server for anything.
