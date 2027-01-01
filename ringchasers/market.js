@@ -86,7 +86,7 @@ const broken = S => mine(S).map(i => S.offers.find(m => m.i === i)).filter(m => 
 /* THE END OF A DAY */
 function next(S) {
   if (!S.fa) return null; const x = X(), N = { day: S.fd, mine: [], gone: [] }; for (const m of broken(S)) take(S, m.i);
-  for (const m of S.offers.filter(m => m.fa && S.fa[m.i] && S.fa[m.i].d <= S.fd)) { const f = S.fa[m.i], o = f.o, row = { i: m.i, n: m.n, p: m.p, also: m.also, o: m.o, t: f.t }; if (!o) { gone(S, m.i); N.gone.push(row); continue; }
+  for (const m of S.offers.filter(m => m.fa && S.fa[m.i] && S.fa[m.i].d <= S.fd)) { const f = S.fa[m.i], o = f.o, row = { i: m.i, n: m.n, p: m.p, also: m.also, o: m.o, y: m.y, age: m.age, t: f.t }; if (!o) { gone(S, m.i); N.gone.push(row); continue; }
     const q = odds(S, m, o), yes = luck(S, m.i) < q.p; S.talks = (S.talks || 0) + 1; if (o.film) root.FILM.spend(S, FILM$); if (!yes) { gone(S, m.i); N.mine.push({ ...row, why: q.why, pay: q.pay, yrs: q.yrs }); continue; }
     delete S.fa[m.i]; S.fs.push(f.t); if (o.out) x.waive(S, o.out); const n = x.join(S, m, q.pay, q.yrs); n.fresh = S.year; if (o.start) n.sworn = S.year; x.slotIn(S, n); N.mine.push({ ...row, yes: 1, pay: q.pay, yrs: q.yrs }); }
   S.fd++; if (S.fd > DAYS) close(S); else { x.load(S, 1); S.offers = list(S); } S.fn = N; return N;
