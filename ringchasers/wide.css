@@ -93,7 +93,7 @@ html,body{height:100dvh}
 
 /* the roster: the floor is the page, and the bench is a table beside it, a row a group */
 [data-w=desk] .ros .mid{overflow:visible}[data-w=desk] .ros .floor{bottom:0}[data-w=desk] .ros .bench{left:100%;right:calc(-1*var(--side));bottom:96px;height:auto;max-height:calc(100% - var(--under) - 96px);background:none;box-shadow:none;padding:0 12px;overflow:visible}
-[data-w=desk] .bench .rail:not(.all){grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-template-columns:70px repeat(2,minmax(0,1fr));align-items:center;gap:10px 8px}[data-w=desk] .bench .rail.all{max-height:calc(100dvh - var(--under) - 110px);padding-top:8px}
+[data-w=desk] .bench .rail:not(.all){grid-auto-flow:column;grid-template-rows:repeat(3,auto);grid-template-columns:63px repeat(2,minmax(0,1fr));align-items:center;gap:10px 6px}[data-w=desk] .bench .rail.all{max-height:calc(100dvh - var(--under) - 110px);padding-top:8px}
 [data-w=desk] .ros .five:not(.two),[data-w=desk] .ros .mup{left:20px;right:auto;width:min(460px,calc(100% - 40px))}[data-w=desk] .ros .five.two{left:20px;right:auto;width:250px}[data-w=desk] .ros .gapk{left:280px;right:auto;width:210px}
 
 /* the way in: the town is the page, and who you take stands beside it */
@@ -163,3 +163,4 @@ html,body{height:100dvh}
 [data-w=desk] .page>.tnews{width:auto;margin-left:max(var(--out),calc(50% - var(--side)/2 - 430px));margin-right:max(var(--out),calc(50% - var(--side)/2 - 430px))}[data-w=tab] .page>.tnews{width:auto;margin-left:var(--col);margin-right:var(--col)}
 /* lottery night: the lists stand in from the edge, so a row that pops up stays on the page */
 :is([data-w=desk],[data-w=tab]) .lnight .ltop,:is([data-w=desk],[data-w=tab]) .lnight .lrest{padding-left:var(--out,24px);padding-right:var(--out,24px)}
+[data-w=desk] .bench .rail.all{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 -4px;padding-left:4px;padding-right:4px}[data-w=desk] .bench .rail>em{padding-left:0}[data-w=desk] .bench .bm small{letter-spacing:-.4px}
