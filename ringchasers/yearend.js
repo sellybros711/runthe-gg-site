@@ -51,7 +51,7 @@ function sureDeals(up) {
 
 /* ---------- HOW YOUR MEN CHANGED: the biggest summer first, then the rest at a glance. Why is a tap away. What happened is in S.off.rows (SIM.turn), and it is theirs from here on (SIM.bloom) ---------- */
 /* { m, was, is, d, why, real, before }, the men who are still here */
-FL.grew = S => S.off.rows.map(([i, was, is, why, real, b, x, x0]) => ({ m: X.man(S, i), o0: was, o: is, d: is - was, why, real, before: { lo: b[0], hi: b[1] }, x: x || 0, x0: x0 || 0 })).filter(r => r.m);
+FL.grew = S => S.off.rows.map(([i, was, is, why, real, b]) => ({ m: X.man(S, i), o0: was, o: is, d: is - was, why, real, before: { lo: b[0], hi: b[1] } })).filter(r => r.m);
 FL.summer = () => {
   const S = U.S; X.bloom(S); flow('lock'); U.spot({ k: 'summer' }); const rk = S.off.rk || [], news = S.roster.filter(q => rk.includes(q.i)), stay = FL.grew(S).sort((a, b) => b.d - a.d || b.o - a.o), bye = S.off.bye;
   const hi = stay[0], lo = stay[stay.length - 1], T = hi && hi.d > 0 && (!lo || hi.d >= -lo.d) ? hi : lo && lo.d < 0 ? lo : hi, rest = stay.filter(a => a !== T), good = T && T.d >= 0, life = stay.filter(r => r.real && Math.abs(r.o - r.real) >= 5).sort((a, b) => Math.abs(b.o - b.real) - Math.abs(a.o - a.real))[0];
