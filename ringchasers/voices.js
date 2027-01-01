@@ -15,7 +15,9 @@ const OWNERS = [
   { n: 'Vic Dragomir', t: 'hasty', role: 'Club owner', c: '#5b2a2a', tie: '#ffc24a', look: { h: 72, w: 215, tone: 1, hair: 'receding', hairColor: 'black', beard: 'mustache', gear: [] } },
   { n: 'Edna Purcell', t: 'tight', role: 'Club owner', c: '#3a4a44', tie: '#a7c4a0', look: { h: 67, w: 140, tone: 3, hair: 'curly', hairColor: 'grey', beard: 'none', gear: ['glasses'] } },
   { n: 'Sonny Delacroix', t: 'stars', role: 'Club owner', c: '#e9e2d0', tie: '#b22d7c', look: { h: 74, w: 190, tone: 2, hair: 'long', hairColor: 'black', beard: 'goatee', gear: [] } }];
-const { usd, num, ord, name, city } = U, aW = s => B.SYS[s].work, wayN = s => B.SYS[s].n, mid = s => wayN(s).replace(/^The /, 'the '), last = n => n.replace(/^\S+ /, ''), and = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), low = s => s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1), clamp = X.clamp;
+/* a man in a slot is J. Tatum, and the slot knows who he is. People do not talk like that: a message and the log say his whole name, and the ticker, which has one line, says Tatum */
+const MEN = {}, name = m => { const s = U.name(m); MEN[s] = m; return s; }, spoken = (S, v, tick) => { const m = typeof v === 'string' && MEN[v]; return m ? tick ? X.surname(m, S.roster) : m.n : v; };
+const { usd, num, ord, city } = U, aW = s => B.SYS[s].work, wayN = s => B.SYS[s].n, mid = s => wayN(s).replace(/^The /, 'the '), last = n => { const s = X.initial({ n }); MEN[s] = MEN[s] || { n }; return s; }, and = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1'), low = s => s[0].toLowerCase() + s.slice(1), cap = s => s[0].toUpperCase() + s.slice(1), clamp = X.clamp;
 const SPOTW = ['point guard', 'shooting guard', 'small forward', 'power forward', 'center'], SKN = Object.fromEntries(U.SK4), WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], some = (n, w) => `${WORD[n] || n} ${w}${n === 1 ? '' : /ch$/.test(w) ? 'es' : 's'}`;
 
 /* ---------- WHAT IS REMEMBERED ---------- */
@@ -53,8 +55,8 @@ on('c.fade', 'coach', 2, 96, 0, 'PO', 'down', slipped('warn')); on('c.slip', 'co
 on('c.cap', 'coach', 2, 48, 'y', 'G', 'shrug', c => { const G = c.S.id.m && X.progress(c.S), q = G && G.kind === 'men' && B.SYS[G.m]; return q && { team: q.n, work: q.work, men: q.men }; });
 on('c.clash', 'coach', 2, 63, 1, 'G', 'down', c => { const q = c.prac && c.P.newClash[0]; return q && { d1: B.D[q[0]].n, d2: B.D[q[1]].n, _must: 1 }; });
 on('c.heavy', 'coach', 1, 44, 2, 'G', 'down', c => c.prac && c.P.heavy && {});
-on('c.legs2', 'coach', 2, 68, 2, 'PG', 'down', c => c.worn.length > 1 && { a: name(c.worn[0]), b: name(c.worn[1]), en: Math.round(c.worn[0].en) });
-on('c.legs1', 'coach', 1, 50, 1, 'PG', 'down', c => c.worn.length && { man: name(c.worn[0]), en: Math.round(c.worn[0].en), _k: c.worn[0].i });
+on('c.legs2', 'coach', 2, 68, 2, 'PG', 'down', c => c.worn.length > 1 && { _who: c.worn.slice(0, 2), a: name(c.worn[0]), b: name(c.worn[1]), en: Math.round(c.worn[0].en) });
+on('c.legs1', 'coach', 1, 50, 1, 'PG', 'down', c => c.worn.length && { _who: [c.worn[0]], man: name(c.worn[0]), en: Math.round(c.worn[0].en), _k: c.worn[0].i });
 on('c.fresh', 'coach', 1, 22, 'y', 'PG', 'nod', c => { const f = c.five; return c.S.stretch > 1 && f.every(m => m.en >= 80) && { en: Math.round(f.reduce((a, m) => a + m.en, 0) / 5) }; });
 on('c.next', 'coach', 2, 53, 1, 'P', 'talk', c => { const W = X.who(c.S, c.S.now.big); return !X.lastMet(c.S) && { city: city(c.S.now.big), team: W.n, perk: W.now, ans: W.ans[0].n, _k: c.S.n + '.' + c.S.stretch }; });
 on('c.foe', 'coach', 2, 74, 'y', 'P', 'fist', c => c.S.stretch === 0 && c.S.now.foe && { city: city(c.S.now.big) });
@@ -64,7 +66,7 @@ on('c.deadline', 'coach', 2, 79, 'y', 'P', 'talk', c => c.S.stretch === X.DEADLI
 on('c.new', 'coach', 2, 73, 0, 'P', 'nod', c => { const m = c.in.find(m => c.S.five.includes(m.i)); return m && { man: name(m), pos: SPOTW[c.S.five.indexOf(m.i)], o: m.o, _k: m.i, _hot: 1 }; });
 on('c.depth', 'coach', 1, 42, 0, 'P', 'nod', c => { const m = c.in.find(m => !c.S.five.includes(m.i)); return m && { man: name(m), o: m.o, _k: m.i }; });
 on('c.left', 'coach', 2, 76, 0, 'P', 'shrug', c => { const i = c.out.find(i => c.old.five.includes(i)); return i && { man: last(c.old.men[i][5]), _k: i, _hot: 1, _must: 1 }; });
-on('c.earned', 'coach', 2, 62, 2, 'PG', 'talk', c => { const l = X.lineup(c.S), q = l.moves.filter(x => x.from < 0); return l.gap >= .3 && q.length === 1 && { man: name(q[0].m), _k: q[0].m.i }; });
+on('c.earned', 'coach', 2, 62, 2, 'PG', 'talk', c => { const l = X.lineup(c.S), q = l.moves.filter(x => x.from < 0); return l.gap >= .3 && q.length === 1 && { man: name(q[0].m), _who: [q[0].m], _k: q[0].m.i }; });
 on('c.offpos', 'coach', 1, 45, 2, 'PG', 'shrug', c => { const l = c.five.map((m, k) => ({ m, k, v: X.offPts(m, k) })).filter(x => x.v >= 6).sort((a, b) => b.v - a.v)[0]; return l && { man: name(l.m), pos: SPOTW[l.k], pts: l.v }; });
 on('c.thin', 'coach', 2, 65, 3, 'PG', 'shrug', c => { const k = SPOTW.findIndex((_, k) => !c.S.roster.some(m => X.fit(m) && !X.steps(m, k))); return k >= 0 && { pos: SPOTW[k], _k: k }; });
 on('c.road.up', 'coach', 2, 60, 1, 'B', 'fist', c => c.road && c.rw / c.rn >= .62 && { w: c.rw, l: c.rn - c.rw, city: city(c.S.now.big) });
@@ -157,7 +159,7 @@ on('s.sys', 'star', 2, 55, 'y', 'GB', 'nod', c => c.S.id.s > 1 && { team: wayN(c
 on('s.mark', 'star', 2, 66, 'y', 'PGB', 'fist', c => c.star.with > 1 && c.V.peak[c.star.i] && c.star.o > c.V.peak[c.star.i] && { o: c.star.o });
 on('s.years', 'star', 2, 59, 'y', 'PGB', 'talk', c => c.fall && c.star.with >= 4 && { n: WORD[c.star.with] ? cap(WORD[c.star.with]) : c.star.with });
 on('s.rook', 'star', 2, 65, 'y', 'PGB', 'nod', c => { const m = c.S.roster.filter(m => m.home && m.y === 1 && !m.out && m !== c.star).sort((a, b) => X.pot(c.S, b).mid - X.pot(c.S, a).mid)[0]; return m && { kid: name(m), pot: U.potT(m) }; });
-on('s.sit', 'star', 2, 57, 'y', 'PGB', 'shrug', c => { const lo = Math.min(...c.five.map(m => m.o)), m = c.S.roster.filter(m => X.fit(m) && !c.S.five.includes(m.i) && !m.st && m.y > 3 && m.o >= lo && m !== c.star).sort(X.byO)[0]; return c.S.stretch > 1 && m && { man: name(m), o: m.o }; });
+on('s.sit', 'star', 2, 57, 'y', 'PGB', 'shrug', c => { const lo = Math.min(...c.five.map(m => m.o)), m = c.S.roster.filter(m => X.fit(m) && !c.S.five.includes(m.i) && !m.st && m.y > 3 && m.o >= lo && m !== c.star).sort(X.byO)[0]; return c.S.stretch > 1 && m && { man: name(m), o: m.o, _who: [m] }; });
 on('s.kids', 'star', 2, 51, 'y', 'PGB', 'shrug', c => c.star.y > 5 && c.S.roster.filter(X.isKid).length > 5 && {});
 on('s.hurt', 'star', 2, 87, 0, 'P', 'down', c => c.starHurt && { out: some(c.star.hurt, 'stretch'), _must: 1 });
 on('s.healed', 'star', 2, 85, 0, 'P', 'fist', c => c.starBack && { games: c.starBack, _must: 1 });
@@ -176,18 +178,18 @@ on('k.sleeper', 'scout', 2, 76, 'y', 'A', 'talk', c => { if (!c.S.staff.scouts) 
 on('k.board', 'scout', 1, 40, 'y', 'A', 'talk', c => { const m = c.S.staff.scouts && D.rookies[0]; return m && { man: m.n, o: m.o }; });
 on('k.read', 'scout', 2, 56, 2, 'B', 'talk', c => { if (!c.S.staff.scouts) return; const W = X.who(c.S, c.S.now.big); return { city: city(c.S.now.big), team: W.n, perk: W.now }; });
 on('t.back', 'trainer', 2, 67, 0, 'P', 'nod', c => c.S.staff.trainer && c.healed && { ...c.healed, _must: 1 });
-on('t.risk', 'trainer', 2, 66, 2, 'PG', 'shrug', c => { const m = c.S.staff.trainer && c.five.filter(X.fit).sort((a, b) => X.hurtRisk(c.S, b) - X.hurtRisk(c.S, a))[0], r = m && X.hurtRisk(c.S, m); return r >= .08 && { man: name(m), risk: Math.round(r * 100), _k: m.i }; });
+on('t.risk', 'trainer', 2, 66, 2, 'PG', 'shrug', c => { const m = c.S.staff.trainer && c.five.filter(X.fit).sort((a, b) => X.hurtRisk(c.S, b) - X.hurtRisk(c.S, a))[0], r = m && X.hurtRisk(c.S, m); return r >= .08 && { _who: [m], man: name(m), risk: Math.round(r * 100), _k: m.i }; });
 on('t.fresh', 'trainer', 1, 45, 'y', 'PGB', 'nod', c => c.S.staff.trainer && c.S.stretch > 0 && c.five.every(m => X.fit(m) && m.en >= 70) && { en: Math.round(c.five.reduce((a, m) => a + m.en, 0) / 5) });
-on('t.low', 'trainer', 1, 49, 1, 'GB', 'shrug', c => { const m = c.S.staff.trainer && c.five.filter(m => X.fit(m) && m.en < 62).sort((a, b) => a.en - b.en)[0]; return m && { man: name(m), en: Math.round(m.en), _k: m.i }; });
+on('t.low', 'trainer', 1, 49, 1, 'GB', 'shrug', c => { const m = c.S.staff.trainer && c.five.filter(m => X.fit(m) && m.en < 62).sort((a, b) => a.en - b.en)[0]; return m && { _who: [m], man: name(m), en: Math.round(m.en), _k: m.i }; });
 on('t.clean', 'trainer', 1, 44, 2, 'P', 'nod', c => c.S.staff.trainer && c.h && !c.S.roster.some(m => m.hurt) && {});
 on('w.combo', 'mina', 1, 43, 'y', 'PB', 'nod', c => { const n = c.S.hist.filter(h => h.combos).reduce((a, h) => a + h.combos.filter(k => c.S.found[k] === 1).length, 0); return c.S.stretch > 1 && n > 1 && n <= 6 && { n: WORD[n], club: c.S.club.name }; });
 on('w.core', 'mina', 1, 45, 'y', 'PB', 'nod', c => { const n = c.five.filter(m => m.with > 2).length; return n > 2 && { n: WORD[n], club: c.S.club.name }; });
 on('w.kid', 'mina', 1, 42, 'y', 'PB', 'talk', c => { const m = c.five.filter(m => X.isKid(m) && m !== c.star).sort(X.byO)[0]; return c.S.stretch > 0 && m && { kid: name(m), _k: m.i }; });
 on('w.good', 'gus', 1, 44, 2, 'PO', 'nod', c => c.h && c.h.avg >= 7.5 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
 on('w.bad', 'dot', 1, 44, 2, 'PO', 'down', c => c.h && c.h.avg <= 4 && { club: c.S.club.name, w: c.S.W, l: c.S.L });
-on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.find(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name, us: g.s[0], them: g.s[1] }; });   // the score goes with it: he may have met the same club on a big night, and the line has to be about this game
+on('w.upset', 'mina', 1, 53, 1, 'B', 'nod', c => { const g = c.road && c.N.list.findLast(g => g.kind === 'upset'); return g && { city: city(g.t), club: c.S.club.name, us: g.s[0], them: g.s[1] }; });   // the score goes with it: he may have met the same club on a big night, and the line has to be about this game
 on('w.table', 'dot', 1, 37, 'y', 'P', 'talk', c => { if (c.S.stretch < 1) return; const T = X.standings(UI.now(c.S)), r = T.findIndex(x => x.me) + 1; return r <= X.cut(c.S) / 2 && { rank: ord(r), clubs: T.length, club: c.S.club.name }; });
-on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.find(g => g.kind === 'star'), m = g && X.man(c.S, g.who), n = g && /(\d+)/.exec(g.say); return m && n && { man: name(m), pts: +n[1], city: city(g.t) }; });
+on('w.star', 'gus', 1, 46, 1, 'B', 'fist', c => { const g = c.road && c.N.list.findLast(g => g.kind === 'star'), m = g && X.man(c.S, g.who), n = g && /(\d+)/.exec(g.say); return m && n && { man: name(m), pts: +n[1], city: city(g.t) }; });
 
 /* ---------- WHAT THE STAR ASKS ----------
    Two buttons. What each one does is written on it, and it is done here and nowhere else. A promise goes in V.owe and keep() watches it: he brings it up again, kept or not.
@@ -208,9 +210,9 @@ const asks = (id, pri, where, move, test) => on(`s.${id}.ask`, 'star', 2, pri, '
 asks('mate', 80, 'PG', 'talk', c => { const l = c.S.roster.filter(m => !m.out).sort(X.byO); return !c.V.owe && c.S.promise && c.S.stretch < X.DEADLINE - 1 && X.tradeOpen(c.S) && l[2] && c.star.o - l[1].o >= 2 && { need: l[2].o + 1 }; });
 asks('legs', 83, 'P', 'down', c => c.S.stretch > 0 && c.S.five.includes(c.star.i) && c.star.en <= 50 && { en: Math.round(c.star.en), rest: EFFECT.rest, fans: tens(c.S.fans * EFFECT.restFans) });
 asks('deal', 79, 'PG', 'talk', c => !c.V.owe && c.S.stretch > 0 && c.star.yrs === 1 && !X.nearEnd(c.S, c.star) && { pct: Math.round(X.GLAD * 100) });
-asks('kid', 72, 'PG', 'nod', c => { if (c.V.owe || c.S.stretch > 2 - EFFECT.kidBy + 1 || !c.S.promise) return; const k = c.S.roster.filter(m => m.y > 0 && m.y <= X.YOUNG && X.fit(m) && !m.st && !c.S.five.includes(m.i) && m !== c.star).sort((a, b) => X.pot(c.S, b).mid - X.pot(c.S, a).mid)[0]; return k && { kid: name(k), by: some(EFFECT.kidBy, 'stretch'), kidn: k.i, st0: k.st || 0 }; });
+asks('kid', 72, 'PG', 'nod', c => { if (c.V.owe || c.S.stretch > 2 - EFFECT.kidBy + 1 || !c.S.promise) return; const k = c.S.roster.filter(m => m.y > 0 && m.y <= X.YOUNG && X.fit(m) && !m.st && !c.S.five.includes(m.i) && m !== c.star).sort((a, b) => X.pot(c.S, b).mid - X.pot(c.S, a).mid)[0]; if (!k) return; /* he says himself that the other man is better, so it has to be so: the best lineup does not want the kid, and somebody at a place of his has the higher number */ const over = c.five.filter((m, j) => X.plays(k, j)).sort(X.byO).pop(); return over && over.o > k.o && !X.bestFive(c.S).includes(k.i) && { kid: name(k), man: name(over), by: some(EFFECT.kidBy, 'stretch'), kidn: k.i, st0: k.st || 0 }; });
 asks('tix', 72, 'P', 'talk', c => { const h = c.S.hist[c.S.hist.length - 1]; if (c.S.tix !== 2 || !h) return; const pay = Math.round(h.gate * EFFECT.cheap); return c.S.cash > pay + 150 && { pay, fans: tens(c.S.fans * EFFECT.cheapFans) }; });
-asks('loss', 76, 'P', 'down', c => c.h && !c.h.won && { fans: tens(c.S.fans * EFFECT.signFans), sign: EFFECT.sign, sleep: EFFECT.sleep });
+asks('loss', 76, 'P', 'down', c => c.h && !c.h.won && { city: city(c.h.big0), fans: tens(c.S.fans * EFFECT.signFans), sign: EFFECT.sign, sleep: EFFECT.sleep });
 /* and what he says later, when it is settled */
 const later = (id, w, pri, move, who) => on('s.' + id, who || 'star', w, pri, 0, 'PGBOA', move, c => { const q = c.V.due.find(q => q.k === id), m = q && q.by && X.man(c.S, q.by); return q && (!q.by || m) && { ...q.d, _m: m, _due: q, _must: 1, _hot: 1, _k: c.V.seq }; });
 later('mate.kept', 2, 90, 'fist'); later('mate.broke', 2, 88, 'down'); later('kid.kept', 2, 86, 'fist'); later('kid.broke', 2, 84, 'down'); later('deal.kept', 2, 92, 'nod'); later('deal.broke', 2, 91, 'down'); later('left', 2, 85, 'down'); later('legs.good', 2, 77, 'fist'); later('legs.bad', 2, 79, 'down'); later('tix.owner', 1, 54, 'shrug', 'owner');
@@ -228,7 +230,7 @@ function keep(S, V, star) {
 
 /* ---------- LOOKING: everything the triggers may ask, worked out once a visit ---------- */
 function look(S, where) {
-  const V = mem(S), t = T_(S), old = V.snap; if (V.n !== S.n) { V.n = S.n; V.used = {}; V.asks = 0; V.hurtAt = {}; V.log = V.log.filter(e => e.n >= S.n - 1); for (const k in V.last) if (TABLE[k.split(':')[0]].again !== 'r' && V.last[k][0] < t - 10) delete V.last[k]; } const key = S.n + '.' + S.stretch + '.' + where, star = best(S), fresh = old && old.n !== S.n, c = { S, V, t, where, key, old, star, boss: owner(S), five: X.five(S), h: null, in: [], out: [], got: [], hurt: null, newHurt: [], range: null };
+  const V = mem(S), t = T_(S), old = V.snap; if (V.n !== S.n) { V.n = S.n; V.prev = V.used; V.used = {}; V.asks = 0; V.hurtAt = {}; V.log = V.log.filter(e => e.n >= S.n - 1); for (const k in V.last) if (TABLE[k.split(':')[0]].again !== 'r' && V.last[k][0] < t - 10) delete V.last[k]; } const key = S.n + '.' + S.stretch + '.' + where, star = best(S), fresh = old && old.n !== S.n, c = { S, V, t, where, key, old, star, boss: owner(S), five: X.five(S), h: null, in: [], out: [], got: [], hurt: null, newHurt: [], range: null };
   c.first = V.beat !== key; c.opening = where === 'P' && S.stretch === 0 && S.n > 1; c.fall = S.stretch === 0 && S.n > 1; c.lh = S.hist[S.hist.length - 1]; c.newStar = V.star && V.star !== star.i && !(S.n === 1 && !S.promise); c.worn = c.five.filter(m => m.en < 50).sort((a, b) => a.en - b.en);
   if (old && !fresh && S.hist.length > old.h) c.h = S.hist[S.hist.length - 1];
   if (old && !fresh) { const now = new Set(S.roster.map(m => m.i)); c.in = S.roster.filter(m => !old.men[m.i] && !(S.rookies || []).includes(m.i)); c.out = Object.keys(old.men).filter(i => !now.has(i)); for (const k in S.staff) { const w = S.staff[k]; if (w && old.staff[k] !== w.n) c.hired = w; } }
@@ -245,20 +247,39 @@ function look(S, where) {
   keep(S, V, star); return c;
 }
 
+/* ---------- ADVICE, AND IS IT TRUE ----------
+   A line that tells you to do something carries a tag ([start] and so on, voices-lines.js). It is only said when the engine says so too, right now. l: the men it is about.
+   rest: he has too little left, and there is a way to ease him that is not taken. start: Best lineup starts him and the team does not. sign: somebody you can sign makes the team better, and the forecast still ends in the black. build, seats: the same for the cheapest thing there is to build, and for more rows. film: there is somebody to spend it on */
+const solvent = C => BOOKS.ahead(C).broke == null, built = (S, k) => { const c = k === 'gym' ? X.GYM$[S.gym] : ARENA.price(S, k); if (c == null || c > S.cash) return false; const C = { ...S, cash: S.cash - c, house: { ...S.house } }; if (k === 'gym') C.gym = S.gym + 1; else C.house[k]++; return solvent(C); };
+const ADVICE = GO.ADVICE = {
+  rest: (S, l) => l.every(m => { const q = X.eases(S, m).night; return X.fit(m) && m.en < 58 && X.placeOf(S, m) !== 'out' && (!q.on && !q.no || X.level(m) >= 0); }),
+  start: (S, l) => l.every(m => X.fit(m) && m.en >= 50 && !S.five.includes(m.i) && X.bestFive(S).includes(m.i)),
+  sign: S => { const o = X.overall(S, 'me').o; return S.phase !== 'over' && (S.offers || []).filter(m => X.canSign(S, m, 1) && !S.roster.some(q => q.i === m.i)).sort(X.byO).slice(0, 3).some(m => { const C = X.trial(S, c => X.sign(c, m, 1)); return X.overall(C, 'me').o > o && solvent(C); }); },
+  build: S => ['gym', ...ARENA.left(S)].some(k => built(S, k)), seats: S => built(S, 'deck'),
+  film: S => S.roster.some(m => X.fit(m) && FILM.what(S, m).skill.some(q => q.ok))
+}, TAG = /^\[(\w+)\] /;
+
+/* ---------- WHICH GAME A LINE IS ABOUT ----------
+   A line about a game is only shown while that game is still the last of its kind: a line may wait (behind a message, for a page), and another game may be over by then. kind: big, the last big night. road, the games before this one. ser, the last games of a series. next, the big night to come */
+const ABOUT = GO.ABOUT = { big: /^s\.(win|loss)(\.(me|close|ask))?$/, ser: /^c\.(up|down|tied|brink|point|won|lost|s\.\w+)$/, road: /^(w\.(upset|star)|c\.(road\.\w+|sysw))$/, next: /^(c\.(next|eve|foe|old\.\w+)|k\.read|s\.old\.foe)$/ };
+/* the last games of a series there have been, out of the run itself: the next ones are over the moment he plays them, and that is before their page has anything to say */
+const liveOf = S => S.post && S.post.now && S.post.now.g.length && !S.post.now.won && !S.post.now.done ? S.post.now : null, serKey = S => { const q = S.post || S.po, z = q && (liveOf(S) || q.rounds[q.rounds.length - 1]); return z ? [S.n, z.left, z.g.length].join('.') : ''; };
+const stamp = (S, id) => { const k = Object.keys(ABOUT).find(k => ABOUT[k].test(id)); return k && [k, S.n, k === 'ser' ? serKey(S) : S.hist.length + (k === 'big' ? '' : '.' + (S.now ? S.now.big : ''))].join(); }, still = e => !e.ev || e.ev === stamp(U.S, e.id);
+
 /* ---------- WHO SPEAKS ---------- */
 const poolOf = (S, id) => { const L = LINES[id]; return Array.isArray(L) ? [L, 0] : [[...(L[owner(S).t] || []), ...(L.all || [])], (L[owner(S).t] || []).length]; };
 /* {slot} to what it holds. One that starts a sentence gets a capital */
 const fillIn = (t, d) => t.replace(/\{(\w+)\}/g, (_, k, at) => { if (d[k] == null) { console.error('voices: nothing for ' + k + ' in ' + t); return '?'; } const v = String(d[k]); return /(^|[.!?]["']?\s)["']?$/.test(t.slice(0, at)) ? cap(v) : v; }).replace(/\b(Jr|Sr)\.\.(?!\.)/g, '$1.');
 const ruler = document.createElement('canvas').getContext('2d'), wide = s => { ruler.font = '700 14px Archivo, sans-serif'; return ruler.measureText(s).width; };
 /* a line he has not used this season. An owner's own come first. tick: it has to fit on one line */
-function words(c, id, d, tick, r) {
-  const { S, V } = c, [L, own] = poolOf(S, id), used = V.used[id] || []; let l = L.map((t, i) => ({ i, s: fillIn(t, d) })).filter(x => !used.includes(x.i) && !(d.w === 1 && L[x.i].includes('{w} wins') || d.l === 1 && L[x.i].includes('{l} losses'))); const mine = l.filter(x => x.i < own); if (mine.length && (l.length === mine.length || r() < .75)) l = mine; if (tick) { const room = Math.min(430, app.clientWidth) - 76, ok = l.filter(x => wide(x.s) <= room); l = ok.length ? ok : l.sort((a, b) => wide(a.s) - wide(b.s)).slice(0, 1); }
+function words(c, id, d, tick, r, men) {
+  const { S, V } = c, [L, own] = poolOf(S, id), used = V.used[id] || []; let l = L.map((t, i) => ({ i, t: (TAG.exec(t) || [])[1], s: fillIn(t.replace(TAG, ''), d) })).filter(x => !used.includes(x.i) && !(d.w === 1 && L[x.i].includes('{w} wins') || d.l === 1 && L[x.i].includes('{l} losses'))); const ok_ = {}; l = l.filter(x => !x.t || (x.t in ok_ ? ok_[x.t] : ok_[x.t] = ADVICE[x.t](S, men || []))); /* not what he said last season, while there is something else */ const was = (V.prev || {})[id], anew = was && l.filter(x => !was.includes(x.i)); if (anew && anew.length) l = anew; const mine = l.filter(x => x.i < own); if (mine.length && (l.length === mine.length || r() < .75)) l = mine; if (tick) { const room = Math.min(430, app.clientWidth) - 76, ok = l.filter(x => wide(x.s) <= room); l = ok.length ? ok : l.sort((a, b) => wide(a.s) - wide(b.s)).slice(0, 1); }
   if (!l.length) return null; const q = r.pick(l); V.used[id] = [...used, q.i]; return q;
 }
 const wait_ = (c, g, k) => { const v = c.V.last[g.id + (k == null ? '' : ':' + k)]; if (!v) return false; return g.again === 'r' ? true : g.again === 'y' ? v[1] === c.S.n : c.t - v[0] < g.again || k != null && c.t === v[0]; };
 function say(c, g, d, w, r) {
-  const { S, V } = c, slots = Object.fromEntries(Object.entries(d).filter(([k]) => k[0] !== '_')), got = words(c, g.id, slots, w === 1, r); if (!got) return null;
-  const m = d._m || (g.who === 'star' ? c.star : null), e = { q: ++V.seq, id: g.id, who: g.who, n: S.n, st: S.phase === 'over' ? 4 : S.stretch, w, move: g.move, l: got.i, text: got.s }; if (m) { e.m = ref(m); if (m.i !== c.star.i) e.other = 1; } else e.by = whoName(S, g.who); if (d._ask && w === 2) { e.ask = d._ask; e.d = slots; }
+  const { S, V } = c, slots = Object.fromEntries(Object.entries(d).filter(([k]) => k[0] !== '_')), got = words(c, g.id, Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, spoken(S, v, w === 1)])), w === 1, r, d._who); if (!got) return null;
+  const m = d._m || (g.who === 'star' ? c.star : null), e = { q: ++V.seq, id: g.id, who: g.who, n: S.n, st: S.phase === 'over' ? 4 : S.stretch, w, move: g.move, l: got.i, text: got.s }, ev = stamp(S, g.id); if (ev) e.ev = ev; if (got.t) e.tag = got.t; if (m) { e.m = ref(m); if (m.i !== c.star.i) e.other = 1; } else e.by = whoName(S, g.who); if (d._ask && w === 2) { e.ask = d._ask; e.d = slots; }
   const v = [c.t, S.n]; V.last[g.id] = v; if (d._k != null) V.last[g.id + ':' + d._k] = v; if (d._due) V.due = V.due.filter(q => q !== d._due); if (g.id === 'o.hello') V.met = 1; V.log.push(e); if (GO.heard) GO.heard(e, slots, c); return e;
 }
 /* said out loud or not at all: true all week, so there is another chance. A thing that is once a season waits the same way */
@@ -321,7 +342,7 @@ function answer(k) {
   U.save(); o.then(back);
 }
 /* ---------- THE TICKER: one line along the top of the page it was said on ---------- */
-const queue = []; function ticker(p, l) { queue.length = 0; queue.push(...l.filter(Boolean)); const next = () => { const e = queue.shift(); if (!e || !p.isConnected || U.page !== p) return; p.querySelectorAll('.vx-tick').forEach(q => q.remove()); const P = person(e), b = el('vx-tick', `<span>${e.text}</span>`); b.setAttribute('role', 'status'); b.title = `${P.name}, ${P.role}`; U.put(b, talker(e, 34), 34); (p.querySelector('.low') || p).prepend(b); if (GO.ticked) GO.ticked(e, b); setTimeout(() => { b.classList.add('vx-off'); setTimeout(() => { b.remove(); next(); }, 260 / U.base); }, 4200 / U.base); }; next(); }
+const queue = []; function ticker(p, l) { queue.length = 0; queue.push(...l.filter(Boolean)); const next = () => { const e = queue.shift(); if (!e || !p.isConnected || U.page !== p) return; if (!still(e)) return next(); p.querySelectorAll('.vx-tick').forEach(q => q.remove()); const P = person(e), b = el('vx-tick', `<span>${e.text}</span>`); b.setAttribute('role', 'status'); b.title = `${P.name}, ${P.role}`; U.put(b, talker(e, 34), 34); (p.querySelector('.low') || p).prepend(b); if (GO.ticked) GO.ticked(e, b); setTimeout(() => { b.classList.add('vx-off'); setTimeout(() => { b.remove(); next(); }, 260 / U.base); }, 4200 / U.base); }; next(); }
 
 /* ---------- THE LOG ---------- */
 const WHENS = e => e.st > 3 ? 'After the season' : X.WHEN[e.st], entry = (e, S, w) => { const P = person(e), A = w ? '<em>He wants an answer</em>' : e.ans && e.ans !== '-' ? `<em>You said: ${e.ans}.</em>` : e.ans ? '<em>You let it go.</em>' : '', t = w ? 'button' : 'div'; return `<${t} class="vx-row${w ? ' vx-wait' : ''}"${w ? ' data-ans' : ''}><span class="pp">${U.pic(head(e, 54), 54)}</span><span class="tx"><b>${P.name}</b><small>${P.role}</small><span>${e.text}</span>${A}</span></${t}>`; };
@@ -337,21 +358,21 @@ let saving = false; const off = /[?&]voices=off/.test(location.search);   // off
 GO.screen = (p, awards) => {
   if (off) return; if (!awards) shutNow(); const S = U.S; if (S && p.querySelector('.ply')) return U.save(); /* a series page: you may be just back from a night you watched, and that one is in the book (event) */ const home = p.classList.contains('home') && !p.classList.contains('first'); if (!S || !S.phase || S.phase === 'expand' || !(home || awards) || S.five.length < 5) return; const where = awards ? 'A' : { plan: 'P', games: 'G', big: 'B', over: 'O' }[S.phase], V = mem(S); if (!where || where === 'O' && S.po) return; if (home) button(p); if (busy()) return;
   /* he was still talking when you left: he says it again */
-  const key = S.n + '.' + S.stretch + '.' + where; let q; if (V.now && V.now.key === key && !V.now.wait && V.log.some(e => e.q === V.now.e.q)) q = { msg: V.now.e }; else { const held = V.now && V.now.key === key && waiting(V) ? V.now : null; if (!held) { lapse(V); V.now = null; } q = choose(S, where); if (held) { if (q.msg) held.e.ans = '-'; else V.now = held; } saving = true; U.save(); saving = false; }
+  const key = S.n + '.' + S.stretch + '.' + where; let q; if (V.now && V.now.key === key && !V.now.wait && still(V.now.e) && V.log.some(e => e.q === V.now.e.q)) q = { msg: V.now.e }; else { const held = V.now && V.now.key === key && waiting(V) ? V.now : null; if (!held) { lapse(V); V.now = null; } q = choose(S, where); if (held) { if (q.msg) held.e.ans = '-'; else V.now = held; } saving = true; U.save(); saving = false; }
   badge(); if (q.msg) message(q.msg, back => ticker(p, [back, q.tick])); else ticker(p, [q.tick]);
 };
 /* something was saved. In the spring that is a game or two played, or a series over: the coach has a line for it. Never while a game is on, the horn and the title with it: the night
    you watch is saved at the horn, and his line waits for the page of the series. A series that is won but not closed yet waits for the save that closes it */
 const playing = p => !!p && p.classList.contains('live'), series = p => !!p && !!p.querySelector('.ply');
 GO.event = () => {
-  const S = U.S; if (off || saving || !S || S.phase !== 'over' || !(S.post || S.po) || playing(U.page)) return; if (S.post && S.post.now && S.post.now.done) return; const V = mem(S), q = S.post || S.po, live = S.post && S.post.now && S.post.now.g.length && !S.post.now.won && !S.post.now.done ? S.post.now : null, z = live || q.rounds[q.rounds.length - 1]; if (!z) return; const k = [S.n, z.left, z.g.length].join('.'); if (V.ser === k) return; V.ser = k;
+  const S = U.S; if (off || saving || !S || S.phase !== 'over' || !(S.post || S.po) || playing(U.page)) return; if (S.post && S.post.now && S.post.now.done) return; const V = mem(S), q = S.post || S.po, live = liveOf(S), z = live || q.rounds[q.rounds.length - 1]; if (!z) return; const k = serKey(S); if (V.ser === k) return; V.ser = k;
   /* the last game of it, and where and how it went. A pair of games nobody watched is one piece of news, and only how the series stands is said of it */
   const g = z.g[z.g.length - 1], B = U.B, seen = !!(z.saw && B && B.over && g && B.s.join() === g.s.join()), me = (q.field || []).find(x => x.me), c = { S, V, t: T_(S), star: best(S), ser: { x: z.x, y: z.y, need: z.need, done: !live, won: z.won, champ: z.won && !!S.po, city: z.opp.city, ...seen ? { a: g.s[0], b: g.s[1], ot: !!B.ot, home: me ? X.hosts(me, z.opp, z.g.length - 1) : null } : {} } }, r = X.rng(S.tag + ':series' + k);
   /* HOW OFTEN. After a night you watched he always has a word. Two games you did not watch get one only if nothing was said in this round yet, and the end of a round only if there is room left. BUDGET.series a
      round and BUDGET.spring in all. What does not fit goes in the log */
   if (!V.spr || V.spr.n !== S.n) V.spr = { n: S.n, all: 0 }; const T = V.spr, here = T[z.left] || 0, loud = seen && live ? T.all < BUDGET.spring + 2 : T.all < BUDGET.spring && here < (live ? 1 : BUDGET.series);
   const l = []; for (const id in TABLE) { const g = TABLE[id]; if (g.where !== 'S') continue; const d = g.test(c); if (d) l.push({ g, d, v: g.pri + r() * 26 }); } l.sort((a, b) => b.v - a.v);
-  for (const { g, d } of l) { const e = say(c, g, d, loud ? 1 : 0, r); if (!e) continue; if (loud) { T.all++; T[z.left] = here + 1; setTimeout(() => { if (series(U.page)) ticker(U.page, [e]); else e.w = 0; }, 1300 / U.base); } badge(); return; }
+  for (const { g, d } of l) { const e = say(c, g, d, loud ? 1 : 0, r); if (!e) continue; if (loud) { T.all++; T[z.left] = here + 1; setTimeout(() => { if (series(U.page) && still(e)) ticker(U.page, [e]); else e.w = 0; }, 1300 / U.base); } badge(); return; }
 };
 /* awards night has a page of its own and no name for ui.js to know it by, so it is told here */
 const awards = FLOW.awards; FLOW.awards = () => { awards(); GO.screen(U.page, true); };
