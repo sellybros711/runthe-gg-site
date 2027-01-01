@@ -1,6 +1,6 @@
 /* RING CHASERS: GAME FILM, the second thing a club can spend. Film your team studies. No page in here: it runs in node too.
    IT IS EARNED, NEVER BOUGHT AND NEVER SOLD. EARN is the one table of reasons, and FILM.earn is the only way in. Any part of the game may call it.
-   IT IS SPENT ON MEN ONLY: his role, one of his skills, a second role, or how sure you are of what he could be (what() below).
+   IT IS SPENT ON MEN ONLY: his role, one of his skills, a second role, how sure you are of what he could be (what() below), or to win over a free agent (market.js).
    HALF OF WHAT IS LEFT GOES OLD EVERY SUMMER, so sitting on it does not pay.
    A skill session is part of the one growth model in sim.js: it moves him toward the potential he has and never past it. A man with no way to go gets nothing, and the button says so before you pay. */
 (function (root) {
@@ -19,6 +19,7 @@ F.start = S => { if (S.film == null) { S.film = Math.min(FULL, FIRST + YEARLY * 
 /* key: a reason in EARN. n: how much, or nothing for what the table says. Hands back what was added */
 F.earn = (S, key, n) => { F.start(S); const e = EARN[key]; if (!e) throw new Error('no such reason for film: ' + key); const v = Math.max(0, Math.round(n == null ? e[0] : n)); if (!v) return 0; S.film += v; S.filmGot = (S.filmGot || 0) + v; (S.filmIn = S.filmIn || []).push({ k: key, v, n: S.n, st: S.stretch }); if (S.filmIn.length > 12) S.filmIn.shift(); if (F.on) F.on(S, key, v); return v; };
 const pay = (S, n) => { if (!(n > 0) || S.film < n) return false; S.film -= n; S.filmOut = (S.filmOut || 0) + n; if (F.on) F.on(S, null, -n); return true; };
+F.spend = pay;   // for a man you want: an evening with him and your film (market.js)
 F.summer = S => { F.start(S); const was = S.film; S.film = Math.floor(S.film * KEPT); S.filmOld = was - S.film; };
 
 /* ---------- WHAT IT BUYS ---------- */

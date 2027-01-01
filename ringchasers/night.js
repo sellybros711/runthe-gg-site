@@ -114,7 +114,7 @@ function night(st, O, S, on) {
     const die = r() < .5 ? 1 : -1, s = C.holder() ? zz(C.holder()) >= 0 ? 1 : -1 : die, P = SPOT(s), rest = l => off.filter(m => !l.includes(m)); b.s_ = s;
     /* back from the bench with a play that does not start on the side: it still comes in from there */
     if (b.fresh && (K === 'second' || K === 'break')) { b.fresh = 0; const sec = K === 'second', t = sec ? sh : handler([sh]), i = handler([sh, t]), x = sec ? 150 : -40; runTo(t, sec ? [198, 26 * s] : [-70, 40 * s], 200); rest([t, i]).forEach((m, q) => runTo(m, sec ? [P.far, P.weak, P.top][q] : [[60, 90 * s], [70, -90 * s], [96, 0]][q], 190)); yield* inbound(i, x, s, () => t.far() < 20); i.look = [t.x, t.d]; yield* M.pass(i, t, { arc: sec ? 12 : 6 }); if (sec) runTo(i, P.wing, 170); }
-    if (K === 'second') { if (ball.man !== sh) yield* collect(off, sh); yield* finish(b, sh, b.M, 1); return; }
+    if (K === 'second') { if (ball.man !== sh) yield* collect(off, sh); if (yield* trouble(b, sh, b.M)) return; /* it can be knocked away from him before he is up again: that used to be shown as a miss */ yield* finish(b, sh, b.M, 1); return; }
     if (b.rush) { yield* hurry(b, sh, ps, s, P, r, rest); return; }
     yield* (RUN[K] || RUN.kick)(b, sh, ps, b.M, s, P, r, rest);
   }
