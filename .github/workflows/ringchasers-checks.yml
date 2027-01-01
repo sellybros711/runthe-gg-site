@@ -110,6 +110,16 @@ jobs:
           node-version: '22'
       - run: node ringchasers/tools/trade.mjs
 
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/dev.mjs
+
   world:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -191,6 +201,26 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/drag.mjs http://localhost:8000/ringchasers/
+
+  sure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every decision that cannot be taken back is asked about first
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/sure.mjs http://localhost:8000/ringchasers/ 390x844
 
   hoop:
     runs-on: ubuntu-latest

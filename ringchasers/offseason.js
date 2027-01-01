@@ -4,7 +4,8 @@
      2 free agency      (here)        market.js has the rules. MARKET.DAYS days, one tap each
      3 staff, 4 arena and gym         the pages the office and the street have. Whenever you like, and nobody has to
      5 how they changed (yearend.js)  when the market is over (SIM.bloom)
-     6 the promise      (promises.js) last, and then the season starts
+     6 the development team (dev-page.js), and nobody has to
+     7 the promise      (promises.js) last, and then the season starts
    Every step is a place of its own in S.here, so a closed app comes back to it. While it is summer the tabs are shut, and every way back leads here (U.summer) */
 (function () {
 const U = UI, K = PARTS, FL = window.FLOW, M = MARKET, W = WORLD, { X, show, on, shut, bar, back, head, top, foot, flow, bust, kit, away, usd, name, city, RIVAL, posOf, YR, toast, wait } = U, LAST = () => M.DAYS;
@@ -23,6 +24,7 @@ function steps(S) {
     { k: 'arena', t: 'The arena', ic: 'club', s: `${U.num(X.seats(S))} seats. ${X.TIX[S.tix].n} tickets`, st: 'open', half: 1, go: () => U.BUILD.arena() },
     { k: 'gym', t: 'The gym', ic: 'gym', s: `Level ${S.gym + 1}`, st: 'open', half: 1, go: () => U.PAGES.gym('push') },
     { k: 'grow', t: 'How your men changed', ic: 'bolt', s: !o ? 'After free agency' : o.seen ? 'Seen' : mk ? 'After free agency' : 'Who got better, who did not', st: !o || mk ? 'lock' : o.seen ? 'done' : 'need', go: () => FL.summer() },
+    { k: 'dev', t: DEV.NAME, art: U.devIcon(36), s: U.devSay(S), st: 'open', go: () => U.dev('push') },
     { k: 'word', t: 'Your promise to the town', ic: 'star', s: S.promise && o ? S.promise.t : 'Last, before the season', st: !o || !o.seen ? 'lock' : S.promise ? 'done' : 'need', go: () => U.promise() }];
 }
 const SHORT = { men: 'your own deals', fa: 'free agency', grow: 'how your men changed', word: 'a promise' }, KEY = { men: ['Settle your deals', 'swap'], fa: ['Go to free agency', 'swap'], grow: ['See how they changed', 'bolt'], word: ['Make a promise', 'talk'] };
@@ -30,7 +32,7 @@ const SHORT = { men: 'your own deals', fa: 'free agency', grow: 'how your men ch
 const nextStep = S => steps(S).find(s => s.st === 'need');
 /* the key while it is summer: from any page back to this one */
 U.summerKey = () => { const S = U.S, l = steps(S).filter(s => s.st === 'need').map(s => SHORT[s.k]); return { act: 'Back to the summer', sub: l.length ? `Left: ${l[0]}` : 'All done', ic: 'next', fn: () => FL.off('pop'), say: '', m: S.roster[0], pose: 'hips' }; };
-const row = s => `<button class="k quiet place osr s-${s.st}" data-s="${s.k}" ${s.st === 'lock' ? 'disabled' : ''}><span class="pf">${K.ic(s.ic, 2)}</span><span>${s.t}<small>${s.s}</small></span>${s.st === 'done' ? `<i class="ok">${K.ic('check', 1)}</i>` : s.st === 'lock' ? K.ic('lock', 1) : ''}</button>`;
+const row = s => `<button class="k quiet place osr s-${s.st}" data-s="${s.k}" ${s.st === 'lock' ? 'disabled' : ''}><span class="pf">${s.art || K.ic(s.ic, 2)}</span><span>${s.t}<small>${s.s}</small></span>${s.st === 'done' ? `<i class="ok">${K.ic('check', 1)}</i>` : s.st === 'lock' ? K.ic('lock', 1) : ''}</button>`;
 FL.off = how => {
   const S = U.S; if (!U.summer()) return U.goTab('club'); if (!S.off && !X.dealsUp(S).length) turn(S); U.spot({ k: 'off' }); U.at('club'); U.deep = false; flow('lock'); U.sp = 1;
   const L = steps(S), need = L.filter(s => SHORT[s.k] && s.st !== 'done'), N = need[0], o = S.off, year = o ? S.year : S.year + 1, at = o ? S.n : S.n + 1, bye = o ? o.bye.filter(b => b[1] !== 'Leaves') : [], camp = o && S.camp || [];
@@ -72,7 +74,7 @@ FL.market = how => {
 /* AN OFFER, in the one layout (decide.js): what you pay, what you add, and how it looks. It lies there until the day he chooses */
 const ADD = [[0, 0], [1, 0], [0, 1], [1, 1]];
 function ask(m) {
-  const S = U.S, f = S.fa[m.i], o0 = f.o, R = M.reserve(S, m.i), full = X.places(S) + R.n >= X.MOST, cuts = full ? S.roster.slice().filter(w => !Object.keys(S.fa).some(i => i !== m.i && S.fa[i].o && S.fa[i].o.out === w.i)).sort((a, b) => (X.waive$(a) > S.cash) - (X.waive$(b) > S.cash) || a.o - b.o).slice(0, 3) : [], first = M.starts(S, m), day = f.d <= S.fd ? 'today' : `on day ${f.d}`;
+  const S = U.S, f = S.fa[m.i], o0 = f.o, R = M.reserve(S, m.i), full = X.places(S) + R.n >= X.MOST, cuts = full ? S.roster.filter(w => !DEV.down(w)).filter(w => !Object.keys(S.fa).some(i => i !== m.i && S.fa[i].o && S.fa[i].o.out === w.i)).sort((a, b) => (X.waive$(a) > S.cash) - (X.waive$(b) > S.cash) || a.o - b.o).slice(0, 3) : [], first = M.starts(S, m), day = f.d <= S.fd ? 'today' : `on day ${f.d}`;
   const mk = at => ({ d: at[0], start: ADD[at[1]][0], film: ADD[at[1]][1], ...(full && cuts[at[2]] ? { out: cuts[at[2]].i } : {}) }), WHY = { talks: 'No offers left', film: 'Not enough Game film', cash: 'Not enough money to release him', place: 'Your roster is full', money: 'Not enough cap space', no: 'He would say no' };
   DECIDE.open({ at: [o0 ? o0.d : 0, o0 ? ADD.findIndex(a => a[0] === (o0.start || 0) && a[1] === (o0.film || 0)) : 0, 0], view: at => {
     const o = mk(at), q = M.odds(S, m, o), b = M.bar(S, m, o) || (q.p ? '' : 'no'), w = o.out && X.man(S, o.out), C = X.trial(S, c => { c.cash = 1e9; if (o.out) X.waive(c, o.out); X.slotIn(c, X.join(c, m, q.pay, q.yrs)); });
