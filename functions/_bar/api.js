@@ -44,6 +44,7 @@ import { CONFIG } from '../../bar/config.js';
 import { newBar, upgradeBar, replay, endNight, visitMax, giftOf, cleanName, nameOk, famOf, plugLab } from '../../bar/sim.js';
 import * as LAB from '../../bar/lab.js';
 import { pack } from './shelf.js';
+import { carryFrom } from './carry.js';
 
 /* a pub's own drinks (Originals) are rules too: in before any night is played here */
 plugLab(LAB);
@@ -76,7 +77,8 @@ export function toBar(row, cfg = CONFIG) {
 }
 
 /* the limits a claimed bar must sit inside: what a bar can reach by playing */
-export function claimable(bar, cfg = CONFIG) {
+/* `book`: what a new pub of this account would start with, and what the stored pub has (`carryFrom`). Drinks a moved pub says it began with have to be in there */
+export function claimable(bar, cfg = CONFIG, book = null) {
   if (!bar || typeof bar !== 'object') return null;
   const b = upgradeBar(bar, cfg);
   const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
@@ -94,20 +96,30 @@ export function claimable(bar, cfg = CONFIG) {
   { const n = cleanName(b.layout.name); b.layout.name = n && nameOk(b.layout.name) ? n : newBar(cfg, b.seed).layout.name; }
   for (const o of b.layout.items.concat(b.layout.away)) if (o && o.called != null) { const n = cleanName(o.called); if (n && nameOk(o.called)) o.called = n; else delete o.called; }
   { const B = b.layout.board, o = B.own, n = o && cleanName(o.n, cfg.prices.nameMax).trim(); if (o) B.own = n && nameOk(o.n) && famOf(cfg, o.d) ? { d: o.d, n } : null; }   // and the house drink's
-  if (b.lab && !labClaim(b, cfg)) return null;
+  if (b.all && (b.night < cfg.claim.allFrom || !(b.built.mixers || b.built.cocktails))) delete b.all;   // everything open is for a pub that had its mixers before rules 9
+  /* a career is no more than its shifts and its trainings: over that, everybody is back where they would have come in */
+  if (b.career) { const K = cfg.careers, M = cfg.training, most = (b.night - 1) * (K.shift + K.craft) + b.night * M.points + K.at[3], top = Math.max(...Object.values(M.acts).map(A => A.gain[2] * A.skills.length)); if (Object.values(b.career).some(c => Object.values(c.p).reduce((n, v) => n + v, 0) > most || c.n > b.night || c.s > b.night || Object.values(c.t || {}).reduce((n, v) => n + v, 0) > c.n * top)) b.career = upgradeBar({ ...b, career: undefined }, cfg).career; }
+  if (b.lab && !labClaim(b, cfg, book)) return null;
   if (!b.chap || !Number.isInteger(b.chap.n) || b.chap.n < 1 || b.chap.n > cfg.chapters[cfg.chapters.length - 1].n) return null;
   return b;
 }
 
-/* the drinks a moved pub made up: a name is asked about as if it was typed here (one we will not keep is called Original), a score is four whole numbers from
+/* the drinks a moved pub made up: a name is asked about as if it was typed here (one we will not keep is called House drink), a score is four whole numbers from
    1 to 10, and what it sold is no more than a pub can pour in the nights it has played. More than one a night is not a real pub */
-function labClaim(b, cfg) {
+const alike = (a, d) => ['nm', 'b', 't', 'i', 'c'].every(k => JSON.stringify(a[k]) === JSON.stringify(d[k]));
+function labClaim(b, cfg, book) {
   const L = b.lab, nights = b.night - 1, top = (v, n) => (Number.isInteger(v) && v > 0 ? Math.min(v, n) : 0);
-  if (L.n > nights + 1) return false;
+  /* what it says it started with is what the account really has, or it goes. What it made itself is one a night */
+  const from = Number.isInteger(L.from) ? L.from : 0, no = (d) => +String(d.id).slice(1), gave = book ? book.d : [];
+  if (L.n - from > nights + 1) return false;
+  if (from) L.d = L.d.filter(d => no(d) > from || gave.some(o => alike(o, d)));
   b.lab = { ...L, ...(L.p ? { p: { ...L.p } } : {}), d: L.d.map(o => {
-    const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'Original';
+    const d = { ...o }, n = cleanName(d.nm, cfg.prices.nameMax).trim(); d.nm = n && nameOk(d.nm) ? n : 'House drink';
     if (d.c !== undefined && !LAB.totalOf(d)) delete d.c;
     if (d.sold !== undefined) d.sold = top(d.sold, nights * LAB.SOLD_MOST); if (d.pf !== undefined) d.pf = top(d.pf, d.sold | 0);
+    if (no(d) <= from) { delete d.at; } else if (d.at !== undefined) d.at = top(d.at, nights);
+    if (d.h !== undefined && !LAB.TECHS.includes(d.h)) delete d.h;
+    if (d.cut !== undefined && (!Object.keys(LAB.PARTNERS).includes(d.cut) || !Array.isArray(d.i) || d.i.some(p => p[0] === d.cut))) delete d.cut;
     if (d.on !== undefined) d.on = top(d.on, nights); if (d.fa !== undefined) d.fa = top(d.fa, nights);
     return d;
   }) };
@@ -120,7 +132,17 @@ function labClaim(b, cfg) {
     if (!k) { delete d.f; delete d.fa; }
   }
   /* what it is working on: no more points than its nights could have given */
-  const p = b.lab.p; if (p) { p.n = top(p.n, cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
+  for (const q of ['p', 'q']) if (b.lab[q]) { const p = b.lab[q] = { ...b.lab[q] }; p.n = top(p.n, Array.isArray(p.i) ? LAB.nightsOf(cfg, p) : cfg.originals.nights); if (Array.isArray(p.x)) p.x = p.x.map(v => top(v, p.n * LAB.NIGHT_MOST)); }
+  /* the classics it found: one a night at most, and each only from parts that were open by then. The levels are worked out from the drinks, so they need nothing */
+  if (b.lab.cl) { const say = b.lab.cl; b.lab.cl = []; const had = book && from ? say.filter(c => book.cl && book.cl.includes(c)) : []; b.lab.cl.push(...had); for (let i = 0; i < Math.min(nights, say.length - had.length); i++) { const c = LAB.mixable(cfg, b).find(c => say.includes(c)); if (!c) break; b.lab.cl.push(c); } b.lab.cl.sort((x, y) => say.indexOf(x) - say.indexOf(y)); if (!b.lab.cl.length) delete b.lab.cl; }
+  /* a No. 2 has a first, and is the only one of it */
+  if (![1, 2].includes(b.lab.wk)) delete b.lab.wk;   // the sessions not yet counted for the crew: two at most
+  { const seen = new Set(); for (const d of [...b.lab.d, b.lab.p, b.lab.q]) if (d && d.o !== undefined) { const one = b.lab.d.find(o => o.id === d.o); if (!one || one.o || seen.has(d.o) || no(one) >= no(d) || one.b !== d.b || one.t !== d.t || LAB.totalOf(one) < cfg.originals.follow.from) delete d.o; else seen.add(d.o); } }
+  /* a trophy is from an awards night it has played, with a drink of that season */
+  if (b.lab.tr) { const E = cfg.originals.awards.every; b.lab.tr = b.lab.tr.filter(n => n % E === 0 && n <= nights && b.lab.d.some(d => LAB.totalOf(d) >= cfg.originals.awards.from && d.at > n - E && d.at <= n)); if (!b.lab.tr.length) delete b.lab.tr; }
+  /* the guests who left it to you: two a night at most, from the third night */
+  if (b.lab.ch) { const C = cfg.originals.choice, ch = {}; let left = Math.max(0, nights - C.from + 1) * 2; for (const id in C.who) { const n = Math.min(left, top(b.lab.ch[id], C.hits)); if (n) { ch[id] = n; left -= n; } } if (Object.keys(ch).length) b.lab.ch = ch; else delete b.lab.ch; }
+  if (b.lab.tm !== undefined && !(Number.isInteger(b.lab.tm) && b.lab.tm > 0 && b.lab.tm <= b.night)) delete b.lab.tm;
   return true;
 }
 
@@ -153,6 +175,12 @@ export function giftless(b, rec, cfg = CONFIG) {
   return { ...b, layout: { ...b.layout, me, owned }, promo: weeks ? b.promo : { ...b.promo, treat: 0 }, gift: { n: Math.min(b.gift.n, n), happy: Math.min(b.gift.happy, weeks) } };
 }
 
+/* A NEW PUB starts with the recipe book of the account's others (`carryFrom`). Read only, from pubs that are there: nothing is opened. Null when there is nothing to bring */
+async function shared(db, uid, slot, cfg, mine) {
+  const list = await db.slots(uid), labs = mine && mine.lab ? [mine.lab] : [];
+  for (const s of Array.isArray(list) ? list : []) if (s && s.slot !== slot && s.slot >= 1 && s.slot <= cfg.saves.slots) { const row = await db.open(uid, 1, newBar(cfg, 1), s.slot), b = toBar(row, cfg); if (b && b.lab) labs.push(b.lab); }
+  return labs.length ? carryFrom(cfg, labs) : null;
+}
 export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG) {
   const s = String(sub || '').replace(/\/+$/, '');
   if (s !== 'state' && s !== 'night' && s !== 'claim' && s !== 'reset' && s !== 'replace' && s !== 'slots' && s !== 'drop' && s !== 'mid' && s !== 'gift') return json(404, { error: 'not found' });
@@ -180,13 +208,15 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     const fresh = newBar(cfg, seed === null ? ((Math.random() * 4294967296) | 0) : seed);
     row = await db.open(uid, fresh.seed, fresh, slot);
   } catch (e) { return json(503, { error: 'database' }); }
-  const bar = toBar(row, cfg);
+  let bar = toBar(row, cfg);
   if (!bar) return json(503, { error: 'database' });
   const info = { filed: row.nights_filed | 0, claimed: !!row.claimed };
   if (s === 'state') {
     if (method !== 'GET') return json(405, { error: 'method' });
     /* the night in progress, if one is kept for the night this pub is on. A database without 201 has none. */
     let mid = null;
+    /* never played and nothing made: it gets the others' book. Any trouble and it is a new pub like any other, and asks again next time */
+    if (bar.night === 1 && !info.filed && !info.claimed && !bar.lab) try { const lab = await shared(db, uid, slot, cfg); if (lab) { const b = { ...bar, lab }, z = await db.reset(uid, b, slot); if (z && z.reset) bar = b; } } catch (e) { /* as it was */ }
     try { const m = db.mid ? await db.mid(uid, slot) : null; if (m && m.night === bar.night && m.seed === bar.seed && Number.isInteger(m.tick) && m.tick > 0 && cleanLog(m.log)) mid = { night: m.night, seed: m.seed, tick: m.tick, v: m.v | 0, sum: typeof m.sum === 'string' ? m.sum : null, log: m.log }; } catch (e) { mid = null; }
     /* and the daily gift. No record (202 not run, or the database hiccuped): no gift is offered, and the load is as it was. */
     let gift = null;
@@ -228,6 +258,7 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
     let r = null;
     /* every gift so far was the old pub's: a new pub from the same seed is not paid them again */
     try { const g = await giftRecord(db, uid, slot); if (g) b.gift.n = g.n; } catch (e) { return json(503, { error: 'database' }); }
+    try { const lab = await shared(db, uid, slot, cfg); if (lab) b.lab = lab; } catch (e) { /* a new pub like any other */ }
     try { r = await db.reset(uid, b, slot); } catch (e) { return json(503, { error: 'database' }); }
     if (!r || !r.reset) return json(503, { error: 'database' });
     return json(200, { ok: true, bar: b, filed: 0, claimed: false });
@@ -235,7 +266,9 @@ export async function handle({ method, sub, query, body, uid }, db, cfg = CONFIG
   if (s === 'replace') {
     /* the player was shown both bars and chose this device's. It is checked like a claim, then the account's bar
        starts over and takes it in, with the two functions 193 already has (no new SQL). */
-    let b = claimable(body.bar, cfg);
+    let b = null, book = null;
+    if (body.bar && body.bar.lab && body.bar.lab.from) try { book = await shared(db, uid, slot, cfg, bar); } catch (e) { return json(503, { error: 'database' }); }
+    b = claimable(body.bar, cfg, book);
     if (!b) return json(400, { error: 'bar' });
     try {
       b = giftless(b, await giftRecord(db, uid, slot), cfg);

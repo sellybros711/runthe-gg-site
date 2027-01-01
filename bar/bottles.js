@@ -1,12 +1,8 @@
-/* Run The Pub: real bottles, and the bottles your bar actually has.
- *
- * The owner, 2026-12-03: "The bottles on the bar and around the scene don't look realistic at all. (WHY.md) */
+/* Run The Pub: real bottles, and the bottles your bar actually has. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { backlit } from './look.js?v=36';
+import { backlit } from './look.js?v=53';
 
-/* a profile is [radius, height] from the base up, for a bottle one unit tall; `seg` is how many sides it
-   is turned with (4 is square, 6 is hexagonal), `top` is where the glass ends and the cap begins, `body` is
-   where the shoulder starts (the liquid's full line), `cap` is [radius, height, colour], `h` its real height */
+/* a profile is [radius (WHY.md) */
 export const STYLES = {
   whiskey: { h: 0.27, seg: 4, body: 0.62, top: 0.93, glass: 0xf2efe6, label: [0.2, 0.55], lab: '#151515', ink: '#f2e6c8', cap: [0.065, 0.08, 0x111111],
     p: [[0, 0], [0.17, 0], [0.18, 0.01], [0.18, 0.62], [0.16, 0.68], [0.07, 0.74], [0.055, 0.78], [0.055, 0.9], [0.06, 0.91], [0.06, 0.93], [0, 0.93]] },
@@ -32,8 +28,7 @@ export const STYLES = {
     p: [[0, 0], [0.14, 0], [0.145, 0.02], [0.145, 0.52], [0.12, 0.62], [0.07, 0.72], [0.05, 0.78], [0.05, 0.94], [0, 0.94]] },
 };
 
-/* a drink or an ingredient's bottle: its shape, and the stock key it shares (the bourbon on the rocks and the
-   bourbon in an Old Fashioned are one bottle) */
+/* a drink or an ingredient's bottle (WHY.md) */
 const SAME = { shot: 'whiskey', tequila: 'tequila', bourbon: 'bourbon', rye: 'rye', prosecco: 'bubbly' };
 const DRINK_STYLE = { shot: 'whiskey', tequila: 'tequila', cinnamon: 'liqueur', bourbon: 'bourbon', scotch: 'whiskey', irish: 'whiskey', rye: 'bourbon', mezcal: 'tequila', cognac: 'cognac' };
 export function bottleFor(cfg, id, isIngredient) {
@@ -71,17 +66,16 @@ export function stockOf(cfg, map, built, layout, used) {
 
 /* ---------------------------------------------------------------- building them */
 const V2 = (r, y) => new THREE.Vector2(r, y);
-/* `low` is for the room: a bottle there is a dozen dots tall, and twelve sides look as round as twenty four. The pour is up
-   close and keeps them all. */
+/* `low` is for the room (WHY.md) */
 const geoCache = new Map(), LOW = 11;
-/* the glass, the liquid at a level (0 to 1 of the body), the cap, and the label, for one style, one unit tall */
+/* the glass (WHY.md) */
 function parts(style, low) {
   const key = style + (low ? '-' : ''); if (geoCache.has(key)) return geoCache.get(key);
   const s = STYLES[style], seg = low ? Math.min(LOW, s.seg) : s.seg, phi = s.seg === 4 ? Math.PI / 4 : s.seg === 6 ? Math.PI / 6 : 0;
   const glass = new THREE.LatheGeometry(s.p.map(([r, y]) => V2(r, y)), seg, phi);
   const [cr, ch] = s.cap;
   const cap = new THREE.CylinderGeometry(cr * (style === 'tequila' ? 1.15 : 1), cr, ch, low ? 8 : 16); cap.translate(0, s.top + ch / 2 - 0.01, 0);
-  /* the label: a flat panel on a square or six sided bottle, a curved band on a round one, facing +x */
+  /* the label (WHY.md) */
   const [l0, l1] = s.label, rAt = s.p.find(q => q[1] >= (l0 + l1) / 2)[0];
   let label;
   if (s.seg <= 6) {
@@ -105,7 +99,7 @@ function liquidGeo(style, level, low) {
   return new THREE.LatheGeometry(pts, low ? Math.min(LOW, s.seg) : s.seg, s.seg === 4 ? Math.PI / 4 : s.seg === 6 ? Math.PI / 6 : 0);
 }
 
-/* the label art: a name on the style's label colours, with a band and a rule, drawn into one cell */
+/* the label art (WHY.md) */
 function drawLabel(g, x, y, w, h, b) {
   const s = STYLES[b.style];
   g.fillStyle = s.lab; g.fillRect(x, y, w, h);
@@ -119,7 +113,7 @@ function drawLabel(g, x, y, w, h, b) {
   lines.forEach((l, i) => g.fillText(l, x + w / 2, y + h * 0.5 + (i - (lines.length - 1) / 2) * fs * 1.05));
 }
 
-/* push one geometry's triangles, placed by a matrix, into merged arrays with a colour (and the label's cell) */
+/* push one geometry's triangles (WHY.md) */
 function pushGeo(acc, geo, m, col, cell) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
@@ -140,7 +134,7 @@ function meshOf(acc, mat) {
   return new THREE.Mesh(g, mat);
 }
 
-/* what they are made of. Every bottle that stands alone shares one lot: the pour keeps thirty of them */
+/* what they are made of. (WHY.md) */
 const paints = new Map();
 function paint(env) {
   const glassMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 2.6, side: THREE.DoubleSide });
@@ -151,8 +145,7 @@ function paint(env) {
   return { glassMat, darkMat, liqMat, capMat };
 }
 
-/* A set of bottles drawn as four meshes (glass, liquid, caps, labels), whatever how many there are.
-   set(list) takes [{ style, name, color, red, level, x, y, z, yaw, s }] in world units and rebuilds. */
+/* A set of bottles drawn as four meshes (WHY.md) */
 export function createBottleSet(env, low, one) {
   const group = new THREE.Group(), PX = one ? 128 : 1024;   // one bottle has one label: a picture of its own size, not a sheet for sixty four
   const { glassMat, darkMat, liqMat, capMat } = (one && paints.get(env)) || paint(env); if (one) paints.set(env, { glassMat, darkMat, liqMat, capMat });
@@ -194,8 +187,7 @@ export function createBottleSet(env, low, one) {
   return { group, set };
 }
 
-/* One bottle as its own group, for the pour view: the same glass, liquid, cap and label, with its own
-   small label, so it can tip. Its base sits at y 0. */
+/* One bottle as its own group, for the pour view (WHY.md) */
 export function oneBottle(env) {
   const set = createBottleSet(env, false, true);
   let key = '';

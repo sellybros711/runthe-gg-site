@@ -228,7 +228,8 @@ The site rules in the root `CLAUDE.md` apply too. `bar/README.md` says how the g
 - **What a guest says can be read** (the owner, 2026-12-28: "speech bubbles drawn on top of the hand and drink chips"). It is on the screen in full, over every chip, and takes no tap.
   IT STAYS OVER WHO SAID IT (the owner, 2026-12-29: "It should always remain over the person who said it"): `stepSays` in `play.js` places it every frame, after the room is drawn, as they walk and as the view moves,
   clear of the lines already up, their own chip, their face and what is fixed to the screen (`SAY_FIXED`: a new fixed thing joins it). ITS TAIL POINTS AT THEM (the owner: "a small tail on a guest's line pointing at
-  who said it"), one shape with the bubble, and short of anything that is tapped or read. Transforms only: the screen is measured four times a second, never each frame. When they go off the screen the line fades. A new line goes through `floatAt(..., 'say', id)`.
+  who said it"), one shape with the bubble, and short of anything that is tapped or read. Transforms only: the screen is measured four times a second, never each frame. When they go off the screen the line fades.
+  TWO GUESTS TALK AT ONCE AND NO MORE (the owner's yes, 2026-12-29): one more waits for a place, up to `SAY_WAIT` (3 s), then shows over its guest or is dropped. Only one waits, never a queue. A new line goes through `floatAt(..., 'say', id)`.
 - **A full bar has a line at the door** (the owner, 2026-12-09, picking it from a list of ideas: "4,5, and 2 for sure"). A
   party with nowhere to sit waits inside the door (`S.line`, `joinLine`, `stepLine`; `config.js` `door`) and is no longer
   turned away on the spot. One figure holds each party's place (`lineSpot`, along the front wall and clear of the sidewalk
@@ -295,6 +296,7 @@ node --test bar/test/*.test.mjs
 node bar/headless.mjs --nights 20
 node bar/check-posture.mjs
 node bar/test/check-browser.mjs
+node bar/test/making-browser.mjs
 node scripts/check-dashes.mjs bar
 node scripts/check-cachebust.mjs
 ```
@@ -515,7 +517,7 @@ the height of an upgrade moment. Phones are lower. The browser check loads a lat
 - Light that adds nothing (`opacity` 0) is hidden, not drawn. Hide the glow, never the lamp: a light that goes off builds
   the shaders again.
 - The page is weighed in the same check: every file of ours asked for until the loading screen is gone, gzipped as it is sent, under
-  496 KB for a new pub (`START_KB`, 490 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 526 now). The dartboard every pub has is not one of them. See "What the home waits for".
+  496 KB for a new pub (`START_KB`, 478 now) and 531 for one that owns any of the twelve pieces (`FULL_KB`, 513 now, and 529 with four drinks of its own in the book). The dartboard every pub has is not one of them. See "What the home waits for".
 - `window.__bar.info().calls` is what counts. `census()` says which part of the scene to look in.
 
 ## What the home waits for
@@ -771,18 +773,26 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
 - `lab.js` IS RULES, one file for the page and the server, plugged into `sim.js` (`plugLab`), which lends it what it needs. It imports nothing. The server plugs it in as it starts.
 - A PUB WITH A `lab` NEVER BEGINS A NIGHT WITHOUT IT. The page waits (`needLab`) wherever a pub comes in, and for a kept night with a `create` in it. `cfgFor` throws if somebody forgets.
 - RULES. A night on 3 or below ignores `lab` and `layout.house` whole, and carries both through. 4 was a few days of the ground alone: one pours and nothing else. 5 is stage 1. A pub
-  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The recipe book is 8. The next stage that changes a night takes 9.
-- THE COMMANDS are `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
+  with no `lab` plays the same night on all of them. 6 is stage 2, the ladder: what 4 and 5 had instead is `originals.before`, put back by `cfgFor`. The recipe book is 8. THE CRAFT is 9 (2026-12-29, `craft.test.mjs`, WHY.md "The craft"). The next change to a night takes 10.
+- `openOf` IS THE ONLY PLACE THAT SAYS WHAT IS OPEN, by level, by classic or with the cocktail station. Nothing a pub needs waits on a classic: levels go round every one.
+- WHAT A HIRE DOES GOES THROUGH `statsOf` AND WHAT THEY COST THROUGH `payOf` (careers, `CONFIG.careers`). `claimable` caps levels, classics and careers by the nights a pub has.
+- TRAINING IS WHOLE POINTS KEPT ON `career[role].t`, never on the ratings they came with (`CONFIG.training`, WHY.md). One a person a day, shop open only. `trainNot` says why not, `trainList` is the only list.
+- DRINKS NEVER HOLD A PUB BACK (`CONFIG.originals.cost`, WHY.md). Chapter 2 waits on money. Change a price there and run no drinks against careful over 48 seeds.
+- THE COMMANDS are `testmix`, `promote`, `train` (role, activity), `choice`, `create`, `advise`, `launch` (named again once, before the critics), `scrap`, and the menu's own `menu`, `mark`, `marks`, `star`. `dub` never takes one.
 - THE WORK HAS ITS OWN DICE (`S.lw`), from the pub, the night and the drink. A night with a project is the same night to the dollar. Only the call rate rolls the night's dice.
-- THREE NIGHTS, two small questions, and no answer is a fine answer. No idea is ever lost: what is left at last call lands then.
+- THE WORK IS A SESSION AND NEVER HAPPENS IN A NIGHT (the owner, 2026-12-29: "a way for this to not interrupt the daily gameplay"). `craft` runs it while the shop is open, one for each drink a night number, 2 or 3 to a
+  drink. All of it is `S.lw`, worked out at once, for the page to play. The question waits inside it, and no answer is a fine answer. One nobody ran runs by itself at the sign (`opening`), so nobody loses one.
+  Rules 5 to 8 still work through the night.
 - THE TABLES NEVER CHANGE AND ARE THE SAME IN EVERY PUB. An odd mix is said before money moves, and is a real choice (Taste down, Twist up). No dice decide a word.
 - THE FOUR CRITICS judge the first four glasses of it handed over on launch night (stage 4 brings them in). A low line is about the glass, never about the player. Every score says why.
-- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Originals, never twice, and the rest are in the recipe book. It is
+- UP TO FOUR OF YOUR OWN ON THE MENU (`originals.menu`, and `menuBy` a chapter: 1, 1, 2, 3, 4), in the rules (`capOf`) and on the page. Each is listed under Your drinks, never twice, and the rest are in the recipe book. It is
   named where it is made: the menu never offers to.
 - THE RECIPE BOOK (the owner, 2026-12-29: "After you make a drink, it should go into your recipe book. And you should be able to pull from your recipe book to put drinks onto the
   menu"). It is `lab.d`: every drink that was named and launched, for good, with no limit. Off the menu it keeps its counts, its awards and its price. How many are on the menu is still `capOf`, "so
   choosing from the book matters". Nothing may ever take one out of `lab.d`. `lab.book` is something else: the pairs that were tried, which are the book's back pages (What mixes well).
 - ONLY A DRINK ON THE MENU THAT NIGHT CAN WIN (rules 8). Before that one in the cellar could.
+- A PLAYER NEVER READS "ORIGINAL" (the owner, 2026-12-29): the tab is "Your drinks". Code names stay. `originals.mjs` reads the pages for it.
+- A drink's page says what the crew's advice did to its parts, from the saved drink alone (`z`, the parts, and `cut` for the part left out). What the drink does not say is not guessed at.
 - THE BOOK'S PAGE is `recipes.js`, a view of the Originals page. `labpage.js` asks for it the first time that page is looked at, never sooner: it is in no start. It sends the menu's own `menu` command and no
   other. A line is never empty: one of yours that comes off gives its line back to a classic (`under`). A swap from the rail to the cocktails is two commands in one tick.
 - THE DATABASE TAKES 32,000 BYTES A PUB (`bar_bars_bar_ck`), and a drink in full is about 560 of them. `functions/_bar/shelf.js` writes the ones off the menu small on the way in and whole on the way out, so
@@ -805,7 +815,7 @@ The owner approved the design on 2026-12-25 (drinks you create, in stages, cockt
   in `GARNISH`. No shader is made on the way in.
 - The page's own table of drinks gets tonight's rows and a mixed colour (`showOwn` in `main.js`), cleared before the rules read it. No rule reads those.
 - A drink or a project this page cannot read is kept and not poured, never dropped. An ingredient's place in `ING` is its letter in the notebook: add to the end.
-- The test corner is part of the mixers in the room and glows only after hours, when something waits. In a night a tap on it says one line.
+- The test corner is part of the mixers in the room and glows only while the shop is open, when something waits. In a night nothing of a drink in the works shows: no jar, no glow, no sign. A tap on the corner says "We make our own drinks here after hours." and nothing else (`choice-browser.mjs`).
 
 ## The shop before you open
 
@@ -824,6 +834,19 @@ moment the sign is flipped. Held by `bar/test/early.test.mjs` and `early-browser
 - It is kept as a night in progress is (`keepMid`), so a refresh and another phone have it. When the account's pub comes in and is the very same pub (`flat` in `main.js`), nothing begins again
   and an open shop stays open.
 - The plaque is the goal, and your cash while you shop. A tab whose file is still coming waits by itself (`wait`): Play never waits for the shop's pages.
+
+## Bartender's choice, and who works here
+
+Held by `choice.test.mjs`, `choice-browser.mjs` and `crew-browser.mjs`. Keep true:
+
+- BARTENDER'S CHOICE (`choice.js`): what they said stays over their head till you pick. Until then NOTHING gives the answer away: no lit station, no count (`yours` in `touch.js`), and the picker never
+  sorts by fit or says one. The picker is small and beside them, and the night goes on behind it. What cannot be made says why.
+- THE STAFF TAB IS THE STAFF BUTTON (the owner, 2026-12-31: "pull up all of your staff and view it very clearly and easily with no confusing language"). It opens on one list of everybody, you first
+  (`crewpage.js`). Hiring is under it. A row opens that person's page, and so does a tap on them in the room while the shop is open, never in a night. The crew stay in the room after close for that
+  (`crewAt` in `render.js`).
+- WORDS ON THOSE PAGES ARE A BAR REGULAR'S: skills, level, job, pay. Never stats, ratings, shifts or slots. Every number has its label, and a thing that cannot be done says why.
+- A HIDDEN JOB IS NEVER NAMED before it is open. "There's more to this one" is all.
+- TRAINING (the owner: "I want to model staff training after game dev story") is on a person's page: pick one thing, pay, watch, and the numbers pop. The page shows `trainList` and `S.tr` and works out nothing.
 
 ## The weather dresses the night and changes no rule
 

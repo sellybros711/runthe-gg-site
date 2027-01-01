@@ -1,8 +1,4 @@
-/* Run The Pub: the rendered look (the owner, 2026-12-02, of the 3D pour mark: "I want our game to have the
- * same rendered 3d look to it").
- *
- * Everything shiny in the game reflects one small studio: a soft box overhead, a warm card on the right, a pink
- * neon wall on the left and an amber glow low behind. (WHY.md) */
+/* Run The Pub (WHY.md) */
 import * as THREE from './three.min.js?v=1';
 
 const made = new WeakMap();
@@ -43,13 +39,13 @@ export function shine(root, env, k) {
   });
 }
 function strip(m) { m.envMap = null; if (m.isMeshPhysicalMaterial) m.clearcoat = 0; m.needsUpdate = true; }
-/* the same material with no shine, for its shader to be made ahead (ready.js). `clone` leaves the shader's own changes behind, so they are handed over */
+/* the same material with no shine (WHY.md) */
 export function bare(m) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; if (m.userData.shine) strip(c); else c.needsUpdate = true; return c; }
-/* what changes when the shine goes: a surface that reflects, and one whose relief is worked out in its shader */
+/* what changes when the shine goes (WHY.md) */
 export const fades = (m) => !!(m && (m.userData.shine || m.userData.relief));
-/* for as long as `f` runs a shader asked for is the plain one: the surfaces ask `isLite` as theirs is made */
+/* for as long as `f` runs a shader asked for is the plain one (WHY.md) */
 export function asLite(f) { const was = lite; lite = true; try { return f(); } finally { lite = was; } }
-/* turn lite on for good: every material already shining is stripped, and everything built after starts stripped */
+/* turn lite on for good (WHY.md) */
 export function goLite(...roots) {
   lite = true;
   for (const r of roots) r.traverse(o => { for (const m of [].concat(o.material || [])) if (m && m.userData.shine) strip(m); else if (m && m.userData.relief) m.needsUpdate = true; });
@@ -60,7 +56,7 @@ export const chrome = () => new THREE.MeshStandardMaterial({ color: 0xf2eeee, me
 export const lacquer = (o) => new THREE.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06, ...o });
 export const glassy = (o) => new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, ...o });
 
-/* A TAP HANDLE: tapered, rounded at the top, with a gold band near the top and one at the collar. Height 1, foot at 0. */
+/* A TAP HANDLE (WHY.md) */
 export function handleGeometry(segs = 28) {
   const pts = [[0, 0], [0.09, 0], [0.1, 0.07], [0.14, 0.84], [0.15, 0.9], [0.14, 0.95], [0.085, 0.995], [0, 1]];
   return new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
@@ -133,7 +129,7 @@ export function backlit(mat, k, y0, y1) {
  mat.customProgramCacheKey = () => 'bk' + k + y0 + y1 + lite;
  return mat;
 }
-/* PIXEL SURFACES (the owner, 2026-12-07: "Yes pixel", of the room painted in big pixels to match the people). (WHY.md) */
+/* PIXEL SURFACES (the owner, 2026-12-07 (WHY.md) */
 export function pixelSurface(mat, size = 14) {
   const lit = !mat.isMeshBasicMaterial; if (lit) mat.userData.relief = true;
   mat.onBeforeCompile = (sh) => {
@@ -143,7 +139,7 @@ export function pixelSurface(mat, size = 14) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 pxa = abs(vPxN); vec2 pxu = pxa.y > pxa.x && pxa.y > pxa.z ? vPxW.xz : pxa.x > pxa.z ? vPxW.zy : vPxW.xy;
         #ifdef USE_MAP
-        /* furniture made on the bench (props.js): a u below 0 names the grain, and a painted face has none of its own */
+        /* furniture made on the bench (props.js) (WHY.md) */
         float pxk = floor(-vMapUv.x - 0.5);
         if (vMapUv.x < 0.0) {
           vec2 pxf = floor((pxk > 1.5 && pxk < 2.5 ? pxu.yx : pxu) * 38.0 + 0.001);
@@ -152,7 +148,7 @@ export function pixelSurface(mat, size = 14) {
           float pxt = pxk < 0.5 || pxk > 1.5 && pxk < 2.5 ? 0.86 + 0.045 * floor((0.75 * pxl + 0.25 * pxs) * 6.0)
             : pxk < 1.5 ? 0.97 + 0.03 * floor(pxs * 2.0) : pxk < 3.5 ? 0.9 + 0.1 * mod(pxf.x + pxf.y, 2.0) + 0.04 * floor(pxs * 2.0)
             : 0.8 + 0.07 * floor((0.6 * fract(sin(dot(floor(pxf / 4.0), vec2(41.3, 17.9))) * 9471.3) + 0.4 * pxs) * 5.0);
-          /* far off a square is smaller than a dot on the screen: let it settle into its middle tone, so it never crawls */
+          /* far off a square is smaller than a dot on the screen (WHY.md) */
           diffuseColor.rgb *= mix(pxt, 0.95, smoothstep(0.7, 1.6, max(fwidth(pxu.x), fwidth(pxu.y)) * 38.0));
         }
         #else
