@@ -2,15 +2,15 @@
    THREE TIERS, and five LEVELS in each. The tier is who he is: what he costs, where he starts and how far he can go. A level is bought with Game film (train), one at a time.
    ONE SCALE of nine steps lies under all of it (STARTS: the step a tier starts on), and a step is a quarter of what SIM.lvl counts in. So the best there is, step 9, is lvl 3: as good as the best staff ever was in this game, and no better.
    EVERY RULE ASKS SIM.lvl(S, job) for a number from 1 to 3, with quarters, or 0 for nobody. Nothing else says how good he is.
-   SERVICE: every SIM.GROW seasons here he goes up a tier and UP levels, for free, and his pay stays (raise).
+   SERVICE: every SIM.GROW seasons here he goes up a tier and UP levels, for free, and his pay stays (raised).
    IN THE SAVE: S.staff[job] = { lv: the tier, l: the level, pay, with, film: what was spent on him }. One from before there were tiers has no l: he is then what he always was (OLD). */
 (function (root) {
 const TIER = ['', 'Novice', 'Proven', 'Elite'], STARTS = [0, 1, 3, 5], OLD = [0, 1, 3, 5], TOP = 5, UP = 2, COST = [0, 0, 20, 30, 40, 50];   // COST: the film for that level
 const level = w => w.l || OLD[w.lv], at = (lv, l) => 1 + (STARTS[lv] + l - 2) / 4, of = w => w ? at(w.lv, level(w)) : 0, tier = w => TIER[w.lv];
 /* the same man at another level, and at the best he can be before he goes up a tier */
 const as = (w, l) => ({ ...w, l }), best = w => as(w, TOP), up = w => level(w) < TOP ? as(w, level(w) + 1) : null, price = w => COST[level(w) + 1] || 0;
-/* what the years with you do. Hands back what he would be, or nothing when there is no way up */
-const raised = w => w.lv < 3 || level(w) < TOP ? { ...w, lv: Math.min(3, w.lv + 1), l: Math.min(TOP, level(w) + UP) } : null;
+/* what the years with you do. FREE: a scout only gets as far as Proven by them, as he always did. Hands back what he would be, or nothing when there is no way up */
+const FREE = { scouts: 2 }, raised = (w, job) => { const t = FREE[job] || 3; return w.lv < t || t === 3 && level(w) < TOP ? { ...w, lv: Math.min(3, w.lv + 1), l: Math.min(TOP, level(w) + UP) } : null; };
 /* in how many summers that is */
 const wait = w => root.SIM.GROW - w.with % root.SIM.GROW;
 /* WHAT HE DOES, in the numbers a page shows, and every one of them is the engine's. main is the one that goes up with every level */

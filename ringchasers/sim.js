@@ -820,7 +820,7 @@ function turn(S) {
   /* a new man has to learn it all. The more of them there are, the more the club forgets */
   { const old = new Set(A.map(a => a.m.i)), top = S.roster.filter(m => !m.out).sort(byO).slice(0, TE.TEN), fresh_ = top.filter(m => !old.has(m.i) || (m.with || 0) < 2).length / TE.TEN; S.forgot = SUMMER + NEWMEN * fresh_; const own = S.id.m ? SYS[S.id.m].from || [S.id.m] : []; for (const s of SY) S.sys[s] *= 1 - S.forgot * (own.includes(s) && hon(S, 'roots') ? .5 : 1); for (const id in S.worn) S.worn[id] = 0; }
   /* three years on the job and somebody on your staff gets better */
-  S.grew = []; for (const k in S.staff) { const w = S.staff[k]; const q = w && ++w.with % GROW === 0 && ST.raised(w); if (q) { Object.assign(w, q); S.grew.push(w.n); if (k === 'scouts') S.scout = lvl(S, k); } }
+  S.grew = []; for (const k in S.staff) { const w = S.staff[k]; const q = w && ++w.with % GROW === 0 && ST.raised(w, k); if (q) { Object.assign(w, q); S.grew.push(w.n); if (k === 'scouts') S.scout = lvl(S, k); } }
   for (const t in S.cool) if (S.cool[t] < S.year - 1) delete S.cool[t]; S.picks = S.picks.filter(p => p.y > S.year);
   S.sub = null; S.rub = 0; Object.assign(S, { five: bestFive(S), mine: 0, W: 0, L: 0, stretch: 0, hist: [], big: [], rookie: null, rookies: [], keep: {}, extra: 0, promise: null, news: [], moves: 0, hired: 0, po: null, table: {} }); learn(S, 'summer'); for (const t in DATA.clubs) S.table[t] = { W: 0, L: 0 }; for (const t in S.rival) if (!DATA.clubs[t]) delete S.rival[t]; S.phase = 'plan'; openStretch(S); schedule(S); S.offers = offers(S); S.idn = []; look(S); farewell(S); if (PR()) PR().fall(S);
 }
