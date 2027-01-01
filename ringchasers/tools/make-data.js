@@ -18,7 +18,9 @@ const PICK = { 'Hakeem Olajuwon': 1, 'Sam Bowie': 2, 'Michael Jordan': 3, 'Sam P
    Why he was out, or how long, the site's data does not say, so neither do we */
 const around = new Set(Object.values(JSON.parse(fs.readFileSync(D + 'rosters.json')).clubs).flat().filter(m => !m.tw).map(m => m.i)), newest = Math.max(...Object.keys(by).map(Number)), had = s => new Set(by[s].map(x => x.i));
 const now_ = had(newest), before = had(newest - 1);
+/* A SHORT SEASON: his newest one was under half the games. What he lost in it says less about him than a full one would (hope, in sim.js) */
+const games = (i, s) => all.reduce((n, x) => n + (x.i === i && x.s === s ? x.g : 0), 0), brief = i => { const s = now_.has(i) ? newest : before.has(i) && around.has(i) ? newest - 1 : 0; return s && games(i, s) < 41; };
 /* brothers, fathers and sons, from the site's list, as places in the men below */
 const ids = Object.keys(men), fam = JSON.parse(fs.readFileSync(D + 'chemistry.json')).families.map(f => [f.label, f.ids.map(i => ids.indexOf(i)).filter(k => k >= 0)]).filter(f => f[1].length > 1);
-const out = { fam, T: codes.map(c => [c, c === 'GSW' ? 'Golden State' : teams[c].city.replace('Kansas City-Omaha', 'Kansas City').replace('New Orleans/Oklahoma City', 'New Orleans').replace('Capital', 'Washington'), teams[c].name]), col, men: Object.values(men), pick: PICK, on: ids.map((i, k) => before.has(i) && !now_.has(i) && around.has(i) ? k : -1).filter(k => k >= 0) };
+const out = { fam, T: codes.map(c => [c, c === 'GSW' ? 'Golden State' : teams[c].city.replace('Kansas City-Omaha', 'Kansas City').replace('New Orleans/Oklahoma City', 'New Orleans').replace('Capital', 'Washington'), teams[c].name]), col, men: Object.values(men), pick: PICK, on: ids.map((i, k) => before.has(i) && !now_.has(i) && around.has(i) ? k : -1).filter(k => k >= 0), sh: ids.map((i, k) => brief(i) ? k : -1).filter(k => k >= 0) };
 fs.writeFileSync(__dirname + '/../data.js', 'window.RAW=' + JSON.stringify(out) + ';\n'); console.log(out.men.length, codes.length, (JSON.stringify(out).length / 1024).toFixed(0) + ' KB');
