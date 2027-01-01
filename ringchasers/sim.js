@@ -99,12 +99,13 @@ const homeOf = (S, m, codes) => { const t = WO.heir(shown(m, S.year).t, S.year);
 function settleIn(S) { const W = world(S.seed), y = S.year, codes = codesOf(y); if (S.wv) return; S.wv = y; if (S.n === 1 && !Object.keys(S.at).length) return; for (const i in S.lg) { if (!S.lg[i] || (S.gone || {})[i]) continue; const m = W.get(i); if (!(m.r[y] || y > lastOf(m) || DF.early(m, y))) S.at[i] = '-'; else if (!codes.includes(S.at[i])) S.at[i] = codes.includes(shown(m, y).t) ? shown(m, y).t : homeOf(S, m, codes); } sweep(S); }
 /* a man who is gone needs no line in the save once the year he really came is behind us */
 const sweep = S => { const W = world(S.seed); for (const i in S.lg) if (!S.lg[i]) { const m = W.get(i); if (!m || comes_(S, m) <= S.yl) { delete S.lg[i]; delete S.at[i]; } } };
-/* A SAVE FROM BEFORE THE CEILINGS WERE HELD TO HISTORY (no S.up_). Once, on opening: every real man still climbing in the last real season gets the ceiling the rule gives him now, from the same seed, less what injuries took from the one he had. It only ever goes up.
-   A man who is over his old ceiling already, or past his climbing years, stays as he is. A mark and not a new number for the save: it does not matter what other change gets there first, and a page still open on the old game can read it. A draft night that was put down halfway (mid, in load) is finished as it began, and raised after */
+/* A SAVE FROM BEFORE THE CEILINGS WERE HELD TO HISTORY (no S.up_). Once, on opening: every real man still climbing in the last real season has the higher of the ceiling he has and the one the rule gives him now, from the same seed. Nothing else about him changes.
+   A man past his climbing years has no ceiling to raise. A mark and not a new number for the save: it does not matter what other change gets there first, and a page still open on the old game can read it. A draft night that was put down halfway (mid, in load) is finished as it began, and raised after */
 function raise(S) {
-  if (S.up_) return; S.up_ = 1; const W = world(S.seed), old = {}, to = (i, o, pt) => { const q = old[i]; return !q || o > q[0] ? pt : Math.max(pt, q[1] - Math.max(0, q[0] - pt)); };
-  for (const m of W.men) if (open(m, LAST) && seasonOf(m, S.year) < PRIME) { const y = Math.min(comes_(S, m), S.year), o = Math.max(56, shown(m, y).o - DF.short(m, y)), q = [ceil(S.seed, m, y, o, LAST, 1), ceil(S.seed, m, y, o)]; if (q[1] > q[0]) old[m.i] = q; }
-  for (const i in old) { const g = S.lg[i], m = (S.roster || []).find(q => q.i === i), u = m && ((S.off || {}).up || {})[i]; if (g && !g[7]) S.lg[i] = [g[0], to(i, g[0], g[1]), ...g.slice(2)]; if (m && !m.top) { const pt = to(i, m.o, m.pt); if (pt > m.pt) { m.pt = pt; m.pp = Math.max(m.pp || 0, pub(m, m.y)); } } if (u && !u.top) { const pt = to(i, m.o + u.o, u.pt); if (pt > u.pt) { u.pt = pt; u.pp = Math.max(u.pp, pub({ ...m, o: m.o + u.o, pt }, m.y + 1)); } } }
+  if (S.up_) return; S.up_ = 1;
+  for (const m of world(S.seed).men) { const g = S.lg[m.i], q = (S.roster || []).find(z => z.i === m.i), u = q && ((S.off || {}).up || {})[m.i]; if (!g && !q || !open(m, LAST) || seasonOf(m, S.year) >= PRIME) continue;
+    const y = Math.min(comes_(S, m), S.year), pt = ceil(S.seed, m, y, Math.max(56, shown(m, y).o - DF.short(m, y)));
+    if (g && !g[7] && pt > g[1]) S.lg[m.i] = [g[0], pt, ...g.slice(2)]; if (q && !q.top && pt > q.pt) { q.pt = pt; q.pp = Math.max(q.pp || 0, pub(q, q.y)); } if (u && !u.top && pt > u.pt) { u.pt = pt; u.pp = Math.max(u.pp, pub({ ...q, o: q.o + u.o, pt }, q.y + 1)); } }
 }
 /* set DATA to this run's year. A man a rival drafted ahead of you stays where he was drafted */
 function load(S, fill) {
