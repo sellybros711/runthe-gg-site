@@ -193,6 +193,6 @@ root.VOICE_LINES = {
 'w.bad': ['The {club} got page nine today.', '{w} and {l}. I wrote it short.', 'I saved ink on the {club} today.', '{w} and {l}. My editor cut it to one line.'],
 'w.upset': ['{club} {us}, {city} {them}. They played as one.', '{club} {us}, {city} {them}. Nobody picked that.', '{city} lost to the {club}, {us}-{them}. I love it.', '{club} {us}, {city} {them}. Lovely to see.', '{us}-{them} over {city}. They trust each other.', '{us}-{them}, and {city} was the better club.', '{club} {us}, {city} {them}. I had to ask how.'],
 'w.table': ['{club}, {rank} of {clubs}. Page one.', 'The {club} are {rank} of {clubs}. Noted.', '{club}: {rank} of {clubs} this morning.'],
-'w.star': ['{man}! {pts} against {city}!', '{pts} from {man} against {city}! My voice!', '{man}, {pts} against {city}! What a night!', '{pts}! {man} did that to {city}!', '{man} dropped {pts} on {city}! Turn it up!', '{man}! {city} gave up {pts}!']
+'w.star': ['{man}! {pts} against {city}!', '{pts} from {man} against {city}! My voice!', '{man}, {pts} against {city}! What a night!', '{pts}! {man} did that to {city}!', '{pts} for {man} against {city}! Turn it up!', '{man}! {city} gave up {pts}!']
 };
 })(typeof window !== 'undefined' ? window : globalThis);
