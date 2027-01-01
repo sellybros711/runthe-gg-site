@@ -1,5 +1,5 @@
 /* Run The Pub (WHY.md) */
-import { ART, brush, lower } from './art.js?v=54';
+import { ART, brush, lower } from './art.js?v=55';
 
 const WIDE = 512, HIGH = 256, cells = [];
 const art = (name, w, h, paint) => cells.push({ name, w, h, paint });

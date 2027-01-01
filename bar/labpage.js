@@ -3,9 +3,9 @@
  * Its own file: it comes with the rest of the shop, or before the first look inside for a pub that has a drink of its own. `lent` is the night and the page's helpers.
  *
  * Nothing here opens by itself. The way in is the menu, or the test corner on the back counter. */
-import { late } from './late.js?v=10';
-import { command, cashNow, nameOk, cleanName, lineOpen, menuOf, shopNow } from './sim.js?v=141';
-const R = await late('./lab.js?v=27');
+import { late } from './late.js?v=11';
+import { command, cashNow, nameOk, cleanName, lineOpen, menuOf, shopNow } from './sim.js?v=142';
+const R = await late('./lab.js?v=28');
 
 const SV = (d, w = 1.8) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* one colour and one picture a stat, everywhere: a cherry, an eye, a flame, a twist of lemon */
@@ -64,7 +64,7 @@ export const CRITICS = {
     says: [['I\'ve had this. You\'ve had this. My dog\'s had this.', 'No notes. That\'s the problem.', 'I fell asleep in the middle of the sip.'], ['Ooh. Nearly weird. Go on, be weird.', 'One foot off the path. Try both.', 'It winked at me. I want it to shout.'], ['I don\'t know what happened and I want it again.', 'Stop the tape. No. Start the tape!', 'My socks match now. Explain that.']] },
 };
 /* why a score is what it is, from the keys the rules left (`judge` in lab.js) */
-export const WHY = { cosy: 'Loves this flavor.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'It cost more than the listed price.', dressed: 'Right glass. Right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A new spirit and flavor together.', copy: 'It\'s been done before.', odd: 'Loves an odd mix.', cup: 'The pour was spot on.', cupbad: 'The pour was off.', pair: 'That\'s a happy marriage in a glass, love.', pairbad: 'Those two want separate tables, dear.', tech: 'Made the proper way. I checked.', techbad: 'Wrong way to make it. I\'d have sent it back.', secret: 'This is ALL WRONG. Never change it!', beat: 'Better than the first. Don\'t tell the first.', short: 'I still miss the first one.' };
+export const WHY = { cosy: 'Loves this flavor.', oddbad: 'Odd mixes worry her.', cheap: 'A fair price won him over.', dear: 'It cost more than the listed price.', dressed: 'Right glass. Right garnish.', bare: 'Wrong glass. Wrong garnish.', new: 'A new spirit and flavor together.', copy: 'I know that recipe already.', odd: 'Loves an odd mix.', cup: 'The pour was spot on.', cupbad: 'The pour was off.', pair: 'That\'s a happy marriage in a glass, love.', pairbad: 'Those two want separate tables, dear.', tech: 'Made the proper way. I checked.', techbad: 'Wrong way to make it. I\'d have sent it back.', secret: 'This is ALL WRONG. Never change it!', beat: 'Better than the first. Don\'t tell the first.', short: 'I still miss the first one.' };
 /* THE LADDER, four rungs, all made up: what you are, who says so, and the card that tells you. `{n}` is the drink. The numbers are `CONFIG.originals.fame` */
 const FI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
 export const RUNGS = [null,
@@ -137,7 +137,7 @@ export function createLabpage(lent) {
   const { $, CONFIG, money, drinkArt, renderer, sound, tint, over } = lent, O = CONFIG.originals;
   /* five of the mix-ins come out of the same gun. A drop of its own color tells them apart in a small tile */
   const DROP = { cola: '#8a4a22', soda: '#bfe6ff', tonic: '#ffe66a', gingerale: '#f0b04a', gingerbeer: '#e07a2a' }, ingArt = (C, id) => { const a = lent.ingArt(C, id); return DROP[id] ? a.replace('</svg>', '<path d="M18 11.500c2.600 3.200 4 5 4 6.700a4 4 0 0 1-8 0c0-1.700 1.400-3.500 4-6.700z" fill="' + DROP[id] + '" stroke="#1a110e" stroke-width="1"/></svg>') : a; };
-  late('./lantern.js?v=19');   // here before a win can need it
+  late('./lantern.js?v=20');   // here before a win can need it
   /* THE DRAWN SCENES (making.js) go in here: the making watched, the tasting, the cards. Until it is set everything has a plain way of its own */
   let show = null;
   const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
@@ -294,7 +294,7 @@ export function createLabpage(lent) {
     MK.card({ art: drinkArt(CONFIG, m.d), small: 'A classic, found', head: 'You found the ' + CONFIG.drinks[m.d].name + '!', line: (LORE[m.d] || {}).lore || '', got: open.length ? 'New: ' + listOf(open.map(x => nameOf(x).toLowerCase())) + '.' : '' }, then);
   }
   const listOf = (w) => (w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]);
-  const warm = () => (rbComing = rbComing || late('./recipes.js?v=12').then((M) => { RB = M.createRecipes(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(mine()), stands: { value: stands }, houses: { value: houses }, cap: { value: cap }, capSays: { value: capSays }, next: { value: next }, lore: { value: (id) => LORE[id] || {} }, canMix: { value: canMix }, make: { value: make }, both: { value: both } })); }));
+  const warm = () => (rbComing = rbComing || late('./recipes.js?v=13').then((M) => { RB = M.createRecipes(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(mine()), stands: { value: stands }, houses: { value: houses }, cap: { value: cap }, capSays: { value: capSays }, next: { value: next }, lore: { value: (id) => LORE[id] || {} }, canMix: { value: canMix }, make: { value: make }, both: { value: both } })); }));
   function toBook(id, b) { const go = () => { view = 'book'; RB.open(id); render(); if (el.parentElement) el.parentElement.scrollTop = 0; }; if (RB) { go(); return Promise.resolve(); } return (b ? lent.wait(b, warm()) : warm()).then(go); }
   function render() {
     const f = el.querySelector('#ogName'), had = f && document.activeElement === f, at = had && f.selectionStart; if (f) { typed = f.value; typedOf = f.dataset.of; }
