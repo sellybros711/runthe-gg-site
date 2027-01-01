@@ -112,7 +112,7 @@ const L = {
   chalk: ['Chalk talk', 'film', { half: .8, clu: .3 }, null, 'five', 0, 'head:Ruth Amsel:1', 'talk', 'Draw it. Say it back to me.', 'k3,4,22,18 o8,9 x18,9 a9,12>17,17'],
   study: ['Learn from the greats', 'film', { clu: .3 }, null, 'kids', 0, 'asst', 'talk', 'Look at his feet. Look again.', 't3,5,22,16 h14,13 l10,24,18,24', { kids: 2 }],
   mind: ['See it first', 'film', { clu: .95 }, null, 'five', 0, 'head:Walt Okoro:1', 'talk', 'Eyes shut. Ball in. Do it again.', 'e14,10 b14,20 l5,16,9,16 l19,16,23,16'],
-  quiet: ['The veterans talk', 'film', { clu: .7 }, null, 'all', 0, 'vet', 'talk', 'Phones off. Listen to him.', 'o14,8 o5,19 o11,22 o17,22 o23,19 h20,7', { rest: 2 }],
+  quiet: ['The veterans talk', 'film', { clu: .7 }, null, 'all', 0, 'vet', 'talk', 'Phones off. Listen to them.', 'o14,8 o5,19 o11,22 o17,22 o23,19 h20,7', { rest: 2 }],
   dinner: ['Team dinner', 'film', { clu: .4, deep: .5 }, null, 'all', 0, 'mile:made', 'talk', 'Everybody eats together.', 'r5,10,18,8 o5,6 o14,6 o23,6 o5,23 o14,23 o23,23', { rest: 6 }],
   open: ['Open practice', 'film', { brk: .3 }, 'P', 'all', 1, 'mile:fans', 'layup', 'Let the town in. Show off a little.', 'H h5,21 h14,24 h23,21 b14,14', { fans: 500 }],
   /* the ones a team shows itself, once it is known for something */
