@@ -52,7 +52,7 @@ function hold(S, men, R, T) {
 /* he signs with the club that wanted him */
 function gone(S, i) { const f = S.fa[i]; delete S.fa[i]; if (S.gone[i] || !S.lg[i]) return; S.at[i] = f.t; root.TRADE.came(S, i); S.lg[i] = S.lg[i].slice(); S.lg[i][8] = f.u; if (S.lg[i][0] >= WO().NEWS) WO().tell(S, ['s', S.year, 0, '', f.t, [i], S.lg[i][0]]); return f; }
 /* the market is over: everybody who is left goes to the club that wanted him, and a club that lost a man to you takes somebody else. The last day closes it, and so does your first practice */
-function close(S) { if (!S.fa || S.dry) return; const x = X(); for (const i of Object.keys(S.fa)) gone(S, i); delete S.fa; delete S.fd; for (const t of S.fs || []) { const m = unsigned(S)[0]; if (m) { S.at[m.i] = t; S.lg[m.i] = S.lg[m.i].slice(); S.lg[m.i][8] = S.year; } } delete S.fs; stock(S); x.load(S); S.offers = list(S); }
+function close(S) { if (!S.fa || S.dry) return; const x = X(); for (const i of Object.keys(S.fa)) gone(S, i); delete S.fa; delete S.fd; for (const t of S.fs || []) { const m = unsigned(S)[0]; if (m) { S.at[m.i] = t; S.lg[m.i] = S.lg[m.i].slice(); S.lg[m.i][8] = S.year; } } delete S.fs; stock(S); x.load(S, 1); S.offers = list(S); }
 
 /* ---------- WHAT HE THINKS OF YOU ---------- */
 const LEANS = ['money', 'win', 'role', 'town'], WEIGHT = { money: 1, win: .8, role: .9, town: .5 }, LEANS_ON = 1.7;
@@ -89,7 +89,7 @@ function next(S) {
   for (const m of S.offers.filter(m => m.fa && S.fa[m.i] && S.fa[m.i].d <= S.fd)) { const f = S.fa[m.i], o = f.o, row = { i: m.i, n: m.n, p: m.p, also: m.also, o: m.o, t: f.t }; if (!o) { gone(S, m.i); N.gone.push(row); continue; }
     const q = odds(S, m, o), yes = luck(S, m.i) < q.p; S.talks = (S.talks || 0) + 1; if (o.film) root.FILM.spend(S, FILM$); if (!yes) { gone(S, m.i); N.mine.push({ ...row, why: q.why, pay: q.pay, yrs: q.yrs }); continue; }
     delete S.fa[m.i]; S.fs.push(f.t); if (o.out) x.waive(S, o.out); const n = x.join(S, m, q.pay, q.yrs); n.fresh = S.year; if (o.start) n.sworn = S.year; x.slotIn(S, n); N.mine.push({ ...row, yes: 1, pay: q.pay, yrs: q.yrs }); }
-  S.fd++; if (S.fd > DAYS) close(S); else { x.load(S); S.offers = list(S); } S.fn = N; return N;
+  S.fd++; if (S.fd > DAYS) close(S); else { x.load(S, 1); S.offers = list(S); } S.fn = N; return N;
 }
 /* YOU SAID HE STARTS. He had to be in the five in all but one of the stretches he was fit for. Kept: he trusts you more. Broken: he asks for more next time (SIM.GLAD a step) */
 const BROKE = 3; function word_(S) { for (const m of S.roster) if (m.sworn === S.year) { const ok = (m.st || 0) + (m.miss || 0) >= X().GAMES.length - 1; m.glad = clamp((m.glad || 0) + (ok ? 1 : -BROKE), -3, 3); m.sworn = 0; m.lied = ok ? 0 : S.year; m.held = ok ? S.year : 0; } }

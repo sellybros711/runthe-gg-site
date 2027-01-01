@@ -6,7 +6,7 @@ name: Run The Pub browser
 # site-wide posture check stays unfiltered in bar-checks.yml.
 #
 # In parts, side by side, each on its own machine: in one piece it took three hours.
-# The parts are PARTS in check-browser.mjs, and bar/test/parts.test.mjs fails if one is missing here.
+# The parts are PARTS in check-browser.mjs, the saves, and making-browser.mjs at each of its sizes, and bar/test/parts.test.mjs fails if one is missing here.
 #
 # Locally: node bar/test/check-browser.mjs (all of it), or with the names of parts
 
@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [phone, desktop, switch, originals, early, saves]
+        part: [phone, desktop, switch, originals, early, choice, crew, making-390, making-844, making-1440, saves]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,8 +49,14 @@ jobs:
           npm install --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: In a real browser
-        if: matrix.part != 'saves'
+        if: matrix.part != 'saves' && !startsWith(matrix.part, 'making-')
         run: node bar/test/check-browser.mjs ${{ matrix.part }}
+      # the watched session, its question through a refresh, the tasting and Awards Night, a size on each machine
+      - name: The making of a drink, watched
+        if: startsWith(matrix.part, 'making-')
+        env:
+          PART: ${{ matrix.part }}
+        run: node bar/test/making-browser.mjs ${PART#making-}
       - name: Saves signed in, refresh included (a bar further on is never swapped)
         if: matrix.part == 'saves'
         run: node bar/test/check-saves-browser.mjs
