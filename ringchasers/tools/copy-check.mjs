@@ -39,7 +39,8 @@ export const GLOSSARY = [
   ['advanced role', 'a role nobody has at the start. It is found, never hinted at', 'secret role, hidden role, class'],
   ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his role', 'level, rank, stars'],
   ['Dev Squad', 'where young players play all season, away from the club. Development squad where it is explained. He is sent there, and called back', 'minors, farm, affiliate, assigned'],
-  ['Game film', 'what you spend on one man to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
+  ['Novice, Proven, Elite', 'how good somebody on your staff is, and how far film can take him: five levels in each. Never said of a player', 'rookie, tier, stars'],
+  ['Game film', 'what you spend on one man, or on your staff, to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
 ];
 /* [what, why, where not to look]. A voice (voices-lines.js, booth.js) talks. A page tells. So a few are for pages only */
 const V = /^(voices-lines|booth)\.js$/, BANNED = [

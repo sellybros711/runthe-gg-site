@@ -1,6 +1,6 @@
 /* RING CHASERS: GAME FILM, the second thing a club can spend. Film your team studies. No page in here: it runs in node too.
    IT IS EARNED, NEVER BOUGHT AND NEVER SOLD. EARN is the one table of reasons, and FILM.earn is the only way in. Any part of the game may call it.
-   IT IS SPENT ON MEN ONLY: his role, one of his skills, a second role, how sure you are of what he could be (what() below), or to win over a free agent (market.js).
+   IT IS SPENT ON PEOPLE ONLY: a man's role, one of his skills, a second role, how sure you are of what he could be (what() below), to win over a free agent (market.js), or a level for somebody on your staff (staff.js).
    HALF OF WHAT IS LEFT GOES OLD EVERY SUMMER, so sitting on it does not pay.
    A skill session is part of the one growth model in sim.js: it moves him toward the potential he has and never past it. A man with no way to go gets nothing, and the button says so before you pay. */
 (function (root) {
