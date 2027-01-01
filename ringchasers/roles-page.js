@@ -19,7 +19,9 @@ function sheetFilm() { const S = U.S, last = (S.filmIn || []).slice(-1)[0]; open
 
 /* ---------- HIS ROLE, ON HIS CARD ---------- */
 const mark = m => { RO.settle(m, U.S.year); const r = R[m.ro], lv = RO.level(m); return `<span class="rmk${r.from ? ' ad' : ''}" role="img" aria-label="${r.n}. ${RO.LV[lv]}">${K.chip(r.cat, 19)}${pips(lv)}</span>`; };
-const cardOf = m => { RO.settle(m, U.S.year); const r = R[m.ro], lv = RO.level(m), z = m.r2 && R[m.r2]; return `<section class="rcard${r.from ? ' ad' : ''}"><div class="rh">${K.chip(r.cat, 30)}<span><b>${r.n}</b><small>${pips(lv, r.from)}${RO.LV[lv]}</small></span><button class="k" data-wk ${m.out ? 'disabled' : ''}>Work with him</button></div><p>${r.do}${z ? ` ${name(m)} plays ${z.n} too.` : ''}</p></section>`; };
+/* how far to the next level of the role he has */
+const roleBar = (m, B = X.bars(U.S, m)) => ({ v: B.ro.lv, at: B.ro.at, c: 'var(--gold)' });
+const cardOf = m => { RO.settle(m, U.S.year); const r = R[m.ro], lv = RO.level(m), z = m.r2 && R[m.r2]; return `<section class="rcard${r.from ? ' ad' : ''}"><div class="rh">${K.chip(r.cat, 30)}<span><b>${r.n}</b><small>${pips(lv, r.from)}${RO.LV[lv]}</small></span><button class="k" data-wk ${m.out ? 'disabled' : ''}>Work with him</button></div>${lv < 3 ? `<div class="rxp">${K.xpbar(roleBar(m))}<small>${RO.LV[lv + 1]}</small></div>` : ''}<p>${r.do}${z ? ` ${name(m)} plays ${z.n} too.` : ''}</p></section>`; };
 
 /* ---------- WORK WITH HIM: one sheet. Tap what you want, and the orange key says what it costs ---------- */
 const range = (a, b) => a === b ? `${a}` : `${a} to ${b}`, sessions = (S, m, k) => { const left = RO.AT[Math.min(3, RO.level(m, k) + 1)] - RO.pts(m, k); return Math.max(1, Math.ceil(left / (F.SESSION * RO.speed(S, m, k)))); };
@@ -36,7 +38,7 @@ function work(id, said, back) {
   open(html, s => {
     const draw = () => { s.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === sel)); const g = s.querySelector('[data-do]'), l = L[sel]; if (!l || l.q.no && l.q.no !== 'short') { sel = null; g.disabled = true; K.regoing(g, 'Pick one', ' '); return; } const n = l.q.cost - S.film; g.disabled = n > 0; K.regoing(g, l.say, `${K.ic('film', 1)} ${n > 0 ? `Costs ${l.q.cost}. You are ${n} short` : `Costs ${l.q.cost}. You keep ${S.film - l.q.cost}`}`); };
     draw(); on('[data-w]', d => { sel = sel === d.w ? null : d.w; draw(); }, s); on('[data-ch]', () => pick(id, 0, back), s); on('[data-sc]', () => pick(id, 1, back), s);
-    on('[data-do]', () => { const q = L[sel].q, o = F.work(S, m, q.what, q.what === 'role' ? q.x : q.what === 'skill' ? q.x : null); if (!o) return; done(o); }, s); }, back || null, 'worksheet');
+    on('[data-do]', () => { const q = L[sel].q, was = X.bars(S, m), o = F.work(S, m, q.what, q.what === 'role' ? q.x : q.what === 'skill' ? q.x : null); if (!o) return; if (o.what === 'study') return done(o); /* what you paid for is yours from here on. Now watch him earn it */ U.still(300); FXS.fx('stamp'); U.top(); U.save(); FLOW.solo(m, o, [was, X.bars(S, m)], () => done(o)); }, s); }, back || null, 'worksheet');
   function done(o) { U.still(300); FXS.fx('stamp'); U.top(); U.save(); const e = o.ev.find(q => q.k === 'open'), up = o.ev.filter(q => q.k !== 'open').pop(); if (e && e.first) return reveal(e, () => work(id, null, back)); work(id, say(o, up, e), back); }
   function say(o, up, e) { if (e) return `<b>${name(m)} can be ${R[e.r].a} now.</b>${e.took ? ' He is one from today.' : ''}`; if (o.what === 'role') return up ? `<b>${R[up.r].n}: ${RO.LV[up.lv]}.</b>` : `<b>${name(m)} is a better ${R[o.r].n.toLowerCase()}.</b> ${sessions(S, m, o.r) === 1 ? 'One more session' : `About ${sessions(S, m, o.r)} more sessions`} to ${RO.LV[RO.level(m, o.r) + 1]}.`; if (o.what === 'skill') return `<b>${o.n ? `${SKW[o.x]} went up ${o.n}.` : `${SKW[o.x]} did not move.`}</b>${o.up ? ` ${U.rise(m.o - o.up, m.o)}` : ''}`; if (o.what === 'study') return `<b>${name(m)} could reach OVR ${o.now.known ? o.now.lo : `${o.now.lo} to ${o.now.hi}`}.</b> It was ${o.was.lo} to ${o.was.hi}.`; return ''; }
 }
@@ -75,5 +77,5 @@ function fit() { const S = U.S, f = X.five(S), c = X.chem(S), n = c.jobs.filter(
 
 /* a man of yours who came back to coach: the look he had as a player, in a suit */
 const suited = w => ({ p: w.p, no: w.no, look: PPL.lookOf({ i: w.i, p: w.p, n: w.n }, U.S.year), c: '#2f3b52', t: '#ffc83a', suit: 1 });
-Object.assign(U, { ROLE: { bar, tick, mark, cardOf, work, page, door, about, report, news, wire, fit, earned, sheet: sheetFilm, suited, learn, price, found, reveal, reset: () => { sel = null; } } });
+Object.assign(U, { ROLE: { pip: (k, lv) => `<i class="rnm">${R[k].n}</i>${pips(lv, R[k].from)}`, bar, tick, mark, cardOf, work, page, door, about, report, news, wire, fit, earned, sheet: sheetFilm, suited, learn, price, found, reveal, reset: () => { sel = null; } } });
 })();

@@ -29,17 +29,17 @@ F.times = times;
 /* what each one costs for this man today */
 F.cost = (S, m, what, x) => { const R = RO(); return Math.round((what === 'role' ? 5 + 2 * R.level(m, x || m.ro) + (R.R[x || m.ro].from ? 3 : 0) + old(m) * .5 : what === 'skill' ? 6 + Math.max(0, m.o - 64) * .3 + old(m) : what === 'second' ? 16 + old(m) : 6) * dear(S, m)); };
 /* A SKILL. gap: how far he still has to go. z: how the session went, 0 to 1. The range on the button runs from the worst session of the least he could be to the best session of the most he could be, so the truth is inside it */
-const gain = (m, k, gap, z) => gap < 1 ? 0 : Math.min(99 - m[k], Math.floor(clamp(.7 + gap * .2, 0, 3.2) * (.55 + .9 * z) * clamp((100 - m[k]) / 24, .3, 1) + .35)), rate = (m, gap, z) => gap < 1 ? 0 : Math.min(gap, Math.floor((m.fx || 0) + clamp(PUSH[0] + gap * PUSH[1], 0, PUSH[2]) * (.7 + .6 * z)));
+const gain = (m, k, gap, z) => gap < 1 ? 0 : Math.min(99 - m[k], Math.floor(clamp(.7 + gap * .2, 0, 3.2) * (.55 + .9 * z) * clamp((100 - m[k]) / 24, .3, 1) + .35)), rate = (m, gap, z) => gap < 1 ? 0 : Math.min(gap, Math.floor((m.xp || 0) + clamp(PUSH[0] + gap * PUSH[1], 0, PUSH[2]) * (.7 + .6 * z)));
 F.range = (S, m, k) => { const p = X().pot(S, m), a = p.lo - m.o, b = p.hi - m.o; return { lo: gain(m, k, a, 0), hi: gain(m, k, b, 1), olo: rate(m, a, 0), ohi: rate(m, b, 1), little: b < 1 || gain(m, k, b, 1) < 2 }; };
 /* his whole list, for the sheet: { what, x, cost, ok, no } */
 F.what = (S, m) => { const R = RO(); R.settle(m, S.year); const can = (what, x, no) => { const cost = F.cost(S, m, what, x); return { what, x, cost, no: no || (S.film < cost ? 'short' : ''), ok: !no && S.film >= cost }; }, p = X().pot(S, m);
   return { role: can('role', m.ro, R.has(m, m.ro) ? 'done' : ''), r2: m.r2 ? can('role', m.r2, R.has(m, m.r2) ? 'done' : '') : null, skill: ['S', 'I', 'P', 'D'].map(k => { const r = F.range(S, m, k); return { ...can('skill', k, r.hi < 1 ? 'best' : ''), r }; }), second: m.r2 ? null : can('second', null, R.level(m) < 2 ? 'early' : ''), study: can('study', null, p.known || p.hi <= m.o ? 'known' : '') }; };
-/* pay for one and do it. Hands back what happened, or null when it cannot be done */
+/* pay for one and do it. Hands back what happened (z: how the session went, 0 to 1), or null when it cannot be done */
 F.work = (S, m, what, x) => {
   const R = RO(), W = F.what(S, m), q = what === 'role' ? x && x === m.r2 ? W.r2 : W.role : what === 'skill' ? W.skill.find(s => s.x === x) : what === 'second' ? W.second : what === 'study' ? W.study : null; if (!q || !q.ok) return null; if (what === 'second' && (x === m.ro || !R.mayHold(m).includes(x))) return null;
-  const r = X().rng(`${S.tag}:film${S.stretch}${m.i}${times(S, m)}${what}`), z = r(), out = { what, x, cost: q.cost, ev: [] }; if (!pay(S, q.cost)) return null; used(S, m);
+  const r = X().rng(`${S.tag}:film${S.stretch}${m.i}${times(S, m)}${what}`), z = r(), out = { what, x, cost: q.cost, ev: [], z }; if (!pay(S, q.cost)) return null; used(S, m);
   if (what === 'role') { const k = x || m.ro, a = R.pts(m, k); out.ev = R.add(S, m, k, SESSION * R.speed(S, m, k)); out.r = k; out.up = R.pts(m, k) - a; out.ev.push(...R.open(S, m)); }
-  else if (what === 'skill') { const gap = m.pt - m.o, n = gain(m, x, gap, z), up = rate(m, gap, z); m.fx = gap < 1 ? 0 : (m.fx || 0) + clamp(PUSH[0] + gap * PUSH[1], 0, PUSH[2]) * (.7 + .6 * z) - up; if (m.fx < 0) m.fx = 0; m[x] += n; m.o = Math.min(m.pt, m.o + up); if (n) { m.sg = m.sg || {}; m.sg[x] = (m.sg[x] || 0) + n; m.pop += n; } out.n = n; out.up = up; out.range = q.r; }
+  else if (what === 'skill') { const gap = m.pt - m.o, n = gain(m, x, gap, z), up = rate(m, gap, z); if (gap >= 1) m.xp = clamp((X().settleXp(S, m).xp) + clamp(PUSH[0] + gap * PUSH[1], 0, PUSH[2]) * (.7 + .6 * z) - up, 0, .99); m[x] += n; m.o = Math.min(m.pt, m.o + up); if (n) { m.sg = m.sg || {}; m.sg[x] = (m.sg[x] || 0) + n; m.pop += n; } out.n = n; out.up = up; out.range = q.r; }
   else if (what === 'second') { m.r2 = x; if (m.rp[x] == null) m.rp[x] = 0; out.ev = R.add(S, m, x, SECOND); out.r = x; }
   else { out.was = X().pot(S, m); m.sc = (m.sc || 0) + 1; out.now = X().pot(S, m); }
   return out; };
