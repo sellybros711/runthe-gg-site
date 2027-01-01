@@ -3488,6 +3488,12 @@ a hire has it poured, or is pouring it: it is on its way and nobody should make 
 
 "I have this one": whoever had them down for a visit crosses them off, with the glasses they had not started on
 
+### `const T = P.task, on = T && can.find(x => x[1].k === T.k && x[1].id === T.id && (`
+
+on your way to somebody already: it stays them. The nearer of two who have waited as long goes first, and the tap for one can be by the seat of the other. So each step toward
+one made the other the nearer, and the goal line went back and forth between the two, every tick, for as long as 17 seconds. Whoever follows it stood still (2027-01-01: in 75 of 320 ordinary nights
+of the auto-player, and it lost a guest his drink on a slow CI machine)
+
 ### `function meet(S, ctx, id) {`
 
 one tap on a guest is whatever comes next with them: take the order, go and pour it, hand it over

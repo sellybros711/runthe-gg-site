@@ -934,6 +934,15 @@ test('BUSSING: a barback clears every seat; a trained server clears the tables, 
   assert.equal(pro.u, 1, 'the server bussed a stool, which is not theirs');
 });
 
+/* the nearer of two who have waited as long goes first, and the tap for one is by the seat of the other: the goal line went back and forth between them, every tick, and whoever followed it stood still */
+test('THE GOAL LINE MAKES UP ITS MIND: on your way to somebody, it does not send you back and forth between two', () => {
+  let worst = 0, where = ''; for (let seed = 1; seed <= 12; seed++) { let bar = newBar(CONFIG, seed); for (let n = 0; n < 8; n++) {
+    const ctx = makeCtx(bar, CONFIG), S = startNight(bar, CONFIG), bot = makeBot(); let go = [], back = 0;
+    for (let i = 0; i < 60000 && !S.done; i++) { const L = S.log.length; bot(S, ctx); step(S, ctx); const u = S.log.slice(L).find(c => c[1] === 'use' && c[2] === 'p'); if (!u) continue; go = [...go.slice(-2), [S.tick, u[3]]]; back = go.length === 3 && go[0][1] === go[2][1] && go[1][1] !== go[2][1] && go[2][0] - go[0][0] <= 4 ? back + 1 : 0; if (back > worst) { worst = back; where = 'seed ' + seed + ', night ' + S.no; } }
+    bar = endNight(S, ctx, bar).bar; } }
+  assert.ok(worst < 6, 'it went back and forth ' + worst + ' ticks in a row, ' + where);
+});
+
 /* the one training there was on rules 8 and before. What came after it is in craft.test.mjs */
 test('training a hire: once, after hours, for its cost', () => {
   const EIGHT = { ...CONFIG, rules: 8 }, bar = { ...newBar(EIGHT, 8), cash: 5000, hires: { barback: 1 } }, ctx = makeCtx(bar, EIGHT, MAP), S = startNight(bar, EIGHT, MAP); assert.equal(S.rules, 8);

@@ -557,8 +557,8 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
             const Q = [two[0], two[1] || two[0], third, two[0]]; T.forEach((text, i) => S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: Q[i].x, y: Q[i].y, text, id: Q[i].id }));
             for (let i = 0; i < 40 && up().length < 2; i++) await raf(); for (let i = 0; i < 4; i++) await raf(); const first = [0, 1, 2, 3].map(i => +!!has(i)).join('');
             if (how === 'stale') at += 3100; if (how === 'off') window.__stand(third, -70, f.y); if (how !== 'fresh') { await raf(); await raf(); up().forEach(e => e.remove()); }
-            const t = Date.now(); while (!has(2) && Date.now() - t < (how === 'fresh' ? 15000 : 1500)) await raf(); const e = has(2); if (e) for (let i = 0; i < 8; i++) await raf(); const l = e && e.isConnected && window.__line(e, third);
-            return { first, most, came: !!e, others: up().length, fourth: !!has(3), l };
+            const t = Date.now(); while (!has(2) && Date.now() - t < (how === 'fresh' ? 15000 : 1500)) await raf(); const e = has(2); /* eight frames are longer than a line's life on a slow machine: this one is kept up until it has been looked at */ if (e) { e.remove = () => {}; e.style.animationPlayState = 'paused'; } if (e) for (let i = 0; i < 8; i++) await raf(); const l = e && e.isConnected && window.__line(e, third);
+            if (e) delete e.remove; return { first, most, came: !!e, others: up().length, fourth: !!has(3), l };
           } finally { on = false; delete performance.now; S.patrons.splice(S.patrons.indexOf(third), 1); document.querySelectorAll('.float').forEach(e => e.remove()); } }, how);
         ok(r.first === '1100' && r.most === 2 && !r.fourth && (how === 'fresh' ? r.came && r.l && r.l.near <= 6 && r.l.seen <= 45 && r.l.turn < 0.12 && r.l.on : !r.came), here + ', a third guest speaks (' + how + '): ' + JSON.stringify(r)); if (r.l) notes.push(here + ': the third line came after the two, its tail ' + Math.round(r.l.seen) + ' px');
       }

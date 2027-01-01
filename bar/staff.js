@@ -1,11 +1,11 @@
 /* Run The Pub: the Staff page and the hire screen. Its own file because nobody hires in the first seconds: `main.js` asks for it a little
  * after the pub is up, or as soon as the page is opened or June has a list. `lent` is what main.js lends: the night (`lent.S`, never kept,
  * it changes), the job whose ads are open, who is about to be let go, and the page's own rows and pictures. */
-import { command, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=150';
-import { late } from './late.js?v=19';
+import { command, needsOf, actNeeds, actPlace, unlockInfo, chapterName, jobOf, slotFor, agentIn, glassFor, glassSpace, onMenu, rackSize, played } from './sim.js?v=151';
+import { late } from './late.js?v=20';
 /* late files of their own: asked for as main.js asked for this one, so a failed one is tried again (late.js) */
 /* all four at once: one after the other, each waits for a frame to be drawn, and on a slow machine that is seconds with June at the door */
-const [{ glassArt }, { LOOKS }, { createCareers }, { createCrewPage }] = await Promise.all([late('./icons.js?v=54'), late('./acts.js?v=82'), late('./careers.js?v=1'), late('./crewpage.js?v=1')]);
+const [{ glassArt }, { LOOKS }, { createCareers }, { createCrewPage }] = await Promise.all([late('./icons.js?v=55'), late('./acts.js?v=83'), late('./careers.js?v=1'), late('./crewpage.js?v=1')]);
 
 export function createStaff(lent) {
   const { $, CONFIG, snap, money, cash, portrait, row, itemCard, pricePill, checklist, an, dayShort, chapLive, banner, render, later, juneIn, sound, sparkle } = lent;

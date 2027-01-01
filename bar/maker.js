@@ -2,8 +2,8 @@
  * which asks for this file the first time "Your drinks" is looked at and lends it all it needs (`lent`). The glass is the pour's own, filled in its real proportions.
  *
  * What can be picked is `openOf` and nothing else. What is nearly open comes from `nextOf`. Neither is worked out here. */
-import { late } from './late.js?v=19';
-import { command, cashNow, crewStats, glassFor, rackSize, menuOf, lineOpen } from './sim.js?v=150';
+import { late } from './late.js?v=20';
+import { command, cashNow, crewStats, glassFor, rackSize, menuOf, lineOpen } from './sim.js?v=151';
 
 const SV = (d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 /* HOW IT'S MADE: a name, what the hands do, a picture. Never what it goes with: that is learned */

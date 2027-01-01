@@ -1,7 +1,7 @@
 /* Run The Pub: the simulation. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=81';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=82';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({
@@ -3235,6 +3235,8 @@ function goalLive(S, ctx) {
   }
   const can = pool.map(p => [p, act(p)]).filter(x => x[1]).sort((a, b) => a[0].pat - b[0].pat || a[0].id - b[0].id);
   let best = can[0]; for (const x of can) if (x[0].pat < best[0].pat + 6 && near(x[0]) + 2.5 < near(best[0])) best = x;
+  /* on your way to somebody already: it stays them. (WHY.md) */
+  const T = P.task, on = T && can.find(x => x[1].k === T.k && x[1].id === T.id && (x[1].verb || null) === (T.verb || null)); if (on && on[0].pat < can[0][0].pat + 6) best = on;
   const calm = !best || best[0].pat > cfg.player.trayWaitS * 1.6;
   const ride = !doorOn(S) && S.patrons.filter(p => p.state === 'ride').sort((a, b) => a.id - b.id)[0];
   if (ride && calm) return { text: ride.name + ' needs a ride. Call a cab.', ...pat(ride, '', 'cab') };
