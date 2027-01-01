@@ -142,12 +142,14 @@ function plan(S, P, B4) {
     if (old) hers('combo', .95, { combo: BOOK.combos[old.id].n }); if (p && p.snag) hers('snag', .9, { man: nm(p.snag) }); if (was) hers('clicked', .5, { combo: BOOK.combos[was.id].n }); if (p && p.hot) hers('hot', .55, { man: nm(p.hot) });
     if (beat) hers('tired', .3, { man: X.nm(beat) }); if (foe && ans.some(a => d.sys[a] >= .5)) hers('foe', .4, { city: foe }); if (!B4.reps[q.id]) hers('fresh', .3); if (mine && ways.some(a => d.sys[a] >= .4)) hers('us', .28, { is: BOOK.SYS[mine].is });
     if (p && p.men.length > 2) hers('many', .16, { n: NUM[p.men.length] }); else if (rose && rose.up) hers('rose', .3, { man: nm(rose.i) }); if (B4.last.length && !cats.has(d.cat)) hers('skipped', .14, { what: WHAT[d.cat] }); if (B4.last.includes(q.id)) hers('again', .2); if ((B4.reps[q.id] || 0) > 5) hers('old', .14);
-    if (k === P.steps.length - 1 && !rests && k) hers('last', .3); if (!k) hers('open', .16); if (foe && S.stretch < 4) hers('big', .08, { city: foe }); if (top) hers('lead', .3, { lead: X.nm(top) });
+    if (k === P.steps.length - 1 && (!rests || X.atEnd(P.ids)) && k) hers('last', .3); if (!k) hers('open', .16); if (foe && S.stretch < 4) hers('big', .08, { city: foe }); if (top) hers('lead', .3, { lead: X.nm(top) });
     /* his own words about the drill, unless something about today is worth more. If he has said them all lately, today it is */
     const own = line('drill.' + q.id, LINES.drill[q.id] || [d.say], null, T), stale = own && own.old && M.n - own.old < 7 ? 1.8 : 1; let got = null; for (const [w, c, v] of F) if (r() < c * stale && (got = lately(line(w, LINES[w], v, T), 5))) { used.add(w); break; }
     got = got || own || { say: d.say, why: 'say', k: 'say.' + q.id }; M.at[got.k] = M.n; out.push({ kind: 'drill', k, id: q.id, say: got.say, why: got.why, key: got.k, secs: T });
   });
   for (let i = 0; i < rests; i++) { const g = line(i ? 'rest2' : 'rest', LINES[i ? 'rest2' : 'rest'], null, REST); M.at[g.k] = M.n; out.push({ kind: 'rest', k: P.steps.length + i, id: 'rest', say: g.say, why: g.why, key: g.k, secs: REST }); }
+  /* what belongs at the end of the day comes after the empty slots, not before them */
+  if (rests && P.steps.length && X.atEnd(P.ids)) out.push(...out.splice(P.steps.length - 1, 1));
   const hot = P.steps.map(q => q.hot).filter(Boolean).pop(), g = hot && r() < .3 && lately(line('closeHot', LINES.closeHot, { man: nm(hot) }, CLOSE), 7) || foe && r() < .16 && lately(line('closeFoe', LINES.closeFoe, { city: foe }, CLOSE), 7) || line('close', LINES.close, null, CLOSE); M.at[g.k] = M.n; out.push({ kind: 'close', k: slots, id: 'close', say: g.say, why: g.why, key: g.k, secs: CLOSE }); return out;
 }
 
@@ -196,6 +198,6 @@ const HANDS = [['idle', 'pass'], ['pass', 'cheerA'], ['cheerA', 'idle']].flatMap
 /* the pictures of what comes next, asked for while he talks (rig.js makes them on another core) */
 const GO = ['run', 'walk', 'sprint'].flatMap(g => [0, 2, 4, 6, 1, 3, 5, 7].map(i => g + i)), BALL = ['dash', 'carry', 'amble'].flatMap(g => [0, 2, 4, 6, 1, 3, 5, 7].map(i => g + i)), IN = ['hips', 'idle', 'idleB', 'stand', 'arms', 'pass', 'cheerA'];
 const NEED = { L: ['ready', 'readyB', 'gather', 'rise', 'release', 'follow', 'land'], S: ['defA', 'defC', ...[0, 1, 2, 3, 4, 5].map(i => 'slide' + i)], G: ['ready', 'readyB', 'chest', ...BALL], H: ['chest', ...BALL], A: ['ready', 'readyB', 'wind', 'pass', 'passB', 'catch', 'chest'], Y: ['ready', ...BALL], O: ['ready', 'chest', 'backs'], B: ['ready', 'box', 'jumpup', 'grab', 'rip'], F: ['ready', 'gather', 'rise', 'release', 'follow'], R: ['sad', 'sadB'], T: ['hips', 'stand', 'clapA', 'clapB'] };
-const warm = (kits, mode, z) => PPL.warm([[kits, IN, [2, 4, 6, 3, 5, 1, 7, 0], true], [kits, GO, [4, 0, 2, 6], false], ...(NEED[mode] ? [[kits, NEED[mode], [0, 4, 1, 7, 2, 6], false]] : [])], null, null, z);
+const warm = (kits, mode, z, there) => PPL.warm([...(there || []), [kits, IN, [2, 4, 6, 3, 5, 1, 7, 0], true], [kits, GO, [4, 0, 2, 6], false], ...(NEED[mode] && !there ? [[kits, NEED[mode], [0, 4, 1, 7, 2, 6], false]] : [])], null, null, z);
 window.HUDDLE = { LINES, DAY, TALK, REST, CLOSE, HOME, BOARD, START, snap, plan, boss, gather, inIt, warm };
 })();

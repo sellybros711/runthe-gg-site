@@ -82,13 +82,13 @@ function* paintIn(cl0, px, o) {
     const rows = (from, to) => { for (let y = from; y < to; y++) { const j = y - y0, vf = V.F[j], vt = V.T[j], va = V.a[j], vb = V.b[j]; for (let x = x0; x < x1; x++) {
       const i = x - x0, uf = U.F[i], ut = U.T[i], ua = U.a[i], ub = U.b[i]; let r = 0, g = 0, b = 0, a = 0; for (let v = vf; v < vt; v++) { const wy = (vb < v + 1 ? vb : v + 1) - (va > v ? va : v); if (wy <= 0) continue; for (let u = uf, o_ = v * W + uf; u < ut; u++, o_++) { let q = D[o_]; if (!q) continue; const m = wy * ((ub < u + 1 ? ub : u + 1) - (ua > u ? ua : u)); if (m <= 0) continue; if (word && q === 11 && at(u + .5, v + .5)) q = 12; q *= 3; r += col[q] * m; g += col[q + 1] * m; b += col[q + 2] * m; a += m; } }
       if (!a) continue; const n = Math.min(1, a * k * k), p = (y * px + x) * 4, h = 1 - n; R[p] = R[p] * h + r / a * n; R[p + 1] = R[p + 1] * h + g / a * n; R[p + 2] = R[p + 2] * h + b / a * n; R[p + 3] = R[p + 3] * h + n;
-    } } }; for (let y = y0; y < y1; y += 48) { rows(y, Math.min(y1, y + 48)); yield; }
+    } } }; for (let y = y0; y < y1; y += 6) { rows(y, Math.min(y1, y + 6)); yield; }
   }
   /* THE LIGHT LINE ROUND IT ALL: the dark outline is lost on a dark wall, and this is what a badge on a dark jacket has. On a white page it is not seen at all.
      It goes out from the edge of the logo, and only from there. It used to be looked for round every pixel there is, 290 places each, and that was most of a second on every tap */
   if (line > 0) { const n = Math.ceil(line), c = rgb(o.edge || PAPER), A = new Float32Array(px * px), off = []; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const w = Math.min(1, line + .5 - Math.hypot(i, j)); if (w > 0) off.push(i, j, w); }
     const al = (x, y) => x < 0 || y < 0 || x >= px || y >= px ? 0 : R[(y * px + x) * 4 + 3];
-    const out = (from, to) => { for (let y = from; y < to; y++) for (let x = 0; x < px; x++) { const a = R[(y * px + x) * 4 + 3]; if (!a || a > .999 && al(x - 1, y) > .999 && al(x + 1, y) > .999 && al(x, y - 1) > .999 && al(x, y + 1) > .999) continue; for (let i = 0; i < off.length; i += 3) { const X = x + off[i], Y = y + off[i + 1]; if (X < 0 || Y < 0 || X >= px || Y >= px) continue; const q = a * off[i + 2], p = Y * px + X; if (q > A[p]) A[p] = q; } } }; for (let y = 0; y < px; y += 48) { out(y, Math.min(px, y + 48)); yield; }
+    const out = (from, to) => { for (let y = from; y < to; y++) for (let x = 0; x < px; x++) { const a = R[(y * px + x) * 4 + 3]; if (!a || a > .999 && al(x - 1, y) > .999 && al(x + 1, y) > .999 && al(x, y - 1) > .999 && al(x, y + 1) > .999) continue; for (let i = 0; i < off.length; i += 3) { const X = x + off[i], Y = y + off[i + 1]; if (X < 0 || Y < 0 || X >= px || Y >= px) continue; const q = a * off[i + 2], p = Y * px + X; if (q > A[p]) A[p] = q; } } }; for (let y = 0; y < px; y += 6) { out(y, Math.min(px, y + 6)); yield; }
     for (let i = 0; i < A.length; i++) { const p = i * 4, a = A[i] * (1 - R[p + 3]); if (a <= 0) continue; for (let q = 0; q < 3; q++) R[p + q] += c[q] * a; R[p + 3] += a; } }
   return R;
 }
