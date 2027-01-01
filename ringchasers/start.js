@@ -33,7 +33,7 @@ function title(how, picking) {
 const info = {}, eraOf = y => info[y] || (info[y] = X.era(y)), starsOf = y => { const e = eraOf(y); return e.young.length ? e.young : e.rookies; }, shorter = m => m.n.replace(/^(\S+) (?=\S+ Jr\.?$)/, '');
 const starKit = (m, y) => ({ p: Object.values(m.r)[0].p, no: m.no, ...KITS.of(m.r[y].t, y).away, look: PPL.lookOf(m, y) }), MOVE = { '1970s': 'hold', '1980s': 'cheerA', '1990s': 'drib0', '2000s': 'hold', '2010s': 'gather', '2020s': 'pump' };
 function eras(how) {
-  flow(true); const year = U.year, at = X.ERAS.findIndex(([n]) => n === Math.floor(year / 10) * 10 + 's'), I = eraOf(year), run = U.saved(), H = Math.max(420, document.getElementById('view').clientHeight - 62 - (short() ? 82 : 98) - 26), thin = H > 620 ? 64 : 52, tall = Math.min(300, H - 5 * thin - 5 * 8), W = Math.min(430, innerWidth) - 28;
+  flow(true); const year = U.year, at = X.ERAS.findIndex(([n]) => n === Math.floor(year / 10) * 10 + 's'), I = eraOf(year), run = U.saved(), H = Math.max(420, document.getElementById('view').clientHeight - 62 - (short() ? 82 : 98) - 26), thin = H > 620 ? 64 : 52, tall = Math.min(300, H - 5 * thin - 5 * 8), W = (window.WIDE.room() || Math.min(430, innerWidth)) - 28;
   const art = n => pic(PLACES.poster(n, Math.ceil(W / 2), 150), Math.ceil(W / 2) * 2, 'bg');
   const p = show('eras', `${bar('When do you start?')}<div class="ers">${X.ERAS.map(([n, y0], k) => { const s = starsOf(k === at ? year : y0), names = s.map(m => lastOf(shorter(m))).join(', ');
     if (k !== at) return `<button class="er" data-e="${y0}" style="height:${thin}px">${art(n)}<span class="fig">${bust(starKit(s[0], y0), MOVE[n], 5, 168)}</span><span class="t"><b>${n}</b><small>${names}</small></span></button>`;
