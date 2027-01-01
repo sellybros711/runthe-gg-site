@@ -416,6 +416,6 @@ div.opt{padding:1px 2px}div.opt small{color:var(--mut)}
 .idl .xpb{background:#3b3249}.idn+.idl{margin-top:14px}.idl{display:flex;align-items:center;gap:10px;margin:8px 2px 12px;font-size:15px}.idl .xpb{flex:1}.idl b{flex:none;font-weight:800}
 /* one man in the gym */
 #sheet:not(.man) .foot .k[data-left]{flex:1;width:auto;max-width:none;min-height:58px}
-.solo .st{position:relative;height:min(46vh,400px);margin:12px -18px 12px;overflow:hidden;background:var(--ink)}.solo .st canvas{position:absolute;left:0;top:0}
+.wk>.wsaid+.xr{margin-top:8px}.solo .st{position:relative;height:min(46vh,400px);margin:12px -18px 12px;overflow:hidden;background:var(--ink)}.solo .st canvas{position:absolute;left:0;top:0}
 /* what is said over the gym stands on a plate: the wall behind it has a sign of its own */
 .prc .tag:not(span){left:50%;right:auto;top:8px;width:max-content;max-width:calc(100% - 20px);padding:7px 14px 8px;translate:-50% 0;background:#17112e;border-radius:8px;text-shadow:none}
