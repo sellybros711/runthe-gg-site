@@ -48,17 +48,22 @@ function pairs(S) { const l = S.roster.filter(m => !guest(m)), by = i => l.find(
 /* is what it was about still so? */
 const still = (S, m) => { const k = (m.mw || [])[0]; return k === 'pay' ? poor(S, m) < UNDER[0] : k === 'role' ? !fits(S, m) : k === 'fits' ? good(m) : k === 'teach' ? !!m.mt && last((X().man(S, m.mt) || { n: '' }).n) === m.mw[1] : true; };
 
+/* THE PLAYOFFS BEGIN (openPost): the season that was just played can be the end of it. Nobody's page says "No playoffs in two seasons" while the club is in them, or counts losing seasons after a good one. made: is the club in */
+function spring(S, made) { if (off() || S.dry) return; for (const m of S.roster) { const k = (m.mw || [])[0]; if (k === 'lose' && S.W >= S.L || k === 'dry' && made) put(S, m, 0); } }
+/* A MAN WHO IS DOWN with the development team gets no new mood, but what is over is over for him too: nobody down there is benched */
+const away = (S, m) => { m.sat = 0; if ((m.mw || [])[0] === 'bench') put(S, m, 0); };
+
 /* ---------- WHEN IT MOVES ---------- */
 /* THE END OF A STRETCH, before anybody new is hurt (closeStretch in sim.js) */
 function stretch(S) {
   if (off() || S.dry) return; M_(S).news = []; const gone = i => i && !X().man(S, i) && S.lg[i] ? last((X().world(S.seed).get(i) || { n: '' }).n) : '';
-  for (const m of S.roster) { if (guest(m) || m.out) continue; const t = SIT[type(m.i)], on = S.five.includes(m.i); if (on) m.sat = 0; else if (!m.hurt) m.sat = should(S, m) ? (m.sat || 0) + 1 : 0; const pal = gone(m.mt) || gone(m.mb), k = (m.mw || [])[0];
+  for (const m of S.roster) { if (m.out) away(S, m); if (guest(m) || m.out) continue; const t = SIT[type(m.i)], on = S.five.includes(m.i); if (on) m.sat = 0; else if (!m.hurt) m.sat = should(S, m) ? (m.sat || 0) + 1 : 0; const pal = gone(m.mt) || gone(m.mb), k = (m.mw || [])[0];
     if (m.sat >= t + MORE) put(S, m, -2, ['bench', m.sat]); else if (m.sat >= t && v_(m) > -2) put(S, m, -1, ['bench', m.sat]); else if (k === 'bench' && m.sat < t) put(S, m, 0); else if (pal && v_(m) > -1) put(S, m, -1, ['friend', pal]); else if (!still(S, m)) put(S, m, 0); }
   pairs(S); promised(S); open_(S);
 }
 /* THE END OF A SEASON, when it is known who won it and how your word was kept (closeSeason) */
 function season(S) {
-  if (off() || S.dry) return; M_(S).news = []; const po = S.po, n = S.W + S.L, title = !!po.champ.me, made = !!po.made, lost = S.W < S.L; for (const m of S.roster) { if (guest(m) || m.out) continue; const t = type(m.i), st = m.st || 0, was = v_(m), k = (m.mw || [])[0];
+  if (off() || S.dry) return; M_(S).news = []; const po = S.po, n = S.W + S.L, title = !!po.champ.me, made = !!po.made, lost = S.W < S.L; for (const m of S.roster) { if (m.out && !guest(m) && /^(lose|dry)$/.test((m.mw || [])[0])) /* he is down: one more of the same (spring took it away if it was not) */ m.mw = [m.mw[0], m.mw[1] + 1]; if (guest(m) || m.out) continue; const t = type(m.i), st = m.st || 0, was = v_(m), k = (m.mw || [])[0];
     const lose = run(S, m, lost, y => y.W < y.L), dry = run(S, m, !made, y => !y.made), L = t === 'comp' || m.o >= STAR && t !== 'home' ? LOSE.first : LOSE.most, under = t === 'pro' ? poor(S, m) : 1, p = SIT[t];
     const bad = [m.lied === S.year && [-2, ['lied']], m.sat >= p && [m.sat >= p + MORE ? -2 : -1, ['bench', m.sat]], t !== 'home' && lose >= L[0] && [lose >= L[1] ? -2 : -1, ['lose', lose]], t === 'show' && dry >= DRY[0] && [dry >= DRY[1] ? -2 : -1, ['dry', dry]], under < UNDER[0] && [under < UNDER[1] ? -2 : -1, ['pay']], t === 'quiet' && !fits(S, m) && [-1, ['role']]].filter(Boolean).sort((a, b) => a[0] - b[0])[0];
     const up = title ? ['title', S.year] : m.held === S.year ? ['kept'] : t === 'comp' && S.W / n >= WINS ? ['win', S.year, S.W] : t === 'show' && made ? ['big', S.year] : t === 'work' && st >= 3 && st + (m.miss || 0) >= 4 ? ['starts', S.year, st] : t === 'quiet' && good(m) && fits(S, m) ? ['fits'] : t === 'mate' && m.mt ? ['teach', last(X().man(S, m.mt).n)] : t === 'home' && (m.with || 1) >= HOME ? ['home'] : t === 'pro' && k === 'deal' && m.yrs > 1 ? ['deal'] : null;
@@ -103,5 +108,5 @@ const STAYS = { '-2': -.14, '-1': -.05, 0: .01, 1: .02 }, stays = (S, m, t) => o
 /* the good men other clubs have who want out, the best first. What their club asks for them is what it always asks (trade.js) */
 const outs = S => off() || !X().tradeOpen(S) ? [] : X().DATA.men.filter(m => !S.gone[m.i] && m.o >= 78 && !m.hurt && theirs(S, m, m.t).v === -2 && root.TRADE.status(S, m.t, m) !== 'never').sort(byO).slice(0, 2);
 
-root.MOOD = { TYPES, MOODS, SAY, PAYS, WORD, OLDER, SIT, MORE, LOSE, DRY, UNDER, HOME, WINS, off: 0, type, lean, want, why, v: v_, word: m => MOODS[v_(m)], stretch, season, signed, never, nope, tidy, pays, may, refuses, noWhy, answers, answer, theirs, stays, outs, should, still, poor, fits, good, guest };
+root.MOOD = { TYPES, MOODS, SAY, PAYS, WORD, OLDER, SIT, MORE, LOSE, DRY, UNDER, HOME, WINS, off: 0, type, lean, want, why, v: v_, word: m => MOODS[v_(m)], num, stretch, spring, season, signed, never, nope, tidy, pays, may, refuses, noWhy, answers, answer, theirs, stays, outs, should, still, poor, fits, good, guest };
 })(typeof window !== 'undefined' ? window : globalThis);
