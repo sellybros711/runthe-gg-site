@@ -1,7 +1,7 @@
 /* Run The Pub: the simulation. (WHY.md) */
 import { badName } from './names.js?v=1';
 import { rngNext, rngRange, rngInt, mixSeed, dist, clamp, checksum } from './rng.js?v=1';
-import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=78';
+import { buildMap, houseOf, layHouse, defaultLayout, seatsOf, canPlace, canHang, canSpot, shuffleWall, vibeOf, placesOf, funSpots, createWays } from './map.js?v=79';
 
 /* WHAT PATRONS SAY. (WHY.md) */
 export const LINES = Object.freeze({

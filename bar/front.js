@@ -1,7 +1,7 @@
 /* Run The Pub: the front of the building, seen from the street. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=149';
-import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=57';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=150';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=58';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;

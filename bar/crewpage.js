@@ -3,7 +3,7 @@
  * their job and level, their skills, their pay, then what you can do. TRAINING is on that page: pick one thing, pay, watch, and their skills go up.
  *
  * `staff.js` asks for this file and lends it what it has. Every number is the game's own (`trainList`, `trainNot` and `S.tr` in sim.js). */
-import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=147';
+import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=148';
 
 /* what a skill is for, in that job */
 export const FOR = {
@@ -59,6 +59,7 @@ export function createCrewPage(lent) {
   const own = (role) => jobOf(CONFIG, role), stepped = (role) => role === 'act' ? CONFIG.acts.job.stats : CONFIG.hires[role].stats;
   const here = (role) => role === 'me' || (role === 'act' ? !!S().act : !!S().hires[role]);
   const nameOf = (role) => role === 'me' ? 'You' : role === 'act' ? CONFIG.acts.who[S().act.id].name : S().crew[role] ? S().crew[role].name : 'Your ' + CONFIG.hires[role].name.toLowerCase();
+  const inLine = (role) => nameOf(role).replace(/^Your /, 'your ');   // somebody an older pub hired with no name, in the middle of a sentence
   const pic = (role, over) => { if (role === 'me') return portrait(...me()); if (role === 'act') return portrait(...LOOKS[S().act.id]); const c = S().crew[role]; return portrait(c && c.look != null ? c.look : roleLook(role), { ...uniform(role), ...over }); };
   const actKind = () => CONFIG.acts.kinds[CONFIG.acts.who[S().act.id].kind].name;
   const skillsOf = (role) => role === 'act' ? S().act.st : statsOf(S(), CONFIG, role);
@@ -101,7 +102,7 @@ export function createCrewPage(lent) {
   const gain = (g) => '+' + g[0] + (g[1] > g[0] ? (g[1] - g[0] > 1 ? ' to +' : ' or +') + g[1] : '');
   const WHY = { shut: () => 'Only while the pub is shut.', done: () => 'They\'ve trained. Again ' + again() + '.', job: () => 'Not for this job.', top: () => 'Nothing left to learn here.', cash: (a) => 'You\'re ' + money(Math.max(1, Math.ceil(a.price - cash()))) + ' short.', none: () => '' };
   function trainPage() {
-    const s = S(), nm = nameOf(who), L = trainList(s, CONFIG, who), c = careerOf(s, CONFIG, who), most = L.some(a => a.open && a.gain[2] > a.gain[1]);
+    const s = S(), nm = inLine(who), L = trainList(s, CONFIG, who), c = careerOf(s, CONFIG, who), most = L.some(a => a.open && a.gain[2] > a.gain[1]);
     return [back('Back to ' + nm, 'one'), '<p class="note">Pick one thing for ' + nm + ' to practice. One a day.' + (most ? ' Now and then it clicks, and they get even better.' : '') + (c && c.need != null ? ' It all counts toward level ' + (c.level + 1) + '.' : '') + '</p>',
       ...L.map(a => { const why = !a.open ? a.need || 'Not open yet.' : a.not ? (WHY[a.not] || WHY.none)(a) : '';
         return row(a.name, a.blurb + '<span class="trUp">' + a.skills.map(k => '<i>' + N[k] + ' ' + gain(a.gain) + '</i>').join('') + '</span>' + (why ? '<span class="why">' + why + '</span>' : ''), a.open ? money(a.price) : 'Locked', 'data-do="' + a.id + '"', !!(a.not || !a.open)).replace('class="item', 'class="item trRow'); })];
@@ -113,7 +114,7 @@ export function createCrewPage(lent) {
   function watchPage() {
     const t = show.tr, role = t.role, a = trainList(S(), CONFIG, role).find(a => a.id === t.act), D = DOING[t.act] || DOING.laps;
     return ['<div class="trShow">' + doing(role, D[0]).replace('class="', 'class="a ') + doing(role, D[1]).replace('class="', 'class="b ') + doing(role, 'wave').replace('class="', 'class="c ') + '<p>' + (a ? a.name : nameOf(role)) + (a ? '<small>' + a.blurb + '</small>' : '') + '</p><span class="trBig" role="status">' + (t.big ? 'It clicked!' : 'Nice work!') + '</span></div>',
-      '<div class="pSkills">' + Object.keys(t.up).map(k => skill(role, k, t.from[k], t.up[k])).join('') + '</div>', '<p class="trNews" role="status">' + news(t) + '</p>', '<button class="item trDone" data-crew="one"><span><b>Back to ' + nameOf(role) + '</b></span></button>'];
+      '<div class="pSkills">' + Object.keys(t.up).map(k => skill(role, k, t.from[k], t.up[k])).join('') + '</div>', '<p class="trNews" role="status">' + news(t) + '</p>', '<button class="item trDone" data-crew="one"><span><b>Back to ' + inLine(role) + '</b></span></button>'];
   }
   function news(t) { const nm = nameOf(t.role), c = careerOf(S(), CONFIG, t.role); return t.level ? nm + ' is level ' + t.level + ' now!' + (t.opens && t.opens.length ? ' There\'s a new job for them too.' : '') : c && c.need != null ? 'Closer to level ' + (c.level + 1) + ' too.' : ''; }
   /* the numbers, on the page as it is now: asked for again each time, so a page drawn anew is caught up at once */
@@ -137,7 +138,7 @@ export function createCrewPage(lent) {
     },
     rows, trained, FOR, after: () => { if (view === 'watch') play(); },
     home() { who = null; view = ''; show = null; for (const t of ticks) clearTimeout(t); careers.shut(); }, see(role) { careers.shut(); who = here(role) ? role : null; view = ''; },
-    title: () => !who ? '' : view === 'train' ? 'Train ' + nameOf(who) : nameOf(who),
+    title: () => !who ? '' : view === 'train' ? 'Train ' + inLine(who) : nameOf(who),
     tap(q) {
       if (q.who) { lent.calmed(); careers.shut(); who = q.who; view = ''; topOf(); render(); return true; }
       if (q.do) { command(S(), 'train', who, q.do); return true; }   // the rules answer with `trained`, and that is what is watched

@@ -11,7 +11,7 @@
  *
  * THE HUSH. Before a burst (`run`) and before nothing at all (`hush`) the same thing happens to the frame: the same words, the same light, the same sound, for as long as `pace` says, which never
  * looks at which of the two it is. Nothing in `hold` may ask. The answer comes on the beat, in `won` and `lost`. */
-import { late } from './late.js?v=16';
+import { late } from './late.js?v=17';
 const { STATS, clamp, ease, back, mix, swell, split, createTally, fit, placesFor, pace, diceOf, nearTo, SESSION } = await late('./tally.js?v=1');
 
 const PI = Math.PI, TAU = PI * 2, wave = (t, hz) => Math.sin(t * hz * TAU), FAST = 2.6, HEAD = 1.38;
