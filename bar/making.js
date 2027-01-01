@@ -11,14 +11,14 @@
  *
  * EVERYTHING MOVES BY `dt`, never by a clock of its own, so it stands still while the page does and a film of it can be stepped. */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=151';
-import { U } from './figure.js?v=31';
-import { wearOpts } from './render.js?v=207';
-import { late } from './late.js?v=18';
+import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=152';
+import { U } from './figure.js?v=32';
+import { wearOpts } from './render.js?v=208';
+import { late } from './late.js?v=19';
 const { STATS, clamp, ease, easeOut, back, mix, swell, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
-const { STAT } = await late('./labpage.js?v=36');
+const { STAT } = await late('./labpage.js?v=37');
 
-const R9 = await late('./lab.js?v=35'), { fillOf } = R9;   // the rules' own sums: how full a glass is, the best so far, and a drink's recipe
+const R9 = await late('./lab.js?v=36'), { fillOf } = R9;   // the rules' own sums: how full a glass is, the best so far, and a drink's recipe
 
 const PI = Math.PI, TAU = PI * 2;
 const INK = 0x2a1c18, CREAM = 0xf6efdc, STEEL = 0xb4c2d2, DARK = 0x66748a, GOLD = 0xf2bd45, BRASS = 0xe0a83a;

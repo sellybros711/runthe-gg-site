@@ -1,13 +1,13 @@
 /* Run The Pub (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=71';
-import { ART } from './art.js?v=62';
-import { canvasTex } from './room.js?v=151';
-import { wallSpot, facing } from './pieces.js?v=85';
-import { placeOf } from './map.js?v=80';
-import { late } from './late.js?v=18';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=72';
+import { ART } from './art.js?v=63';
+import { canvasTex } from './room.js?v=152';
+import { wallSpot, facing } from './pieces.js?v=86';
+import { placeOf } from './map.js?v=81';
+import { late } from './late.js?v=19';
 /* a late file too, so it is asked for as this one was (late.js) */
-const { hang, PINS } = await late('./art2.js?v=62');
+const { hang, PINS } = await late('./art2.js?v=63');
 
 hang(canvasTex);
 

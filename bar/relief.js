@@ -1,6 +1,6 @@
 /* Run The Pub: relief. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { isLite, LEAN, after } from './look.js?v=51';
+import { isLite, LEAN, after } from './look.js?v=52';
 
 /* box blur, twice, there and back. `wrap` for a painting that repeats */
 const reach = (m, r, wrap) => { const t = new Int32Array(m + 2 * r + 1); for (let i = 0; i < t.length; i++) { const q = i - r; t[i] = wrap ? (q % m + m) % m : q < 0 ? 0 : q >= m ? m - 1 : q; } return t; };   // where each dot's neighbours are

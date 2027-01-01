@@ -3,7 +3,7 @@
  * their job and level, their skills, their pay, then what you can do. TRAINING is on that page: pick one thing, pay, watch, and their skills go up.
  *
  * `staff.js` asks for this file and lends it what it has. Every number is the game's own (`trainList`, `trainNot` and `S.tr` in sim.js). */
-import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=149';
+import { command, statsOf, careerOf, payOf, jobOf, trainList, trainNot } from './sim.js?v=150';
 
 /* what a skill is for, in that job */
 export const FOR = {
@@ -138,7 +138,8 @@ export function createCrewPage(lent) {
     },
     rows, trained, FOR, after: () => { if (view === 'watch') play(); },
     home() { who = null; view = ''; show = null; for (const t of ticks) clearTimeout(t); careers.shut(); }, see(role) { careers.shut(); who = here(role) ? role : null; view = ''; },
-    title: () => !who ? '' : view === 'train' ? 'Train ' + inLine(who) : nameOf(who),
+    /* asked before the page is: whoever was let go a moment ago has no title, and the list comes back */
+    title: () => !who || !here(who) ? '' : view === 'train' ? 'Train ' + inLine(who) : nameOf(who),
     tap(q) {
       if (q.who) { lent.calmed(); careers.shut(); who = q.who; view = ''; topOf(); render(); return true; }
       if (q.do) { command(S(), 'train', who, q.do); return true; }   // the rules answer with `trained`, and that is what is watched

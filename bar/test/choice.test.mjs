@@ -40,6 +40,13 @@ test('the Staff page: every job, in words, with the wage the game would pay. A h
   delete S.career; assert.equal(C.box('server') + C.jobs('server'), '');
 });
 
+test('whoever is let go from their own page: the page goes back to the list, and nothing asks for their name', async () => {
+  const el = { querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, scrollTop: 0 }; globalThis.document = { createElement: () => ({}), head: { appendChild() {} }, getElementById: () => el, querySelector: () => null };
+  const { createCrewPage } = await import('../crewpage.js'), id = Object.keys(CONFIG.acts.who)[0], bar = { ...pub(), hires: { server: 1 } }, S = startNight(bar, CONFIG); S.act = { id, st: { talent: 5, charm: 5 }, wage: 50, days: [], n: 0 };
+  const P = createCrewPage({ S, CONFIG, money: String, cash: () => 0, row: () => '', portrait: () => '', uniform: () => null, roleLook: () => 1, careers: { shut() {}, box: () => '', jobs: () => '' }, render() {}, later() {}, snap: {}, sound: {}, sparkle() {}, me: () => [1, {}], LOOKS: { [id]: [1, {}] }, $: () => el, goLook() {}, NIGHTS: () => [], goRow: () => '', calmed() {}, jobs: () => ['server'] });
+  for (const [who, leave, name] of [['act', () => { S.act = null; }, CONFIG.acts.who[id].name], ['server', () => { delete S.hires.server; }, 'Your server']]) { P.see(who); assert.equal(P.title(), name); leave(); assert.equal(P.title(), ''); assert.equal(P.page(), null); }
+});
+
 test('somebody\'s own page: every skill in every job says what it is for, and every thing to train has its pictures', async () => {
   const { FOR, DOING } = await import('../crewpage.js'), { jobOf } = await import('../sim.js');
   for (const role in CONFIG.hires) for (const k of CONFIG.hires[role].stats) assert.ok(FOR[jobOf(CONFIG, role)][k], role + ' ' + k); for (const k of CONFIG.acts.job.stats) assert.ok(FOR.act[k], k);
