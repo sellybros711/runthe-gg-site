@@ -71,6 +71,7 @@ const DRINK = {
   tequila: (c) => G.shot(c) + lime(16.600, 5.200) + line('M6.600 5h10.800', 2, '#ffffff'),
   cinnamon: (c) => G.shot(c) + line('M14 2.500l-3.500 9', 1.700, '#9a5a2a') + fill('M9 15.500q1.500-3 3 0q-1.500 2.400-3 0z', '#ffb03a'),
   water:   () => G.tall('#9fdcff') + cube(9, 9) + cube(12.200, 12.600) + cube(9.400, 15.600),
+  whiskeycola:   (c) => G.tall(c) + cube(9, 8.500) + cube(12.300, 11.500) + dot(15.600, 5.200, 1.700, '#c8202e') + line('M15.800 3.600l1.400-1.900', 0.8, '#7a4a20') + straw(10.500, 1.500),
   rumcoke:       (c) => G.tall(c) + cube(9, 8.500) + cube(12.300, 11.500) + lime(16.200, 4.600) + straw(14.500, 1.500),
   vodsoda:       (c) => G.tall(c) + cube(9, 8.500) + cube(12.300, 12) + bubbles(10.500, 18.500, '#ffffff') + lime(16.200, 4.600),
   whiskeyginger: (c) => G.tall(c) + cube(9, 8.500) + cube(12.300, 12) + bubbles(10.500, 18.500, '#fff3c8') + straw(14.500, 1.500),
@@ -113,8 +114,8 @@ const DRINK = {
 };
 
 /* which glass a drink goes in when it has no picture of its own (a drink added to config later) */
-const fallback = (D) => D.kind === 'shot' ? G.shot(D.color) : D.kind === 'mixed' ? G.tall(D.color) + cube(9, 9) : D.kind === 'wine' ? (D.fizz ? G.flute(D.color) : G.wine(D.color))
-  : D.kind === 'rocks' ? G.rocks(D.color) : D.kind === 'cocktail' ? (D.glass === 'tall' ? G.tall(D.color) : D.glass === 'mug' ? G.copper(D.color) : D.glass === 'rocks' ? G.rocks(D.color) : D.glass === 'coupe' ? G.coupe(D.color) : G.martini(D.color))
+const fallback = (D) => D.kind === 'shot' ? G.shot(D.color) : D.kind === 'mixed' && (!D.own || D.glass === 'tall') ? G.tall(D.color) + cube(9, 9) : D.kind === 'wine' ? (D.fizz ? G.flute(D.color) : G.wine(D.color))
+  : D.kind === 'rocks' ? G.rocks(D.color) : D.kind === 'cocktail' || D.kind === 'mixed' ? (D.glass === 'tall' ? G.tall(D.color) : D.glass === 'mug' ? G.copper(D.color) : D.glass === 'rocks' ? G.rocks(D.color) : D.glass === 'coupe' ? G.coupe(D.color) : G.martini(D.color))
   : G.pint(D.color);
 
 export function drinkArt(cfg, id) {

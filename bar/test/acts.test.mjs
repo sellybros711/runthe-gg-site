@@ -145,7 +145,7 @@ test('a photo can be put away and hung again for nothing, and it is kept when th
   });
   assert.equal(replay(b2, r.S.log, C).result.checksum, r.S.result.checksum); const kept = upgradeBar(J(r.end.bar), C); assert.deepEqual(kept.layout.away.filter(o => o.id === 'frame'), [{ id: 'frame', fin: 'otto' }]);
   /* hired again: the photo is theirs already, so there is never a second */
-  kept.act = null; kept.actList = { ad: 'paper', list: [{ id: 'otto', st: { talent: 5, charm: 5 }, fee: 10, wage: 30 }] }; kept.cash = 500;
+  kept.act = null; kept.actList = { ad: 'paper', list: [{ id: 'otto', st: { talent: 5, charm: 5 }, fee: 10, wage: 30 }] }; kept.cash = 900;
   const again = play(kept, (S) => { assert.ok(command(S, 'act', 'hire', 0)); assert.equal(S.act.photo, 1); }); again.end.bar.act.n = C.acts.photoAt + 2; again.end.bar.act.photo = 0; again.end.bar.act.days = [0, 1, 2, 3, 4, 5, 6];
   const last = play(again.end.bar); assert.equal(last.end.bar.layout.items.concat(last.end.bar.layout.away).filter(o => o.id === 'frame').length, 1); assert.equal(last.S.result.show ? last.S.result.show.photo : 0, 0);
 });

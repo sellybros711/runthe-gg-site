@@ -411,7 +411,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   ok(await page.evaluate(() => [...document.querySelectorAll('.wl, .wayto')].every(t => !t.offsetParent && getComputedStyle(t).display === 'none')), name + ': a sign over the room stayed up over the close-up');
   await page.waitForTimeout(500);
   const picks = await page.evaluate(() => [...document.querySelectorAll('#picks .pick')].map(b => b.getAttribute('aria-label') + (b.querySelector('svg') ? '' : ' (no picture)')));
-  ok(picks.join() === 'Lager,Amber', name + ': the taps do not show each beer on tap as a pick (' + picks.join() + ')');
+  ok(picks.join() === 'Lager', name + ': the taps on the first night are not the one keg there is (' + picks.join() + ')');   // the second keg comes on night two (rules 9): both are picked further on
   /* the panel never covers the button or itself, and the picks are a thumb wide */
   const lay = await page.evaluate(() => { const r = (id) => document.getElementById(id).getBoundingClientRect(), h = r('hold'), p = r('picks'), d = r('stepBack');
     return { hold: h.bottom <= innerHeight && h.right <= innerWidth && h.top >= 0, picks: p.bottom <= h.top + 1 || p.right <= h.left || p.top >= h.bottom, done: d.right <= h.left + 1 || d.left >= h.right - 1 || d.bottom <= h.top || d.top >= h.bottom,
@@ -427,10 +427,9 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
     await page.waitForFunction(n => window.__bar.state().player.tray.length > n, n, { timeout: 5000, polling: 50 }).catch(() => {});
   };
   await pourOne();
-  await tap('#picks .pick[aria-label="Amber"]', () => window.__bar.state().player.at === 'tap1');
   await pourOne();
   const carry = await page.evaluate(() => window.__bar.state().player.tray.map(c => c.d));
-  ok(carry.join() === 'lager,amber', name + ': picking a tap and holding did not pour a Lager then an Amber (' + carry.join() + ')');
+  ok(carry.join() === 'lager,lager', name + ': holding twice did not pour two Lagers (' + carry.join() + ')');
   ok(await page.evaluate(() => !!window.__bar.state().player.at && window.__bar.pov() >= 1), name + ': a pour stepped away from the taps with room on the tray');
   await tap('#stepBack');
   await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 100 }).catch(() => {});
@@ -441,7 +440,7 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
 
   /* the sizes of what a thumb taps, and the draw budget, mid service */
   await page.evaluate(() => { window.__bar.auto(true); window.__bar.scale(12); });
-  await page.waitForFunction(() => window.__bar.state().patrons.some(p => p.state === 'want'), null, { timeout: 60000 });
+  await page.waitForFunction(() => { const P = window.__bar.state().patrons; return P.some(p => p.state === 'want') && P.filter(p => p.seat >= 0 && p.state !== 'in' && p.state !== 'out').length > 1; }, null, { timeout: 60000 });   // two of them: they talk at once, below
   await page.evaluate(() => window.__bar.scale(1));
   await page.waitForTimeout(400);
   /* A REFRESH MID NIGHT comes back to the same night at the same minute, behind the home's Continue */
@@ -1210,6 +1209,12 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
   await tap('#mixBtn', () => window.__bar.state().player.tray.some(c => c.d === 'rumcoke'));
   const made = await page.evaluate(() => window.__bar.state().player.tray.find(c => c.d === 'rumcoke'));
   ok(made && made.q > 0.7, name + ': rum, then cola, then Serve did not make a good rum and cola (' + JSON.stringify(made) + ')');
+  await tap('#stepBack');
+  /* the taps past the first night: each beer on tap is a pick, and picking one goes to it */
+  await page.evaluate(() => { window.__bar.state().player.tray = []; }); await page.waitForFunction(() => window.__bar.pov() === 0, null, { timeout: 8000, polling: 50 }).catch(() => {});
+  await tapThing('taps', () => !!window.__bar.state().player.task || !!window.__bar.state().player.at); await page.waitForFunction(() => window.__bar.state().player.at === 'tap0' && window.__bar.pov() >= 1, null, { timeout: 15000, polling: 50 }).catch(() => {}); await page.waitForTimeout(500);
+  { const two = await page.evaluate(() => [...document.querySelectorAll('#picks .pick')].map(b => b.getAttribute('aria-label') + (b.querySelector('svg') ? '' : ' (no picture)')).join()); ok(/^Lager,Amber(,|$)/.test(two), name + ': the taps do not show each beer on tap as a pick (' + two + ')'); }
+  await tap('#picks .pick[aria-label="Amber"]', () => window.__bar.state().player.at === 'tap1'); await pourOne(); { const got = await page.evaluate(() => window.__bar.state().player.tray.map(c => c.d).join()); ok(got === 'amber', name + ': picking a tap and holding did not pour an Amber (' + got + ')'); }
   await tap('#stepBack');
   /* TROUBLE: someone starts it; tap their bubble, choose Fight, two good swings, walk them out.
      It is started here by hand, so it is given to somebody the game would give it to (`stepGuest` in sim.js): at their seat, with a drink, resting or asking, and

@@ -304,7 +304,7 @@ test('an older bar keeps the chapter its upgrades earned, and chapter 2 pads and
 test('a recipe is crafted: you pick each ingredient, then serve; the closer the ratio, the bigger the tip', () => {
   /* `holds` is [ingredient, how far the glass fills on that hold] */
   const make = (holds) => {
-    const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 };
+    const bar = newBar(CONFIG, 6); bar.built = { tap3: 1, jukebox: 1, tv: 1, mixers: 1 }; bar.layout.menu = { mix0: 'rumcoke', mix1: 'vodsoda' };
     const { ctx, S } = night(bar);
     playTo(S, ctx, s => s.phase === 'service');
     cmd(S, ctx, 'use', 'st', 'mix0'); playTo(S, ctx, s => !!s.player.at, null);
@@ -934,9 +934,10 @@ test('BUSSING: a barback clears every seat; a trained server clears the tables, 
   assert.equal(pro.u, 1, 'the server bussed a stool, which is not theirs');
 });
 
+/* the one training there was on rules 8 and before. What came after it is in craft.test.mjs */
 test('training a hire: once, after hours, for its cost', () => {
-  const bar = newBar(CONFIG, 8); bar.cash = 5000; bar.hires = { barback: 1 };
-  const { ctx, S } = afterHours(bar);
+  const EIGHT = { ...CONFIG, rules: 8 }, bar = { ...newBar(EIGHT, 8), cash: 5000, hires: { barback: 1 } }, ctx = makeCtx(bar, EIGHT, MAP), S = startNight(bar, EIGHT, MAP); assert.equal(S.rules, 8);
+  playTo(S, ctx, s => s.phase === 'closed'); cmd(S, ctx, 'lockup');
   const cash = cashNow(S);
   cmd(S, ctx, 'train', 'barback');
   assert.equal(S.hires.barback, 2); assert.equal(cashNow(S), cash - CONFIG.train.barback.cost);

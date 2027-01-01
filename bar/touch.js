@@ -5,8 +5,8 @@
  * alone, so a test can ask it. `createGlow` finds each thing's shape as the camera sees it and draws the light round it, all of them in one draw call.
  * `play.js` asks for this file, puts the little names over the glow, and sends the commands. Nothing here changes a night. */
 import * as THREE from './three.min.js?v=1';
-import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow } from './sim.js?v=130';
-import { placeOf } from './map.js?v=61';
+import { glassFor, groupLines, groupOf, stationOpen, covers, owes, dirty, messCovered, standAt, canBell, bellFor, agentIn, cashSeat, shopNow } from './sim.js?v=140';
+import { placeOf } from './map.js?v=71';
 
 /* still owed from the tray: guests whose order you took, less what is already poured */
 export function owedOf(S, ctx, dk) {
@@ -29,8 +29,8 @@ export function thingsOf(ctx, built, cfg, layout) {
   add('taps', G.taps.name, [[c.x0 - 0.12, c.x0 + 0.42, Math.min(...ys) - 0.28, Math.max(...ys) + 0.28, 1.085, 2.2]]);
   if (built.cocktails) add('cocktails', G.cocktails.name, [bar(st.ck0.y, 0.36)]);
   add('shots', G.shots.name, [bar(st.shot.y, 0.4, 0.46)], { bottles: ['shot'] });
-  if (built.mixers) add('rail', G.rail.name, [bar(st.mix0.y, 0.36, 0.5)], { bottles: ['rail'] });
-  if (built.mixers) add('corner', 'Test corner', [[0.08, 0.68, 6.78, 7.66, 0.94, 1.45]]);
+  if (groupLines(ctx, 'rail').length) add('rail', G.rail.name, [bar(st.mix0.y, 0.36, 0.5)], { bottles: ['rail'] });
+  if (groupLines(ctx, 'rail').length) add('corner', 'Test corner', [[0.08, 0.68, 6.78, 7.66, 0.94, 1.45]]);
   add('sink', 'Water', [bar(st.sink.y, 0.41)]);
   if (built.shelf) add('shelf', G.shelf.name, [[0.1, 0.62, st.rocks0.y - 0.6, st.rocks0.y + 0.6, 1.5, 1.75], bar(st.rocks0.y, 0.44, 0.5)]);
   add('phone', 'Phone', [[0, 0.42, st.phone.y - 0.3, st.phone.y + 0.3, 1.452, 1.75]]);

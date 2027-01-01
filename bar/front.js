@@ -1,10 +1,7 @@
-/* Run The Pub: the front of the building, seen from the street.
- *
- * The owner, 2026-12-22, of a golden hour scene another game made: "Option 3 and make no mistakes and I want maximum
- * detail". (WHY.md) */
+/* Run The Pub: the front of the building, seen from the street. (WHY.md) */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=132';
-import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=44';
+import { W, Zof, K, Prop, WOOD, PLAIN, painted, canvasTex, glowTex, paintWall } from './room.js?v=142';
+import { bench, barrel, crate, wheelie, keg, basket, windowBox, swan } from './outdoors.js?v=50';
 
 const GROUND = 3.4, TOP = 6.3, ROOF = 6.62;   // the shopfront's height, the upper floor's, the parapet's
 const IRON = 0x18181b;
@@ -13,14 +10,14 @@ export const STEPS = { toplights: 0.14, fascia: 0.12, trade: 0.3, boxes: 0.3, ba
 const PAINTS = { dive: [0x24262a, 0x18191c], pub: [0x1d3a2a, 0x16301f], sports: [0x1e3358, 0x15264a], lounge: [0x4f1d28, 0x3a141c], party: [0x45265f, 0x331b48], wine: [0x40203a, 0x2e162a], cocktail: [0x1b1b20, 0x101014] };
 const NEONS = { dive: '#ff4f8b', pub: '#ffb84a', sports: '#5fd0ff', lounge: '#ff7a5a', party: '#c77dff', wine: '#ff5a7a', cocktail: '#5fffd0' };
 const mix = (a, b, k) => { const f = (sh) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * k); return (f(16) << 16) | (f(8) << 8) | f(0); };
-/* how far a pub has come, 0 to 1: seven parts its levels (the pieces it has), three parts its chapter */
+/* how far a pub has come, 0 to 1 (WHY.md) */
 export function frontGrade(cfg, layout, built, chapter) {
   const P = cfg.upgrade.pieces; let sum = 0, n = 0;
   for (const id in P) { if (P[id].needs && !(built && built[P[id].needs])) continue; sum += Math.max(1, (layout && layout.lv && layout.lv[id]) | 0); n++; }
   const avg = n ? sum / n : 1, last = cfg.chapters[cfg.chapters.length - 1].n;
   return Math.max(0, Math.min(1, 0.7 * (avg - 1) / 9 + 0.3 * (Math.max(1, chapter | 0) - 1) / Math.max(1, last - 1)));
 }
-/* the neon in the window, drawn for the pub's vibe: a mug, a ball, a coupe, a note, a wine glass, a martini */
+/* the neon in the window, drawn for the pub's vibe (WHY.md) */
 function paintNeon(g, w, h, vibe) {
   const c = NEONS[vibe] || NEONS.dive; g.clearRect(0, 0, w, h); g.lineJoin = g.lineCap = 'round';
   const draw = () => {
@@ -78,7 +75,7 @@ class Bricks {
   }
 }
 
-/* a lit upstairs window from inside: curtains half drawn, a lamp, a pot plant or a cat on the sill */
+/* a lit upstairs window from inside (WHY.md) */
 function paintRoom(g, w, h, seed, on) {
   let s = seed * 9301 + 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   if (!on) { g.fillStyle = '#141a26'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,150,200,.16)'; g.fillRect(0, 0, w, h * 0.45); g.fillStyle = '#0c1018'; g.fillRect(0, 0, w * 0.22, h); g.fillRect(w * 0.8, 0, w * 0.2, h); return; }
@@ -95,7 +92,7 @@ function paintRoom(g, w, h, seed, on) {
   else { g.fillStyle = '#1c1512'; const cx = w * (0.42 + r() * 0.16), cy = h - 14; g.beginPath(); g.ellipse(cx, cy, 15, 11, 0, 0, 7); g.fill(); g.beginPath(); g.arc(cx + 11, cy - 13, 8, 0, 7); g.fill(); g.beginPath(); g.moveTo(cx + 5, cy - 18); g.lineTo(cx + 7, cy - 27); g.lineTo(cx + 12, cy - 20); g.fill(); g.beginPath(); g.moveTo(cx + 12, cy - 20); g.lineTo(cx + 17, cy - 27); g.lineTo(cx + 18, cy - 17); g.fill(); }
 }
 
-/* WHERE THE FRONT IS OPEN: the door, then the big panes left and right of it, each [x0, x1, height0, height1]. (WHY.md) */
+/* WHERE THE FRONT IS OPEN (WHY.md) */
 const SILL = 0.72, HEAD = 2.34, LIGHT = 2.72, DH = 2.64;   // the big panes, a transom at HEAD, then small top lights up to LIGHT
 function openings(map) {
   const X0 = -0.2, X1 = map.w + 0.2, dx = map.doorIn[0], D0 = dx - 0.78, D1 = dx + 0.78;
@@ -115,7 +112,7 @@ export function buildFront(map, layout, opt = {}) {
   const snow = !!opt.snow;
   const G = Math.max(0, Math.min(1, opt.grade == null ? 1 : opt.grade)), ld = opt.door || 1, ll = opt.lamps || 1, vibe = PAINTS[opt.vibe] ? opt.vibe : 'dive';
   const has = (k) => G >= STEPS[k];
-  /* the shopfront's timber is bare and weathered until the Door and sign is painted (its level 3, as inside) */
+  /* (WHY.md) */
   const bare = ld < 3;
   const [GREEN, GREEN_D] = bare ? [0x35271c, 0x271c14] : PAINTS[vibe];
   const GOLD = has('gold') ? 0xc9a24a : GREEN_D;
@@ -124,7 +121,7 @@ export function buildFront(map, layout, opt = {}) {
   const temps = [];
   const tex = (t) => { temps.push(t); return t; };
 
-  /* stone, iron and leaves share one batch: each batch is a draw call, and the street view has a budget */
+  /* stone, iron and leaves share one batch (WHY.md) */
   const timber = new Prop(1500), stone = new Prop(3000), metal = stone, glass = new Prop(100), lit = new Prop(200), leaf = stone; stone.as(PLAIN);
   /* stand both at a spot on the pavement or the wall, facing the road, and put them back */
   const put = (x, y, f, ...a) => { timber.go(x, y); stone.go(x, y); f(...a); timber.go().as(WOOD); stone.go().as(PLAIN); };
@@ -132,7 +129,7 @@ export function buildFront(map, layout, opt = {}) {
   const glows = [], bulbs = [], rooms = [];
 
   /* ---------------------------------------------------------------- the street front */
-  /* the door bay is the room's own door (its frame, its mat, OPEN over it): the wall leaves it a clear opening */
+  /* the door bay is the room's own door (its frame, its mat, OPEN over it) (WHY.md) */
   const D0 = dx - 0.78, D1 = dx + 0.78, { left, right, holes } = openings(map);
   bricks.wall('s', X0, X1, 0, GROUND, YF, holes);
   /* up the stairs: one sash window over each bay, and one over the door */
@@ -147,7 +144,7 @@ export function buildFront(map, layout, opt = {}) {
   /* the west side stands over the roof next door, and the back closes the box */
   bricks.wall('w', YF, YB, GROUND, TOP, X0, []);
 
-  /* SHOPFRONT: a plinth, panelled risers under the glass, piers with capitals, glazing bars, a fascia with the name */
+  /* SHOPFRONT (WHY.md) */
   stone.box(X0 - 0.06, X1 + 0.06, YF - 0.1, YF, 0, 0.14, STONE_D, STONE);
   const pier = (x0, x1) => {
     timber.box(x0, x1, YF - 0.11, YF, 0.14, 2.86, GREEN);
@@ -175,7 +172,7 @@ export function buildFront(map, layout, opt = {}) {
     timber.box(a, a + 0.06, YF - 0.07, YF + 0.02, SILL, LIGHT, GREEN); timber.box(b - 0.06, b, YF - 0.07, YF + 0.02, SILL, LIGHT, GREEN);
     timber.box(a, b, YF - 0.07, YF + 0.02, LIGHT - 0.06, LIGHT, GREEN); timber.box(a, b, YF - 0.08, YF + 0.02, HEAD - 0.035, HEAD + 0.035, GREEN);
     const tall = tallOf(a, b);
-    /* the window OPEN hangs in (the first to the right of the door) is one clear pane, so no bar crosses the sign */
+    /* the window OPEN hangs in (WHY.md) */
     if (!(right.length && idx === left.length)) for (let i = 1; i < tall; i++) { const x = a + (b - a) * i / tall; timber.box(x - 0.022, x + 0.022, YF - 0.06, YF + 0.01, SILL, HEAD, GREEN); }
     const small = tall * 2;
     for (let i = 1; i < small; i++) { const x = a + (b - a) * i / small; timber.box(x - 0.015, x + 0.015, YF - 0.06, YF + 0.01, HEAD, LIGHT, GREEN); }
@@ -227,7 +224,7 @@ export function buildFront(map, layout, opt = {}) {
     put(x, YF, () => { stone.push(0, F1, 0); swan(stone, 0.52); stone.pop(); }); lit.cyl(x, YF - 0.42, 0.06, F1 + 0.02, F1 + 0.05, 0xffe2a8, 8);
     glows.push([x, YF - 0.42, F1 - 0.1, 0xffc070, 1.5, 0.5]);
   };
-  /* the Lamps level hangs them: one bare bulb on a flex to start, then a swan neck to every other bay, then to every bay */
+  /* the Lamps level hangs them (WHY.md) */
   if (ll < 3) { const bx = D0 - 0.5; metal.box(bx - 0.006, bx + 0.006, YF - 0.3, YF - 0.288, F1 - 0.26, F1 + 0.06, IRON); metal.box(bx - 0.01, bx + 0.01, YF - 0.3, YF, F1 + 0.05, F1 + 0.07, IRON); lit.cyl(bx, YF - 0.294, 0.035, F1 - 0.34, F1 - 0.26, 0xffe2a8, 8); glows.push([bx, YF - 0.3, F1 - 0.3, 0xffc070, 1.2, 0.4]); }
   else left.concat(right).forEach(([a, b], i) => { if (ll >= 6 || i % 2 === 0) lampAt((a + b) / 2); });
 
@@ -237,7 +234,7 @@ export function buildFront(map, layout, opt = {}) {
     const boarded = G < 0.2 && k % 4 === 3, on = !boarded && (k === 0 || hash(k + 3) < 0.1 + 0.85 * G);
     rooms.push({ face, a, b, h0, h1, at, k, on });
     const bx = (u0, u1, v0, v1, d, col, B) => { if (face === 's') B.box(u0, u1, at - d, at + 0.04, v0, v1, col); else B.box(at - 0.04, at + d, u0, u1, v0, v1, col); };
-    /* a stone lintel with a keystone, a sill on two brackets, a white sash with one bar across and one down */
+    /* a stone lintel with a keystone (WHY.md) */
     bx(a - 0.1, b + 0.1, h1, h1 + 0.2, 0.05, STONE, stone); if (has('keystones')) bx((a + b) / 2 - 0.08, (a + b) / 2 + 0.08, h1 - 0.02, h1 + 0.26, 0.08, STONE, stone);
     if (boarded) { bx(a + 0.02, b - 0.02, h0 + 0.03, h1 - 0.03, 0.035, 0x5f523c, timber); bx(a + 0.02, b - 0.02, (h0 + h1) / 2 - 0.05, (h0 + h1) / 2 + 0.05, 0.05, 0x4e4331, timber); }
     bx(a - 0.12, b + 0.12, h0 - 0.1, h0, 0.12, STONE, stone); bx(a - 0.06, a + 0.04, h0 - 0.22, h0 - 0.1, 0.07, STONE_D, stone); bx(b - 0.04, b + 0.06, h0 - 0.22, h0 - 0.1, 0.07, STONE_D, stone);
@@ -255,11 +252,11 @@ export function buildFront(map, layout, opt = {}) {
   /* the small window in the east wall, downstairs: the room shows through it */
   { const a = YB - 3.1, b = YB - 2.2; stone.box(X1 - 0.02, X1 + 0.06, a - 0.1, b + 0.1, 2.5, 2.66, STONE); stone.box(X1 - 0.02, X1 + 0.1, a - 0.1, b + 0.1, 1.42, 1.5, STONE); glass.box(X1 - 0.03, X1 - 0.02, a, b, 1.5, 2.5, 0xcfe4ff); timber.box(X1 - 0.04, X1 + 0.02, (a + b) / 2 - 0.02, (a + b) / 2 + 0.02, 1.5, 2.5, 0xe9e2d0); }
 
-  /* a band of stone between the floors, quoins up the street corner, the top cornice, the parapet and its coping */
+  /* a band of stone between the floors (WHY.md) */
   stone.box(X1 - 0.02, X1 + 0.07, YF, YB, GROUND - 0.06, GROUND + 0.12, STONE);
   /* the east wall's foot: a stone plinth, and a pier at the corner to match the front */
   stone.box(X1, X1 + 0.07, YF, YB, 0, 0.3, STONE_D); timber.box(X1 + 0.2 - 0.02, X1 + 0.31, YF - 0.11, YF + 0.5, 0.14, 2.86, GREEN);
-  /* quoins: long and short stones up the street corner, upstairs only (the shopfront has its own pier there) */
+  /* quoins: long and short stones up the street corner (WHY.md) */
   if (has('quoins')) for (let h = GROUND + 0.2, i = 0; h < TOP - 0.3; h += 0.4, i++) { const l = i % 2 ? 0.26 : 0.42; stone.box(X1 + 0.2 - l, X1 + 0.225, YF - 0.025, YF + 0.02, h, h + 0.34, 0x8f8676); stone.box(X1 + 0.2, X1 + 0.225, YF - 0.025, YF + (i % 2 ? 0.42 : 0.26), h, h + 0.34, 0x8f8676); }
   const cornice = (h, out, tall, col) => { stone.box(X0 - out, X1 + out, YF - out, YB + 0.02, h, h + tall, col); };
   cornice(TOP - 0.02, 0.1, 0.1, STONE_D); cornice(TOP + 0.08, 0.2, 0.1, STONE);
@@ -268,7 +265,7 @@ export function buildFront(map, layout, opt = {}) {
   stone.box(X0 - 0.07, X1 + 0.07, YF - 0.07, YF + 0.22, ROOF, ROOF + 0.08, snow ? 0xeef2f7 : STONE);
   stone.box(X1 - 0.22, X1 + 0.07, YF, YB, ROOF, ROOF + 0.08, snow ? 0xeef2f7 : STONE);
   stone.box(X0 - 0.07, X0 + 0.22, YF, YB, ROOF, ROOF + 0.08, snow ? 0xeef2f7 : STONE);
-  /* THE ROOF and the ceiling under it. The ceiling is what you see past the lamps when you look in at the window. */
+  /* THE ROOF and the ceiling under it. (WHY.md) */
   stone.box(X0, X1, YF, YB, TOP + 0.1, TOP + 0.2, snow ? 0xe6ecf3 : 0x2c2a30);
   lit.box(X0, X1, YF + 0.02, YB, GROUND + 0.02, GROUND + 0.04, 0x1c120d);
   /* THE FELT on it. (WHY.md) */
@@ -290,7 +287,7 @@ export function buildFront(map, layout, opt = {}) {
   /* a downpipe on the east wall, and a hopper at its head */
   metal.box(X1 + 0.02, X1 + 0.1, 0.5, 0.58, 0.14, TOP - 0.02, 0x23252b); metal.box(X1 + 0.02, X1 + 0.16, 0.44, 0.64, TOP - 0.3, TOP - 0.06, 0x23252b);
 
-  /* ---------------------------------------------------------------- the old painted sign on the east wall */
+  /* (WHY.md) */
   { const a = 1.2, b = map.patio ? 5.7 : Math.min(YB - 5.2, 8.2), t = tex(canvasTex(512, 256, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       g.fillStyle = 'rgba(232,222,196,.5)'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(60,40,24,.55)'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
@@ -305,7 +302,7 @@ export function buildFront(map, layout, opt = {}) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry((b - a) / K, 1.7), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.95, depthWrite: false }));
     m.material.opacity = 0.45 + 0.55 * G;
     m.rotation.y = Math.PI / 2; m.position.set(W(X1 + 0.012), 1.75, Zof((a + b) / 2)); group.add(m); }
-  /* a dive's side wall has been tagged, and somebody pasted bills by the corner. Paint and a scrub take them off. */
+  /* a dive's side wall has been tagged, and somebody pasted bills by the corner. (WHY.md) */
   if (G < 0.3) {
     const t = tex(canvasTex(512, 256, (g, w, h) => {
       g.clearRect(0, 0, w, h); g.lineCap = g.lineJoin = 'round';
@@ -318,21 +315,21 @@ export function buildFront(map, layout, opt = {}) {
     m.rotation.y = Math.PI / 2; m.position.set(W(X1 + 0.014), 0.95, Zof(YB - 6.6)); group.add(m);
   }
 
-  /* ---------------------------------------------------------------- baskets, bulbs and the things on the pavement */
+  /* (WHY.md) */
   /* a hanging basket on a bracket at each end pier and beside the door */
   for (const [k, xs] of [['baskets', [D0 - 0.42, D1 + 0.42]], ['allBaskets', [X0 + 0.22, X1 - 0.22]]]) if (has(k)) for (const x of xs) put(x, YF, () => { stone.push(0, 0, 0.1); basket(stone, 2.72, snow); stone.pop(); });
-  /* STRING LIGHTS: swags of bulbs along the cornice over the shopfront, and one line out to the lamp post */
+  /* STRING LIGHTS (WHY.md) */
   const swag = (x0, x1, y0, y1, h, sag, n) => { for (let i = 0; i <= n; i++) { const t = i / n; bulbs.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, h - Math.sin(t * Math.PI) * sag, i]); } };
   const posts = [X0 - 0.05].concat(left.map(([a, b]) => b + 0.15), [D1 + 0.15], right.map(([a, b]) => b + 0.15));
   posts[posts.length - 1] = X1 + 0.05;
-  /* the Lamps level again: string lights from its level 4, and the line out to a post from its level 6 */
+  /* the Lamps level again (WHY.md) */
   if (ll >= 4) for (let i = 0; i + 1 < posts.length; i++) swag(posts[i], posts[i + 1], YF - 0.34, YF - 0.34, F1 + 0.62, 0.2, Math.max(4, Math.round((posts[i + 1] - posts[i]) / 0.3)));
   if (ll >= 6) { swag(X1 + 0.05, X1 + 2.3, YF - 0.34, YF - 1.5, F1 + 0.62, 0.5, 9); metal.box(X1 + 2.26, X1 + 2.34, YF - 1.54, YF - 1.46, 0, F1 + 0.7, IRON); metal.box(X1 + 2.2, X1 + 2.4, YF - 1.6, YF - 1.4, 0, 0.1, IRON); }
   /* at the top, a ring of bulbs round the fascia, as a marquee has */
   if (has('marquee')) { const n = Math.round((X1 - X0) / 0.22); for (const hh of [F0 + 0.02, F1 - 0.02]) for (let i = 0; i <= n; i++) bulbs.push([X0 + (X1 - X0) * i / n, YF - 0.215, hh, i === 0 ? 0 : i * 5]); }
-  /* out on the pavement: two barrels to stand a pint on, a bench under the long window, a bicycle against the pier */
+  /* out on the pavement (WHY.md) */
   if (!has('barrels')) {
-    /* a dive's pavement: a wheelie bin with its lid up, a stack of crates, an empty keg, weeds along the wall */
+    /* a dive's pavement (WHY.md) */
     const bx = X0 + 0.9, by = YF - 0.55;
     put(bx, by, wheelie, stone); for (let i = 0; i < 3; i++) put(X0 + 2.2, YF - 0.5, () => { timber.push((i % 2) * 0.04, i * 0.28, 0, 0, (i - 1) * 0.07); crate(timber, [0xb8383a, 0x2f6fd0, 0xe0a52a][i], i === 2); timber.pop(); });
     put(X0 + 3.0, YF - 0.45, keg, stone); put(X0 + 3.45, YF - 0.42, () => stone.push(0, 0.2, 0, 0, 0.3, Math.PI / 2) && keg(stone) || stone.pop());
@@ -354,7 +351,7 @@ export function buildFront(map, layout, opt = {}) {
     const gm = new THREE.Mesh(new THREE.PlaneGeometry((X1 - X0) / K, 0.42), new THREE.MeshBasicMaterial({ map: gt, transparent: true, opacity: Math.min(1, (0.4 - G) * 3.2), depthWrite: false }));
     gm.position.set(W((X0 + X1) / 2), 3.95 - 0.1 - 0.21, Zof(YF - 0.008)); group.add(gm);
   }
-  /* THE NEON IN THE WINDOW says what kind of place this is. A dive always has one; a smarter pub keeps it for its vibe. */
+  /* THE NEON IN THE WINDOW says what kind of place this is. (WHY.md) */
   const firstBay = left[0] || right[0];
   let neonMat = null;
   if (firstBay && (vibe !== 'pub' || G < 0.45)) {
@@ -378,7 +375,7 @@ export function buildFront(map, layout, opt = {}) {
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); bg.setAttribute('color', new THREE.BufferAttribute(gc, 3));
   const bulbGlow = new THREE.Points(bg, new THREE.PointsMaterial({ map: glowTex, size: 0.5, vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
   group.add(bulbGlow);
-  /* THE ROOMS UPSTAIRS: every window is one cell of one painted sheet, and all of them are one mesh */
+  /* THE ROOMS UPSTAIRS (WHY.md) */
   const cols = Math.min(8, Math.max(1, rooms.length)), rowsN = Math.max(1, Math.ceil(rooms.length / cols));
   const sheet = tex(canvasTex(cols * 128, rowsN * 192, (g) => { rooms.forEach((r, i) => { g.save(); g.translate((i % cols) * 128, Math.floor(i / cols) * 192); g.beginPath(); g.rect(0, 0, 128, 192); g.clip(); paintRoom(g, 128, 192, r.k * 7 + 3, r.on); g.restore(); }); }));
   const rp = [], ru = [];
@@ -391,7 +388,7 @@ export function buildFront(map, layout, opt = {}) {
   });
   const roomsMat = new THREE.MeshBasicMaterial({ map: sheet, toneMapped: false });
   if (rooms.length) { const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); group.add(new THREE.Mesh(rg, roomsMat)); }
-  /* every lamp's wash and every lit window's spill: one set of points, the strength of each in its colour */
+  /* every lamp's wash and every lit window's spill (WHY.md) */
   const hp = new Float32Array(glows.length * 3), hc = new Float32Array(glows.length * 3);
   glows.forEach(([x, y, h, c, size, op], i) => { col.set(c).multiplyScalar(op * 1.6); hp[i * 3] = W(x); hp[i * 3 + 1] = h; hp[i * 3 + 2] = Zof(y); hc[i * 3] = col.r; hc[i * 3 + 1] = col.g; hc[i * 3 + 2] = col.b; });
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hc, 3));
@@ -401,7 +398,7 @@ export function buildFront(map, layout, opt = {}) {
   const smoke = [];
   for (let i = 0; i < 1; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xcfc6c0, transparent: true, opacity: 0, depthWrite: false })); group.add(s); smoke.push(s); }
 
-  /* `lit` is 0 to 1: how much of the night's light is on (windows, lamps, bulbs). `time` moves what moves. */
+  /* `lit` is 0 to 1 (WHY.md) */
   function update(time, lit01) {
     const k = Math.max(0, Math.min(1, lit01 == null ? 1 : lit01));
     litMat.color.setScalar(0.25 + 0.75 * k);

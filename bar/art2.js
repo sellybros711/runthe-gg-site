@@ -1,13 +1,12 @@
-/* Run The Pub: the bottom half of the painted sheet, for the pieces in `pieces2.js`. Made as `art.js` is, and painted when they
- * arrive, so a pub with none of them never loads it. Every name, title and picture is made up. */
-import { ART, brush, lower } from './art.js?v=47';
+/* Run The Pub (WHY.md) */
+import { ART, brush, lower } from './art.js?v=53';
 
 const WIDE = 512, HIGH = 256, cells = [];
 const art = (name, w, h, paint) => cells.push({ name, w, h, paint });
 const grey = (t) => 'rgb(' + (t | 0) + ',' + (t | 0) + ',' + (t | 0) + ')', SOFT = ['rgba(0,0,0,.1)', 'rgba(255,255,255,.12)'];
 
 /* ---------------------------------------------------------------- the piano */
-/* the front board: a frame, a fretwork scroll either side and an inlaid lyre. Grey, so the wood's colour comes through */
+/* the front board: a frame, a fretwork scroll either side and an inlaid lyre. (WHY.md) */
 art('zfret', 84, 26, (b) => {
   b.all('#cfcfcf'); b.spots(90, SOFT, 9); b.box(2, 2, 80, 22, '#6e6e6e'); b.box(3, 3, 78, 20, '#f4f4f4');
   for (const [x, k] of [[5, 1], [57, -1]]) { b.r(x, 6, 22, 14, '#8c8c8c'); for (let i = 0; i < 4; i++) { const u = x + 3 + i * 5; b.circle(u + 1, 13, 2.6, '#e8e8e8'); b.r(u, 7, 2, 3, '#e8e8e8'); b.r(u, 17, 2, 3, '#e8e8e8'); } b.box(x, 6, 22, 14, '#565656'); }
@@ -33,7 +32,7 @@ art('ztile', 40, 40, (b) => {
 });
 art('zsoot', 32, 28, (b) => { brick(b, ['#3a2620', '#2e1e1a', '#46302a', '#241816'], 8, 4, '#140e0c'); b.disc(16, 26, 11, 'rgba(255,120,40,.35)', 0.9); b.disc(16, 28, 7, 'rgba(255,190,90,.45)'); });
 art('zember', 28, 14, (b) => { b.all('#2a120c'); for (let i = 0; i < 130; i++) b.r(b.rnd() * 28, b.rnd() * 14, 2, 1, ['#ff5a1a', '#ff9a2a', '#ffd860', '#8a2410', '#4a1a10', '#ff7a1a'][i % 6]); });
-/* the picture over the mantel: the hills behind the town, a lane, and the pub at the end of it with its lamp lit */
+/* the picture over the mantel (WHY.md) */
 art('zhills', 56, 32, (b) => {
   b.all('#f2b56a'); b.r(0, 0, 56, 6, '#7a86b0'); b.r(0, 6, 56, 4, '#c79aa4'); b.disc(41, 13, 3, '#fff0b0');
   for (let x = 0; x < 56; x++) { const h1 = 15 + Math.sin(x * 0.13) * 3, h2 = 20 + Math.sin(x * 0.1 + 2) * 3; b.r(x, h1, 1, 32, '#6f7d62'); b.r(x, h2, 1, 32, '#4c6a3c'); } b.r(0, 27, 56, 5, '#3a5530');
@@ -57,12 +56,12 @@ art('zplaid', 24, 24, (b) => { b.all('#a82c2c'); for (const x of [2, 14]) { b.r(
 art('zchess', 16, 16, (b) => { b.all('#6a3f22'); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) b.r(i * 2, j * 2, 2, 2, (i + j) % 2 ? '#f0dcb0' : '#5a3018'); });
 art('zpaper', 20, 26, (b) => { b.all('#efe8d4'); b.mid('LOCAL', 1, '#2a221c'); b.r(1, 7, 18, 1, '#2a221c'); b.r(2, 9, 9, 7, '#8a8478'); b.r(4, 11, 4, 4, '#4a443c'); for (let i = 0; i < 8; i++) b.r(i < 4 ? 12 : 2, i < 4 ? 9 + i * 2 : 14 + (i - 1) * 1.6, i < 4 ? 6 : 16, 1, '#a89f8c'); });
 /* ---------------------------------------------------------------- shuffleboard */
-/* half the lane, from its middle to its end. The bands are the board's own: one, two, three, and the hanger */
+/* half the lane, from its middle to its end. (WHY.md) */
 art('zlane', 96, 24, (b) => {
   b.boards(6, 214, 244, '#b8b8b8'); const ink = 'rgba(40,22,14,.8)'; b.r(34, 0, 1, 24, 'rgba(160,40,30,.9)'); b.r(60, 0, 1, 24, ink); b.r(77, 0, 1, 24, ink);
   b.text('1', 45, 7, ink, 2); b.text('2', 66, 7, ink, 2); b.text('3', 84, 7, ink, 2); for (const [x, y] of [[8, 12], [16, 7], [16, 17]]) for (let k = 0; k < 4; k++) b.r(x + k, y - k / 2, 1, k + 1, 'rgba(160,40,30,.7)'); b.spots(60, ['rgba(255,250,220,.8)'], 1);
 });
-/* ---------------------------------------------------------------- pinball: four tables that never were, one painter */
+/* pinball: four tables that never were (WHY.md) */
 export const PINS = {
   moth: { name: 'MOTH MANOR', bg: '#1c1440', sky: '#34246a', a: '#ffb84a', b: '#b06aff', c: '#6affc8', hi: '#fff0b8' },
   kraken: { name: 'KRAKEN COVE', bg: '#06303c', sky: '#0c5a64', a: '#ff7a3a', b: '#38d6c0', c: '#ffe06a', hi: '#e8fff4' },
@@ -81,7 +80,7 @@ for (const id in PINS) {
     b.all(T.sky); for (let i = 0; i < 18; i += 2) for (let k = 0; k < 4; k++) { const a = (i + k * 0.25) / 18 * 6.283; b.line(25, 22, 25 + Math.cos(a) * 40, 22 + Math.sin(a) * 40, T.bg); }
     b.spots(22, [T.hi, T.c], 1); H(b, T, 25, 21, 1.25); b.r(0, 0, 50, 9, T.bg); b.mid(T.name, 2, T.a, 1); b.r(0, 8, 50, 1, T.c); b.r(0, 32, 50, 6, T.bg); b.r(0, 32, 50, 1, T.c); for (let i = 0; i < 4; i++) { b.r(3 + i * 12, 34, 9, 3, '#200a08'); for (let j = 0; j < 4; j++) b.r(4 + i * 12 + j * 2, 34, 1, 3, '#ff7a2a'); }
   });
-  /* the field, its drain at the bottom: rollover lanes, ramps, arrows, targets, and the picture in the middle */
+  /* the field, its drain at the bottom (WHY.md) */
   art('zfield_' + id, 34, 62, (b) => {
     b.all(T.bg); b.r(2, 2, 27, 58, T.sky); b.spots(40, [T.bg, T.b], 1); H(b, T, 15, 32, 0.8); for (let i = 0; i < 4; i++) { b.r(6 + i * 5, 4, 1, 6, T.hi); b.r(8 + i * 5, 6, 2, 2, T.c); }
     b.circle(15, 17, 11, T.a); b.circle(15, 17, 12, T.bg); for (const [x, y] of [[9, 15], [20, 15], [15, 22]]) { b.disc(x, y, 3.6, T.b); b.circle(x, y, 3.6, T.hi); }
@@ -96,7 +95,7 @@ art('zslate', 29, 44, (b) => {
   b.all('#1f2a2c'); b.spots(40, ['#28363a', '#182022'], 5, 2); b.mid('POOL', 2, '#ffd670'); b.r(2, 8, 25, 1, '#e8e4d8'); b.r(12, 10, 1, 31, '#e8e4d8'); b.text('US', 3, 10, '#f08a8a'); b.text('YOU', 15, 10, '#8fd8ff');
   const tally = (x, y, n) => { for (let i = 0; i < n; i++) b.r(x + i * 2, y, 1, 4, '#e8e4d8'); if (n > 3) b.line(x - 1, y + 3, x + 7, y, '#e8e4d8'); }; tally(3, 18, 4); tally(3, 25, 2); tally(16, 18, 3); tally(16, 25, 4); tally(16, 32, 1); b.line(4, 38, 10, 38, '#8fe0a0'); b.spots(12, ['rgba(255,255,255,.18)'], 5);
 });
-/* ---------------------------------------------------------------- the bookshelf: spines in grey, and four games nobody else has */
+/* the bookshelf (WHY.md) */
 art('zspine', 8, 24, (b) => { b.all('#e4e4e4'); b.r(0, 0, 1, 24, '#ffffff'); b.r(7, 0, 1, 24, '#9a9a9a'); for (const y of [3, 5, 18, 20]) b.r(0, y, 8, 1, '#ffe8a8'); b.r(2, 8, 4, 8, '#8a8a8a'); });
 const game = (name, w, bg, ink, icon) => art('zbox_' + name, w, 10, (b) => { b.all(bg); b.box(0, 0, w, 10, 'rgba(255,255,255,.35)'); b.text(name, 12, 3, ink); icon(b); });
 game('TEN TOADS', 50, '#2f7a4a', '#fff2b0', (b) => { b.disc(6, 6, 3, '#a8e06a', 0.8); b.r(3, 2, 2, 2, '#a8e06a'); b.r(7, 2, 2, 2, '#a8e06a'); b.r(4, 3, 1, 1, '#10200c'); b.r(8, 3, 1, 1, '#10200c'); });
@@ -105,13 +104,13 @@ game('BIG BOAT', 50, '#c0432a', '#fff4dc', (b) => { b.r(2, 6, 8, 2, '#f8e8c0'); 
 game('SOUP WAR', 50, '#d8962a', '#3a1a10', (b) => { b.r(2, 5, 8, 3, '#f4f0e0'); b.r(4, 2, 1, 2, '#ffffff'); b.r(7, 2, 1, 2, '#ffffff'); });
 art('zlid', 30, 22, (b) => { b.all('#2f7a4a'); b.box(0, 0, 30, 22, '#ffe08a'); b.mid('TEN', 2, '#fff2b0'); b.mid('TOADS', 15, '#fff2b0'); b.disc(15, 11, 3.4, '#a8e06a', 0.8); b.r(12, 7, 2, 2, '#a8e06a'); b.r(16, 7, 2, 2, '#a8e06a'); b.r(13, 8, 1, 1, '#10200c'); b.r(17, 8, 1, 1, '#10200c'); });
 art('zplay', 34, 8, (b) => { b.all('#22302a'); b.box(0, 0, 34, 8, '#c99a4a'); b.mid('PLAY ONE', 2, '#fff2c8'); });
-/* ---------------------------------------------------------------- the basket, the heater, the glass */
+/* the basket (WHY.md) */
 art('zweave', 16, 12, (b) => { b.all('#7a7a7a'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = i * 4, y = j * 3; if ((i + j) % 2) { b.r(x, y, 4, 2, '#f0f0f0'); b.r(x, y, 4, 1, '#ffffff'); } else { b.r(x + 1, y, 2, 3, '#c8c8c8'); b.r(x + 1, y, 1, 3, '#dedede'); } } });
 art('zmesh', 16, 16, (b) => { b.all('#ff7a1a'); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) b.r(i * 2 + (j % 2), j * 2, 1, 1, j < 3 ? '#ffb84a' : '#ffe08a'); for (let i = 0; i < 4; i++) b.r(i * 4, 0, 1, 16, '#8a2a0a'); });
 /* glass, close to: streaks, a seed or two, brighter to one side */
 art('zpane', 24, 24, (b) => { for (let x = 0; x < 24; x++) b.r(x, 0, 1, 24, grey(196 + Math.sin(x * 0.5) * 22 + b.rnd() * 26)); b.spots(26, ['rgba(255,255,255,.35)', 'rgba(0,0,0,.1)'], 2, 7); b.r(5, 6, 2, 2, '#ffffff'); b.r(17, 15, 2, 2, '#ffffff'); });
 
-/* where each picture sits: the same packing as the first sheet, and the same white edge for what is not painted */
+/* where each picture sits (WHY.md) */
 {
   let x = 6, y = 2, row = 0;
   for (const c of cells.slice().sort((a, b) => b.h - a.h || b.w - a.w)) {

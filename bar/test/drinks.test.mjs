@@ -36,7 +36,7 @@ test('every line has a station, a first drink and a kind, and opens with its upg
   for (const id in CONFIG.menu.lines) {
     assert.ok(map.stations[id], id + ' has no station');
     const D = CONFIG.drinks[CONFIG.menu.start[id]];
-    assert.ok(D && D.line === CONFIG.menu.lines[id] && !D.intro && !D.unlock, id + ' starts with a drink that does not fit, costs or is locked');
+    assert.ok(D && D.line === CONFIG.menu.lines[id] && !D.intro && (!D.unlock || D.unlock.built === CONFIG.menu.needs[id]), id + ' starts with a drink that does not fit, costs or is locked');
     assert.ok(CONFIG.menu.family[CONFIG.menu.lines[id]], id + ' has no kind of drink');
     const need = CONFIG.menu.needs[id];
     if (need) { assert.ok(!lineOpen(CONFIG, {}, id), id + ' is open with nothing built'); assert.ok(lineOpen(CONFIG, { [need]: 1 }, id), id + ' does not open with ' + need); }
@@ -92,7 +92,7 @@ test('a plain pub draws no wine crowd and no cocktail crowd', () => {
   const S = startNight(newBar(CONFIG, 41), CONFIG);
   assert.ok(!S.arrivals.some(a => a.kind === 'wine' || a.kind === 'cocktail'), 'a beer pub drew ' + S.arrivals.filter(a => a.kind === 'wine' || a.kind === 'cocktail').length);
   const ctx = makeCtx(newBar(CONFIG, 41), CONFIG);
-  assert.deepEqual(drinkFamilies(ctx).map(f => f.fam), ['beer', 'shot'], 'a new pub pours only beer and shots');
+  assert.deepEqual(drinkFamilies(ctx).map(f => f.fam), ['beer', 'shot', 'mixed'], 'a new pub pours beer, shots and one mixed drink');
 });
 
 test('a cocktail bar draws the cocktail crowd; a cocktail is two holds, and the replay pours the same night', () => {
