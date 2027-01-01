@@ -375,6 +375,10 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go, `club=City/Name/Arena` to play it with a long name)
 node tools/wide.mjs <url> [folder]   every other screen: which layout a size gets, the saved spots, whole pixels, a decision by keyboard, the phone's Back, a tablet turned in a night, a phone on its side
 node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
+                               TAPS=3 GAP=150 CPU=6: every yes tapped three times, 150 ms apart, on a phone six times slower
+node tools/killed.mjs <url> [WxH]   the page killed at 77 steps of a run, and each of them is there again. CPU=6 for a slow phone
+node tools/killed.mjs <url> 390x844 stress [how many] [only these]   killed or put away at any moment while something goes on by itself: he comes back to what he had seen, and nothing was decided for him (`stress.mjs`)
+node tools/oldsave-trust.mjs <url>   three saves from before, each in the middle of something, open as they were and play on
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/draft.mjs           the draft: odds against the real tables in every era, the sure things first, how far a man goes from his real place, the same seed the same draft, an old save, what the scouts say
 node tools/market.mjs          who is offered, whether every word about a chance is true, how often a good man can be had (`[summers]`)

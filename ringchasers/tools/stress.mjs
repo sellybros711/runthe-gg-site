@@ -1,0 +1,63 @@
+/* THE STRESS MODE OF killed.mjs: node tools/killed.mjs <url> [WxH] stress [how many] [only these, a,b]
+   Everything that goes on by itself (the games of a stretch, a series, the lottery, the other clubs' picks, a night, a practice, the papers, the break, awards night, an answer, the summer), and the phone dies at any moment of it, not at a step.
+   Every second time he puts the app away first, for a few seconds, and it dies in the back. It fails when
+     the run he comes back to shows something he had not seen, or something else than he had seen, or begins further back than it has to (again: a scene that begins again, and that is said)
+     anything went on while he was away
+     anything that is his to decide was decided: a pick, a lineup, who stays, what is called at the end of a night
+   CPU=6: a phone six times slower. SEED=n: other moments */
+import { GATE, KILL } from './gate.mjs';
+/* the clubs it starts from, each at the door of a place that goes on by itself */
+export const CLUBS = () => { const X = SIM, B = {}, mk = (seed, y) => { const S = UI.S = X.autoDraft(X.newRun(seed, 0, y), 'now'); S.phase = 'plan'; S.promise = X.promises(S)[0]; S.cash = 5000; PARTS.wear(S.club); X.load(S); return S; }, put = (k, S) => { B[k] = JSON.stringify(S); }, ids = S => Object.keys(S.lib).slice(0, X.slotsOf(S)), mom = Object.fromEntries(Object.keys(PACE.KINDS).map(k => [k, 1]));
+  for (const [j, [seed, y]] of [['stress', 1984], ['stress2', 1996]].entries()) { const S = mk(seed, y); put('plan' + j, S); for (let k = 0; k < 4; k++) { S.five = X.bestFive(S); const P = X.practice(S, ids(S)), N = X.nights(S, P); if (!k) { P.names = []; S.day = { P }; S.phase = 'games'; put('games' + j, S); S.day = { P, N, tab: X.tableAt(S, N.list.length + 1), seen: N.list.length }; S.phase = 'big'; put('big' + j, S); delete S.day; S.phase = 'plan'; } const G = X.bigNight(S, P, N); while (!G.over) G.next(); X.closeStretch(S, P, X.verdict(S, P, N, G)); if (k < 3) X.nextStretch(S); }
+    S.phase = 'over'; { const W = S.W, L = S.L; S.W = 70; S.L = 12; put('series' + j, S); S.W = W; S.L = L; } S.po = X.playoffs(S); S.roster.forEach((m, i) => { m.yrs = i < 2 ? 1 : 3; }); X.closeSeason(S); put('show' + j, S); AWARDS.give(S).done = 1; put('done' + j, S); S.keep = {}; for (const a of X.dealsUp(S)) S.keep[a.m.i] = 0; S.rookies = []; FLOW.turn(S); put('summer' + j, S); }
+  return [B, mom]; };
+const text = (s, o = '') => `[...document.querySelectorAll('.page:last-child ${s}')]${o}.map(e => e.textContent.replace(/\\s+/g, ' ').trim())`;
+/* at: the club. go: what starts it. see: what he has seen, first to last. span: how long it goes on by itself, in seconds. again: it is one short scene, and it begins again. back: how much of it may be shown once more */
+const taken = `(document.querySelector('.page:last-child.dr') ? document.querySelector('.page:last-child.mine') ? ['the clock'] : document.querySelector('.page:last-child.got') ? ['his own'] : ${text('#dl .rows.tkn:not(.bdl)>div', '.reverse()')} : [])`;
+const DRAFT = { see: taken, all: `document.querySelector('.page:last-child.mine') ? 0 : 99` };
+export const PLACES = {
+  games: { at: 'games', span: 12, go: () => { FLOW.ticker(); }, see: text('.gm.on:not(.bg)'), all: 'UI.S.day.N.list.length' },
+  'a series': { at: 'series', span: 3.6, go: () => { FLOW.seasonEnd(); return new Promise(r => setTimeout(r, 400)).then(() => { document.querySelector('.page:last-child [data-go]').click(); }); }, see: text('#rs>div'), all: '2' },
+  lottery: { at: 'done', span: 14, go: () => { FLOW.draft({ lot: 0 }); }, see: `[...document.querySelectorAll('.page:last-child .lr:not(.q),.page:last-child .lc:not(.q)')].reverse().map(e => e.textContent.replace(/\\s+/g, ' ').trim())`, all: `document.querySelectorAll('.page:last-child .lr,.page:last-child .lc').length` },
+  'the others pick': { at: 'done', span: 16, go: () => { FLOW.draft({ ord: 1 }); }, ...DRAFT },
+  'his own pick': { at: 'done', span: 5, go: async () => { await FLOW.draft({ ord: 1, on: 999 }); const w = async q => { for (let i = 0; i < 400; i++) { const e = document.querySelector(q); if (e && !e.disabled) return e; await new Promise(r => setTimeout(r, 20)); } }; (await w('.page:last-child [data-p]')).click(); (await w('#sheet [data-dr]')).click(); const k = await w('#sheet [data-sure]'); await new Promise(r => setTimeout(r, 520)); k.click(); }, see: taken },
+  'the rest of the draft': { at: 'done', span: 16, go: async () => { const S = UI.S, D = SIM.draft(S, S.po.T); D.next(); const m = D.all()[0], on = D.k; void FLOW.draft({ ord: 1, log: [m.i], on }); }, ...DRAFT },
+  night: { at: 'big', span: 45, go: () => { FLOW.bigNight(); UI.sp = 3; }, see: `UI.B.beats.slice(0, UI.page.dataset.__first === undefined ? -1 : undefined).map(b => [b.k, b.set, b.made, b.s].join())`, court: 1 },
+  practice: { at: 'plan', span: 30, go: () => { FLOW.practice(Object.keys(UI.S.lib).slice(0, SIM.slotsOf(UI.S))); }, see: `[...document.querySelectorAll('.page:last-child .pips2 u')].filter(e => e.style.width === '100%').map((_, i) => i)`, back: 1 },
+  papers: { at: 'big', span: 11, again: 1, go: () => { FLOW.bigNight(); document.querySelector('.page:last-child [data-fin]').click(); FLOW.verdict(); }, see: text('.wr.on'), all: '3' },
+  'the break': { at: 'plan', span: 5, again: 1, go: () => { const S = UI.S; S.stretch = 2; RECORDS.hall(S).brk = { n: S.n, men: S.roster.slice(0, 2).map(m => m.i), fans: 360, rest: RECORDS.REST, toll: RECORDS.TOLL, seen: 0 }; RECORDS.pause(); }, see: text('.stars .land'), all: '2' },
+  'awards night': { at: 'show', span: 40, all: '7', go: () => { FLOW.honors(); }, see: `UI.S.po && AWARDS.give(UI.S).L.slice(0, document.querySelector('.page:last-child .aws.out') ? AWARDS.give(UI.S).L.findIndex(a => a.k === document.querySelector('.page:last-child').dataset.at) + 1 : Math.max(0, AWARDS.give(UI.S).L.findIndex(a => a.k === document.querySelector('.page:last-child').dataset.at))).map(a => a.k + a.L[0].n)`, from: `AWARDS.give(UI.S).L.slice(0, AWARDS.give(UI.S).at).map(a => a.k + a.L[0].n)` },
+  'an answer': { at: 'summer', span: 3, again: 1, go: () => { const S = UI.S, m = S.offers[0]; S.fn = { day: 2, gone: [], mine: [{ i: m.i, n: m.n, p: m.p, also: m.also, o: m.o, t: 'BOS', why: 'role', pay: 900, yrs: 3 }] }; FLOW.market('none'); }, see: text('.ansr'), all: '1' },
+  'the summer': { at: 'summer', span: 12, again: 1, go: () => { delete UI.S.off.shown; FLOW.summer(); }, see: text('#gd>div', '.reverse()') }
+};
+/* what is his to decide */
+const HIS = `JSON.stringify((S => [S.rookies, S.roster.map(m => m.i), S.five, S.sub, S.keep, S.down, S.promise && S.promise.id, (S.here && S.here.k === 'draft' ? S.here.log : []), (S.here && /night|dec/.test(S.here.k) ? S.here.log : []).filter(e => e != null), S.offers && S.offers.length])(UI.S))`;
+export async function stress(b, url, [w, h], many, only, bad) {
+  const CPU = +process.env.CPU || 1, SLOW = Math.max(+process.env.SLOW || 1, CPU / 2), t0 = Date.now(), count = {}; let seed = +process.env.SEED || 1, left = many; const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; }; for (let i = 0; i < 9; i++) rnd();
+  const names = Object.keys(PLACES).filter(n => !only || only.split(',').includes(n)); let turn = 0, B = null, mom = null;
+  const hand = async who => {
+    const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(), S = (f, a) => p.evaluate(f, a); await p.addInitScript(GATE); const cdp = await c.newCDPSession(p); let n = '', note = ''; const ok = (t, v, x) => { if (!v) bad.push(`${n}, ${note}: ${t}${x == null ? '' : ` (${String(x).slice(0, 400)})`}`); }; p.on('pageerror', e => ok('an error', 0, e.stack)); p.on('console', m => /error|warning/.test(m.type()) && ok('an error', 0, m.text()));
+    await p.goto(url + '?seed=killed&voices=off'); await p.waitForSelector('[data-go]', { timeout: 30000 * SLOW }); if (!B) { [B, mom] = await S(CLUBS); } await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+    while (left > 0) { left--; const at = names[turn % names.length], q = PLACES[at], j = (turn / names.length | 0) % 2, away = !!process.env.AWAY || rnd() < .5, when = Math.round(rnd() * q.span * 1000), gone = [2, 30, 600][rnd() * 3 | 0], back = away && rnd() < .5, knows = rnd() < .5; turn++; n = at; note = `${away ? `away at ${when} ms for ${gone} seconds${back ? ' and back' : ''}` : `dead at ${when} ms`}${knows ? ', seen before' : ''}`; count[at] = (count[at] || 0) + 1;
+      try {
+        await S(([t, mom, f]) => { UI.shut(); UI.free(); KEEP.set('rtr_run', null); UI.base = 1; UI.sp = 1; const S = UI.S = JSON.parse(t); S.mom = mom; SIM.load(S); PARTS.wear(S.club); UI.P = S.day && S.day.P; UI.N = S.day && S.day.N; UI.goTab('club', 'none'); window.__his = null; return (0, eval)('(' + f + ')')(); }, [B[q.at + j], knows ? mom : {}, q.go.toString()]);
+        const his0 = await S(HIS); await p.waitForTimeout(when);
+        const look = `({ l: ${q.see}, his: ${HIS}, phase: UI.S.phase, page: UI.page.className.replace(/ ?(push|under|fade)/g, ''), done: !!document.querySelector('.page:last-child .foot [data-next]') })`;
+        let was; if (away) { was = await S(`(() => { __stop = 1; const q = ${look}; __leave(${Math.max(1, gone / 3)}); q.kept = localStorage.rtr_run; __go(); return q; })()`); await p.waitForTimeout(gone > 2 ? 3000 : 2000); const z = await S(`(() => { __stop = 1; const q = ${look}; q.kept = localStorage.rtr_run; ${back ? '__back()' : KILL}; return q; })()`); ok('another run is saved than when he left', z.kept === was.kept); ok('it went on while he was away', JSON.stringify(z.l) === JSON.stringify(was.l) && z.page === was.page, `${was.l.length} and then ${z.l.length}, ${was.page} and then ${z.page}`); ok('something was decided while he was away', z.his === was.his, `${was.his} >> ${z.his}`); }
+        else was = await S(`(() => { __stop = 1; const q = ${look}; ${KILL}; return q; })()`);
+        ok('something of his was decided by itself', was.his === his0 || /his own/.test(at), `${his0} >> ${was.his}`);
+        if (back) { await S(() => { __go(); UI.base = 3; }); if (q.all) { const all = await S(q.all), n0 = was.l.length; let n1 = n0; for (let i = 0; all > n0 && n1 === n0 && i < 60 * SLOW; i++) { await p.waitForTimeout(100); n1 = await S(`UI.page.className.includes('mine') ? -1 : ${q.see}.length`); } ok('it does not go on when he is back', all <= n0 || n1 !== n0, `${n0} of ${all}`); } continue; }
+        await p.reload(); await p.waitForSelector('[data-cont]', { timeout: 30000 * SLOW }); const see = q.court ? q.see.replace(/\.slice\(0.*?undefined\)/, '') : q.from || q.see;
+        /* in by the front door, and held still before a moment has gone by */
+        const now = await S(`(async () => { __stop = 1; document.querySelector('[data-cont]').click(); await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); return { ...${look.replace(q.see, see)}, home: document.querySelector('.page:last-child').className }; })()`);
+        const a = was.l, z = now.l, end = !q.court && was.page !== now.page; ok('he is not where he was', !end, `${was.page} and now ${now.page}`);
+        if (!end) { const same = z.every((t, i) => t === a[i]); ok('it is further on than he had seen', z.length <= a.length || q.again && z.length === 1, `${a.length} and now ${z.length}: ${z.slice(a.length)}`); ok('it is not what he had seen', same || q.again && z.length === 1, `${JSON.stringify(a)} >> ${JSON.stringify(z)}`.slice(0, 380)); if (!q.again) ok('he sees again what he had seen', z.length >= a.length - (q.back || 0), `${a.length} and now ${z.length}`); }
+        ok('something of his is not what it was', now.his === was.his, `${was.his} >> ${now.his}`); await S(() => { __go(); });
+        /* and on for a while: still nothing is decided for him */
+        await p.waitForTimeout(300); await S(() => { UI.base = 6; }); await p.waitForTimeout(1200); await S(() => { UI.base = 1; }); { const on = await S(HIS); ok('something was decided after he came back', on === was.his, `${was.his} >> ${on}`); }
+      } catch (e) { ok('stopped', 0, String(e.stack).slice(0, 500)); await p.goto(url + '?seed=killed&voices=off').catch(() => 0); await p.waitForSelector('[data-go]', { timeout: 30000 * SLOW }).catch(() => 0); }
+      if (process.env.LIST) console.log(((Date.now() - t0) / 1000).toFixed(0), who, n, note, bad.length);
+    } await c.close(); };
+  await Promise.all(Array.from({ length: +process.env.PHONES || 2 }, (_, i) => hand(i)));
+  return `${many} times at any moment (${Object.entries(count).map(([k, v]) => `${k} ${v}`).join(', ')}), a phone ${CPU}x slower, ${Math.round((Date.now() - t0) / 1000)} seconds`;
+}
