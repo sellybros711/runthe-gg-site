@@ -547,19 +547,20 @@ for (const [name, vp] of [['phone 390x844', { viewport: { width: 390, height: 84
       }
       for (const how of vp.hasTouch ? ['the view is dragged', 'a guest walks'] : ['a guest walks']) await lineStays(page, here, size, how);   // a small pub is all on a computer's screen, with nothing to drag: the late pub does that one, below
       /* TWO AT ONCE AND NO MORE. Four lines in one frame, from three guests: two show. The third waits for a place, then shows over its guest, and the fourth is never seen. One that has waited too long, or whose
-         guest has gone off the screen by then, is dropped. The page's clock goes 16 ms a frame here as well, so a slow machine does not make a line old */
+         guest has gone off the screen by then, is dropped. The page's clock goes 16 ms a frame here as well, and the timer that takes a line away goes by it too, so a slow machine does not make a line old. While the third one waits it goes 100 a frame:
+         the first two are gone after 2.5 s, and the third gives up after 3 */
       for (const how of ['fresh', 'stale', 'off']) {
         const r = await page.evaluate(async (how) => { const B = window.__bar, S = B.state(), raf = () => new Promise(r => requestAnimationFrame(r)), T = ["So that's where payday went.", 'Is that a price or a phone number?', 'My wallet felt that one.', 'I saw that.'], two = window.__two(), up = () => [...document.querySelectorAll('.float.say')], has = (i) => up().find(e => e.textContent === T[i]);
           document.querySelectorAll('.float').forEach(e => e.remove()); B.look(two[0].x, two[0].y); await new Promise(r => setTimeout(r, 900)); window.__beside();
           const third = { ...two[0], id: 987654 }; S.patrons.push(third); const f = B.project(two[0].x, two[0].y, 1.55), x = f.x > innerWidth / 2 ? f.x - 110 : f.x + 110; window.__stand(third, x, f.y); await new Promise(r => setTimeout(r, 400));
-          let at = performance.now(), on = true, most = 0; const tick = () => { at += 16; most = Math.max(most, up().length); if (on) requestAnimationFrame(tick); }; performance.now = () => at; tick();
+          let at = performance.now(), on = true, most = 0, pace = 16; const later = window.setTimeout, due = []; window.setTimeout = (f, ms, ...a) => (ms >= 2000 ? (due.push([at + ms, f]), 0) : later(f, ms, ...a)); const tick = () => { at += pace; for (const d of due.splice(0)) if (d[0] <= at) d[1](); else due.push(d); most = Math.max(most, up().length); if (on) requestAnimationFrame(tick); }; performance.now = () => at; tick();
           try {
             const Q = [two[0], two[1] || two[0], third, two[0]]; T.forEach((text, i) => S.fx.push({ n: ++S.fxN, tick: S.tick, k: 'say', x: Q[i].x, y: Q[i].y, text, id: Q[i].id }));
             for (let i = 0; i < 40 && up().length < 2; i++) await raf(); for (let i = 0; i < 4; i++) await raf(); const first = [0, 1, 2, 3].map(i => +!!has(i)).join('');
             if (how === 'stale') at += 3100; if (how === 'off') window.__stand(third, -70, f.y); if (how !== 'fresh') { await raf(); await raf(); up().forEach(e => e.remove()); }
-            const t = Date.now(); while (!has(2) && Date.now() - t < (how === 'fresh' ? 15000 : 1500)) await raf(); const e = has(2); /* eight frames are longer than a line's life on a slow machine: this one is kept up until it has been looked at */ if (e) { e.remove = () => {}; e.style.animationPlayState = 'paused'; } if (e) for (let i = 0; i < 8; i++) await raf(); const l = e && e.isConnected && window.__line(e, third);
-            if (e) delete e.remove; return { first, most, came: !!e, others: up().length, fourth: !!has(3), l };
-          } finally { on = false; delete performance.now; S.patrons.splice(S.patrons.indexOf(third), 1); document.querySelectorAll('.float').forEach(e => e.remove()); } }, how);
+            if (how === 'fresh') pace = 100; for (let i = 0; !has(2) && i < 60; i++) await raf(); pace = 16; const e = has(2); if (e) e.style.animationPlayState = 'paused';   /* drawn by the browser's own time, and looked at as it comes up */ if (e) for (let i = 0; i < 8; i++) await raf(); const l = e && e.isConnected && window.__line(e, third);
+            return { first, most, came: !!e, others: up().length, fourth: !!has(3), l };
+          } finally { on = false; window.setTimeout = later; delete performance.now; S.patrons.splice(S.patrons.indexOf(third), 1); document.querySelectorAll('.float').forEach(e => e.remove()); } }, how);
         ok(r.first === '1100' && r.most === 2 && !r.fourth && (how === 'fresh' ? r.came && r.l && r.l.near <= 6 && r.l.seen <= 45 && r.l.turn < 0.12 && r.l.on : !r.came), here + ', a third guest speaks (' + how + '): ' + JSON.stringify(r)); if (r.l) notes.push(here + ': the third line came after the two, its tail ' + Math.round(r.l.seen) + ' px');
       }
       /* the round menu button is a thumb wide at every way up, clear of the plaques, and no bigger than it was where it was big enough */
