@@ -247,6 +247,7 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/sure.mjs http://localhost:8000/ringchasers/ 390x844
+          node ringchasers/tools/mood.mjs asks http://localhost:8000/ringchasers/
 
   hoop:
     runs-on: ubuntu-latest
