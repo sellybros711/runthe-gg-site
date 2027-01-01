@@ -30,7 +30,7 @@ window.TIMER = () => {
   C.near = s => C.v - c1 <= s;
   C.air = secs => { if (C.st === 'stop') return; C.st = 'air'; left = b && b.horn && b.t1 <= 0 ? Math.min(secs * .85, Math.max(.05, C.v)) : Math.max(.05, secs); };
   /* h: how much time went by on the floor. inplay: somebody has it inside the lines, or it is loose or in the air between them */
-  C.step = (h, inplay) => { const was = C.v; run(h, inplay); C.v = Math.min(was, C.v); if (C.st !== 'live' && was - c1 < 2.5 || b && b.q > 3 && was < 6) C.v = Math.max(C.v, was - MOST * h); /* a shot that went up sooner than anybody thought does not make it race: the air takes the rest */ if (C.st === 'air' || C.st === 'stop') zero(); return C.v; };
+  C.step = (h, inplay) => { const was = C.v; run(h, inplay); C.v = Math.min(was, C.v); if (b && b.q > 3 && was < 6) C.v = Math.max(C.v, was - MOST * h); /* a shot that went up sooner than anybody thought does not make it race: the air takes the rest */ if (C.st === 'air' || C.st === 'stop') zero(); return C.v; };
   const run = (h, inplay) => {
     if (!b || C.st === 'off' || h <= 0) return C.v; if (C.st === 'dead') { if (!inplay) return C.v; C.st = 'live'; if (!C.set) left = b.set === 'hold' ? clamp((C.v - c1) * .8, .8, 5) : Math.min(left, LEADSET(b) + .9); }
     if (C.st === 'stop') { C.v = Math.max(c1, C.v - h * (C.v - c1 > 2.5 ? (C.v - c1) * 7 : 2.8)); return C.v; }
@@ -43,5 +43,5 @@ window.TIMER = () => {
   /* what is on the board. A tenth is only gone when all of it is, so 0.0 is said when there is nothing left */
   C.text = q => { const s = C.v; return s < 10 && q > 3 ? (Math.ceil(s * 10 - 1e-6) / 10).toFixed(1) : TIMER.say(s); }; return C;
 };
-TIMER.say = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+TIMER.LEAD = LEAD; TIMER.say = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 })();
