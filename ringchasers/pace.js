@@ -23,9 +23,9 @@ const shut = (b, run) => { b._pace = {}; b.disabled = true; b.dataset.pace = 0; 
 const show = (b, id) => { if (b._pace !== id || !b.isConnected) return; b.dataset.pace = 1; setTimeout(() => { if (b._pace !== id) return; b._pace = null; b.disabled = false; delete b.dataset.pace; delete b.dataset.run; }, BEAT / U.base); };
 /* o.key: which keys wait (all of the foot, if it does not say). o.top: see ms. data-run on a key: something is still coming out, and this is not the key at the end of it */
 function hold(e, kind, o = {}) {
-  const l = [...e.querySelectorAll(o.key || '.foot .k')].filter(b => !b.disabled || b._pace).map(b => [b, shut(b, o.run)]); if (!l.length) return; const t = ms(kind, o.top);
+  const l = [...e.querySelectorAll(o.key || '.foot .k')].filter(b => !b.disabled || b._pace).map(b => [b, shut(b, o.run)]); if (!l.length) return; const t = ms(kind, o.top), S = U.S;
   /* something lies over it (who we are, when it changes): it starts when that has gone */
-  const go = () => { if (!l[0][0].isConnected) return; if (e.querySelector('.idx')) return setTimeout(go, 60); setTimeout(() => { const on = l.filter(([b, id]) => b.isConnected && b._pace === id); if (!on.length) return; const q = { e, kind, S: U.S }; up.push(q); for (const [b, id] of on) { show(b, id); b.addEventListener('click', () => leave(q), { capture: true, once: true }); } }, t); }; go();
+  const go = () => { if (!l[0][0].isConnected) return; if (e.querySelector('.idx')) return setTimeout(go, 60); setTimeout(() => { const on = l.filter(([b, id]) => b.isConnected && b._pace === id); if (!on.length) return; const q = { e, kind, S }; /* a sheet that was shut, or a run that is not this one any more, has nothing to be left */ if (U.S === S && (e.id !== 'sheet' || e.classList.contains('on'))) up.push(q); for (const [b, id] of on) { show(b, id); b.addEventListener('click', () => leave(q), { capture: true, once: true }); } }, t); }; go();
 }
 /* a key that took the place of another under the same thumb: a beat, and it works */
 const beat = b => { const id = shut(b); show(b, id); };
