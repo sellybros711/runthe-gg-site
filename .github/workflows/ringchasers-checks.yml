@@ -1,7 +1,7 @@
 name: Ring Chasers checks
 
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
-# when the game changes, or a page that could list it. Twelve jobs at the same time:
+# when the game changes, or a page that could list it. Every job at the same time:
 #
 #   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
@@ -10,6 +10,7 @@ name: Ring Chasers checks
 #   trade     thousands of offers: nobody gives a man away, every roster and payroll is legal
 #   world     leagues of 50 seasons with nobody at the desk, held beside the real one
 #   screens   every page and sheet, on two phone sizes
+#   wide      the same pages on a small Android phone, a tablet and two desktops, and what belongs to them: the saved spots, the keyboard, the phone's Back
 #   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball. And practice: what is seen is what happened
 #   season    a whole season by touch, at a phone's density, with the memory its pictures take
 #   pace      every moment that pops up: a tap before it has landed does nothing, and the second time is shorter. And the first season guide: at its time, over nothing, and then gone
@@ -155,6 +156,34 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+
+  wide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [360x640, 768x1024, 1280x800, 1920x1080, layout]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every page and sheet, or the layout itself
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          if [ "${{ matrix.size }}" = layout ]; then
+            node ringchasers/tools/wide.mjs http://localhost:8000/ringchasers/
+          else
+            node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+          fi
 
   drag:
     runs-on: ubuntu-latest
