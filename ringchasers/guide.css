@@ -1,0 +1,13 @@
+/* THE FIRST SEASON (guide.js): a card, a ring, the list and the key to it */
+.gd-tip{position:absolute;z-index:12;left:10px;right:10px;max-width:410px;margin:0 auto;padding:10px;animation:gdin .22s ease-out;box-shadow:0 8px 0 rgba(20,12,30,.28),0 0 0 3px var(--gold)}
+.gd-say{display:flex;gap:10px;align-items:center}.gd-say .pp{flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:#e7d9b8}
+.gd-say p{margin:0;font-size:16px;line-height:1.25;font-weight:700}.gd-say small{display:block;font-size:13px;font-weight:600;opacity:.75}
+.gd-keys{display:flex;gap:8px;margin-top:8px}.gd-keys .k{flex:1;min-height:44px;font-size:15px}
+.gd-ring{position:absolute;z-index:11;pointer-events:none;border-radius:16px;border:4px solid var(--gold);box-shadow:0 0 0 2px var(--ink);animation:gdr 1.3s ease-in-out infinite}
+.gd-key{position:absolute;z-index:5;right:14px;top:96px;width:52px;min-height:48px;padding:4px 0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.gd-key b{font-size:13px;line-height:1}
+@media(max-height:740px){.gd-key{top:82px}}
+.gd-list{display:flex;flex-direction:column;gap:6px}
+.gd-row{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 10px;text-align:left;font-size:15px;line-height:1.25;font-weight:600}.gd-row>span:nth-child(2){flex:1}
+.gd-row .pp{flex:none;width:40px;height:40px;border-radius:8px;overflow:hidden;background:#e7d9b8}.gd-row.ok{opacity:.72}.gd-ok{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2f8a4a;color:#fff}
+@keyframes gdin{from{transform:translateY(10px);opacity:0}}@keyframes gdr{50%{transform:scale(1.04);opacity:.6}}
+@media(prefers-reduced-motion:reduce){.gd-tip,.gd-ring{animation:none}}

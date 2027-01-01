@@ -24,7 +24,7 @@ function steps(S) {
     { k: 'arena', t: 'The arena', ic: 'club', s: `${U.num(X.seats(S))} seats. ${X.TIX[S.tix].n} tickets`, st: 'open', half: 1, go: () => U.BUILD.arena() },
     { k: 'gym', t: 'The gym', ic: 'gym', s: `Level ${S.gym + 1}`, st: 'open', half: 1, go: () => U.PAGES.gym('push') },
     { k: 'grow', t: 'How your men changed', ic: 'bolt', s: !o ? 'After free agency' : o.seen ? 'Seen' : mk ? 'After free agency' : 'Who got better, who did not', st: !o || mk ? 'lock' : o.seen ? 'done' : 'need', go: () => FL.summer() },
-    { k: 'dev', t: DEV.NAME, art: U.devIcon(36), s: U.devSay(S), st: 'open', go: () => U.dev('push') },
+    { k: 'dev', t: DEV.LONG, art: U.devIcon(36), s: U.devSay(S), st: 'open', go: () => U.dev('push') },
     { k: 'word', t: 'Your promise to the town', ic: 'star', s: S.promise && o ? S.promise.t : 'Last, before the season', st: !o || !o.seen ? 'lock' : S.promise ? 'done' : 'need', go: () => U.promise() }];
 }
 const SHORT = { men: 'your own deals', fa: 'free agency', grow: 'how your men changed', word: 'a promise' }, KEY = { men: ['Settle your deals', 'swap'], fa: ['Go to free agency', 'swap'], grow: ['See how they changed', 'bolt'], word: ['Make a promise', 'talk'] };
@@ -43,7 +43,7 @@ FL.off = how => {
 const turn = FL.turn = S => { const up = X.dealsUp(S), k = up.filter(a => (S.keep || {})[a.m.i]).length, rk = (S.rookies || []).slice(); X.turn(S); Object.assign(S.off, { men: [k, up.length - k], rk, got: 0 }); };
 
 /* ---------- FREE AGENCY ---------- */
-const LEAN = { money: 'He wants money most.', win: 'He wants to win most.', role: 'He wants to start most.', town: 'He wants a big crowd most.' }, NO = { money: 'He wanted more money.', win: 'He wants to win now.', role: 'He wants to start.', town: 'He wants bigger crowds.', star: 'Too many clubs wanted him.', close: 'It was close.' }, HUE = w => w === 'No chance' || w === 'Unlikely' ? 'dn' : w === 'Maybe' ? '' : 'up';
+const LEAN = { null: 'He weighs everything the same.', money: 'He wants money most.', win: 'He wants to win most.', role: 'He wants to start most.', town: 'He wants a big crowd most.' }, NO = { mad: 'He did not want to come back.', money: 'He wanted more money.', win: 'He wants to win now.', role: 'He wants to start.', town: 'He wants bigger crowds.', star: 'Too many clubs wanted him.', close: 'It was close.' }, HUE = w => w === 'No chance' || w === 'Unlikely' ? 'dn' : w === 'Maybe' ? '' : 'up';
 /* why, in a few words. Every one of them is one part of the sum in MARKET.odds */
 const why = (q, o) => q.say.map(({ k, good }) => [k === 'money' ? good ? `You pay more than ${city(q.t)}.` : `${city(q.t)} pays more.` : k === 'win' ? q.W != null && q.mine != null ? `You won ${q.mine}. ${city(q.t)} won ${q.W}.` : good ? 'You win more.' : `${city(q.t)} wins more.` : k === 'role' ? good ? `He starts here, not in ${city(q.t)}.` : `He starts in ${city(q.t)}, not here.` : k === 'town' ? good ? 'He likes your crowds.' : 'Your crowds are small.' : 'Many clubs want him.', good ? 'up' : 'dn']);
 /* how it looks at what he asks, or with the offer that is out */

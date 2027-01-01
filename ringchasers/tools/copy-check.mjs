@@ -33,10 +33,12 @@ export const GLOSSARY = [
   ['the promise', 'one a season, to the town. Kept or broken. One over three seasons is a long promise. How hard: Should be doable, Could go either way, A long shot', 'goal, pledge, vow, a stretch'],
   ['Decade Score, season score', 'the number after ten seasons, and what each season adds to it', 'the score, strike the score'],
   ['start over', 'delete this club and begin again', 'new run, restart'],
+  ['temperament', 'what kind of player he is to work with, made up by the game: Competitor, Homebody. It never changes', 'personality, character, trait'],
+  ['mood', 'how he feels about your club: Happy, Content, Restless, Unhappy', 'morale, emotional status'],
   ['role', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second', 'job, position, fit'],
   ['advanced role', 'a role nobody has at the start. It is found, never hinted at', 'secret role, hidden role, class'],
   ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his role', 'level, rank, stars'],
-  ['down, called back', 'a young man who plays for the development team this season. The team goes by NAME in dev.js, on every page', 'minors, farm, affiliate, assigned'],
+  ['Dev Squad', 'where young players play all season, away from the club. Development squad where it is explained. He is sent there, and called back', 'minors, farm, affiliate, assigned'],
   ['Game film', 'what you spend on one man to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
 ];
 /* [what, why, where not to look]. A voice (voices-lines.js, booth.js) talks. A page tells. So a few are for pages only */
@@ -74,6 +76,7 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/\b(let him walk|walks away|let .* go)$/i, 'reads as harmless. Say release, leave or fire'],
   [/\bput (you|us) out\b|for real\?|dapped|\bdropp?(s|ed)? \{|drops \{/i, 'slang that hides what happened'],
   [/\bYMCA\b/, 'a real organization'],
+  [/\bannex\b|\bd-squad\b/i, 'an old name of it. Say Dev Squad, or development squad where there is room (NAME and LONG in dev.js)'],
   [/\b(game tape|own tape|the tape|opponent film|film and talk|film session)\b/i, 'film is what you spend on a man, and a drill never costs it. Say Game film, or what the drill does'],
   [/play like \{\}\.|\{\} lower\.?$|\{\} better\b|\{\} over$/, 'a number with nothing to say of what. OVR, dollars, energy', V, 'num'],
 ];
@@ -96,7 +99,7 @@ const B = globalThis.BOOK, eight = Object.values(B.CATS).map(c => c.n), first = 
 import { readFileSync } from 'fs'; import { HOME } from './copy-list.mjs'; import { join } from 'path'; const src = f => readFileSync(join(HOME, f), 'utf8'), known = new Set([...src('booth.js').match(/const val = \{[\s\S]*?\}\}?;/)[0].matchAll(/\b([A-Za-z]\w?\d?|ser2?):/g)].map(m => m[1])), G = globalThis.BOOTH; for (const o of ['CALL', 'WHY', 'SHOWS', 'SPRING']) for (const k in G[o]) for (const t of G[o][k]) for (const m of t.matchAll(/\{(\w+)\}/g)) if (!known.has(m[1])) bad.push(`booth.js  ${k}: nobody fills {${m[1]}} in "${t}"`);
 const vs = src('voices.js'); for (const [id, q] of Object.entries(globalThis.VOICE_LINES)) for (const t of Array.isArray(q) ? q : Object.values(q).flat()) { if (/\d/.test(t.replace(/\{\w+\}/g, ''))) bad.push(`voices-lines.js  ${id}: a digit written by hand in "${t}"`); for (const m of t.matchAll(/\{(\w+)\}/g)) if (!new RegExp(`\\b${m[1]}(:|,| \\}|\\})`).test(vs)) bad.push(`voices-lines.js  ${id}: nobody fills {${m[1]}}`); }
 /* never wordy: [who says it, most words, most sentences, which files]. A slot counts as a word. A line behind a details tap may explain, everything else may not. A longer line is cut, not let in: LONG is short, and says why */
-const PAGE = /^(index\.html|start|ui|board|decide|office|flow|yearend|parts|places|home|court|arena|arena-page|stands|crowd|night|refs|sim|game|voices|film|roles-page|records|reveals|draft-night|hall|club-maker|teams|awards|account|decades|dev|dev-page)(\.js)?$/, KINDS = [['a promise (all of what it takes)', 15, 3, /^promises\.js$/], ['a page', 13, 2, PAGE], ['a drill, a perk or a role', 12, 2, /^(drills|roles)\.js$/], ['the coach in the huddle', 12, 2, /^huddle\.js$/], ['the commissioner', 13, 2, /^awards-lines\.js$/], ['a voice', 14, 2, /^voices-lines\.js$/], ['the booth', 11, 1, /^booth\.js$/]], TAP = [24, 3];
+const PAGE = /^(index\.html|start|ui|board|decide|office|flow|yearend|parts|places|home|court|arena|arena-page|stands|crowd|night|refs|sim|game|voices|film|roles-page|records|reveals|draft-night|hall|club-maker|teams|awards|account|decades|dev|dev-page|guide|mood|mood-page)(\.js)?$/, KINDS = [['a promise (all of what it takes)', 15, 3, /^promises\.js$/], ['a page', 13, 2, PAGE], ['a drill, a perk or a role', 12, 2, /^(drills|roles)\.js$/], ['the coach in the huddle', 12, 2, /^huddle\.js$/], ['the commissioner', 13, 2, /^awards-lines\.js$/], ['a voice', 14, 2, /^voices-lines\.js$/], ['the booth', 11, 1, /^booth\.js$/]], TAP = [24, 3];
 /* what stands behind a tap: How the game works, How practice works, What the numbers mean, and how a role was found */
 const tapped = new Set([['office.js', 'function guide()'], ['board.js', 'function guide()'], ['ui.js', 'What the numbers mean']].flatMap(([f, w]) => readFileSync(join(HOME, f), 'utf8').split('\n').flatMap((l, i) => l.includes(w) ? [f + ':' + (i + 1)] : [])));
 const LONG = [['Alabama:', 'the states and towns of a picker, a list and not a line'], 

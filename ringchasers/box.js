@@ -55,11 +55,15 @@ function panel(e, B, bk, kits, floor) {
 }
 
 /* ---------- THE STAT SHEET: everybody who played, on both sides. One tap, during the game and after it ---------- */
-function sheet(B, bk, o) {
-  const y3 = o.year >= BOOK.LINE_YEAR, bst = best(B, bk), l0 = bk.line(bst.q), kit = i => o.kits[i], nm = i => i ? city(B.t) : MAKER.board(U.S.club), of = (a, b) => `${a}-${b}`;
-  const body = side => { const T = B.G.T[side].P.map(q => ({ q, l: bk.line(q) })).filter(z => z.l.sec > 0 || KEYS.some(k => z.l[k])).sort((a, b) => b.l.sec - a.l.sec), S = k => T.reduce((a, z) => a + z.l[k], 0);
+function rows(B, bk, o, side) {
+  const y3 = o.year >= BOOK.LINE_YEAR, bst = best(B, bk), kit = i => o.kits[i], of = (a, b) => `${a}-${b}`;
+  const T = B.G.T[side].P.map(q => ({ q, l: bk.line(q) })).filter(z => z.l.sec > 0 || KEYS.some(k => z.l[k])).sort((a, b) => b.l.sec - a.l.sec), S = k => T.reduce((a, z) => a + z.l[k], 0);
     const cells = l => ['pts', 'reb', 'ast', 'stl', 'blk', 'pf'].map(k => `<i>${l[k]}</i>`).join(''), shots = l => `<small>Shots ${of(l.fg, l.fga)}${y3 ? ` · Threes ${of(l.tp, l.tpa)}` : ''} · Free throws ${of(l.ftm, l.fta)}</small>`, sum = Object.fromEntries(KEYS.map(k => [k, S(k)]));
-    return `<div class="bxr bxh"><b>${T.length} men</b><i>Min</i><i>Pts</i><i>Reb</i><i>Ast</i><i>Stl</i><i>Blk</i><i>Foul</i></div>${T.map(({ q, l }) => `<div class="bxr${q === bst.q ? ' top' : ''}"><b><u style="--c:${kit(side).c};--t:${kit(side).n || kit(side).t}">${shirtNo(q)}</u>${name(q.m)}</b><i>${l.sec ? Math.max(1, Math.round(l.sec / 60)) : 0}</i>${cells(l)}${shots(l)}${side ? '' : fold(bk.xps).filter(x => x.i === q.m.i).map(x => xpOf(x.sk, x.n)).join('')}</div>`).join('')}<div class="bxr all"><b>Team</b><i></i>${cells(sum)}${shots(sum)}</div>`; };
+    return `<div class="bxr bxh"><b>${T.length} men</b><i>Min</i><i>Pts</i><i>Reb</i><i>Ast</i><i>Stl</i><i>Blk</i><i>Foul</i></div>${T.map(({ q, l }) => `<div class="bxr${q === bst.q ? ' top' : ''}"><b><u style="--c:${kit(side).c};--t:${kit(side).n || kit(side).t}">${shirtNo(q)}</u>${name(q.m)}</b><i>${l.sec ? Math.max(1, Math.round(l.sec / 60)) : 0}</i>${cells(l)}${shots(l)}${side ? '' : fold(bk.xps).filter(x => x.i === q.m.i).map(x => xpOf(x.sk, x.n)).join('')}</div>`).join('')}<div class="bxr all"><b>Team</b><i></i>${cells(sum)}${shots(sum)}</div>`;
+}
+function sheet(B, bk, o) {
+  const bst = best(B, bk), l0 = bk.line(bst.q), kit = i => o.kits[i], nm = i => i ? city(B.t) : MAKER.board(U.S.club);
+  const body = side => rows(B, bk, o, side);
   const w = side => `${nm(side)} <em>${bk.sum(side, 'pts')}</em>`, say = [[l0.pts, 'points'], [l0.reb, 'rebounds'], [l0.ast, 'assists']].map(([v, t]) => `<b>${v}<small>${v === 1 ? t.slice(0, -1) : t}</small></b>`).join('');
   U.open(`<div class="scroll bx"><h2>Stat sheet</h2><p>${o.over ? 'Final' : 'So far'}</p><div class="bxb"><span class="pw" style="background:${kit(bst.i).c}">${U.bust(o.wear(bst.q.m, bst.i), o.over ? 'pump' : 'idle', 4, 132)}</span><div><small>${o.over ? 'Best tonight' : 'Best so far'}</small><h3>${bst.q.m.n}</h3><div class="bxn">${say}</div></div></div>${K.seg([['0', w(0)], ['1', w(1)]], '0', 'data-bs')}<div id="bxt">${body(0)}</div></div>`,
     s => on('[data-bs]', d => { $$('[data-bs]', s).forEach(b => b.setAttribute('aria-pressed', b.dataset.bs === d.bs)); $('#bxt', s).innerHTML = body(+d.bs); }, s), o.shut, 'bxs');
@@ -75,5 +79,5 @@ function cards(a, o) {
 /* a club we did not make has no logo here, so its shirt stands for it. Drawn in 18 by 18 */
 const SH = ['..................', '...000......000...', '...0110....0110...', '...01120..02110...', '...011120021110...', '...011112211110...', '..01111111111110..', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0222222222222220.', '.0000000000000000.', '..................'];
 const shirts = new Map(), shirt = k => { const key = k.c + k.t; let c = shirts.get(key); if (!c) { c = PPL.cv(18, 18); const g = c.getContext('2d'); SH.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.') return; g.fillStyle = ['#0c0d13', k.c, k.t][q]; g.fillRect(x, y, 1, 1); })); if (shirts.size > 40) shirts.clear(); shirts.set(key, c); } return c; };
-window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, sheet, cards, shirt, best, word, KEYS };
+window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, rows, sheet, cards, shirt, best, word, KEYS };
 })();
