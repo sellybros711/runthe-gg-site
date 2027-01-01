@@ -6,9 +6,9 @@
  * THE EVENING is a function of the pub's clock (`minutesIn`), so a page that comes back finds them where they should be: in at the door,
  * to their place, the sets in `CONFIG.acts.sets`, a bow after each, and out after the last. */
 import * as THREE from './three.min.js?v=1';
-import { Prop, WOOD, PLAIN, W, Zof, K, painted } from './room.js?v=148';
-import { placeOf } from './map.js?v=77';
-import { route, minutesIn } from './sim.js?v=146';
+import { Prop, WOOD, PLAIN, W, Zof, K, painted } from './room.js?v=149';
+import { placeOf } from './map.js?v=78';
+import { route, minutesIn } from './sim.js?v=147';
 
 const PI = Math.PI, Q = PI / 2, U = 0.02, IN = 5, PACE = 1.05, BOW = 8;
 const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };

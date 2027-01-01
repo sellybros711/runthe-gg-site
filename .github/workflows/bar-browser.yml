@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [phone, desktop, switch, originals, early, choice, crew, saves]
+        part: [phone, desktop, switch, originals, early, choice, crew, making, saves]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

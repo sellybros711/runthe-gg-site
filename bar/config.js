@@ -203,7 +203,7 @@ export const CONFIG = Object.freeze({
     /* A NO. 2: from what score a drink can have one (WHY.md) */
     follow: { from: 26, call: 1.5, beat: 1 },
     /* AWARDS NIGHT: every so many nights, against four bars that are made up. (WHY.md) */
-    awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magpie\'s', 'The Damp Fiddle', 'Sal\'s Second Try', 'The Brass Turnip', 'Old Nick\'s Porch', 'The Velvet Badger', 'Twelve Steps Down'] },
+    awards: { every: 28, from: 25, more: 1, most: 4, roll: 9, pay: 0.5, bars: ['The Crooked Lantern', 'Mother Magpie\'s', 'The Damp Fiddle', 'Sal\'s Second Try', 'The Brass Turnip', 'Old Nick\'s Porch', 'The Velvet Badger', 'The Left-Handed Goose'] },
     /* A NEW PUB on an account with others: how many of their drinks it starts with, the best ones */
     carry: 100,
     burst: { base: 0.012, per: 0.006, level: 0.15, n: [3, 5], near: 3 }, pours: 10,
@@ -793,11 +793,11 @@ export const CONFIG = Object.freeze({
     jobs: {
       server: { name: 'Server' }, bartender: { name: 'Bartender' }, security: { name: 'Door Host' }, cook: { name: 'Cook' }, barback: { name: 'Barback' },
       floorlead: { name: 'Floor Lead', from: ['server'], does: 'Better tips from the whole room.', stat: 0.4, raise: 0.08, tips: 1.04 },
-      mixologist: { name: 'Mixologist', from: ['bartender'], does: 'Bright ideas come twice as often.', stat: 0.4, raise: 0.08, spark: 2 },
+      mixologist: { name: 'Mixologist', from: ['bartender'], does: 'Twice the bright ideas when you make a drink.', stat: 0.4, raise: 0.08, spark: 2 },
       headdoor: { name: 'Head of Door', from: ['security'], does: 'Trouble thinks twice.', stat: 0.8, raise: 0.08 },
       chef: { name: 'Chef', from: ['cook'], does: 'Faster plates. Better food tips.', stat: 0.8, raise: 0.08 },
       cellarhand: { name: 'Cellar Hand', from: ['barback'], does: 'Never stops moving.', stat: 0.8, raise: 0.08 },
-      madmix: { name: 'Mad Mixologist', from: ['bartender', 'cook'], hidden: 1, does: 'Bright ideas all night long.', stat: 0.5, raise: 0.12, spark: 4 },
+      madmix: { name: 'Mad Mixologist', from: ['bartender', 'cook'], hidden: 1, does: 'Four times the bright ideas when you make a drink.', stat: 0.5, raise: 0.12, spark: 4 },
       host: { name: 'The Host With The Most', from: ['server', 'security'], hidden: 1, does: 'Everybody tips more.', stat: 0.5, raise: 0.12, tips: 1.08 },
       oneband: { name: 'One-Person Band', from: ['bartender', 'barback'], hidden: 1, does: 'Pours and clears.', stat: 0.5, raise: 0.12, both: 1 },
     },

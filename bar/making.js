@@ -11,14 +11,14 @@
  *
  * EVERYTHING MOVES BY `dt`, never by a clock of its own, so it stands still while the page does and a film of it can be stepped. */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=148';
-import { U } from './figure.js?v=28';
-import { wearOpts } from './render.js?v=204';
-import { late } from './late.js?v=15';
+import { W, Zof, Prop, PLAIN, WOOD, painted, glowing, glow, canvasTex } from './room.js?v=149';
+import { U } from './figure.js?v=29';
+import { wearOpts } from './render.js?v=205';
+import { late } from './late.js?v=16';
 const { STATS, clamp, ease, easeOut, back, mix, swell, split, flight, REST, stackOf, wayOf, fit } = await late('./tally.js?v=1');
-const { STAT } = await late('./labpage.js?v=33');
+const { STAT } = await late('./labpage.js?v=34');
 
-const R9 = await late('./lab.js?v=32'), { fillOf } = R9;   // the rules' own sums: how full a glass is, the best so far, and a drink's recipe
+const R9 = await late('./lab.js?v=33'), { fillOf } = R9;   // the rules' own sums: how full a glass is, the best so far, and a drink's recipe
 
 const PI = Math.PI, TAU = PI * 2;
 const INK = 0x2a1c18, CREAM = 0xf6efdc, STEEL = 0xb4c2d2, DARK = 0x66748a, GOLD = 0xf2bd45, BRASS = 0xe0a83a;
@@ -286,7 +286,7 @@ const CSS = `
 .mwGl u{position:absolute;left:0;right:0;height:0;border-top:2px dashed #fff3df;display:none;z-index:1;filter:drop-shadow(0 1px 0 rgba(30,12,4,.8))}.mwCell.past .mwGl u{border-top:2px solid #ffd35a}
 .mwFlag{position:absolute;left:50%;bottom:calc(100% + 5px);display:none;white-space:nowrap;padding:2px 8px 3px;border-radius:10px;background:var(--c);color:#2a1408;font:900 15px/18px Figtree,system-ui,sans-serif;box-shadow:0 0 0 2px #2a1408;transform-origin:50% 100%}.mwFlag.gold{background:#ffd35a}
 .mwGl::after{content:"";position:absolute;left:18%;top:14%;width:2px;height:58%;border-radius:2px;background:rgba(255,255,255,.55)}
-.mwCell span{display:flex;align-items:center;gap:1px;font:850 12px/14px Figtree,system-ui,sans-serif;color:#fff3df;font-variant-numeric:tabular-nums}.mwCell svg{width:12px;height:12px;color:var(--c);stroke-width:2.500}
+.mwCell span{display:flex;align-items:center;gap:1px;font:850 12px/14px Figtree,system-ui,sans-serif;color:#fff3df;font-variant-numeric:tabular-nums}.mwCell svg{width:12px;height:12px;color:var(--c);stroke-width:2.500}.mwLb{display:flex;flex-direction:column;align-items:center}.mwLb em{font:800 15px/17px Figtree,system-ui,sans-serif;color:#fff3df}
 .mwPt{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;display:none;align-items:center;justify-content:center;color:#2a1408;background:radial-gradient(circle at 34% 28%,#fff 0 9%,rgba(255,255,255,.5) 16%,transparent 40%),var(--c);box-shadow:0 0 0 2px rgba(34,16,8,.85),0 0 15px 1px var(--c);will-change:transform}
 .mwPt svg{width:21px;height:21px}.mwPt.big{width:34px;height:34px;left:-17px;top:-17px}.mwPt b{position:absolute;right:-8px;top:-7px;font:900 12px/16px Figtree,system-ui,sans-serif;color:#fff;background:#2a1408;border-radius:8px;padding:0 4px}
 .mwDot{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);display:none}
@@ -308,14 +308,14 @@ const CSS = `
 @media (orientation:landscape) and (max-height:520px){.mwRack.big{--w:30px;--h:32px;padding:7px 12px 5px;bottom:calc(10px + var(--sb,0px))}.mwTitle{font-size:21px}
  #mwScene .mwTitle{text-align:left}#mwCard .in{width:min(560px,100%);display:grid;grid-template-columns:auto 1fr;column-gap:16px;padding:14px 18px;justify-items:center}#mwCard .art{grid-row:1/span 6;align-self:center}#mwCard .in.plain{display:flex}#mwCard .news{margin-bottom:9px}#mwCard h2{font-size:23px}}
 @media (min-width:900px) and (min-height:521px){.mwSay{font-size:38px}.mwTitle{font-size:38px}.mwTag{font-size:18px;line-height:22px}
- .mwRack.big{--w:52px;--h:60px}.mwRack.big .mwCell{min-width:76px}.mwRack.big span{font-size:23px;line-height:26px}#mwTap span{font-size:16px}#mwCard .in{width:400px;padding:22px 26px}#mwCard h2{font-size:32px}#mwCard p{font-size:16px}#mwCard small{font-size:15px;line-height:20px}#mwCard .news b{font-size:17px}}`;
+ .mwRack.big{--w:52px;--h:60px}.mwRack.big .mwCell{min-width:76px}.mwRack.big span{font-size:23px;line-height:26px}.mwLb em{font-size:18px;line-height:22px}#mwTap span{font-size:16px}#mwCard .in{width:400px;padding:22px 26px}#mwCard h2{font-size:32px}#mwCard p{font-size:16px}#mwCard small{font-size:15px;line-height:20px}#mwCard .news b{font-size:17px}}`;
 const div = (cls, on, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; if (on) on.appendChild(e); return e; };
 const css = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; el.style[k] = v; } };
 
-/* THE RACK: four little glasses that fill, each with its picture and its number. Used small under the plaques and big at the tasting */
+/* THE RACK: four little glasses that fill, each with its picture, its number and its plain word (the same one the maker and the critics use). Used small under the plaques and big at the tasting */
 function createRack(on, cls) {
   const el = div('mwRack wood ' + cls, on); el.setAttribute('aria-hidden', 'true');
-  const C = STATS.map(k => { const c = div('mwCell', el, '<div class="mwGl"><s></s><u></u></div><span>' + STAT[k][2] + '<b>0</b></span>'); c.style.setProperty('--c', STAT[k][1]); return { el: c, gl: c.firstChild, s: c.querySelector('s'), n: c.querySelector('b'), u: c.querySelector('u'), line: -1, lv: 0, v: 0, tilt: 0, tv: 0, hit: 9, num: null }; });
+  const C = STATS.map(k => { const c = div('mwCell', el, '<div class="mwGl"><s></s><u></u></div><div class="mwLb"><span>' + STAT[k][2] + '<b>0</b></span><em>' + STAT[k][0] + '</em></div>'); c.style.setProperty('--c', STAT[k][1]); return { el: c, gl: c.firstChild, s: c.querySelector('s'), n: c.querySelector('b'), u: c.querySelector('u'), line: -1, lv: 0, v: 0, tilt: 0, tv: 0, hit: 9, num: null }; });
   let k = 0, dy = 0, dyTo = 0;
   return { el, get open() { return k; }, down(px) { dyTo = px; },
     /* the middle of a glass's mouth, on the screen */

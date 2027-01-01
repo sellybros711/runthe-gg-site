@@ -11,7 +11,7 @@
  *
  * THE HUSH. Before a burst (`run`) and before nothing at all (`hush`) the same thing happens to the frame: the same words, the same light, the same sound, for as long as `pace` says, which never
  * looks at which of the two it is. Nothing in `hold` may ask. The answer comes on the beat, in `won` and `lost`. */
-import { late } from './late.js?v=15';
+import { late } from './late.js?v=16';
 const { STATS, clamp, ease, back, mix, swell, split, createTally, fit, placesFor, pace, diceOf, nearTo, SESSION } = await late('./tally.js?v=1');
 
 const PI = Math.PI, TAU = PI * 2, wave = (t, hz) => Math.sin(t * hz * TAU), FAST = 2.6, HEAD = 1.38;
@@ -66,7 +66,7 @@ const CSS = `
 .mwAsk{position:absolute;left:50%;bottom:calc(14px + var(--sb,0px));width:min(362px,calc(100% - 20px));box-sizing:border-box;border-radius:18px;padding:12px 14px 14px;color:#fff3df;text-align:center;pointer-events:auto;font-family:Figtree,system-ui,sans-serif}
 .mwAsk b{display:block;font:900 22px/1.15 Fraunces,Georgia,serif}.mwAsk p{margin:2px 0 9px;font-weight:650;font-size:15px;line-height:1.35;color:#f1dcbd}.mwAsk div{display:flex;flex-direction:column;gap:7px}
 .mwAsk button{min-height:50px;border:0;border-radius:13px;padding:6px 10px;background:linear-gradient(180deg,#fff3da,#f0d6a4);box-shadow:inset 0 1px 0 #fff,0 3px 0 #9a6a30;color:#33190c;font:850 16px/1.2 Figtree,system-ui,sans-serif;cursor:pointer}.mwAsk button.on{background:linear-gradient(180deg,#ffd27a,#f0a53a)}.mwAsk small{display:block;font:650 13px/1.25 Figtree,system-ui,sans-serif;color:#6a4322}
-@media (orientation:landscape) and (max-height:520px){.mwRack.ses{--w:40px;--h:44px;padding:7px 14px 5px;gap:10px;bottom:calc(6px + var(--sb,0px))}.mwRack.ses .mwCell{flex-direction:row;gap:6px;min-width:84px}.mwRack.ses span{font-size:18px}
+@media (orientation:landscape) and (max-height:520px){.mwRack.ses{--w:40px;--h:44px;padding:7px 14px 5px;gap:10px;bottom:calc(6px + var(--sb,0px))}.mwRack.ses .mwCell{flex-direction:row;gap:7px;min-width:92px}.mwRack.ses span{font-size:18px}
  .mwAsk{width:min(700px,calc(100% - 20px));padding:7px 12px 10px;bottom:calc(6px + var(--sb,0px))}.mwAsk b{display:inline;font-size:18px}.mwAsk p{display:inline;margin:0 0 0 8px;font-size:14px}.mwAsk div{flex-direction:row;margin-top:6px}.mwAsk button{flex:1}}
 @media (min-width:900px) and (min-height:521px){.mwRack.ses{--w:76px;--h:92px;gap:18px;padding:16px 26px 12px}.mwRack.ses .mwCell{min-width:92px}.mwRack.ses span{font-size:27px;line-height:30px}.mwRack.ses .mwFlag{font-size:16px;padding:2px 8px 3px}.mwSkip{font-size:17px;right:22px;top:20px;min-width:84px}.mwFast{font-size:17px;left:26px;top:20px}
  .mwAsk{width:760px;padding:16px 22px 20px}.mwAsk b{font-size:30px}.mwAsk p{font-size:17px}.mwAsk div{flex-direction:row}.mwAsk button{flex:1;min-height:70px;font-size:18px}.mwAsk small{font-size:15px}}`;

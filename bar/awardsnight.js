@@ -5,9 +5,9 @@
  *   night.play(a, then)   `a` is { title, entries: [{ name, drink, score, mine, ink, glass }], of, pay, won }, the entries in any order
  *   night.stand(n, S)     `n` trophies stand on the back bar. Called every frame, and does its work once */
 import * as THREE from './three.min.js?v=1';
-import { W, Zof, Prop, PLAIN, WOOD, painted, polished, glowing, glow, canvasTex } from './room.js?v=148';
-import { U } from './figure.js?v=28';
-import { late } from './late.js?v=15';
+import { W, Zof, Prop, PLAIN, WOOD, painted, polished, glowing, glow, canvasTex } from './room.js?v=149';
+import { U } from './figure.js?v=29';
+import { late } from './late.js?v=16';
 const { clamp, ease, easeOut, back, mix, swell, placesOf, ordinal, beats } = await late('./tally.js?v=1');
 
 const PI = Math.PI, TAU = PI * 2, GOLD = 0xf6c04a, DEEP = 0xb9741c, CREAM = 0xf6efdc, INK = 0x2a1c18, VELVET = 0x8a1c2c;
@@ -93,7 +93,7 @@ export function createNight(api) {
     'The Crooked Lantern': ['Wonky Glow', 0xe8a83a, 'tall', 7311, 'The Crooked Lantern won. They hung the trophy crooked too.'], 'Mother Magpie\'s': ['Shiny Thing', 0x9cc4e0, 'coupe', 5127, 'Mother Magpie\'s won. She took the trophy. And two spoons.'],
     'The Damp Fiddle': ['Wet Strings', 0x6fae5a, 'rocks', 90412, 'The Damp Fiddle won. They played a song about it. A long one.'], 'Sal\'s Second Try': ['This Time for Sure', 0xc9622c, 'rocks', 33871, 'Sal\'s Second Try won. It was actually the third try.'],
     'The Brass Turnip': ['Root of It', 0xc05a9a, 'tall', 12099, 'The Brass Turnip won. Yes, there was turnip in it.'], 'Old Nick\'s Porch': ['Rocking Chair', 0x8a4a20, 'rocks', 64023, 'Old Nick\'s Porch won. Nick slept through it.'],
-    'The Velvet Badger': ['Night Shift', 0x7a5ab8, 'coupe', 21877, 'The Velvet Badger won. Nobody saw them coming.'], 'Twelve Steps Down': ['Mind the Stairs', 0xd8455a, 'tall', 48213, 'Twelve Steps Down won. Now they have to carry it down all twelve.'],
+    'The Velvet Badger': ['Night Shift', 0x7a5ab8, 'coupe', 21877, 'The Velvet Badger won. Nobody saw them coming.'], 'The Left-Handed Goose': ['Wrong Wing', 0xd8455a, 'tall', 48213, 'The Left-Handed Goose won. They took the trophy in the wrong hand.'],
   }, SPARE = [['House Special', 0xe8a03a, 'rocks'], ['The Usual', 0xd8455a, 'tall'], ['Table Nine', 0x6fae8a, 'coupe'], ['Last Orders', 0x8a6ac8, 'tall']];
   const known = (e, k) => { if (e.mine) return e; const b = BARS[e.name], q = b || SPARE[k & 3]; return { ...e, drink: e.drink || q[0], ink: e.ink == null ? q[1] : e.ink, glass: e.glass || q[2], look: e.look == null && b ? b[3] : e.look, line: b && b[4] }; };
   const LOOKS = [7311, 5127, 90412, 33871, 12099, 64023], FOLK = [1187, 2391, 6120, 7741, 8233, 9310, 1555, 4807];
