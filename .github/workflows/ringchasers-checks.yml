@@ -188,7 +188,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [360x640, 768x1024, 1280x800, 1920x1080, layout]
+        size: [360x640, 360x740, 768x1024, 1280x800, 1920x1080, layout]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
