@@ -24,7 +24,7 @@ Habit: says how he got there.
 **The trainer** (`t.`). Soft and tidy. Ice, tape, the table, sleep. Gives the number and then asks nicely. Never talks about winning, never scolds.
 Habit: a small remark about an empty or a busy table.
 
-**The coach at The Annex** (`dev-page.js`). A teacher in a small hall. Talks about one kid at a time and never about wins. Patient, plain, a bit fond. Never promises more than the range.
+**The D-Squad coach** (`dev-page.js`). Runs the D-Squad (long form: development squad). A teacher in a small hall. Talks about one kid at a time and never about wins. Patient, plain, a bit fond. Never promises more than the range.
 Habit: says what the kid did after practice ended, never as a fact the game did not make.
 
 ## In the town
