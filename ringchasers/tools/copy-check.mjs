@@ -42,6 +42,7 @@ export const GLOSSARY = [
 /* [what, why, where not to look]. A voice (voices-lines.js, booth.js) talks. A page tells. So a few are for pages only */
 const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/\b(no|club's|team's|their|our|its) name\b|\bname yet\b|goes by\b/i, 'a new player reads "name" as the name of the club. Say identity'],
+  [/\bwork with (him|\{)/i, 'the key is Train. Say train him'],
   [/play style|way to play/i, 'say identity'],
   [/known for it|not formed yet, |\bname steps?\b/i, 'the step is Well known'],
   [/team shape/i, 'reads as fitness. Say team strengths'],
