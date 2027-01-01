@@ -169,6 +169,11 @@ on('s.out', 'star', 2, 82, 'y', 'A', 'down', c => c.fell && { city: c.fell.city,
 on('s.missed', 'star', 2, 81, 'y', 'A', 'down', c => !c.S.po.made && { w: c.S.W, _must: 1 });
 on('s.end', 'star', 2, 72, 'y', 'PGB', 'shrug', c => c.fall && X.nearEnd(c.S, c.star) && {});
 
+/* one of your best men, whose mood changed when the last stretch or season ended (mood.js). One of them at most, and what he says is the reason the engine holds */
+const moody = c => { const l = c.S.roster.filter(m => !m.out).sort(X.byO).slice(0, 5); return ((c.S.mood || {}).news || []).map(e => ({ e, m: l.find(m => m.i === e.i) })).filter(q => q.m && (q.m.md || 0) === q.e.v && q.m.mw && q.m.mw[0] === q.e.k); }, asksOut = c => MOOD.answers(c.S);
+for (const [k, move] of [['bench', 'shrug'], ['lose', 'down'], ['dry', 'down'], ['pay', 'shrug'], ['role', 'shrug'], ['friend', 'down'], ['lied', 'down'], ['kept', 'fist']]) on('m.' + k, 'star', 2, 80, 1, 'P', move, c => { const q = !asksOut(c) && moody(c).filter(q => q.e.k === k).sort((a, b) => X.byO(a.m, b.m))[0], a = q && q.m.mw[1]; return q && { ...(k === 'bench' ? { n: some(a, 'stretch') } : k === 'lose' || k === 'dry' ? { n: WORD[a] || a } : k === 'friend' ? { man: a } : {}), _m: q.m, _k: q.m.i }; });
+on('m.ask', 'star', 2, 91, 0, 'P', 'down', c => { const q = asksOut(c); return q && { _m: q.m, _k: q.a.y + q.m.i, _must: 1 }; });
+
 /* the rest, now and then */
 on('k.range', 'scout', 2, 64, 'y', 'P', 'talk', c => c.S.staff.scouts && c.range && { ...c.range });
 on('k.known', 'scout', 2, 60, 'y', 'P', 'nod', c => c.S.staff.scouts && c.known && { man: name(c.known), hi: X.pot(c.S, c.known).hi });
