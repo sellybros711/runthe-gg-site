@@ -71,10 +71,11 @@ function sheet(B, bk, o) {
 
 /* ---------- THE CARDS A DECISION IS MADE ON. They come down where the panel is, over the crowd: never over the ball, never over the booth ---------- */
 const HOW = [[.62, 'Very good chance'], [.5, 'Good chance'], [.38, 'Fair chance'], [.25, 'Small chance'], [0, 'Long shot']], word = p => HOW.find(h => p >= h[0])[1];
-const FACE = { foul: 'clu', line: 'three', play: 'man', trap: 'press' };
+const PIC = { foul: 'gym', line: 'shoot', play: 'def', trap: 'ball' }; /* small, and beside the words. Never the picture of an identity: nobody on this card has become anything */
+/* one row a call: the man or a small picture, the name, what it does, and the chance. o: state (where the game is), title (what he is asked), pays(q), wear(m) */
 function cards(a, o) {
-  const top = Math.max(...a.opts.map(q => q.p)), pct = p => Math.max(3, Math.min(97, Math.round(p * 100)));
-  return `<h2>${o.title}</h2><div class="pcs n${a.opts.length}">${a.opts.map((q, k) => `<button class="k plc${q.p === top ? ' best' : ''}" data-w="${k}" aria-label="${q.play}${q.m ? ', ' + name(q.m) : ''}. ${word(q.p)} ${o.pays(q)}"><em>${q.play}</em>${q.m ? `<span class="pw">${U.bust(o.wear(q.m), 'hold', 4, 118)}</span><strong>${name(q.m)}</strong>` : `<span class="pw sq">${K.way(FACE[q.d || q.id] || 'man', 46)}</span>`}<span class="pcb"><u style="width:${pct(q.p)}%"></u></span><span class="pcw">${word(q.p)}</span><small>${o.pays(q)}</small></button>`).join('')}</div>`;
+  const pct = p => Math.max(3, Math.min(97, Math.round(p * 100)));
+  return `<p>${o.state}</p><h2>${o.title}</h2><div class="pcs">${a.opts.map((q, k) => `<button class="k plc" data-w="${k}" aria-label="${q.play}${q.m ? ', ' + name(q.m) : ''}. ${q.does}. ${q.best ? q.best + '. ' : ''}${word(q.p)} ${o.pays(q)}"><span class="plp">${q.m ? U.bust(o.wear(q.m), 'hold', 4, 118) : K.ic(PIC[q.d], 1.9)}</span><span class="plt"><b>${q.play}</b>${q.m ? `<strong>${name(q.m)}</strong>` : ''}<span>${q.does}</span>${q.best ? `<em>${q.best}</em>` : ''}</span><span class="plo"><i><u style="width:${pct(q.p)}%"></u></i><b>${word(q.p)}</b><small>${o.pays(q)}</small></span></button>`).join('')}</div>`;
 }
 /* a club we did not make has no logo here, so its shirt stands for it. Drawn in 18 by 18 */
 const SH = ['..................', '...000......000...', '...0110....0110...', '...01120..02110...', '...011120021110...', '...011112211110...', '..01111111111110..', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0222222222222220.', '.0000000000000000.', '..................'];
