@@ -37,7 +37,7 @@ function settle(S) {
   S.nums = out; return out;
 }
 /* what he wears now, or null for a man on no club. Somebody nobody has looked at yet makes the clubs settle first */
-function numOf(S, i) { if (!S || !S.gone || !S.roster) return null; const look = () => { if (flat.of !== S.nums) flat = { of: S.nums, v: Object.assign({}, ...Object.values(S.nums || {})), no: new Set() }; return flat.v[i]; }; let v = look(); if (v == null && !flat.no.has(i)) { if (S.roster.some(m => m.i === i) || X.DATA.men.some(m => m.i === i && m.t && !S.gone[i])) { settle(S); v = look(); } else flat.no.add(i); } return v == null ? null : String(v); }
+function numOf(S, i) { if (!S || !S.gone || !S.roster) return null; const look = () => { if (flat.of !== S.nums) flat = { of: S.nums, v: Object.assign({}, ...Object.values(S.nums || {})), no: new Set() }; return flat.v[i]; }; let v = look(); /* no: on no club when he was looked at. One of ours is asked every time, since he may have been picked a moment ago */ if (v == null && (S.roster.some(m => m.i === i) || !flat.no.has(i))) { if (S.roster.some(m => m.i === i) || X.DATA.men.some(m => m.i === i && m.t && !S.gone[i])) { settle(S); v = look(); } else flat.no.add(i); } return v == null ? null : String(v); }
 const wore = (S, m) => numOf(S, m.i) || real(m, S.year);
 /* a mark. The first one ever is only written down. One that passes a mark from an earlier season is news, once a season */
 function mark(S, k, v, who, i) {
