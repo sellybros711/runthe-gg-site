@@ -16,7 +16,7 @@ window.RTG_APP = {
   // secret). Empty hides the Google button, as before. Its reversed form is also a URL scheme in
   // ios/App/App/Info.plist. APPLE_SIGNIN turns on Sign in with Apple once the Apple Developer account
   // can sign the app (it needs the Sign in with Apple capability).
-  GOOGLE_IOS_CLIENT_ID: '',
+  GOOGLE_IOS_CLIENT_ID: '744321797406-4jt7jjmqo70acd2n3d54u84ptovihq5p.apps.googleusercontent.com',
   APPLE_SIGNIN: false,
   PRODUCTS: {
     small:    'gg.runthe.tour.coins.small',     // Small Bucket, consumable
