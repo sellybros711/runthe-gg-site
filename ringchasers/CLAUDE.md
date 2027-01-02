@@ -157,6 +157,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the cap space in its own bar, and the payroll is a tap away.
 - **A trade goes through `trade.js`**, the only file that says what a man or a pick is worth, who is for sale, what a club says to an offer and what is legal. Yours, theirs and one between two other clubs ask the same `TRADE.see(S, D)`.
   - Money in there is a share of the cap, never an amount. A star has to stay rare: far more than he is worth (`STAR`, `DEAR`), and some are not for sale at all (`status`).
+  - **Nobody says no to a gift** (`gift`). The star prices stop a star from being bought cheaply. They never stand in the way of a better man. A rule in the way is never a lack of interest: he likes it, and puts the rule right himself.
+  - **You offer to find out.** Before it is sent, the page has facts only: pay, cap, team, and the rule in the way with its fix. Never a hint of what he thinks. `TRADE.offer` is his answer: yes, a changed trade he would take as it stands, or no and why. It costs patience (`S.talk`, saved), and he warns you once before he leaves until the next stretch. `TRADES.result(D, A)` is where a scene hooks in.
   - Change a number, then run `node tools/trade.mjs`. It adds up what each side gets by itself, so never make it ask `see` instead.
 - **A big decision has one layout, `decide.js`**: the question, the man, what changes, the choice, the cap space, one main key. Sign, trade, release and keep are built on it. It is `UI.sure` inside, so it is the one question. `DECIDE.open({ at, view, fn, wire })`, and what `view` gives back is written at the top of the file.
   - The numbers come from `SIM.trial`: the act done to a copy of the club by the real rules. Never work out an after by hand. A wrapper round `SIM.sign`, `swap` or `waive` passes on every argument.
@@ -335,6 +337,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **payroll, cap, cap space** | what players are paid, the most it should come to, and what is left under it | wages, wage line, wage room, salary, room |
 | **deal** | a player's contract: a price a year and a number of years | contract. And never a trade |
 | **trade, trade calls** | swapping men with a club, and the clubs that want to | deal, the phone |
+| **patience** | how many poor offers their GM hears before he leaves the talks | mood (a player has that), interest |
 | **release, leave, fire** | you let a player go now, a player goes when his deal ends, you let staff go | let go, walk, cut |
 | **tickets, ticket money** | what the building brings in | the gate |
 | **cash** | what is in the bank | money for one sum, funds |
@@ -367,7 +370,7 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 - **The overall is a patch** (`PARTS.ovp`) in the club's color, wherever two clubs are compared. Who a team is is a pill with stripes (`idp`), its shape is `strip`, `line8`, `rows8` or `duel`, always the eight in one order.
 - **Type:** Graduate for a title, a big moment and a number sewn on. Bulbs only on a scoreboard. Everything you read or tap is Archivo, 13px or more. No pixel letters outside the art.
 - **Calm.** One idea a screen, one choice at a time, the rest behind a tap in the one sheet (`UI.open`). A word that needs no answer is a `toast`.
-- **No banners.** One goes up the night you win a title (`FLOW.champs`, the only page with one), and won ones hang on the beam on the club page (`beam`). It goes up on the court once, on ring night (`scenes.js`), and nowhere else there. Not on awards night. The town's flags for them are titles too, not playoff years.
+- **No banners.** One goes up the night you win a title (`FLOW.champs`, the only page with one), and won ones hang on the beam on the club page (`beam`). It goes up on the court once, on ring night (`scenes.js`), and from then on it hangs there in every home game, in the same place and at the same size, with the retired shirts in a row under it (`RECORDS.hang`, the only place that says where). Small, left and right of the big board, never over it. With more of them they get smaller and closer. Not on awards night. The town's flags for them are titles too, not playoff years.
 - **Motion is short and optional:** a press, a count (`PARTS.count`), a small pop on something won. Reduced motion turns all of it off. The orange key and the rooms never move when a page changes.
 - What you can tap is 44px either way, if need be by a wider hold (`::after`) than it looks.
 - **A first look is one tap, yes is the orange key.** The first draft, a signing, a hire, a trade and a deal all work so (in the rookie draft the tap opens his report, and the key is there): tap to look, and the key says who and what it costs.
