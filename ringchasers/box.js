@@ -42,11 +42,17 @@ const best = (B, K_) => B.G.T.flatMap((T, i) => T.P.map(q => ({ q, i, w: worth(K
 
 /* ---------- ON THE COURT: your five on the left, theirs on the right, and what each has so far ---------- */
 const shirtNo = q => U.wears(q.m);
+/* A NAME IN A NARROW ROW IS NEVER CUT: as it is, then closer together, then the last name, then pressed to the width. Measured to the part of a pixel: in whole ones a name a hair too long passed, and had its end cut off */
+function fitName(e, m, by) {
+  const r = document.createRange(), set = (t, c) => { e.style.cssText = ''; e.textContent = t; e.classList.toggle('tt', c); r.selectNodeContents(e); return r.getBoundingClientRect().width; }, t = name(m), l = X.surname(m, by); set(t, false); e.title = t;
+  const pad = parseFloat(getComputedStyle(e).paddingLeft), box = e.getBoundingClientRect().width, room = box - pad; if (!(room > 0) || set(t, false) <= room || set(t, true) <= room || set(l, false) <= room) return;
+  const w = set(l, true); if (w > room) { const all = Math.ceil(w + pad) + 1; e.style.cssText = `width:${all}px;transform:scaleX(${box / all});transform-origin:0 0`; }
+}
 function panel(e, B, bk, kits, floor) {
   const rows = [[], []], chip = k => `--c:${k.c};--t:${k.n || k.t}`; e.innerHTML = [0, 1].map(i => `<div class="oc" data-side="${i}"><div class="och"><b>${i ? '' : 'On the court'}</b><i>Pts</i><i>Reb</i><i>Ast</i></div>${[0, 1, 2, 3, 4].map(() => '<div class="ocr"><u></u><span></span><i></i><i></i><i></i></div>').join('')}</div>`).join('');
   $$('.oc', e).forEach((c, i) => { rows[i] = $$('.ocr', c).map(r => ({ r, u: r.children[0], n: r.children[1], v: [r.children[2], r.children[3], r.children[4]], q: null, s: [] })); });
-  const put = (o, q, i, fresh) => { const l = bk.line(q); if (!l) return; if (o.q !== q) { o.q = q; o.s = []; o.n.textContent = name(q.m); o.n.classList.remove('tt'); if (o.n.scrollWidth > o.n.clientWidth) o.n.classList.add('tt'); if (!fresh && !MOTION.calm) { o.r.classList.remove('in'); void o.r.offsetWidth; o.r.classList.add('in'); } o.mark = null; }
-    { /* in foul trouble: his fouls, as the red blocks the board has for the club's, under his name. His number stays his number */ const pf = l.pf >= X.GAME.OUT - 1 ? l.pf : 0; if (o.pf !== pf) { o.pf = pf; o.r.classList.toggle('ft', !!pf); o.r.style.setProperty('--f', pf); o.n.title = pf ? pf + ' fouls' : ''; } } const mark = bk.hot(q) ? 'hot' : 'no'; if (o.mark !== mark) { o.mark = mark; o.r.classList.toggle('hot', mark === 'hot'); if (mark === 'hot') { o.u.style.cssText = ''; o.u.innerHTML = K.ic('flame', .9); o.u.title = 'Hot'; } else { o.u.style.cssText = chip(kits[i]); o.u.textContent = shirtNo(q); } }
+  const put = (o, q, i, fresh) => { const l = bk.line(q); if (!l) return; if (o.q !== q) { o.q = q; o.s = []; fitName(o.n, q.m, B.G.T[i].P.map(q => q.m)); if (!fresh && !MOTION.calm) { o.r.classList.remove('in'); void o.r.offsetWidth; o.r.classList.add('in'); } o.mark = null; }
+    { /* in foul trouble: his fouls, as the red blocks the board has for the club's, under his name. His number stays his number */ const pf = l.pf >= X.GAME.OUT - 1 ? l.pf : 0; if (o.pf !== pf) { o.pf = pf; o.r.classList.toggle('ft', !!pf); o.r.style.setProperty('--f', pf); o.r.title = pf ? pf + ' fouls' : ''; } } const mark = bk.hot(q) ? 'hot' : 'no'; if (o.mark !== mark) { o.mark = mark; o.r.classList.toggle('hot', mark === 'hot'); if (mark === 'hot') { o.u.style.cssText = ''; o.u.innerHTML = K.ic('flame', .9); o.u.title = 'Hot'; } else { o.u.style.cssText = chip(kits[i]); o.u.textContent = shirtNo(q); } }
     [l.pts, l.reb, l.ast].forEach((v, k) => { if (o.s[k] === v) return; const was = o.s[k]; o.s[k] = v; o.v[k].textContent = v; if (was != null && !fresh && !MOTION.calm) { o.v[k].classList.remove('hit'); void o.v[k].offsetWidth; o.v[k].classList.add('hit'); } }); };
   /* what a man just learned, on his own row, for a moment */
   const xp = x => { const o = rows[0].find(o => o.q && o.q.m.i === x.i); if (!o) return; const d = document.createElement('div'); d.innerHTML = xpOf(x.sk, x.n); const c = d.firstChild; $$('.bxp', o.r).forEach(e => e.remove()); o.r.append(c); c.addEventListener('animationend', () => c.remove()); };
@@ -77,8 +83,10 @@ function cards(a, o) {
   const pct = p => Math.max(3, Math.min(97, Math.round(p * 100)));
   return `<p>${o.state}</p><h2>${o.title}</h2><div class="pcs">${a.opts.map((q, k) => `<button class="k plc" data-w="${k}" aria-label="${q.play}${q.m ? ', ' + name(q.m) : ''}. ${q.does}. ${q.best ? q.best + '. ' : ''}${word(q.p)} ${o.pays(q)}"><span class="plp">${q.m ? U.bust(o.wear(q.m), 'hold', 4, 118) : K.ic(PIC[q.d], 1.9)}</span><span class="plt"><b>${q.play}</b>${q.m ? `<strong>${name(q.m)}</strong>` : ''}<span>${q.does}</span>${q.best ? `<em>${q.best}</em>` : ''}</span><span class="plo"><i><u style="width:${pct(q.p)}%"></u></i><b>${word(q.p)}</b><small>${o.pays(q)}</small></span></button>`).join('')}</div>`;
 }
+/* the names on them, when they are on the page: never cut */
+const named = (e, a, by) => a.opts.filter(q => q.m).forEach((q, k) => fitName($$('.plt strong', e)[k], q.m, by));
 /* a club we did not make has no logo here, so its shirt stands for it. Drawn in 18 by 18 */
 const SH = ['..................', '...000......000...', '...0110....0110...', '...01120..02110...', '...011120021110...', '...011112211110...', '..01111111111110..', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0222222222222220.', '.0000000000000000.', '..................'];
 const shirts = new Map(), shirt = k => { const key = k.c + k.t; let c = shirts.get(key); if (!c) { c = PPL.cv(18, 18); const g = c.getContext('2d'); SH.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.') return; g.fillStyle = ['#0c0d13', k.c, k.t][q]; g.fillRect(x, y, 1, 1); })); if (shirts.size > 40) shirts.clear(); shirts.set(key, c); } return c; };
-window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, rows, sheet, cards, shirt, best, word, KEYS };
+window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, rows, sheet, cards, named, shirt, best, word, KEYS, fitName };
 })();
