@@ -31,7 +31,7 @@ function book(B) {
   return O;
 }
 /* XP, ONE LOOK: the skill's own icon and color and the number the engine gives (SIM.called). fold: one entry a man and skill */
-const SK = { S: 'shoot', I: 'inside', P: 'plays', D: 'def' }, xpOf = (sk, n) => `<em class="bxp" style="--c:${K.COL[SK[sk]]}">${K.chip(SK[sk], 18)}+${n} XP</em>`, fold = l => Object.values(l.reduce((a, x) => { const k = x.i + x.sk; (a[k] = a[k] || { i: x.i, sk: x.sk, n: 0 }).n += x.n; return a; }, {}));
+const SK = { S: 'shoot', I: 'inside', P: 'plays', D: 'def' }, xpOf = (sk, n) => `<em class="bxp" style="--c:${K.COL[SK[sk]]}">${K.chip(SK[sk], 18)}+${K.xp(n)} XP</em>`, fold = l => Object.values(l.reduce((a, x) => { const k = x.i + x.sk; (a[k] = a[k] || { i: x.i, sk: x.sk, n: 0 }).n += x.n; return a; }, {}));
 const learned = l => l && l.length ? `<div class="lab">Your calls paid off</div><div class="mat bxl">${fold(l).map(x => { const m = U.S.roster.find(q => q.i === x.i); if (!m) return ''; const q = barOf(m, x.sk); return `<div data-pay="${m.i},${x.sk},${q.v},${q.at}"><span>${m.n}</span>${xpOf(x.sk, x.n)}${K.xpbar(q)}${K.xpnum(q, null, { bare: 1 })}</div>`; }).join('')}</div>` : '',
   /* the bar of that skill, as everywhere else. It stands where he was until the stretch is closed and the engine has given it to him. paid: then it goes to where he is now, when it is looked at */
   barOf = (m, sk) => ({ ...U.xpq(SIM.bars(U.S, m).sk[sk], K.COL[SK[sk]]), down: false }),   /* this is what he won, so it is never the red of a man who slips */
@@ -52,7 +52,7 @@ function panel(e, B, bk, kits, floor) {
   const rows = [[], []], chip = k => `--c:${k.c};--t:${k.n || k.t}`; e.innerHTML = [0, 1].map(i => `<div class="oc" data-side="${i}"><div class="och"><b>${i ? '' : 'On the court'}</b><i>Pts</i><i>Reb</i><i>Ast</i></div>${[0, 1, 2, 3, 4].map(() => '<div class="ocr"><u></u><span></span><i></i><i></i><i></i></div>').join('')}</div>`).join('');
   $$('.oc', e).forEach((c, i) => { rows[i] = $$('.ocr', c).map(r => ({ r, u: r.children[0], n: r.children[1], v: [r.children[2], r.children[3], r.children[4]], q: null, s: [] })); });
   const put = (o, q, i, fresh) => { const l = bk.line(q); if (!l) return; if (o.q !== q) { o.q = q; o.s = []; fitName(o.n, q.m, B.G.T[i].P.map(q => q.m)); if (!fresh && !MOTION.calm) { o.r.classList.remove('in'); void o.r.offsetWidth; o.r.classList.add('in'); } o.mark = null; }
-    const mark = l.pf >= X.GAME.OUT - 1 ? 'pf' + l.pf : bk.hot(q) ? 'hot' : 'no'; if (o.mark !== mark) { o.mark = mark; o.r.classList.toggle('hot', mark === 'hot'); o.r.classList.toggle('ft', mark[0] === 'p'); if (mark === 'hot') { o.u.style.cssText = ''; o.u.innerHTML = K.ic('flame', .9); o.u.title = 'Hot'; } else if (mark[0] === 'p') { o.u.style.cssText = ''; o.u.textContent = l.pf + 'F'; } else { o.u.style.cssText = chip(kits[i]); o.u.textContent = shirtNo(q); } }
+    { /* in foul trouble: his fouls, as the red blocks the board has for the club's, under his name. His number stays his number */ const pf = l.pf >= X.GAME.OUT - 1 ? l.pf : 0; if (o.pf !== pf) { o.pf = pf; o.r.classList.toggle('ft', !!pf); o.r.style.setProperty('--f', pf); o.r.title = pf ? pf + ' fouls' : ''; } } const mark = bk.hot(q) ? 'hot' : 'no'; if (o.mark !== mark) { o.mark = mark; o.r.classList.toggle('hot', mark === 'hot'); if (mark === 'hot') { o.u.style.cssText = ''; o.u.innerHTML = K.ic('flame', .9); o.u.title = 'Hot'; } else { o.u.style.cssText = chip(kits[i]); o.u.textContent = shirtNo(q); } }
     [l.pts, l.reb, l.ast].forEach((v, k) => { if (o.s[k] === v) return; const was = o.s[k]; o.s[k] = v; o.v[k].textContent = v; if (was != null && !fresh && !MOTION.calm) { o.v[k].classList.remove('hit'); void o.v[k].offsetWidth; o.v[k].classList.add('hit'); } }); };
   /* what a man just learned, on his own row, for a moment */
   const xp = x => { const o = rows[0].find(o => o.q && o.q.m.i === x.i); if (!o) return; const d = document.createElement('div'); d.innerHTML = xpOf(x.sk, x.n); const c = d.firstChild; $$('.bxp', o.r).forEach(e => e.remove()); o.r.append(c); c.addEventListener('animationend', () => c.remove()); };
@@ -77,13 +77,16 @@ function sheet(B, bk, o) {
 
 /* ---------- THE CARDS A DECISION IS MADE ON. They come down where the panel is, over the crowd: never over the ball, never over the booth ---------- */
 const HOW = [[.62, 'Very good chance'], [.5, 'Good chance'], [.38, 'Fair chance'], [.25, 'Small chance'], [0, 'Long shot']], word = p => HOW.find(h => p >= h[0])[1];
-const FACE = { foul: 'clu', line: 'three', play: 'man', trap: 'press' };
+const PIC = { foul: 'gym', line: 'shoot', play: 'def', trap: 'ball' }; /* small, and beside the words. Never the picture of an identity: nobody on this card has become anything */
+/* one row a call: the man or a small picture, the name, what it does, and the chance. o: state (where the game is), title (what he is asked), pays(q), wear(m) */
 function cards(a, o) {
-  const top = Math.max(...a.opts.map(q => q.p)), pct = p => Math.max(3, Math.min(97, Math.round(p * 100)));
-  return `<h2>${o.title}</h2><div class="pcs n${a.opts.length}">${a.opts.map((q, k) => `<button class="k plc${q.p === top ? ' best' : ''}" data-w="${k}" aria-label="${q.play}${q.m ? ', ' + name(q.m) : ''}. ${word(q.p)} ${o.pays(q)}"><em>${q.play}</em>${q.m ? `<span class="pw">${U.bust(o.wear(q.m), 'hold', 4, 118)}</span><strong>${name(q.m)}</strong>` : `<span class="pw sq">${K.way(FACE[q.d || q.id] || 'man', 46)}</span>`}<span class="pcb"><u style="width:${pct(q.p)}%"></u></span><span class="pcw">${word(q.p)}</span><small>${o.pays(q)}</small></button>`).join('')}</div>`;
+  const pct = p => Math.max(3, Math.min(97, Math.round(p * 100)));
+  return `<p>${o.state}</p><h2>${o.title}</h2><div class="pcs">${a.opts.map((q, k) => `<button class="k plc" data-w="${k}" aria-label="${q.play}${q.m ? ', ' + name(q.m) : ''}. ${q.does}. ${q.best ? q.best + '. ' : ''}${word(q.p)} ${o.pays(q)}"><span class="plp">${q.m ? U.bust(o.wear(q.m), 'hold', 4, 118) : K.ic(PIC[q.d], 1.9)}</span><span class="plt"><b>${q.play}</b>${q.m ? `<strong>${name(q.m)}</strong>` : ''}<span>${q.does}</span>${q.best ? `<em>${q.best}</em>` : ''}</span><span class="plo"><i><u style="width:${pct(q.p)}%"></u></i><b>${word(q.p)}</b><small>${o.pays(q)}</small></span></button>`).join('')}</div>`;
 }
+/* the names on them, when they are on the page: never cut */
+const named = (e, a, by) => a.opts.filter(q => q.m).forEach((q, k) => fitName($$('.plt strong', e)[k], q.m, by));
 /* a club we did not make has no logo here, so its shirt stands for it. Drawn in 18 by 18 */
 const SH = ['..................', '...000......000...', '...0110....0110...', '...01120..02110...', '...011120021110...', '...011112211110...', '..01111111111110..', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0211111111111120.', '.0222222222222220.', '.0000000000000000.', '..................'];
 const shirts = new Map(), shirt = k => { const key = k.c + k.t; let c = shirts.get(key); if (!c) { c = PPL.cv(18, 18); const g = c.getContext('2d'); SH.forEach((r, y) => [...r].forEach((q, x) => { if (q === '.') return; g.fillStyle = ['#0c0d13', k.c, k.t][q]; g.fillRect(x, y, 1, 1); })); if (shirts.size > 40) shirts.clear(); shirts.set(key, c); } return c; };
-window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, rows, sheet, cards, shirt, best, word, KEYS, fitName };
+window.BOX = { learned, paid: paid_, fold, xpOf, col: sk => K.COL[SK[sk]], book, panel, rows, sheet, cards, named, shirt, best, word, KEYS, fitName };
 })();
