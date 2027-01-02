@@ -265,6 +265,14 @@ const predict = (x) => x.reduce((s, v, i) => s + v * coef[i], 0);
 const err = train.reduce((s, [x, y]) => s + Math.abs(predict(x) - y), 0) / train.length;
 const rule = (p) => Math.max(CFG.rule_floor, Math.min(CFG.rule_ceiling, Math.round(predict(features(p)) - 3)));
 for (const p of players) { if (p.rated === 'rule') p.overall = rule(p); delete p.links; }
+// Club legends with no World Cup, rated by hand (config legends). A World Cup rating wins.
+const legendNotes = [];
+for (const [id, L] of Object.entries(CFG.legends || {})) {
+  const p = players.find((x) => x.id === id);
+  if (!p) legendNotes.push(`${L.name} (${id}) is not in the pool`);
+  else if (p.rated === 'wc') legendNotes.push(`${L.name} (${id}) has a World Cup: kept at his World Cup ${p.overall}, not ${L.overall}`);
+  else { p.overall = L.overall; p.rated = 'legend'; }
+}
 const pts = [`fit on ${train.length} World Cup men, mean error ${err.toFixed(1)}`, `weights ${coef.map((c) => c.toFixed(2)).join(' ')} (const, fame, apps, no apps, goals/game, caps, no caps)`];
 players.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
@@ -305,8 +313,9 @@ const kept = players.filter((p) => p.spells.some(ships));
 // whole, under one id; the game merges by id.
 const LEAGUE_ID = Object.fromEntries(CFG.leagues.map((l) => [l.name, l.id]));
 const out = {
-  about: 'Run The Pitch club pool. Facts from Wikidata (CC0). overall: the best World Cup rating where rated is "wc", else the rule (scripts/soccer-clubs/build.mjs), never above the ceiling. Players are in leagues[id].file.',
+  about: 'Run The Pitch club pool. Facts from Wikidata (CC0). overall: the best World Cup rating where rated is "wc", "legend" is a club legend with no World Cup rated by hand (never above legend_ceiling), else the rule (scripts/soccer-clubs/build.mjs), never above rule_ceiling. Players are in leagues[id].file.',
   rule_ceiling: CFG.rule_ceiling,
+  legend_ceiling: CFG.legend_ceiling,
   leagues: Object.fromEntries(CFG.leagues.filter((l) => Object.values(clubs).some((c) => c.league === l.name)).map((l) => [l.id, { name: l.name, file: `data/club_players/${l.id}.json` }])),
   clubs: Object.fromEntries(Object.entries(clubs).sort()),
 };
@@ -317,7 +326,9 @@ for (const [id, l] of Object.entries(out.leagues)) {
   fs.writeFileSync(path.join(ROOT, l.file), JSON.stringify({ league: id, players: mine }) + '\n');
 }
 const wcN = kept.filter((p) => p.rated === 'wc').length;
-console.log(`data/club_players.json: ${Object.keys(clubs).length} clubs, ${kept.length} men (${wcN} rated from the World Cup, ${kept.length - wcN} by the rule)`);
+const legN = kept.filter((p) => p.rated === 'legend').length;
+console.log(`data/club_players.json: ${Object.keys(clubs).length} clubs, ${kept.length} men (${wcN} rated from the World Cup, ${legN} legends by hand, ${kept.length - wcN - legN} by the rule)`);
+if (legendNotes.length) console.log('legends not applied:\n  ' + legendNotes.join('\n  '));
 console.log('left out:', JSON.stringify(dropped));
 console.log('the rule:', pts.join('; '));
 console.log(`World Cup rows two men claim and neither clearly holds: ${tossUps.length}`);
