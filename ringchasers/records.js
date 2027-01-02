@@ -80,6 +80,8 @@ function stars(S) { const mine = S.roster.filter(m => !m.out && !m.hurt && (m.st
    record: the seasons the file has (a: 'star'), and the ones it lacks (RAW.as: before 1974, and years he was picked and could not play). 1998 had no game */
 function starsOf(S, i) { const w = X.world(S.seed).get(i), H = hall(S), G = H.asg || {}, ys = new Set(); if (w) for (const y in w.r) if (/star/.test(w.r[y].a || '')) ys.add(+y); if (/^r\d+$/.test(i)) for (const y of root.RAW.as[i.slice(1)] || []) ys.add(y); ys.delete(1998); let n = 0; for (const y of ys) if (y <= S.year && !G[y]) n++; for (const y in G) if (G[y].includes(i)) n++; return n; }
 door('nextStretch', (real, S) => { real(S); if (S.stretch !== 2) return; const H = hall(S), A = stars(S), L = A.filter(m => S.roster.includes(m)); (H.asg = H.asg || {})[S.year] = A.map(m => m.i); H.brk = { n: S.n, men: L.map(m => m.i), fans: L.length * STARFANS, rest: REST, toll: TOLL, seen: 0 }; for (const m of S.roster) if (!m.out) m.en = X.clamp(m.en + (L.includes(m) ? -TOLL : REST), 10, 100); for (const m of L) man(H, m).pk++; S.fans += H.brk.fans; });
+/* a rookie has his number with the pick. Draft night keeps its save before it */
+door('pick', (real, S, ...a) => { const n = real(S, ...a); settle(S); return n; });
 /* the season is over: what each man did goes with him for good */
 door('closeSeason', (real, S) => {
   const had = !!S.decade, sc = real(S), H = hall(S), T = season(S), champ = S.po.champ; if (S.phase !== 'over' && !S.hist.length) return sc;
