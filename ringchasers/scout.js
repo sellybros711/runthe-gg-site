@@ -10,15 +10,15 @@ const RATE = [8, 5.5, 4, 3], CAN = [13, 9, 6.5, 5], OFF = [1.3, 1.2, .85, .8], C
 const TRIPS = [2, 3, 5, 6], MOST = 3;   // looks a season by level, and the most at one man
 const GRADE = [['A+', 92], ['A', 89], ['A-', 86], ['B+', 83], ['B', 80], ['B-', 77], ['C+', 74], ['C', 71], ['C-', 68], ['D+', 65], ['D', 62], ['D-', 59], ['F', 0]], gradeAt = v => GRADE.findIndex(g => v >= g[1]);
 const SURE = ['A guess', 'Some idea', 'Fairly sure', 'Very sure'];
-const level = S => clamp((S.scout || 0) + X().perk(S, 'scout'), 0, 3), trips = S => S.trips && S.trips.y === S.year ? S.trips : { y: S.year, m: {} }, looksOf = (S, id) => trips(S).m[id] || 0, spent = S => Object.values(trips(S).m).reduce((a, b) => a + b, 0), looksLeft = S => Math.max(0, TRIPS[level(S)] - spent(S));
+const level = S => clamp((S.scout || 0) + X().perk(S, 'scout'), 0, 3), by = (l, lv) => root.STAFF.between(l, lv), tripsOf = S => TRIPS[Math.floor(level(S))], trips = S => S.trips && S.trips.y === S.year ? S.trips : { y: S.year, m: {} }, looksOf = (S, id) => trips(S).m[id] || 0, spent = S => Object.values(trips(S).m).reduce((a, b) => a + b, 0), looksLeft = S => Math.max(0, tripsOf(S) - spent(S));
 function look(S, id) { if (!looksLeft(S) || looksOf(S, id) >= MOST) return false; const t = trips(S); t.m[id] = (t.m[id] || 0) + 1; S.trips = t; return true; }
 /* the four skills in the file and the boards, against what is usual where he plays */
 const USUAL = { PG: [72, 58, 76, 70, 48], SG: [76, 62, 68, 69, 52], SF: [74, 68, 64, 69, 62], PF: [68, 76, 58, 70, 74], C: [62, 80, 54, 74, 82] }, CAT = ['shoot', 'inside', 'plays', 'def', 'glass'], skills = (S, m) => { const reb = X().statsOf(S, m, S.year + 1)[0], u = USUAL[m.p]; return [m.S, m.I, m.P, m.D, clamp(42 + reb * 4.5, 40, 99)].map((v, i) => v - u[i]); };
 function scout(S, m, looks) {
-  const lv = level(S), n = clamp(looks == null ? looksOf(S, m.i) : looks, 0, MOST), r = X().rng(S.seed + ':report' + m.i), e = [r() * 2 - 1, r() * 2 - 1], f = CAT.map(() => r.n()), near = Math.pow(CLOSER, n), off = Math.max(.6, OFF[lv] - STEADY * n), range = (v, h, e_, a, b) => { const c = v + e_ * off * h, lo = clamp(Math.floor(c - h), a, b - 3), hi = clamp(Math.ceil(c + h), lo + 3, b); return [lo, hi]; };
-  const hr = Math.max(LEAST[0], RATE[lv] * near), hp = Math.max(LEAST[1], CAN[lv] * near), now = range(m.o, hr, e[0], 36, 97), can = range(m.pt, hp, e[1], 36, 97); can[1] = Math.max(can[1], now[0] + 3); can[0] = clamp(can[0], now[0], can[1] - 3);
+  const lv = level(S), n = clamp(looks == null ? looksOf(S, m.i) : looks, 0, MOST), r = X().rng(S.seed + ':report' + m.i), e = [r() * 2 - 1, r() * 2 - 1], f = CAT.map(() => r.n()), near = Math.pow(CLOSER, n), off = Math.max(.6, by(OFF, lv) - STEADY * n), range = (v, h, e_, a, b) => { const c = v + e_ * off * h, lo = clamp(Math.floor(c - h), a, b - 3), hi = clamp(Math.ceil(c + h), lo + 3, b); return [lo, hi]; };
+  const hr = Math.max(LEAST[0], by(RATE, lv) * near), hp = Math.max(LEAST[1], by(CAN, lv) * near), now = range(m.o, hr, e[0], 36, 97), can = range(m.pt, hp, e[1], 36, 97); can[1] = Math.max(can[1], now[0] + 3); can[0] = clamp(can[0], now[0], can[1] - 3);
   let lo = gradeAt(can[0]), hi = gradeAt(can[1]); if (lo === hi) e[1] > 0 && lo < GRADE.length - 1 || !hi ? lo++ : hi--;
-  const sk = skills(S, m).map((v, i) => [CAT[i], v + f[i] * FUZZ[lv] * near]).sort((a, b) => b[1] - a[1]), sure = hp > 9.5 ? 0 : hp > 6 ? 1 : hp > 3.8 ? 2 : 3;
+  const sk = skills(S, m).map((v, i) => [CAT[i], v + f[i] * by(FUZZ, lv) * near]).sort((a, b) => b[1] - a[1]), sure = hp > 9.5 ? 0 : hp > 6 ? 1 : hp > 3.8 ? 2 : 3;
   return { level: lv, looks: n, rating: now, potential: [GRADE[lo][0], GRADE[hi][0]], marks: [lo, hi], strengths: sk.slice(0, lv + n > 0 ? 2 : 1).map(s => s[0]), weakness: sk[4][0], sure, say: SURE[sure], mid: [(now[0] + now[1]) / 2, (can[0] + can[1]) / 2] };
 }
 function board(S, by, men) { const l = (men || X().DATA.rookies).slice(), k = by === 'overall' ? 0 : by === 'potential' ? 1 : -1; if (k < 0) return l.sort((a, b) => a.rank - b.rank); const v = new Map(l.map(m => [m.i, scout(S, m).mid])); return l.sort((a, b) => v.get(b.i)[k] - v.get(a.i)[k] || v.get(b.i)[1 - k] - v.get(a.i)[1 - k] || a.rank - b.rank); }
@@ -43,5 +43,5 @@ function made(S, m, y, pos) {
   const pts = one(clamp(9.5 + (m.o - 62) * .42 + (m.S + m.I - 135) * .06 + r.n() * 1.6, 5, 29)), tp = m.S >= 60 || k < 3 ? clamp(.3 + (m.S - 68) * .004 + r.n() * .02, .2, .47) : clamp(.24 + r.n() * .05, 0, .36);
   return { made: 1, ready: 1, age, h, w, pos, from: m.col, line: { end: y, g: 28 + Math.floor(r() * 9), pts, reb: one(clamp(st[0] * 1.15 + r.n() * .6, 1, 14)), ast: one(clamp(st[1] * .75 + r.n() * .4, .3, 9)), fg: Math.round(clamp(.43 + big * .11 + (m.I - 65) * .0018 + r.n() * .015, .36, .68) * 1000) / 1000, tp: Math.round(tp * 1000) / 1000, ft: Math.round(clamp(.72 - big * .06 + (m.S - 68) * .005 + r.n() * .03, .48, .92) * 1000) / 1000 } };
 }
-root.SCOUT = { scout, board, facts, load, look, looksOf, looksLeft, level, memo, GRADE, SURE, TRIPS, MOST, OFF, CAN };
+root.SCOUT = { scout, board, facts, load, look, looksOf, looksLeft, tripsOf, level, memo, GRADE, SURE, TRIPS, MOST, OFF, CAN };
 })(typeof window !== 'undefined' ? window : globalThis);

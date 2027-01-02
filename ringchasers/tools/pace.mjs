@@ -20,6 +20,7 @@ const KEY = '.page:last-child .foot .go', SH = '#sheet .foot .go';
 const ROWS = {
   report: { at: 'games', show: () => { BOARD.report(UI.S.day.P); } }, hurt: { at: 'plan', show: () => { const S = UI.S, m = SIM.five(S)[1]; m.hurt = 2; SIM.mend(S); S.struck = m.i; FLOW.struck(); } },
   role: { at: 'plan', key: SH, show: () => { UI.ROLE.reveal({ k: 'open', i: SIM.five(UI.S)[4].i, r: 'night', first: 1, was: 'spark', took: 0 }, () => {}); } },
+  staff: { at: 'plan', key: SH, show: async () => { const S = UI.S; S.film = 400; UI.staffPage('none'); UI.staffTrain('head'); await new Promise(r => setTimeout(r, 520)); window.__t = performance.now(); document.querySelector('#sheet [data-sure]').click(); } },
   trade: { at: 'plan', key: SH, show: async () => { UI.phone('none'); const S = UI.S; for (const m of S.roster) if (SIM.shop(S, m.i)[0]) { UI.block(m, () => {}); break; } await new Promise(r => setTimeout(r, 520)); window.__t = performance.now(); document.querySelector('#sheet [data-sure]').click(); } },
   horn: { at: 'big', key: '.page:last-child [data-next]', show: async () => { FLOW.bigNight(); await new Promise(r => setTimeout(r, 300)); window.__t = performance.now(); document.querySelector('.page:last-child [data-fin]').click(); } },
   missed: { at: 'over', show: () => { const S = UI.S; S.W = 8; S.L = 74; FLOW.seasonEnd(); } },
