@@ -98,7 +98,7 @@ function pull(g) { let y0 = null; g.onpointerdown = e => { y0 = e.clientY; g.set
    nothing you saw can be undone and nothing is rolled twice. free(), or the next spot(), ends it.
    keep(): save now. A trade or a signing can leave another club short of men, and load() fills it up. It is done right here and not at the next visit, so the league is the same one before and after a reload */
 let held = null, league_ = ''; const sigOf = S => Object.keys(S.gone || {}).sort().join() + '|' + JSON.stringify(S.at || 0), own = S => held && held.of === S;
-function keep(bye) { const S = U.S; if (!S || !S.phase) return; if (!own(S)) { held = null; if (!bye && S.lg && sigOf(S) !== league_) { X.load(S, 1); league_ = sigOf(S); } } if (window.GUIDE) GUIDE.keep(S); KEEP.run(held ? { ...held.was, here: S.here, mom: S.mom, gd: S.gd } : S); }
+function keep(bye) { const S = U.S; if (!S || !S.phase) return; if (!own(S)) { held = null; if (!bye && S.lg && sigOf(S) !== league_) { X.load(S, 1); league_ = sigOf(S); } } if (window.GUIDE) GUIDE.keep(S); if (!held && window.RECORDS) RECORDS.settle(S); /* whoever joined since has his number, in every save and not only the big ones */ KEEP.run(held ? { ...held.was, here: S.here, mom: S.mom, gd: S.gd } : S); }
 const free = () => { held = null; }, spot = h => { const S = U.S; if (!S) return; free(); S.here = h; keep(); }, hold = h => { const S = U.S; spot(h); held = { of: S, was: JSON.parse(JSON.stringify(S)) }; };
 /* the app is put away, the tab is closed, the page is loaded again */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(1); }); addEventListener('pagehide', () => keep(1));
