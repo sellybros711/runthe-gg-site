@@ -1,0 +1,2280 @@
+# Set by hand from general knowledge of how each man looked. No photos were used. "-" means not known, and stays blank in the game.
+# Name: tone hair color beard gear | from-to changes
+# Years are the year a season starts in, as the game names them. Changes: h hair, c color, b beard, g gear.
+# hair B bald, Z buzz, S short, F fade, T flat, A afro, G bigafro, C curly, L long, D braids, K locs, M mohawk, U bun, R receding
+# color k black, n brown, b blond, r red, g grey. beard n none, s stubble, m mustache, g goatee, f full, b big
+# gear h headband, o goggles, s sleeve, k mask, w sweatbands, p kneepads, i highsocks, e glasses, "." nothing known
+# A line that starts with "=" gives the same look to every name after the colon.
+LeBron James: 3 S k f h | 2003-2007 bg | 2015-2025 g.
+Kevin Garnett: 4 B - g | 1995-1998 hZ ck
+Jason Kidd: 2 B - g | 1994-1999 hF ck
+Chris Paul: 3 S k g
+Dirk Nowitzki: 0 L b s h | 1998-2000 hS g. | 2007-2011 g. | 2012-2018 hS g.
+Kevin Durant: 3 S k g
+Karl Malone: 3 S k m
+Shaquille O'Neal: 3 B - g | 1992-1995 hF ck
+Kobe Bryant: 3 S k g | 1996-1998 hS bn | 1999-2001 hA | 2006-2011 gs | 2012-2015 hB c-
+John Stockton: 0 S n n
+Ray Allen: 3 B - n | 1996-2002 hZ ck
+Carmelo Anthony: 2 S k g h | 2003-2007 hD | 2019-2021 bf
+James Harden: 3 M k b | 2009-2009 hS bf
+Paul Pierce: 3 Z k g h | 1998-2000 g.
+Stephen Curry: 2 S k g | 2009-2012 bn
+Kyrie Irving: 3 S k f | 2011-2013 bs | 2019-2024 gh
+Clyde Drexler: 3 R k m | 1983-1987 hS | 1995-1997 hB c-
+Gary Payton: 3 B - g | 1990-1994 hF ck
+Dwight Howard: 3 S k g
+Pau Gasol: 0 L n f | 2001-2002 hC bs | 2015-2018 hS
+Michael Jordan: 3 B - n w | 1984-1987 hS ck
+Vince Carter: 3 Z k g
+Dwyane Wade: 3 Z k g | 2008-2012 gh
+Reggie Miller: 3 Z k n | 1987-1995 hF
+Dominique Wilkins: 3 T k m
+Jimmy Butler: 3 S k g | 2019-2025 gh
+Buck Williams: 3 S k m | 1991-1997 go
+Steve Nash: 0 S n s | 2001-2005 hL
+Al Horford: 2 S k f | 2007-2012 bg
+Allen Iverson: 2 D k g hs | 1996-1996 hS bn g. | 1997-1998 g. | 1999-2000 gh
+LaMarcus Aldridge: 3 S k g
+Russell Westbrook: 3 F k g | 2016-2025 gh
+DeMar DeRozan: 3 S k f | 2009-2014 bg
+Damian Lillard: 3 S k f | 2012-2015 bg
+Chris Bosh: 3 S k g | 2005-2007 hK
+Kyle Lowry: 3 S k f
+Larry Bird: 0 S b m
+Julius Erving: 3 A k g | 1976-1978 hG | 1983-1986 hS
+Kevin McHale: 0 S k n
+Grant Hill: 2 S k n
+Joe Johnson: 3 Z k g
+Jrue Holiday: 2 S k g
+Kawhi Leonard: 3 D k g
+Anthony Davis: 3 S k f | 2012-2016 bg
+Giannis Antetokounmpo: 3 S k g | 2013-2016 bn
+Rudy Gobert: 2 F k g
+Bill Laimbeer: 0 S n n
+Dennis Rodman: 3 Z k n | 1993-1994 cb | 1995-1995 cr | 1996-1998 cb
+Rasheed Wallace: 3 S k g h | 1995-1998 g.
+Chauncey Billups: 3 Z k g h | 1997-2001 g.
+Tyson Chandler: 3 S k f | 2001-2009 bg
+Zach Randolph: 3 Z k g h | 2001-2008 g.
+Andre Iguodala: 3 S k f | 2004-2008 bg | 2015-2021 hB
+Tracy McGrady: 3 S k g | 2002-2008 gs
+Brook Lopez: 1 S n f | 2008-2014 hC bn
+Robin Lopez: 1 L n s
+Paul George: 2 S k g
+Nikola Vucevic: 0 S n f | 2011-2014 bs
+Joe Dumars: 3 S k n
+Mike Conley: 3 S k g
+Mitch Richmond: 3 S k g
+Amar'e Stoudemire: 3 S k g o | 2002-2007 gh | 2012-2015 g.
+Nikola Jokic: 0 S n s
+George Gervin: 3 A k m w | 1982-1985 hS
+Chris Webber: 3 B - g | 1993-1996 hF ck
+Ben Wallace: 3 A k g hw | 1996-1999 hS g. | 2006-2011 h- gw
+Jason Terry: 3 S k g hi
+Paul Millsap: 3 S k f
+Kevin Love: 0 S n f | 2008-2010 bs
+Bobby Jones: 0 S n n
+Chris Mullin: 0 T n n | 1985-1987 hS
+Marcus Camby: 3 S k g
+David West: 3 Z k g
+Artis Gilmore: 3 A k g | 1976-1978 hG | 1982-1987 hS
+James Worthy: 3 S k f o | 1982-1984 g.
+Detlef Schrempf: 0 S b n
+Vlade Divac: 0 L k f | 1989-1992 hS bs
+Metta World Peace: 3 Z k g | 2009-2009 cb
+Draymond Green: 3 S k f
+Tobias Harris: 3 S k f
+Karl-Anthony Towns: 2 S k f | 2015-2017 bs
+Tom Chambers: 0 S n n
+Alonzo Mourning: 3 B - g s | 1992-1995 hF ck g.
+Manu Ginobili: 1 R n s | 2002-2006 hL
+Marc Gasol: 0 S n f
+Michael Cooper: 3 S k m i
+Jeff Hornacek: 0 S n n
+Clifford Robinson: 3 B - g h | 1989-1991 hF ck g.
+Elton Brand: 3 Z k g
+Danny Ainge: 0 S n n
+Jamal Crawford: 3 S k g
+Lamar Odom: 3 S k g
+Shane Battier: 2 B - n | 2001-2005 hZ ck
+Thaddeus Young: 3 S k f h
+DeAndre Jordan: 3 S k f | 2008-2013 bg
+Dan Majerle: 1 S n n
+Rashard Lewis: 3 Z k g
+Mike Miller: 0 S n s | 2005-2009 hL gh
+Nicolas Batum: 2 S k g
+Jonas Valanciunas: 0 S n f | 2012-2014 bs
+Brad Miller: 0 S n s | 2003-2008 gh
+Deron Williams: 2 Z k g
+Blake Griffin: 1 S r f | 2010-2012 bn
+Donovan Mitchell: 3 S k g
+Latrell Sprewell: 3 D k g | 1992-1997 hF
+Peja Stojakovic: 0 S k s
+Rajon Rondo: 3 S k g | 2007-2009 gh
+Serge Ibaka: 4 S k g
+Kentavious Caldwell-Pope: 3 S k g | 2019-2025 gh
+Bill Cartwright: 3 S k g | 1979-1986 b-
+Derek Fisher: 3 B - g | 1996-2001 hZ ck
+Andrei Kirilenko: 0 S b n
+Carlos Boozer: 3 Z k g
+Harrison Barnes: 3 F k g
+Devin Booker: 1 F k g | 2015-2018 bs
+Joel Embiid: 4 S k g
+Bam Adebayo: 3 S k g
+Luka Doncic: 0 S n s
+Mark Eaton: 0 S n f
+Jermaine O'Neal: 3 Z k g
+David Lee: 0 S n n
+Kemba Walker: 3 F k g
+Klay Thompson: 2 S k g | 2021-2025 gh
+Pascal Siakam: 4 S k g
+Jayson Tatum: 2 F k f s | 2017-2019 bg
+Richard Hamilton: 3 D k g k | 1999-2001 hS g. | 2002-2002 g. | 2009-2012 hS
+Yao Ming: 1 S k n
+Joakim Noah: 2 U n f | 2007-2009 bg
+Maurice Lucas: 3 A k g | 1981-1987 hS
+Baron Davis: 3 Z k f h | 1999-2004 bg
+Kyle Korver: 0 S n n | 2012-2019 bs
+Gordon Hayward: 0 S n n | 2017-2023 bs
+Doug Christie: 3 Z k g h | 1992-1999 g.
+Kelly Olynyk: 0 L n s h
+Dave Cowens: 0 S r n
+Christian Laettner: 0 S n n
+Tony Allen: 3 Z k g h | 2004-2009 g.
+Jose Calderon: 0 S k s
+Danilo Gallinari: 0 S n s
+Bradley Beal: 2 S k g
+Aaron Gordon: 2 S k s
+Mark Price: 0 S n n
+Nick Van Exel: 3 Z k g
+Mike Bibby: 2 Z k g
+James Posey: 3 Z k g h
+Udonis Haslem: 3 D k g | 2010-2023 h-
+Anderson Varejao: 1 G n s h
+Zaza Pachulia: 0 Z k s
+CJ McCollum: 3 F k g
+Zach LaVine: 2 F k s
+Myles Turner: 3 S k g
+Kelly Tripucka: 0 C n m
+Toni Kukoc: 0 S n n
+Josh Smith: 3 S k g h
+Andrew Bogut: 0 S n f | 2005-2010 bs
+Jaylen Brown: 3 S k f | 2016-2019 hT bg
+Domantas Sabonis: 0 S n f | 2016-2019 bs
+Shai Gilgeous-Alexander: 3 D k g | 2018-2020 hS bs
+Dan Issel: 0 R n n
+Kiki Vandeweghe: 0 S n n
+Mike Dunleavy@dunlemi02: 0 S n s
+JJ Redick: 0 S k s
+Mason Plumlee: 0 S n s
+Jerami Grant: 3 S k g h
+Kristaps Porzingis: 0 S b s
+Jarrett Allen: 3 A k g h
+Lauri Markkanen: 0 S b s
+Trae Young: 1 C n s
+Steve Kerr: 0 S b n
+Hedo Turkoglu: 0 S k s
+Goran Dragic: 0 S n s
+P.J. Tucker: 3 Z k f
+Jamal Murray: 2 S k g
+Jakob Poeltl: 0 S n s
+Kirk Hinrich: 0 S n n
+Derrick Rose: 3 S k g | 2008-2011 bn | 2019-2023 hK
+John Paxson: 0 S n n
+Rik Smits: 0 S b n | 1990-1996 hL
+Tom Gugliotta: 0 S k n
+Brian Grant: 3 K k g | 1994-1996 hS
+Wally Szczerbiak: 0 S k n
+Jason Richardson: 3 Z k g h
+Mehmet Okur: 0 S k s
+Ivica Zubac: 0 S n s
+Pete Maravich: 0 L n n i | 1977-1979 b-
+John Havlicek: 0 S k n
+Steven Adams: 1 L n b | 2013-2013 hS bs | 2014-2014 hS bm
+Jalen Brunson: 2 Z k g
+Jim Paxson: 0 S n n
+Shawn Bradley: 0 S n n
+Jerry Stackhouse: 3 B - g | 1995-1998 hF ck
+Jason Williams@willija02: 0 Z n s
+Michael Redd: 3 Z k n h
+J.R. Smith: 3 S k g h
+Monta Ellis: 3 S k g h
+Hassan Whiteside: 3 Z k g
+T.J. McConnell: 0 S n s
+Josh Hart: 2 S k f
+Fred VanVleet: 2 S k f
+Tyrese Haliburton: 2 S k s
+Keith Van Horn: 0 S n n i
+Matt Harpring: 0 S n n
+Luke Ridnour: 0 S n n
+Mo Williams: 3 Z k g h
+Ersan Ilyasova: 0 S n s
+Luis Scola: 1 L k s
+Ricky Rubio: 0 S k s | 2015-2022 bf
+Enes Freedom: 0 S n s
+Bill Walton: 0 L r f h | 1979-1985 hC bn g.
+Craig Ehlo: 0 S n n
+Kenyon Martin@martike01: 3 Z k g h
+Chris Andersen: 0 M n g h | 2001-2007 h- b- g.
+Walt Frazier: 3 A k f
+Kurt Rambis: 0 L n m e
+Troy Murphy: 0 S n n
+Jeremy Lin: 1 S k n | 2015-2015 hM | 2017-2017 hK
+Evan Fournier: 0 S k s
+Vinny Del Negro: 0 S k n
+Will Perdue: 0 S n n
+Eric Piatkowski: 0 S n n
+Isaiah Thomas@thomais02: 3 F k g | 2015-2016 gh
+Jusuf Nurkic: 0 S k f | 2014-2015 bs
+Jordan Clarkson: 2 F k g | 2019-2025 gh
+Richaun Holmes: 3 S k g h
+Ben Simmons: 2 F k g
+OG Anunoby: 3 S k g
+Deandre Ayton: 3 S k f
+Gail Goodrich: 0 S n n
+Antoine Carr: 3 S k f o | 1984-1989 b- g.
+Scott Skiles: 0 S n n
+Arvydas Sabonis: 0 S n n
+Stephen Jackson: 3 Z k g | 2006-2010 gh
+Kenneth Faried: 3 K k g
+Joe Ingles: 0 R n s
+D'Angelo Russell: 2 F k s
+Ja Morant: 3 K k g
+Tyrese Maxey: 3 F k g
+Mahmoud Abdul-Rauf: 2 F k n
+Raef LaFrentz: 0 S n n
+Nerlens Noel: 3 T k g | 2018-2021 h-
+Norman Powell: 3 S k g
+Montrezl Harrell: 3 K k f
+Brandon Ingram: 3 S k s
+Michael Porter Jr.: 1 S n s
+LaMelo Ball: 2 C k s
+Desmond Bane: 2 S k f
+Kevin Grevey: 0 S n n
+Kyle Macy: 0 S n n
+Bill Hanzlik: 0 S n n
+Jon Barry: 0 S n n
+Zion Williamson: 3 S k g
+Billy Paultz: 0 S n m
+Andrew DeClercq: 0 S n n
+Chandler Parsons: 0 S n s
+Joe Harris: 0 S n f | 2014-2016 bs
+Kelly Oubre Jr.: 2 S k g | 2018-2025 gh
+Darius Garland: 2 F k s
+Isaiah Hartenstein: 0 S n f
+Dick Van Arsdale: 0 S n n
+Tom Van Arsdale: 0 S n n
+Marco Belinelli: 0 S k s
+Kris Humphries: 1 S k n
+Patty Mills: 3 S k s
+Josh Giddey: 0 L n s
+Nikola Mirotic: 0 S k f
+Alex Len: 0 S n n
+Kyle Anderson: 2 S k g
+Dorian Finney-Smith: 3 S k g
+Donte DiVincenzo: 0 S r s
+Duncan Robinson: 0 S n s
+Paolo Banchero: 2 F k g
+Austin Reaves: 0 S n s
+Franz Wagner: 0 S n s
+Jerry Sichting: 0 S n n
+Fred Roberts: 0 S b n
+Adam Keefe: 0 S r n
+Bryant Reeves: 0 Z n n
+Joel Przybilla: 0 S n n
+Nenad Krstic: 0 S n n
+Kosta Koufos: 0 S n n
+Luke Kennard: 0 S n s
+Payton Pritchard: 0 S n s
+Deni Avdija: 0 S n s
+Tom McMillen: 0 S n n
+Ernie Grunfeld: 0 S k n
+Tim McCormick: 0 S n n
+Blair Rasmussen: 0 S n n
+Sarunas Marciulionis: 0 S n n
+Gheorghe Muresan: 0 S k n
+Austin Croshere: 0 S n n
+Marko Jaric: 0 S k s
+Andris Biedrins: 0 S b n
+J.J. Barea: 1 S k n
+Omri Casspi: 0 S n s
+Mike Muscala: 0 S n s
+Tomas Satoransky: 0 S n f
+Kyle Kuzma: 2 F k s
+Jordan Poole: 2 F k g
+Corey Kispert: 0 S b s
+Don Nelson: 0 S n n
+Adam Morrison: 0 L k m i
+Brian Scalabrine: 0 S r n
+Matt Bonner: 0 S r n
+Luke Walton: 0 S n n
+Alex Caruso: 0 R n g h | 2017-2017 hS g.
+Brian Cardinal: 0 B - n
+Steve Novak: 0 S n n
+Jason Kapono: 0 S n n
+Mark Madsen: 0 S b n
+Manute Bol: 4 S k n
+Luc Longley: 0 S r n
+Bill Wennington: 0 S n n
+Jud Buechler: 0 S n n
+Joe Kleine: 0 S n n
+Elfrid Payton: 3 G k g | 2018-2021 hS
+Iman Shumpert: 3 T k g | 2014-2020 h-
+Nikola Pekovic: 0 Z k f
+Coby White: 2 G k s | 2022-2025 hS
+Tyler Herro: 0 S n n
+Jimmer Fredette: 0 S n n
+Phil Jackson: 0 L n f
+Chris Dudley: 0 S n n
+Danny Ferry: 0 S n n
+Todd MacCulloch: 0 S n n
+Zydrunas Ilgauskas: 0 Z n n
+Pat Garrity: 0 S n n
+Sasha Vujacic: 0 L n s
+Darko Milicic: 0 S n s
+Spencer Hawes: 0 S n s
+Tyler Hansbrough: 0 S n n
+Tiago Splitter: 0 S n s
+Matthew Dellavedova: 0 S n s
+Meyers Leonard: 0 S b s
+Bojan Bogdanovic@bogdabo02: 0 S n s
+Bogdan Bogdanovic@bogdabo01: 0 S n f
+Alperen Sengun: 0 S n s
+Aron Baynes: 0 S n f
+Kyle Singler: 0 S n n
+Pat Connaughton: 0 S n s
+Bobby Hurley: 0 S n n
+Don MacLean: 0 S n n
+Rex Chapman: 0 S n n
+Fred Hoiberg: 0 S n n
+Paul Westphal: 0 S n n
+Doug Collins: 0 S n n
+Mike Dunleavy@dunlemi01: 0 S n n
+Jerry Sloan: 0 S n n
+Matt Guokas: 0 S n n
+DeShawn Stevenson: 3 Z k f
+Reggie Evans: 3 Z k b
+Chet Holmgren: 0 S n s
+Tyler Zeller: 0 S n n
+Rasho Nesterovic: 0 Z n n
+Ryan Anderson: 0 S n s
+Spencer Dinwiddie: 3 F k g
+Jon Koncak: 0 S n n
+Randy Breuer: 0 S b n
+Scott Brooks: 0 S b n
+Vladimir Radmanovic: 0 S n s
+Leandro Barbosa: 2 S k n
+Charlie Villanueva: 2 B - n
+Doug McDermott: 0 S n n
+Cameron Johnson: 2 S k g
+Eduardo Najera: 1 S k n
+Darius Songaila: 0 S b n
+Steve Blake: 0 S n s
+Carlos Delfino: 0 S k s
+Jonas Jerebko: 0 S n f
+Kevin Huerter: 0 S r s
+Grayson Allen: 0 S n n
+Rui Hachimura: 2 S k n
+Seth Curry: 2 S k g
+Wally Walker: 0 S b n
+Bob Hansen: 0 S n n
+Matt Bullard: 0 S n n
+Pete Chilcutt: 0 S n n
+Vitaly Potapenko: 0 S n n
+Chris Mihm: 0 S n n
+Josh McRoberts: 0 S n f
+Jason Smith: 0 S n n
+Nemanja Bjelica: 0 S n f
+Daniel Theis: 0 S n f
+Maxi Kleber: 0 S n s
+Cedi Osman: 0 S k f
+Drew Eubanks: 0 S n s
+Dick Snyder: 0 S n n
+Jim Petersen: 0 S n n
+Jon Sundvold: 0 S b n
+Danny Vranes: 0 S n n
+Greg Kite: 0 S n n
+Todd Lichti: 0 S n n
+Brad Lohaus: 0 S n n
+Drazen Petrovic: 0 C n n
+Matt Maloney: 0 S n n
+Michael Doleac: 0 S n n
+Hubert Davis: 2 S k n
+Landry Shamet: 1 S n n
+Dario Saric: 0 S k f
+Willy Hernangomez: 0 S k f
+Juancho Hernangomez: 0 S n f
+Nicolo Melli: 0 S n f
+Davis Bertans: 0 S n f
+Rudy Fernandez: 0 S k s
+Sergio Rodriguez: 0 S k f
+Linas Kleiza: 0 S b n
+Timofey Mozgov: 0 S n n
+Alexey Shved: 0 S n n
+Primoz Brezec: 0 S n n
+Raul Neto: 1 S k s
+Marcelo Huertas: 1 S k s
+Facundo Campazzo: 0 S k f
+Pablo Prigioni: 0 S k s
+Andres Nocioni: 0 S k s
+Fabricio Oberto: 0 L n s
+Walter Herrmann: 0 L b n h
+Zach Collins: 0 S n s
+Moritz Wagner: 0 S n s
+Santi Aldama: 0 S n s
+Sam Hauser: 0 S n s
+Jan Vesely: 0 S b n
+Joffrey Lauvergne: 0 S n f
+Georges Niang: 2 S k f
+Dalton Knecht: 0 S n n
+Reed Sheppard: 0 S n n
+Zach Edey: 1 S k n
+Cooper Flagg: 0 S n n
+Donovan Clingan: 0 S n s
+Zaccharie Risacher: 1 S k n
+Walker Kessler: 0 S n s
+Brandin Podziemski: 0 S n n
+Christian Braun: 0 S n n
+Jose Alvarado: 1 S k s
+Jaylin Williams: 1 S k f
+Jerry West: 0 S n n
+Oscar Robertson: 3 S k -
+Bill Bradley: 0 S n n
+Randy Wittman: 0 S n n
+Mark Acres: 0 S - n
+Larry Krystkowiak: 0 S n n
+Tim Legler: 0 S n n
+Dino Radja: 0 S k n
+Marty Conlon: 0 S n n
+Rex Walters: 1 S k n
+David Wood: 0 S - n
+Gordan Giricek: 0 S n s
+Matt Carroll: 0 S n n
+Ryan Bowen: 0 S - n
+Jordan Farmar: 2 Z k n
+Andrea Bargnani: 0 S n s
+Chase Budinger: 0 S r n
+Omer Asik: 0 S k s
+Frank Kaminsky: 0 S n s
+Luke Kornet: 0 S n n
+Dean Wade: 0 S n n
+Goga Bitadze: 0 S k f
+John Konchar: 0 S n n
+Max Strus: 0 S n s
+# The rest of the league, most seen first: men of 1974 to 1987
+Robert Parish: 4 S k n | 1976-1979 hA
+Moses Malone: 4 S k g o | 1976-1980 hA g.
+Kareem Abdul-Jabbar: 3 R k n o | 1974-1977 hA bf | 1978-1981 hS | 1986-1988 hB c-
+Adrian Dantley: 3 S k -
+Magic Johnson: 3 S k m | 1979-1981 hA b-
+Jack Sikma: 0 C b n | 1977-1979 hS
+Alex English: 3 S k m | 1977-1980 hA
+Maurice Cheeks: 3 S k m
+Larry Nance: 3 S k m
+Walter Davis: 3 S k m | 1977-1981 hA
+Dennis Johnson: 2 S n m | 1976-1980 hA
+Isiah Thomas: 2 S k m
+Rolando Blackman: 3 S k m
+Bernard King: 3 S k g | 1977-1980 hA
+Alvan Adams: 0 S n n
+Reggie Theus: 3 C k m | 1978-1982 hA
+Mark Aguirre: 3 S k m
+World B. Free: 3 A k m
+Sidney Moncrief: 3 S k m
+Jamaal Wilkes: 3 A k m
+James Edwards: 3 S k m | 1977-1981 hA
+John Drew: 3 A k m
+Bob Lanier: 3 A k g
+Gus Williams: 3 A k f | 1983-1986 hR
+Purvis Short: 3 S k m | 1978-1981 hA
+Dan Roundfield: 3 A k m
+Mychal Thompson: 3 S k m | 1978-1981 hA
+Marques Johnson: 3 A k f
+James Donaldson: 3 S k m
+Bob McAdoo: 3 A k m | 1981-1985 hS bg
+Cedric Maxwell: 3 S k m | 1977-1981 hA
+Elvin Hayes: 3 A k m
+Mickey Johnson: 3 A k f
+Vinnie Johnson: 3 S k m
+John Lucas: 3 S k m | 1976-1981 hA
+Scott Wedman: 0 S n m
+Tree Rollins: 3 S k m | 1977-1980 hA
+Mike Gminski: 0 S k n
+Fat Lever: 3 S k m
+Fred Brown: 3 A k g
+Mike Mitchell: 3 S k m
+Junior Bridgeman: 3 S k m | 1975-1980 hA
+Rick Mahorn: 3 S k m
+Brad Davis: 0 S n m
+Rickey Green: 3 S k m
+Otis Birdsong: 3 S k m | 1977-1980 hA
+Truck Robinson: 3 A k f
+Calvin Murphy: 3 A k m
+Greg Ballard: 3 S k m | 1977-1980 hA
+Norm Nixon: 3 S k m | 1977-1981 hA
+Caldwell Jones: 3 S k g | 1976-1981 hA
+Larry Smith: 3 S k -
+Robert Reid: 3 S k g | 1977-1981 hA
+Randy Smith: 3 A k m
+Herb Williams: 3 S k m
+Dave Greenwood: 3 S k m
+Mark Olberding: 0 S b -
+John Long: 3 S k m
+Eddie Johnson@johnsed02: 3 S k m | 1977-1981 hA
+Calvin Natt: 3 S k f
+Tiny Archibald: 3 A k m | 1978-1983 hS bg
+Terry Tyler: 3 S k m
+Paul Pressey: 3 S k m
+Ricky Sobers: 3 A k m
+Darryl Dawkins: 3 S k f
+Steve Mix: 0 S n -
+Johnny Davis@davisjo01: 3 S k m | 1976-1980 hA
+Brian Winters: 0 S n m
+Wayne Cooper: 3 S k m
+Joe Barry Carroll: 3 S k g
+Phil Smith: 3 A k m
+Cliff Levingston: 3 S k m h
+Billy Knight: 3 A k m
+David Thompson: 3 A k m
+Ray Williams: 3 A k g
+Trent Tucker: 3 S k m
+Cliff Robinson: 3 S k m
+Wes Unseld: 3 A k f
+Mike Woodson: 3 S k m
+Kenny Carr: 3 S k m | 1977-1980 hA
+Rich Kelley: 0 C n -
+T.R. Dunn: 3 S k m
+Kent Benson: 0 S r -
+Gerald Henderson@hendege01: 3 S k m
+Lonnie Shelton: 3 A k m
+Mike Newlin: 0 L n -
+Steve Hawes: 0 S n -
+LaSalle Thompson: 3 S k g
+Darrell Griffith: 3 S k m
+Dave Corzine: 0 S k f
+Alton Lister: 3 S k m
+Rudy Tomjanovich: 0 S n n
+Sam Lacey: 3 A k m
+Jim Chones: 3 A k m
+Bob Dandridge: 3 A k m
+Rick Barry: 0 S n n
+Campy Russell: 3 A k g
+Michael Ray Richardson: 3 S k m | 1978-1981 hA
+Spencer Haywood: 3 A k m
+Rory Sparrow: 3 S k m
+Phil Hubbard: 3 S k m
+Allen Leavell: 3 S k m
+Don Buse: 0 S n -
+Mike Bantom: 3 A k m
+Lionel Hollins: 3 A k m
+George McGinnis: 3 A k m
+Larry Kenon: 3 A k m
+Jay Vincent: 3 S k m
+Swen Nater: 0 C b m
+Pat Cummings: 0 S n -
+Foots Walker: 3 A k m
+Larry Drew: 3 S k m
+Chris Ford: 0 S k m
+Steve Johnson: 3 S k m
+Roy Hinson: 3 S k m
+Joe Meriweather: 3 A k m
+Kermit Washington: 3 A k m
+Ben Poquette: 0 L b -
+George Johnson@johnsge02: 3 A k g
+Bob Gross: 0 L n -
+Andrew Toney: 3 S k m
+Dwight Jones: 3 A k -
+Johnny Moore: 3 S k m
+Quinn Buckner: 3 S k m | 1976-1980 hA
+Earl Monroe: 3 A k g
+Sidney Wicks: 3 A k m
+Mitch Kupchak: 0 S n n
+Gene Banks: 3 S k m
+Darnell Valentine: 3 S k m
+Craig Hodges: 3 S k m
+Marvin Webster: 3 A k m
+Louis Orr: 3 S k m
+Tom Henderson: 3 A k m
+Jeff Ruland: 0 S n m
+Darwin Cook: 3 S k m
+Mike Glenn: 3 S k m | 1977-1980 hA
+Clifford Ray: 3 A k f
+Jim Brewer: 3 A k m
+Tom Owens: 0 S n m
+Kevin Porter: 3 A k m
+Austin Carr: 3 A k m
+John Johnson: 3 A k m
+Harvey Catchings: 3 A k -
+M.L. Carr: 3 A k g
+Ralph Sampson: 3 S k m
+Jo Jo White: 3 A k m
+Quintin Dailey: 3 S k m
+Steve Stipanovich: 0 S n -
+Sidney Green: 3 S k m
+John Bagley: 3 S k m
+Clemon Johnson: 3 S k -
+Albert King: 3 S k m
+Allan Bristow: 0 L b -
+Bill Robinzine: 3 A k m
+Sonny Parker: 3 A k -
+Jim Cleamons: 3 A k m
+Henry Bibby: 3 A k m
+Phil Ford: 3 A k m
+Paul Silas: 3 A k m
+Bingo Smith: 3 A k m
+Phil Chenier: 3 A k m
+James Bailey: 3 S k m
+Alvin Scott: 3 A k -
+Clint Richardson: 3 S k m
+Frank Johnson: 3 S k m
+Brian Taylor: 3 A k m
+Reggie King: 3 A k -
+Kevin Kunnert: 0 S n -
+Kelvin Ransey: 3 S k m
+Gar Heard: 3 A k m
+Ron Brewer: 3 S k m | 1978-1980 hA
+Jerome Whitehead: 3 S k -
+Charlie Scott: 3 A k m
+James Silas: 3 A k f
+Lewis Lloyd: 3 S k m
+Tom Burleson: 0 S n n
+Ollie Johnson: 3 A k -
+Kurt Nimphius: 0 L b -
+Al Wood: 3 S k m
+Elmore Smith: 3 A k m
+Eric Money: 3 A k m
+Larry Steele: 0 S n -
+John Shumate: 3 A k m
+George Johnson@johnsge03: 3 S k -
+Mike McGee: 3 S k m
+Jim McElroy: 3 A k -
+Bill Willoughby: 3 A k -
+Jim McMillian: 3 A k m
+Scott May: 3 A k m
+Mike Gale: 3 A k m
+Dave Robisch: 0 S n -
+Joe Bryant: 3 A k m
+Norm Van Lier: 3 A k g
+Dudley Bradley: 3 S k m
+John Mengelt: 0 S n -
+Rick Robey: 0 S n -
+Mike O'Koren: 0 S n n
+Earl Cureton: 3 S k m
+Lucius Allen: 3 A k m
+Leon Douglas: 3 A k -
+Dave Bing: 3 A k m
+Curtis Rowe: 3 A k m
+Dave Twardzik: 0 L b -
+Coby Dietrick: 0 L n -
+Edgar Jones: 3 S k m
+John Gianelli: 0 S n -
+Bob Wilkerson: 3 A k -
+Glen Gondrezick: 0 L n -
+Nick Weatherspoon: 3 A k -
+Mitchell Wiggins: 3 S k m
+Kevin Restani: 0 S n -
+Charlie Criss: 3 A k m
+John Brown: 0 S - -
+Nate Williams: 3 A k -
+Aaron James: 3 A k -
+Lou Hudson: 3 A k m
+Michael Brooks: 3 S k m
+Geoff Huston: 3 S k m
+Jeff Cook: 0 S n -
+Len Elmore: 3 A k m
+Billy McKinney: 3 S k m
+Curtis Perry: 3 A k g
+Ron Lee: 3 A k -
+Mike Bratz: 0 S n -
+Clark Kellogg: 3 S k m
+Don Ford: 0 L b n
+Butch Beard: 3 A k m
+Lloyd Neal: 3 A k m
+Ron Boone: 3 A k m
+Mike Evans: 3 S k m
+Dennis Awtrey: 0 S n -
+Sly Williams: 3 S k m
+Melvin Turpin: 3 S k -
+Slick Watts: 3 B - m h
+Charles Johnson: 3 A k -
+Toby Knight: 3 A k -
+Howard Porter: 3 A k -
+Cazzie Russell: 3 A k m
+Jim Price: 3 A k -
+Dave Meyers: 0 S n n
+Jan van Breda Kolff: 0 S n -
+Wes Matthews: 3 S k m
+Freeman Williams: 3 A k m
+Jeff Wilkins: 3 S k -
+Larry Wright: 3 A k -
+Armond Hill: 3 A k -
+Tom Boswell: 3 A k -
+Richard Washington: 3 A k -
+John Williamson: 3 A k m
+Wilbur Holland: 3 A k -
+Mark Landsberger: 0 S b -
+Butch Carter: 3 S k m
+Paul Mokeski: 0 L n m
+E.C. Coleman: 3 A k -
+Tom Abernethy: 0 S n n
+Don Collins: 3 S k -
+Elston Turner: 3 S k m
+Ron Behagen: 3 A k -
+Ed Ratleff: 3 A k -
+Greg Kelser: 3 S k m
+Ken Charles: 3 A k -
+Eddie Jordan: 3 A k -
+Bill Garnett: 0 S n -
+Darnell Hillman: 3 G k m
+Bob Love: 3 A k m
+Jim Spanarkel: 0 S k -
+Fred Carter: 3 A k g
+Derrek Dickey: 3 A k -
+Darren Daye: 3 S k m
+Don Chaney: 3 A k m
+Tom Boerwinkle: 0 S n -
+Corky Calhoun: 3 A k -
+Ennis Whatley: 3 S k m
+Lorenzo Romar: 3 S k m
+Leonard Gray: 3 A k -
+Tom LaGarde: 0 S n -
+Ed Nealy: 0 S n n
+Jimmy Walker: 3 A k m
+Marc Iavaroni: 0 S k m
+Herm Gilliam: 3 A k -
+Jack Marin: 0 S n -
+Keith Erickson: 0 S n -
+Otto Moore: 3 A k -
+Jim Fox: 0 S - -
+Bruce Seals: 3 A k -
+Kevin McKenna: 0 S n n
+Nate Thurmond: 3 S k g
+Geoff Petrie: 0 S n -
+Lloyd Walton: 3 A k -
+James Hardy: 3 A k -
+Rory White: 3 S k -
+Richard Anderson: 0 S - -
+Terry Furlow: 3 A k -
+Roger Phegley: 0 S n -
+Earl Tatum: 3 A k -
+Marvin Barnes: 3 A k m
+Jawann Oldham: 3 S k -
+Kim Hughes: 0 C - -
+Louie Nelson: 3 A k -
+Al Skinner: 3 A k -
+Ronnie Lester: 3 S k m
+Billy Cunningham: 0 S n n
+Joel Kramer: 0 S n -
+John Roche: 0 S n -
+Archie Clark: 3 A k m
+Mike Riordan: 0 S n -
+Al Eberhard: 0 S - -
+Mike Sojourner: 3 A k -
+John Lambert: 0 S - -
+Johnny High: 3 S k -
+Leon Wood: 3 S k m
+Gary Brokaw: 3 A k -
+Major Jones: 3 S k -
+Billy Ray Bates: 3 S k m
+Charles Davis: 3 S k -
+Freddie Boyd: 3 A k -
+Mack Calvin: 3 A k m
+Ernie DiGregorio: 0 S k n
+Kevin Stacom: 0 S n -
+Tim Bassett: 3 A k -
+Scott Hastings: 0 S n n
+Jimmy Jones: 3 A k -
+Marty Byrnes: 0 S n -
+Charles Jones@jonesch02: 3 S k m
+Keith Lee: 3 S k -
+Dirk Minniefield: 3 S k m
+Chet Walker: 3 S k -
+Ted McClain: 3 A k -
+Charles Pittman: 3 S k -
+Louie Dampier: 0 S n n
+Connie Hawkins: 3 A k g
+Bud Stallworth: 3 A k -
+Dean Meminger: 3 A k -
+Bob Weiss: 0 R n -
+Leroy Ellis: 3 S k -
+Rod Foster: 3 S k -
+Jim Barnett: 0 S n -
+Clyde Lee: 0 S n -
+Jack Givens: 3 A k -
+Happy Hairston: 3 A k -
+Scott Lloyd: 0 S - -
+Joe Hassett: 0 S n -
+Franklin Edwards: 3 S k m
+Tony Brown: 3 S k -
+Kenny Fields: 3 S k -
+Dave Wohl: 0 S k -
+Ralph Simpson: 3 A k m
+Neal Walk: 0 L k f
+Rudy Macklin: 3 S k -
+Eddie Lee Wilkins: 3 S k -
+Stu Lantz: 3 A k -
+Russ Schoene: 0 S n n
+Rob Williams: 3 S k -
+Jerry Eaves: 3 S k -
+Audie Norris: 3 S k -
+Pete Verhoeven: 0 S - -
+Bayard Forrest: 0 S - -
+Terence Stansbury: 3 S k -
+John Laskowski: 0 S n -
+Zaid Abdul-Aziz: 3 A k -
+Harthorne Wingo: 3 A k -
+Bubbles Hawkins: 3 A k -
+Gus Gerard: 0 L n m
+Jon McGlocklin: 0 S b n
+Steve Patterson: 0 S n -
+LaRue Martin: 3 A k -
+Steve Hayes: 0 S - -
+Pétur Guðmundsson: 0 S n -
+Mark McNamara: 0 S n -
+John Block: 0 S n -
+George Thompson: 3 A k -
+Jim Eakins: 0 S - -
+Jeff Judkins: 0 S n -
+Donnie Freeman: 3 A k -
+Willie Wise: 3 A k m
+Granville Waiters: 3 R k m
+Jeff Mullins: 0 S n n
+Lenny Wilkens: 3 S k n
+Pat Riley: 0 L n -
+Larry Spriggs: 3 S k m
+Zelmo Beaty: 3 S k -
+Mickey Davis: 0 L - -
+Gary Melchionni: 0 S n -
+Clem Haskins: 3 A k -
+Ed Sherod: 3 S k -
+Ken Bannister: 3 S k -
+Mel Counts: 0 S - n
+Steve Kuberski: 0 S - -
+Fatty Taylor: 3 A k -
+John Kuester: 0 S n n
+Jeff Lamp: 0 S n n
+Dale Schlueter: 0 S - -
+Barry Clemens: 0 S - -
+Bird Averitt: 3 A k -
+Butch Lee: 3 A k -
+John Wetzel: 0 S n -
+Glenn McDonald: 3 A k -
+Steve Green: 0 S - -
+Terry Duerod: 3 S k -
+Steve Jones: 3 A k m
+Kenny Dennard: 0 S n -
+Stan Love: 0 L b -
+Rick Adelman: 0 S n -
+John Brisker: 3 A k g
+Freddie Lewis: 3 A k -
+Bo Lamar: 3 A k -
+Bo Ellis: 3 A k -
+Ray Tolbert: 3 S k -
+John Hummer: 0 S - -
+Jim McDaniels: 3 A k -
+Chuck Aleksinas: 0 S - -
+Raymond Townsend: 1 A k -
+Johnny Neumann: 0 L - -
+Reggie Carter: 3 S k -
+Devin Durrant: 0 S n n
+Alfredrick Hughes: 3 S k -
+Lancaster Gordon: 3 S k -
+Georgi Glouchkov: 0 S k -
+William Bedford: 3 S k -
+# 1987 to 2002
+Hakeem Olajuwon: 4 S k n
+Charles Barkley: 3 B - n | 1984-1987 hS ck
+Patrick Ewing: 4 T k m p | 1997-2001 hS
+Scottie Pippen: 3 F k m
+David Robinson: 3 T k m | 1997-2002 hS
+Horace Grant: 3 S k m o
+Terry Porter: 3 S k m
+Sam Perkins: 3 S k m
+Dikembe Mutombo: 4 Z k n
+Otis Thorpe: 3 S k m
+Terry Cummings: 3 S k m
+Charles Oakley: 3 S k m | 1998-2002 bg
+A.C. Green: 3 S k m
+Mark Jackson: 3 S k m
+Derek Harper: 3 S k m
+Eddie Jones: 3 Z k m
+Dale Ellis: 3 S k m
+Rod Strickland: 3 S k g
+Michael Finley: 3 B - -
+Kevin Willis: 3 F k m | 1996-2001 hZ
+Glen Rice: 3 S k m
+Sam Cassell: 3 B - m | 1993-1995 hZ ck
+Shawn Kemp: 3 F k m | 1997-2002 hZ bg
+Eddie Johnson@johnsed03: 3 S k m
+P.J. Brown: 3 Z k m
+Steve Smith: 3 F k m | 1999-2004 hB c-
+Dale Davis: 3 Z k m
+Hersey Hawkins: 3 S k m
+Ron Harper: 3 S k m
+Byron Scott: 3 F k m | 1993-1996 hB c-
+Stephon Marbury: 3 Z k n | 2007-2008 hB c-
+Tim Hardaway: 3 Z k m | 1989-1992 hF | 1996-2001 hB c- bg
+Jerome Kersey: 3 S k m
+Ricky Pierce: 3 S k m
+Juwan Howard: 3 Z k n | 2004-2009 hB c-
+Derrick Coleman: 3 S k m | 1999-2003 hB c- bg
+Kevin Johnson: 3 F k m
+Michael Cage: 3 C k m
+Robert Horry: 3 F k m | 1996-2007 hZ
+Brent Barry: 0 S n n
+Shareef Abdur-Rahim: 3 Z k g
+Mookie Blaylock: 3 F k m
+Anthony Mason: 3 F k m
+Joe Smith: 3 Z k n
+Hot Rod Williams: 3 S k m
+Danny Manning: 2 S k m
+Elden Campbell: 3 Z k m
+Johnny Newman: 3 F k m | 1997-2001 hB c-
+David Wesley: 3 Z k g
+Derrick McKey: 3 S k g
+Armen Gilliam: 3 S k m
+Kenny Anderson: 2 F k n | 1998-2004 hZ bg
+Allan Houston: 3 Z k m
+Grant Long: 3 S k m
+Antonio Davis: 3 Z k g
+Donyell Marshall: 3 Z k g
+Clarence Weatherspoon: 3 S k m
+Larry Johnson: 3 F k m | 1996-2000 hB c- bg
+Damon Stoudamire: 3 Z k g
+Dell Curry: 2 S k m
+Doc Rivers: 3 S k m
+Jeff Malone: 3 S k m
+Orlando Woolridge: 3 S k m
+Kendall Gill: 3 F k n | 1996-2003 hB c-
+Terrell Brandon: 3 S k m
+Tyrone Corbin: 3 S k m
+Nick Anderson: 3 F k m
+Avery Johnson: 3 S k m
+Tyrone Hill: 3 S k m
+Sean Elliott: 3 F k m
+John Starks: 3 F k m
+Jalen Rose: 3 Z k g
+Antoine Walker: 3 Z k n
+Wayman Tisdale: 3 F k m
+Rick Fox: 2 S k s | 2001-2003 hL
+Glenn Robinson: 3 Z k m
+Vern Fleming: 3 S k m
+Jim Jackson: 3 F k m | 1999-2005 hB c- bg
+Sleepy Floyd: 3 S k m
+Muggsy Bogues: 3 S k m
+Vin Baker: 3 Z k g
+Anfernee Hardaway: 3 F k m | 1999-2004 hZ
+Xavier McDaniel: 3 B - m
+Sedale Threatt: 3 S k m
+Thurl Bailey: 3 S k m
+Chuck Person: 3 F k m
+Dana Barros: 2 F k m
+Danny Schayes: 0 S n n | 1991-1997 hR
+Mario Elie: 3 Z k g
+Rodney McCray: 3 S k m
+Brad Daugherty: 3 S k m
+Alvin Robertson: 3 S k m
+Olden Polynice: 3 F k m
+Wesley Person: 3 S k n
+Sam Mitchell: 3 Z k m
+Stacey Augmon: 3 F k n | 1997-2004 hZ
+Rodney Rogers: 3 Z k n
+Theo Ratliff: 3 Z k g
+Derek Anderson: 3 Z k n
+Michael Adams: 3 S k m
+Bryon Russell: 3 Z k g
+Nate McMillan: 3 S k m
+Kenny Smith: 3 F k m
+Bo Outlaw: 3 Z k -
+Gerald Wilkins: 3 F k m
+Anthony Peeler: 3 Z k g
+Jay Humphries: 2 S k m
+Jamal Mashburn: 3 Z k n | 1999-2002 bg
+Darrell Armstrong: 3 Z k g
+Vernon Maxwell: 3 F k m
+Spud Webb: 3 F k m
+Rony Seikaly: 1 S k s
+Lindsey Hunter: 3 Z k n | 2003-2006 hB c-
+Sherman Douglas: 3 S k m
+Mark West: 3 S k m
+Walt Williams: 3 F k m i | 1997-2002 hZ
+B.J. Armstrong: 2 S k n
+Eric Snow: 3 Z k n
+Chris Morris: 3 F k m
+Rod Higgins: 3 S k m
+Aaron McKie: 3 Z k g
+Benoit Benjamin: 3 S k m
+Harvey Grant: 3 S k m
+Greg Anthony: 3 F k m
+Corliss Williamson: 3 Z k g
+John Salley: 3 F k m
+Lorenzen Wright: 3 Z k g
+Chris Mills: 3 S k m
+Tony Battie: 3 Z k g
+Bimbo Coles: 3 F k m
+LaPhonso Ellis: 3 F k m
+George Lynch: 3 Z k m
+Kerry Kittles: 3 Z k n
+Ed Pinckney: 3 S k m
+Dee Brown: 3 F k m | 1998-1999 hZ
+Dennis Scott: 3 F k m
+Charles Smith@smithch01: 3 S k m
+Cedric Ceballos: 3 F k m
+Lucious Harris: 3 Z k n
+Billy Owens: 3 F k m
+Chris Gatling: 3 Z k m h
+George McCloud: 3 Z k m
+Ervin Johnson: 3 Z k m
+Terry Mills: 3 F k m
+Ken Norman: 3 S k m
+Bryant Stith: 3 F k m
+Calbert Cheaney: 3 Z k n
+Jerome Williams: 3 Z k g
+Loy Vaught: 3 F k m
+Isaiah Rider: 3 Z k g
+Charlie Ward: 3 Z k m
+Frank Brickowski: 0 S n s | 1995-1995 bg
+Mark Bryant: 3 S k m
+Darrell Walker: 3 S k m
+Greg Ostertag: 0 Z n n
+Travis Best: 3 Z k n
+Kevin Duckworth: 3 S k m
+Sam Bowie: 3 S k m
+Pooh Richardson: 3 F k m
+Bob Sura: 0 S n s
+Lamond Murray: 3 Z k n
+Brian Shaw: 3 S k m | 1999-2002 hZ
+Kevin Gamble: 3 S k m
+Matt Geiger: 0 B - g | 1993-1994 hS cn
+Alan Henderson: 3 Z k n
+Blue Edwards: 3 F k m
+Shandon Anderson: 3 Z k n
+Bobby Phills: 3 F k m
+Voshon Lenard: 3 Z k g
+Andrew Lang: 3 S k m
+Kelvin Cato: 3 Z k g
+Reggie Williams@willire01: 3 F k m
+Willie Anderson: 3 F k m
+Tony Delk: 3 Z k n
+Reggie Lewis: 3 S k m
+Othella Harrington: 3 Z k g
+J.R. Reid: 3 T k m | 1992-1995 hS | 1996-1999 hZ bg
+Robert Pack: 3 F k m
+Eric Williams: 3 Z k g
+Terry Catledge: 3 S k m
+Ron Anderson: 3 S k m
+Howard Eisley: 3 Z k g
+Johnny Dawkins: 3 S k m
+Gary Trent: 3 Z k g
+Tony Campbell: 3 S k m
+Mike Sanders: 3 S k m
+Chris Childs: 3 Z k g
+Scott Williams: 3 S k m
+Lester Conner: 3 S k m
+Charles Jones@jonesch01: 3 S k m
+Pervis Ellison: 3 S k m
+Kevin Edwards: 3 S k m
+Alvin Williams: 3 Z k g
+Aaron Williams: 3 B - g
+Bison Dele: 3 Z k g
+Michael Smith: 3 Z k m
+Terry Teagle: 3 S k m
+Doug West: 3 F k m
+John Battle: 3 S k m
+Chucky Brown: 3 S k m
+Eric Murdock: 3 F k m
+Michael Curry: 3 Z k g
+Chris Whitney: 3 Z k g
+Gary Grant: 3 F k m
+Malik Sealy: 3 Z k g
+Greg Anderson: 3 S k m
+Micheal Williams: 3 S k m
+Felton Spencer: 3 F k m
+Vincent Askew: 3 S k m
+Tracy Murray: 3 F k n
+Tony Massenburg: 3 Z k g
+Maurice Taylor: 3 Z k g
+Kenny Gattison: 3 S k m
+Lionel Simmons: 3 S k m
+Jayson Williams: 3 Z k m
+Erick Strickland: 3 Z k n
+Todd Day: 3 F k m
+Ron Mercer: 3 Z k n
+Oliver Miller: 3 S k g
+Troy Hudson: 3 Z k g
+Popeye Jones: 3 S k m
+Danny Fortson: 3 Z k g | 2001-2005 hD
+Derek Smith: 3 S k m
+Derek Strong: 3 Z k g
+John Williams: 3 S k m
+Tom Hammonds: 3 S k m
+Adonal Foyle: 4 Z k g
+Scott Burrell: 3 Z k m
+Corie Blount: 3 Z k g
+Scot Pollard: 0 S n g
+Mike Brown: 3 S k m
+Samaki Walker: 3 Z k g
+Sean Rooks: 3 S k m
+Winston Garland: 3 S k m
+Ledell Eackles: 3 F k m
+Kenny Walker: 3 T k m
+Duane Causwell: 3 F k m
+Jason Caffey: 3 Z k g
+Terry Davis: 3 S k m
+Donald Royal: 3 S k m
+David Benoit: 3 F k m
+David Wingate: 3 S k m
+Keon Clark: 3 Z k g | 2001-2002 hD
+Walter McCarty: 3 Z k n
+Randy Brown: 3 Z k g
+Monty Williams: 3 Z k n
+Jumaine Jones: 3 Z k n
+Elliot Perry: 3 F k n i
+Roy Tarpley: 3 S k m
+Keith Askins: 3 S k m
+Cherokee Parks: 0 S n n
+Willie Burton: 3 F k m
+Duane Ferrell: 3 S k m
+Jeff Turner: 0 S n n
+Anthony Bowie: 3 S k m
+Michael Olowokandi: 4 Z k g
+Brent Price: 0 S n n
+Stacey King: 3 F k m
+Darrick Martin: 3 Z k n
+Isaac Austin: 3 Z k g
+Robert Traylor: 3 Z k g
+Jaren Jackson: 3 Z k m
+Eddie Robinson: 3 Z k n
+Carlos Rogers: 3 Z k n
+Anthony Bonner: 3 F k m
+Haywoode Workman: 3 Z k m
+Moochie Norris: 3 A k g
+John Crotty: 0 S n n
+Adrian Griffin: 3 Z k g
+Eric Montross: 0 S n n
+Lawrence Funderburke: 3 Z k g
+Greg Minor: 3 Z k n
+Sam Mack: 3 Z k g
+Sam Vincent: 3 S k m
+Tim Perry: 3 F k m
+Lee Mayberry: 3 F k m
+Michael Dickerson: 3 Z k n
+Carl Herrera: 3 S k m
+Tyrone Nesby: 3 Z k g
+Mark Alarie: 0 S n n
+Harold Pressley: 3 S k m
+Jake Tsakalidis: 0 S k s
+Terry Dehere: 3 F k n
+Jahidi White: 3 Z k g
+Brad Sellers: 3 S k m
+Dennis Hopson: 3 S k m
+Tony Smith: 3 F k m
+Shammond Williams: 3 Z k n
+Stanley Roberts: 3 F k m
+Walter Berry: 3 S k m
+Marcus Fizer: 3 Z k n
+Khalid Reeves: 3 F k n
+Jim McIlvaine: 0 S n n
+James Robinson: 3 F k n
+Tariq Abdul-Wahad: 3 Z k g
+Tom Tolbert: 0 S n n
+John Wallace: 3 Z k n
+Pete Myers: 3 S k m
+Rumeal Robinson: 3 F k m
+Don Reid: 3 Z k g
+Scott Padgett: 0 S n s
+Negele Knight: 3 F k m
+Jelani McCoy: 3 Z k n
+Jamie Feick: 0 S n n
+Joe Wolf: 0 S n n
+Travis Knight: 0 S n n
+Tyus Edney: 3 F k n
+Doug Smith: 3 F k m
+Mitchell Butler: 3 F k n
+Harold Miner: 3 B - n
+Marcus Liberty: 3 F k m
+Jonathan Bender: 3 Z k n
+Keith Jennings: 3 F k n
+Lloyd Daniels: 3 S k m
+Doug Overton: 3 Z k n
+Darvin Ham: 3 Z k g
+Tod Murphy: 0 S n n
+Bryce Drew: 0 S n n
+Jim Les: 0 S n n
+Clifford Rozier: 3 Z k g
+Calvin Booth: 3 Z k n
+Pearl Washington: 3 S k m
+Tim Kempton: 0 S n n
+Chris Smith: 3 F k m
+Mark Macon: 3 S k m
+Felipe López: 3 Z k n
+Richard Dumas: 3 S k m
+Mike Iuzzolino: 0 S k n
+Sharone Wright: 3 Z k g
+Greg Foster: 3 Z k g
+John Amaechi: 2 Z k g
+Alexander Volkov: 0 S n n
+Alaa Abdelnaby: 1 S k n
+Shawn Respert: 3 Z k n
+Cory Alexander: 3 Z k n
+Žan Tabak: 0 S n n
+Dave Hoppen: 0 S n n
+Eric Leckner: 0 S b n
+Dickey Simpkins: 3 Z k g
+Derrick Chievous: 3 S k m
+Kornél Dávid: 0 S n n
+Kenny Battle: 3 F k m
+Chris Anstey: 0 S n n
+Sidney Lowe: 3 S k m
+Acie Earl: 3 F k m
+Jack Haley: 0 S b n
+Evan Eschmeyer: 0 S n n
+Mark Hendrickson: 0 S n n
+Keith Closs: 3 Z k n
+Loren Meyer: 0 S n n
+Ed O'Bannon: 3 B - n
+Bob Thornton: 0 S n n
+Ricky Berry: 3 F k m
+Alec Kessler: 0 S n n
+Greg Grant: 3 S k m
+Sasha Danilović: 0 S n s
+Greg Dreiling: 0 S n n
+Lawrence Moten: 3 F k m i
+Rusty LaRue: 0 S n n
+Hanno Möttölä: 0 S b n
+Stojko Vranković: 0 S n n
+A.J. Guyton: 3 Z k n
+Trajan Langdon: 3 Z k n
+Chris Herren: 0 S n n
+Brooks Thompson: 0 S n n
+Martin Müürsepp: 0 S b n
+Mike Penberthy: 0 S n n
+Jay Williams: 3 Z k n
+Pace Mannion: 0 S n n
+Steve Alford: 0 S n n
+Scott Roth: 0 S n n
+Steve Henson: 0 S n n
+Sam Jacobson: 0 S n n
+Chris Porter: 3 A k n
+Brian Quinnett: 0 S n n
+Chris Corchiani: 0 S k n
+Tony Bennett: 0 S n n
+Mike Peplowski: 0 S n n
+Brian Evans: 0 S n n
+Khalid El-Amin: 3 Z k g
+Mark Pope: 0 S n n
+George Zídek: 0 S n n
+Todd Fuller: 0 S n n
+Mike Smrek: 0 S n n
+Bo Kimble: 3 F k m
+Mengke Bateer: 1 S k n
+Dwayne Schintzius: 0 L n n
+Mateen Cleaves: 3 Z k n
+Jimmy King: 3 Z k n
+Dan Langhi: 0 S n n
+David Rivers: 3 S k m
+Kevin Pritchard: 0 S n n
+Uwe Blab: 0 S n n
+Nikoloz Tskitishvili: 0 S k n
+# 2002 to 2017
+Tim Duncan: 3 S k n | 2007-2015 bs
+Tony Parker: 2 S k n | 2010-2018 bs
+Shawn Marion: 3 Z k g
+Antawn Jamison: 3 S k g
+Andre Miller: 3 S k g
+Rudy Gay: 3 S k g | 2017-2022 bf
+Richard Jefferson: 3 B - g | 2001-2003 hZ ck
+Lou Williams: 3 F k g
+Al Jefferson: 3 S k g
+Trevor Ariza: 3 Z k g | 2004-2008 hS bn
+Nenê: 3 K k g h
+Luol Deng: 4 S k n | 2013-2018 bs
+Antonio McDyess: 3 B - g | 1995-2000 hZ ck
+Marvin Williams: 3 S k g
+Jeff Green: 3 S k g | 2018-2024 hB c- bf
+George Hill: 2 Z k g
+Corey Maggette: 2 Z k g
+Eric Gordon: 3 Z k g
+Kurt Thomas: 3 B - g
+Devin Harris: 3 Z k g
+Wesley Matthews: 3 S k g
+Kevin Martin: 3 S k g
+Taj Gibson: 3 S k g | 2017-2021 bf
+Tayshaun Prince: 3 Z k n
+Caron Butler: 3 Z k g
+Jameer Nelson: 3 Z k f
+Al Harrington: 3 Z k g h
+Derrick Favors: 3 S k g
+Erick Dampier: 3 Z k g
+Marcin Gortat: 0 Z n s | 2013-2014 hM bf
+DeMarcus Cousins: 3 S k g h | 2015-2021 bf
+Boris Diaw: 3 Z k g
+John Wall: 3 S k g | 2010-2011 bn | 2020-2022 hK
+Cuttino Mobley: 3 Z k g
+Jeff Teague: 3 S k g
+Gerald Wallace: 3 S k g h | 2004-2007 hD
+D.J. Augustin: 3 S k g
+Eric Bledsoe: 3 F k g
+Samuel Dalembert: 3 S k g | 2004-2006 hD
+Darren Collison: 3 S k n
+Raymond Felton: 3 Z k g
+Amir Johnson: 3 S k f
+Danny Green: 3 F k g
+Matt Barnes: 2 Z k g
+Antonio Daniels: 3 B - g
+Drew Gooden: 3 Z k f h | 2002-2005 bg
+Jarrett Jack: 3 Z k g
+Tristan Thompson: 3 F k f | 2011-2013 bs
+Larry Hughes: 3 S k g
+Tim Thomas: 3 Z k g h
+Danny Granger: 3 Z k g
+Steve Francis: 3 S k g
+Emeka Okafor: 3 Z k g
+Jared Dudley: 2 Z k g
+Courtney Lee: 3 S k g
+Nick Collison: 0 S n n | 2011-2014 bs
+Bruce Bowen: 2 B - n
+Bobby Jackson: 3 Z k g
+Quentin Richardson: 3 Z k g h
+Thabo Sefolosha: 2 S k s
+Jae Crowder: 3 K k f
+Brendan Haywood: 3 Z k g
+Greg Monroe: 3 S k f
+Channing Frye: 2 S k s
+Gilbert Arenas: 3 S k g
+Arron Afflalo: 3 Z k g
+Tyreke Evans: 3 S k g
+Ben Gordon: 3 Z k g
+Wilson Chandler: 3 S k g | 2015-2019 bf
+Chris Kaman: 0 L b f | 2009-2014 hS
+Brandon Bass: 3 Z k g
+Morris Peterson: 3 Z k g h
+Shaun Livingston: 3 S k s
+C.J. Miles: 3 F k g
+Rodney Stuckey: 3 Z k g
+Ed Davis: 3 S k g
+Brevin Knight: 3 Z k g
+Ty Lawson: 3 F k g
+Jeff Foster: 0 S n n
+John Salmons: 3 Z k f
+Roy Hibbert: 3 S k n
+Beno Udrih: 0 S n s
+Josh Howard: 3 S k g h
+Raja Bell: 2 Z k g h
+Nate Robinson: 3 F k g
+Patrick Patterson: 3 F k g
+Terrence Ross: 3 F k g
+Ruben Patterson: 3 Z k g h
+Mario Chalmers: 3 S k g
+Randy Foye: 3 Z k g
+Nick Young: 3 F k g
+JaVale McGee: 3 S k g | 2016-2021 hD bf
+Bonzi Wells: 3 Z k g h
+Cody Zeller: 0 S n n
+Ricky Davis: 3 S k g h
+Rafer Alston: 3 Z k g
+Markieff Morris: 3 F k f | 2011-2014 bg
+Brandon Jennings: 3 F k g
+Andrew Bynum: 3 S k s
+Carl Landry: 3 Z k g
+James Johnson: 3 D k f | 2010-2013 hS bg
+Victor Oladipo: 3 S k g | 2013-2015 bn
+Chucky Atkins: 3 Z k g
+Jeremy Lamb: 3 S k s
+Anthony Tolliver: 3 Z k f
+Nazr Mohammed: 3 Z k g
+Kenny Thomas: 3 Z k g
+Wayne Ellington: 3 S k g
+Malik Rose: 3 B - g
+Avery Bradley: 3 S k g
+Al-Farouq Aminu: 3 S k f | 2010-2013 bs
+Luc Mbah a Moute: 4 Z k n
+Corey Brewer: 3 S k g | 2007-2010 bn
+Otto Porter Jr.: 3 S k s
+Michael Beasley: 3 S k g
+DeMarre Carroll: 3 K k f h
+Desmond Mason: 3 Z k g
+Chris Wilcox: 3 S k g
+Anthony Morrow: 3 S k g
+Ramon Sessions: 3 S k s
+O.J. Mayo: 3 S k s | 2013-2015 bf
+Evan Turner: 3 S k s
+Gorgui Dieng: 4 Z k s
+Earl Watson: 3 Z k g
+C.J. Watson: 3 S k g
+Jerryd Bayless: 2 Z k s
+Kendrick Perkins: 3 Z k g
+Maurice Harkless: 3 S k s
+Keyon Dooling: 3 Z k g
+Rasual Butler: 3 Z k g
+Jamaal Magloire: 3 Z k g
+Anthony Johnson: 3 B - g
+Dorell Wright: 3 S k g
+Martell Webster: 3 S k g
+Kwame Brown: 3 Z k g
+Jeff McInnis: 3 Z k g
+Eddy Curry: 3 S k g
+Chris Duhon: 3 Z k g
+Jamaal Tinsley: 3 Z k g
+Ronnie Brewer: 3 S k g
+Trevor Booker: 3 K k f | 2010-2013 hS bg
+Austin Rivers: 2 F k g
+Brandon Roy: 3 Z k g
+Gerald Green: 3 F k s
+Damon Jones: 3 Z k g
+Ian Mahinmi: 2 Z k s
+Mickaël Piétrus: 3 Z k g
+Chuck Hayes: 3 Z k g
+Willie Green: 3 Z k n
+Dante Cunningham: 3 S k g
+Tyronn Lue: 3 Z k g | 2000-2000 hD gs
+Earl Boykins: 3 Z k g
+Delonte West: 2 Z n g
+Stromile Swift: 3 S k n
+Marquis Daniels: 3 S k g
+Jodie Meeks: 3 S k g
+T.J. Warren: 3 F k g
+Eddie House: 3 Z k g
+Marreese Speights: 3 S k g
+Greg Buckner: 3 Z k g
+Andray Blatche: 3 S k g h
+Jason Thompson: 3 S k g
+Francisco García: 2 S k g
+Marcus Thornton: 3 S k g
+Mike James@jamesmi01: 3 B - g
+Gerald Henderson@hendege02: 3 S k s
+Glen Davis: 3 Z k g
+Keith Bogans: 3 Z k g
+Jason Maxiell: 3 Z k f
+Travis Outlaw: 3 Z k s
+Mikki Moore: 3 D k g h
+Garrett Temple: 3 F k f
+Brian Skinner: 3 B - b
+James Jones: 3 Z k n
+Maurice Evans: 3 B - g
+Tony Snell: 3 F k n | 2014-2015 hD
+Anthony Parker: 3 Z k n
+Brandan Wright: 3 S k s
+Aaron Brooks: 3 S k n
+Kent Bazemore: 3 F k g
+Josh Childress: 3 A k g
+Ryan Gomes: 3 Z k g
+Brandon Knight: 3 F k s
+Hakim Warrick: 3 S k n
+T.J. Ford: 3 Z k n
+John Henson: 3 S k s
+E'Twaun Moore: 3 S k g
+Carlos Arroyo: 1 S k s
+J.J. Hickson: 3 S k g
+Michael Kidd-Gilchrist: 3 S k n
+Devean George: 3 S k g
+Dewayne Dedmon: 3 F k f
+Trey Burke: 3 S k g
+Jason Collins: 3 Z k n
+Mark Blount: 3 Z k g
+Bobby Simmons: 3 Z k g
+Jordan Hill: 3 K k g
+Dion Waiters: 3 S k f
+Jared Jeffries: 3 S k n
+Damien Wilkins: 3 Z k g
+Daniel Gibson: 3 Z k g
+Jabari Parker: 3 S k s
+Tyler Johnson: 2 S n s
+Trenton Hassell: 3 Z k g
+Lance Stephenson: 3 F k g
+Mike Scott: 3 S k f
+Ben McLemore: 3 F k g
+Marc Jackson: 3 Z k g
+Fred Jones: 3 Z k g
+Darrell Arthur: 3 S k g
+Shelvin Mack: 3 Z k g
+DeJuan Blair: 3 S k f
+Derrick Williams: 2 S k g
+Wesley Johnson: 3 S k s
+Langston Galloway: 3 S k g
+Etan Thomas: 3 K k f
+Jarvis Hayes: 3 S k g
+Speedy Claxton: 3 Z k g
+Ronny Turiaf: 3 D k f
+Allen Crabbe: 3 S k s
+Jacque Vaughn: 3 B - n
+Roger Mason: 3 Z k g
+Tyrus Thomas: 3 S k g
+Luther Head: 3 Z k n
+Dahntay Jones: 3 Z k g
+Toney Douglas: 3 S k s
+Greivis Vásquez: 1 S k s
+Devin Brown: 3 Z k g
+Sebastian Telfair: 3 Z k n
+Craig Smith: 3 Z k g
+Gary Neal: 3 Z k g
+Darius Miles: 3 S k g h
+Dan Gadzuric: 2 L k g
+Brandon Rush: 3 S k g
+Anthony Carter: 3 Z k g
+Ronald Murray: 3 Z k g
+Lavoy Allen: 3 S k f
+Jared Sullinger: 3 Z k g
+Michael Carter-Williams: 3 S k g
+Rondae Hollis-Jefferson: 3 S k g
+Charlie Bell: 3 Z k g
+Alonzo Gee: 3 Z k s
+Terrence Jones: 3 S k s
+Kevin Ollie: 3 B - n
+Jon Leuer: 0 S n n
+Jarron Collins: 3 Z k n
+Francisco Elson: 3 - k -
+Sasha Pavlović: 0 S n s
+Will Bynum: 3 Z k g
+Larry Sanders: 3 S k g
+Kyle O'Quinn: 3 S k b
+Luke Babbitt: 0 S n n
+Jake Voskuhl: 0 S n n
+DeSagana Diop: 4 Z k n
+Joel Anthony: 3 B - n
+Eddie Griffin: 3 S k n
+Brian Cook: 2 Z k g
+Jamario Moon: 3 Z k g
+Shannon Brown: 3 Z k g
+Juan Dixon: 3 Z k n
+Ira Newble: 3 Z k g
+Andre Roberson: 3 F k g
+Anthony Randolph: 3 S k n
+Shawne Williams: 3 S k g
+Steven Hunter: 3 S k g
+Joey Graham: 3 Z k n
+Al Thornton: 3 Z k g
+Donatas Motiejūnas: 0 S n f
+Noah Vonleh: 3 F k s
+DerMarr Johnson: 3 D k g | 2000-2001 hS bn
+Mirza Teletović: 0 S n s
+Quincy Acy: 3 F k b
+Miles Plumlee: 0 S n n
+Lance Thomas: 3 S k g
+Quinton Ross: 3 Z k n
+Boštjan Nachbar: 0 S n s
+Johan Petro: 3 Z k n
+Rodney Carney: 3 Z k n
+Daequan Cook: 3 S k g
+Jordan Crawford: 3 S k g
+Jerian Grant: 3 S k g
+Milt Palacio: 3 Z k g
+Lou Amundson: 0 L n s
+Landry Fields: 2 S k n
+Ekpe Udoh: 3 S k s
+Alan Anderson: 3 Z k g
+Hollis Thompson: 3 S k g
+Jannero Pargo: 3 Z k g
+Ime Udoka: 3 Z k g
+Shabazz Muhammad: 3 F k s
+Željko Rebrača: 0 S n n
+Jason Hart: 3 Z k g
+Kelenna Azubuike: 3 S k n
+Ronnie Price: 3 Z k n
+Alexis Ajinça: 3 S k s
+Predrag Drobnjak: 0 S n s
+Michael Ruffin: 3 Z k g
+Melvin Ely: 3 Z k g
+Jonathon Simmons: 3 S k f
+Emmanuel Mudiay: 3 S k g
+Nik Stauskas: 0 S n s
+Smush Parker: 3 Z k g
+Chris Douglas-Roberts: 3 S k g
+Rodrigue Beaubois: 3 S k s
+Norris Cole: 3 T k g
+Shelden Williams: 3 Z k g
+Henry Walker: 3 S k g
+Quincy Pondexter: 3 S k g
+Darius Miller: 3 S k g
+Mario Hezonja: 0 S n s
+Yogi Ferrell: 3 F k g
+Lee Nailon: 3 Z k g
+Malik Allen: 3 Z k g
+Marcus Banks: 3 S k g
+Reggie Williams@willire02: 3 S k n
+Rashad McCants: 3 S k g
+Yi Jianlian: 1 S k n
+A.J. Price: 3 S k g
+Kareem Rush: 3 Z k n
+Kirk Snyder: 3 - k -
+Brian Roberts: 3 Z k g
+Jiří Welsch: 0 S n n
+Josh Boone: 3 S k g
+Andrew Nicholson: 3 S k n
+Donald Sloan: 3 S k g
+Leon Powe: 3 Z k g h
+Jerome James: 3 Z k g
+Casey Jacobsen: 0 S n n
+Royal Ivey: 3 S k n
+Renaldo Balkman: 3 D k g
+Antoine Wright: 3 Z k g
+Ryan Hollins: 3 S k s
+Kevin Séraphin: 3 S k f
+James Singleton: 3 Z k g
+Aaron Gray: 0 S n s
+Greg Stiemsma: 0 S n s
+John Jenkins: 3 S k n
+Greg Oden: 3 Z k f
+Austin Daye: 3 S k n
+Tarik Black: 3 F k g
+Ike Diogu: 3 Z k n
+Sam Young: 3 S k g
+John Lucas III: 3 Z k g
+Shane Larkin: 2 F k g
+Gustavo Ayón: 1 L k s
+Mike Sweetney: 3 Z k g
+JaKarr Sampson: 3 F k n
+Donté Greene: 3 S k g
+MarShon Brooks: 3 S k s
+Dan Dickau: 0 L n s
+Dominic McGuire: 3 S k g
+Thomas Robinson: 3 S k g
+Sean May: 3 Z k g
+Henry Sims: 3 S k g
+Isaiah Canaan: 3 F k g
+Rodney White: 3 Z k g
+David Harrison: 2 - k -
+Xavier Henry: 3 S k s
+Ivan Johnson: 3 Z k f
+Ryan Kelly: 0 S n n
+Cole Aldrich: 0 R n f
+Tyler Ennis: 3 S k n
+Chris Quinn: 0 S n n
+Eric Maynor: 3 S k g
+Sean Kilpatrick: 3 Z k f
+Jarell Martin: 3 F k g
+Jason Collier: 0 S n n
+Šarūnas Jasikevičius: 0 S n s
+Earl Clark: 3 S k g
+Salah Mejri: 1 S k f
+Lonny Baxter: 3 Z k g
+Travis Diener: 0 S n n
+Kendall Marshall: 2 S k s
+Robert Sacre: 2 S k f
+Keith McLeod: 3 Z k g
+Von Wafer: 3 S k g
+Festus Ezeli: 4 Z k s
+Jeff Taylor@tayloje03: 3 S k n
+Pero Antić: 0 B - b
+Julian Wright: 3 S k n
+D.J. White: 3 Z k g
+Jeff Adrien: 3 Z k f
+Loren Woods: 3 Z k g
+Salim Stoudamire: 3 S k n
+Mickaël Gelabale: 3 S k n
+Chris Copeland: 3 K k f
+Tony Wroten: 3 F k g
+Justin Anderson: 3 F k f
+J.R. Bremer: 3 Z k g
+Nick Calathes: 0 S n s
+Rick Brunson: 3 Z k g
+Raül López: 0 S n s
+Marcus Williams: 3 Z k g
+Gary Forbes: 3 Z k f
+Byron Mullens: 0 S b s
+Cartier Martin: 3 Z k g
+Joel Freeland: 0 S n s
+Ray McCallum: 3 S k s
+Chris Johnson: 3 S k -
+Dajuan Wagner: 3 S k n
+Sonny Weems: 3 S k g
+Chris Singleton: 3 S k g
+James Anderson: 3 S k g
+Justin Hamilton: 0 S n s
+Greg Smith: 3 S k g
+Joey Dorsey: 3 Z k g
+K.J. McDaniels: 3 F k g
+Kedrick Brown: 3 Z k -
+Stanislav Medvedenko: 0 S n n
+Viktor Khryapa: 0 S n n
+Robert Swift: 0 S r n | 2007-2008 hL bg
+Samardo Samuels: 3 S k g
+Robbie Hummel: 0 S n n
+Perry Jones: 3 S k n
+P.J. Hairston: 3 S k f
+Malcolm Delaney: 3 F k g
+Mamadou N'Diaye: 4 Z k n
+Jorge Garbajosa: 0 S n s
+Derrick Brown: 3 S k -
+Markel Brown: 3 F k -
+Willie Reed: 3 F k f
+Lucas Nogueira: 3 A k g
+Eddie Gill: 3 Z k -
+Alexander Johnson: 3 Z k g
+Sean Marks: 0 S n n
+Manny Harris: 3 S k -
+Jeremy Evans: 3 S k s
+Archie Goodwin: 3 F k n
+Yakhouba Diawara: 4 Z k -
+Solomon Jones: 3 S k -
+Juan Carlos Navarro: 0 S n s
+Sean Williams: 3 S k -
+Javaris Crittenton: 3 S k g
+Acie Law: 3 Z k n
+Josh Powell: 3 Z k g
+Terrence Williams: 3 S k g
+Alan Williams: 3 S k f
+Mardy Collins: 3 Z k -
+Jeff Ayres: 3 Z k g
+Phil Pressey: 3 S k g
+Jeff Withey: 0 S n s
+Lawrence Roberts: 3 Z k -
+Will Solomon: 3 Z k -
+Jawad Williams: 3 Z k n
+Jonny Flynn: 3 S k n
+Jordan Williams: 3 S k -
+Doron Lamb: 3 S k n
+Mitch McGary: 0 S n s
+Michael Bradley: 0 S n n
+Qyntel Woods: 3 - k -
+Hasheem Thabeet: 4 Z k n
+Josh Harrellson: 0 S n g
+Nate Wolters: 0 S n n
+Anthony Bennett: 3 S k g
+Paul Zipser: 0 S n s
+Žarko Čabarkapa: 0 S n n
+Hilton Armstrong: 3 S k -
+David Andersen: 0 S n n
+Jon Brockman: 0 S n s
+Semih Erden: 1 S k s
+Sundiata Gaines: 3 Z k g
+Orlando Johnson: 3 S k g
+Nando De Colo: 0 S n s
+Jordan Hamilton: 3 S k g
+Damjan Rudež: 0 S n s
+Mindaugas Kuzminskas: 0 S n s
+DeAndre Liggins: 3 F k g
+Daniel Santiago: 1 S k -
+Bobby Brown: 3 Z k g
+Stephen Graham: 3 Z k n
+Furkan Aldemir: 1 S k f
+Ronald Dupree: 3 Z k -
+Zoran Planinić: 0 S n n
+Allan Ray: 3 Z k -
+Charles Jenkins: 3 S k n
+Jarvis Varnado: 3 S k -
+Sergey Karasev: 0 S n n
+Curtis Borchardt: 0 S n n
+Luke Harangody: 0 S n n
+Eugene Jeter: 3 Z k g
+Jeremy Pargo: 3 Z k g
+Elliot Williams: 3 S k -
+Kostas Papanikolaou: 0 S k f
+Brandon Davies: 3 S k -
+Elijah Millsap: 3 S k g
+Georgios Papagiannis: 0 S k s
+Pape Sow: 4 Z k -
+Joe Alexander: 0 S n n
+Devin Ebanks: 3 S k n
+Vítor Luiz Faverani: 1 S k f
+Lorenzo Brown: 3 S k -
+Chris McCullough: 3 F k -
+Okaro White: 3 F k -
+Jackson Vroman: 0 S n -
+Rafael Araújo: 1 Z k g
+Daniel Ewing: 3 Z k n
+Earl Barron: 3 Z k -
+Christian Eyenga: 3 S k n
+Damion James: 3 S k -
+Jeremy Tyler: 3 S k -
+Darius Morris: 3 S k -
+DeQuan Jones: 3 S k -
+Quincy Miller: 3 S k n
+Adreian Payne: 3 S k -
+Travis Hansen: 0 S n n
+Maciej Lampe: 0 S n n
+Terrel Harris: 3 S k -
+Victor Claver: 0 S n s
+Cleanthony Early: 3 F k -
+Johnny O'Bryant: 3 S k g
+Semaj Christon: 3 F k g
+Pat Burke: 0 S n n
+Sergei Monia: 0 S n n
+Roko Ukić: 0 S n s
+Nolan Smith: 3 S k n
+Travis Wear: 0 S n n
+Anthony Brown: 3 S k n
+Isaiah Whitehead: 3 F k g
+Matt Freije: 0 S n n
+Orien Greene: 3 S k -
+Walker Russell@russewa02: 3 Z k g
+Wade Baldwin: 3 F k -
+Rashad Vaughn: 3 F k n
+# 2017 on
+Andre Drummond: 3 S k f
+Khris Middleton: 3 S k f
+Clint Capela: 3 S k f | 2015-2019 hT bg
+Julius Randle: 3 F k f
+Andrew Wiggins: 3 F k s
+Tim Hardaway Jr.: 3 S k g h | 2013-2017 g.
+Marcus Morris: 3 Z k f
+Dennis Schröder: 3 F k g | 2014-2020 cb
+Alec Burks: 3 S k g
+John Collins: 3 K k g
+De'Aaron Fox: 3 K k g | 2017-2019 hC
+Reggie Jackson: 3 Z k f | 2020-2022 go
+Bobby Portis: 3 S k f h
+Marcus Smart: 3 K k f | 2014-2017 hF bg
+Dwight Powell: 2 S k f
+Mikal Bridges: 3 S k g
+Patrick Beverley: 3 S k f
+Bismack Biyombo: 4 Z k g
+Malcolm Brogdon: 3 S k f
+Derrick White: 2 Z k f | 2018-2022 hS
+Larry Nance Jr.: 2 S k f
+Tyus Jones: 2 S k g
+Cory Joseph: 3 Z k f
+Terry Rozier: 3 C k g
+Gary Harris: 3 F k g
+Buddy Hield: 3 F k f
+Robert Covington: 3 S k f h | 2021-2023 hD
+Caris LeVert: 3 S k g
+Will Barton: 3 D k g | 2012-2014 hS
+Wendell Carter Jr.: 3 K k f | 2018-2020 hS
+Royce O'Neale: 3 S k f
+Josh Richardson: 3 S k f
+Jaren Jackson Jr.: 3 S k g
+Mitchell Robinson: 3 S k f
+Kevon Looney: 3 S k f
+Anthony Edwards: 3 S k g | 2020-2021 hK
+Miles Bridges: 3 K k g | 2018-2019 hS
+Dejounte Murray: 3 K k g
+Derrick Jones Jr.: 3 D k g | 2016-2019 hS
+Trey Lyles: 2 S k f
+Dillon Brooks: 2 S k f
+Collin Sexton: 3 F k s
+Daniel Gafford: 3 K k f h
+JaMychal Green: 3 S k f
+Taurean Prince: 3 K k f | 2016-2018 hS
+Malik Monk: 3 C k g
+RJ Barrett: 3 F k g
+Evan Mobley: 3 C k s
+Naz Reid: 3 F k f
+Delon Wright: 3 D k g | 2016-2018 hS
+Immanuel Quickley: 3 F k s
+Onyeka Okongwu: 3 K k g
+Nic Claxton: 3 K k g
+Bruce Brown: 3 S k f
+Monte Morris: 3 S k g
+Keldon Johnson: 3 F k g
+Justin Holiday: 3 S k g
+Anfernee Simons: 3 S k s
+Jaxson Hayes: 2 C k s | 2023-2025 hD
+Gary Trent Jr.: 3 S k g
+Scottie Barnes: 3 K k g
+Malik Beasley: 3 F k f
+Chris Boucher: 3 D k g h
+P.J. Washington: 3 S k g
+Luguentz Dort: 3 S k f
+Ish Smith: 3 S k g
+Cameron Payne: 3 S k g
+Robert Williams: 3 D k f
+Jaden McDaniels: 3 K k s
+Rodney Hood: 3 F k f
+Kenrich Williams: 3 D k g
+Willie Cauley-Stein: 3 K k g | 2015-2016 hF
+Kris Dunn: 3 K k f | 2016-2019 hS
+Trey Murphy III: 3 C k s
+De'Andre Hunter: 3 S k f
+Reggie Bullock: 3 K k f | 2016-2017 hS
+Devin Vassell: 3 K k s
+Brandon Clarke: 2 S k s
+Isaiah Stewart: 3 K k f
+Thomas Bryant: 3 S k g
+Terance Mann: 3 K k f
+De'Anthony Melton: 3 C k g
+Christian Wood: 3 F k g
+Saddiq Bey: 3 K k f
+Jalen Duren: 3 K k g
+Lonzo Ball: 2 D k g | 2017-2018 hF
+Nickeil Alexander-Walker: 3 D k g
+Jalen Williams: 3 C k g
+Isaac Okoro: 3 S k g
+Mo Bamba: 3 K k g
+Jalen Green: 2 C k s
+Torrey Craig: 3 S k f
+Tre Jones: 3 S k g
+Josh Okogie: 3 C k g
+Marvin Bagley III: 3 K k g
+Naji Marshall: 3 S k f
+Ayo Dosunmu: 3 F k g
+Shake Milton: 3 S k g
+Precious Achiuwa: 3 K k g
+Jarred Vanderbilt: 3 K k g
+Devonte' Graham: 3 K k f
+Obi Toppin: 3 K k g
+Grant Williams: 3 S k f
+Cole Anthony: 2 C k g
+James Ennis III: 3 S k g
+Aaron Holiday: 3 S k g
+Kevin Porter Jr.: 3 D k g
+Cade Cunningham: 3 K k g
+Jabari Smith Jr.: 3 S k s
+Aaron Wiggins: 3 S k g
+Jonathan Kuminga: 3 K k s | 2021-2022 hS
+Herbert Jones: 3 C k s
+Danuel House Jr.: 3 S k f
+Isaiah Joe: 3 C k s
+Jalen Johnson: 3 K k g
+Matisse Thybulle: 2 C k g
+Caleb Martin: 3 D k g
+Quentin Grimes: 3 S k f
+Jalen Smith: 3 S k g o
+Jonathan Isaac: 3 S k g
+Amen Thompson: 3 K k s
+Victor Wembanyama: 3 S k n
+Jahlil Okafor: 3 S k g
+Bryn Forbes: 3 S k f
+Keegan Murray: 2 S k g
+Solomon Hill: 3 S k f
+Aaron Nesmith: 3 S k g
+Stanley Johnson: 3 S k f
+KJ Martin: 3 S k -
+Gary Payton II: 3 C k g
+Cam Thomas: 3 K k g
+Dyson Daniels: 2 S k s
+David Nwaba: 3 S k g
+Lonnie Walker IV: 3 S k g
+Javonte Green: 3 S k f
+Jalen Suggs: 3 K k g
+Khem Birch: 3 S k s
+Justise Winslow: 3 F k g
+Jevon Carter: 3 K k g
+Josh Green: 2 C k s
+Tari Eason: 3 D k g
+Nick Richards: 3 S k g
+Dennis Smith Jr.: 3 K k g
+Mark Williams: 3 S k g
+Bennedict Mathurin: 3 C k s
+Damion Lee: 3 S k f
+Garrison Mathews: 0 S n s
+Patrick Williams: 3 S k g
+Trendon Watford: 3 K k g
+Troy Brown Jr.: 3 S k g
+Andrew Nembhard: 2 S k g
+Shaedon Sharpe: 3 S k s
+Cason Wallace: 3 K k s
+Danté Exum: 3 S k s
+Talen Horton-Tucker: 3 S k f
+Davion Mitchell: 3 K k g
+Day'Ron Sharpe: 3 K k g
+Moses Moody: 3 S k s
+Jae'Sean Tate: 3 S k f
+Ty Jerome: 1 S n s
+Amir Coffey: 3 S k g
+Keita Bates-Diop: 3 S k g
+Ziaire Williams: 3 S k s
+Jaime Jaquez Jr.: 2 S k s
+Toumani Camara: 3 K k g
+Rodney McGruder: 3 S k f
+Timothé Luwawu-Cabarrot: 3 C k s
+Cody Martin: 3 D k g
+Glenn Robinson III: 3 S k g
+Xavier Tillman Sr.: 3 S k f
+Isaiah Jackson: 3 K k s
+Furkan Korkmaz: 1 S k s
+Ausar Thompson: 3 K k s
+Brandon Miller: 3 S k s
+Shabazz Napier: 3 S k g
+Sterling Brown: 3 S k f
+Cam Reddish: 3 S k s
+Sam Merrill: 0 S n s
+Bones Hyland: 3 C k s
+Miles McBride: 3 S k g
+Julian Champagnie: 3 S k g
+Gabe Vincent: 3 S k g
+Jaden Ivey: 2 K k s
+Marquese Chriss: 3 F k g
+Svi Mykhailiuk: 0 S n n
+Hamidou Diallo: 3 S k s
+Markelle Fultz: 3 S k g
+Jordan Goodwin: 3 K k f
+Jericho Sims: 3 K k g
+Vít Krejčí: 0 S n s
+Jeremy Sochan: 2 S b g
+Cristiano Felício: 3 S k g
+DeAndre' Bembry: 3 D k f
+Max Christie: 3 S k s
+Peyton Watson: 3 C k s
+Keyonte George: 3 K k s
+Damian Jones: 3 S k g
+Jordan McLaughlin: 3 S k f
+Terence Davis: 3 F k f
+Jock Landale: 0 S n f
+Jake LaRavia: 1 S n s
+Ochai Agbaji: 3 S k g
+Simone Fontecchio: 1 S n f
+Denzel Valentine: 3 S k f
+Anthony Black: 2 C k s
+Kel'el Ware: 3 S k s
+Kendrick Nunn: 3 S k f
+Neemias Queta: 3 K k f
+Eric Paschall: 3 S k f
+Darius Bazley: 3 K k s
+Oshae Brissett: 3 D k g
+Haywood Highsmith: 3 S k f
+Moussa Diabaté: 3 K k s
+Tim Frazier: 3 S k g
+Josh Jackson: 3 C k g
+Justin Jackson: 3 S k g
+Keon Ellis: 3 S k s
+Frank Jackson: 3 F k s
+Paul Reed: 3 C k g
+Jalen McDaniels: 3 C k s
+Jaylen Nowell: 3 S k g
+Jeremiah Robinson-Earl: 3 S k g
+James Wiseman: 3 S k s
+Dereck Lively II: 3 S k s
+Stephon Castle: 3 C k s
+Skal Labissière: 3 S k s
+Trayce Jackson-Davis: 3 S k s
+Patrick McCaw: 3 F k s
+Wes Iwundu: 3 S k g
+Semi Ojeleye: 3 S k n
+GG Jackson II: 3 K k s
+Nikola Jović: 0 S n s
+Tre Mann: 3 K k g
+Cam Whitmore: 3 S k g
+Sam Dekker: 0 S b s
+Álex Abrines: 1 S n f
+Jake Layman: 0 S n s
+Juan Toscano-Anderson: 2 D k f
+Chuma Okeke: 3 S k g
+Scotty Pippen Jr.: 3 K k g
+Gradey Dick: 0 C n n
+Kyle Filipowski: 0 S n s
+Ryan Arcidiacono: 1 S n s
+Nassir Little: 3 S k g
+Vince Williams Jr.: 3 K k g
+Brice Sensabaugh: 3 S k f
+Yves Missi: 3 K k s
+Ajay Mitchell: 2 S k s
+Collin Gillespie: 0 S n f
+Troy Daniels: 3 S k g
+Malachi Flynn: 2 S k s
+Noah Clowney: 3 K k s
+Scoot Henderson: 3 S k g
+Jaylen Wells: 3 S k s
+Ryan Rollins: 3 S k g
+Ian Clark: 3 S k g
+Thon Maker: 4 S k n
+Terrance Ferguson: 3 S k n
+Killian Hayes: 2 S k s
+Zeke Nnaji: 2 S k s
+Jaden Hardy: 3 C k g
+Matas Buzelis: 0 S n n
+Justin Champagnie: 3 S k g
+Damyean Dotson: 3 S k g
+Edmond Sumner: 3 S k g
+Lamar Stevens: 3 S k f
+Chimezie Metu: 3 K k g
+Yuta Watanabe: 1 S k n
+Jalen Wilson: 3 S k g
+Marcus Sasser: 3 S k f
+Ben Sheppard: 0 S n n
+Bilal Coulibaly: 3 S k s
+A.J. Green: 0 S n s
+Tristan Da Silva: 2 S k s
+Guerschon Yabusele: 3 S k f
+Brad Wanamaker: 3 S k f
+Isaiah Roby: 2 S k g
+Pelle Larsson: 0 S b s
+Oso Ighodaro: 3 S k s
+Dwayne Bacon: 3 K k g
+Saben Lee: 3 S k s
+Kevin Knox: 3 S k s
+Jabari Walker: 3 S k g
+Kris Murray: 2 S k s
+Luka Garza: 0 S n f
+Ja'Kobe Walter: 3 S k s
+Chris Duarte: 2 S k f
+Lindy Waters III: 2 S k s
+Caleb Houstan: 1 S n n
+Adem Bona: 3 S k s
+Jordan Nwora: 3 S k g
+Ron Holland: 3 K k s
+Karlo Matković: 0 S n s
+Kon Knueppel: 0 S b n
+Bryce McGowens: 3 C k s
+Craig Porter Jr.: 3 K k g
+Andrew Harrison: 3 S k g
+Quinn Cook: 3 S k f
+Quinten Post: 0 S n s
+Gui Santos: 1 S n s
+Treveon Graham: 3 S k f
+R.J. Hampton: 3 C k s
+Kessler Edwards: 3 S k s
+David Roddy: 3 S k f
+Jamal Shead: 3 S k f
+Alex Sarr: 3 S k s
+Ivan Rabb: 3 S k s
+Théo Maledon: 3 C k s
+Bol Bol: 4 S k n
+Baylor Scheierman: 0 S n s
+Omari Spellman: 3 S k f
+Harry Giles: 3 S k g
+Dalano Banton: 3 S k s
+Julian Strawther: 2 C k s
+Justin Edwards: 3 S k s
+Ryan Dunn: 3 C k s
+Cam Spencer: 0 S n s
+Sandro Mamukelashvili: 1 L n f
+Brandon Goodwin: 3 S k s
+Jordan Hawkins: 3 S k s
+Jarace Walker: 3 K k f
+Micah Potter: 0 S n s
+VJ Edgecombe: 3 S k n
+Rodions Kurucs: 0 S b n
+Abdel Nader: 2 S k f
+Johnny Juzang: 2 S k s
+Jared McCain: 3 C k s
+Kyshawn George: 3 C k s
+Ryan Kalkbrenner: 0 S n s
+Jaylon Tyson: 2 S k s
+Allonzo Trier: 3 F k s
+Jordan McRae: 3 S k g
+Aleksej Pokusevski: 0 S n n
+Anthony Lamb: 3 S k f
+Jaylen Clark: 3 K k g
+Tristan Vukcevic: 0 S n s
+Tyler Dorsey: 2 S k s
+Frank Ntilikina: 3 S k s
+Gary Clark: 3 S k f
+D.J. Wilson: 3 S k s
+PJ Dozier: 3 S k g
+Bruno Fernando: 3 S k g
+Orlando Robinson: 3 S k g
+Jared Butler: 3 S k g
+Maxime Raynaud: 1 S n s
+Dylan Harper: 3 S k s
+Romeo Langford: 3 S k n
+Brandon Boston Jr.: 3 C k n
+Chandler Hutchison: 3 S k s
+Alfonzo McKinnie: 3 S k f
+Taylor Hendricks: 3 S k s | 2023-2023 cb
+Tyrese Martin: 3 S k g
+Jalen Pickett: 3 S k f
+Isaiah Collier: 3 S k f
+Cedric Coward: 3 S k s
+Collin Murray-Boyles: 3 S k s
+Dragan Bender: 0 S n s
+Armoni Brooks: 3 S k g
+Keon Johnson: 3 S k s
+Nick Smith Jr.: 3 C k s
+Jay Huff: 0 S n s
+Tyler Ulis: 3 S k g
+Moses Brown: 3 S k n
+Bub Carrington: 3 C k s
+Olivier-Maxence Prosper: 3 S k g
+Derik Queen: 3 S k g
+Wayne Selden: 3 S k f
+Cheick Diallo: 3 S k s
+Chasson Randle: 3 S k g
+Kira Lewis Jr.: 3 S k n
+Isaiah Livers: 2 S k f
+Duop Reath: 4 S k g
+Ousmane Dieng: 3 S k n
+Dru Smith: 2 S k f
+Jordan Bell: 3 F k g
+Deyonta Davis: 3 S k s
+Kelan Martin: 3 S k f
+Josh Christopher: 3 C k s
+AJ Griffin: 3 S k s
+Wenyen Gabriel: 3 K k s h
+MarJon Beauchamp: 3 K k s
+Malaki Branham: 3 S k s
+Sion James: 3 S k f
+Will Richard: 3 S k g
+Ante Žižić: 0 S n s
+Elie Okobo: 3 C k g
+Duane Washington Jr.: 3 S k g
+Admiral Schofield: 3 S k f
+Trent Forrest: 3 S k g
+Leonard Miller: 3 K k s
+Kasparas Jakučionis: 0 S n n
+Miloš Teodosić: 1 S k f
+Bruno Caboclo: 3 S k s
+Jarrett Culver: 3 S k s
+Tony Bradley: 3 S k s
+Omer Yurtseven: 1 S k s
+Vasilije Micić: 1 S k f
+Jamison Battle: 2 S k s
+Eric Moreland: 3 K k g
+Boban Marjanović: 1 S k s
+Isaac Bonga: 3 S k n
+JT Thor: 3 S k n
+Hugo González: 1 S n n
+Josh Minott: 3 C k s
+Pat Spencer: 0 S n s
+Jeremiah Fears: 3 S k n
+Oscar Tshiebwe: 3 S k g
+Ron Baker: 0 S b s
+Davon Reed: 3 S k f
+Vlatko Čančar: 0 S n f
+Ish Wainright: 3 S k f
+Charles Bassey: 3 S k s
+Danny Wolf: 0 C n s
+Egor Dëmin: 0 S b n
+Kobe Brown: 3 S k g
+Caleb Love: 3 C k g
+Anthony Gill: 3 S k f
+Mike James@jamesmi02: 3 S k g
+Jonah Bolden: 3 C k g
+Mychal Mulder: 2 S k s
+Usman Garuba: 3 S k s
+Christian Koloko: 4 S k n
+Trey Jemison: 3 S k f
+Jett Howard: 3 S k s
+Sidy Cissoko: 3 K k s
+Ace Bailey: 3 K k n
+Tyler Cavanaugh: 0 S n s
+Frank Mason III: 3 S k f
+Sekou Doumbouya: 3 S k n
+Blake Wesley: 3 S k n
+Johnny Davis@davisjo06: 2 S k s
+Sasha Vezenkov: 0 S n s
+Ricky Council IV: 3 S k s
+Rayan Rupert: 3 C k n
+Ryan Nembhard: 2 S k s
+Pete Nance: 2 S k s
+Terrence Shannon Jr.: 3 S k g
+Sharife Cooper: 3 K k s
+Sindarius Thornwell: 3 S k f
+Anžejs Pasečņiks: 0 S n n
+Jerome Robinson: 3 S k g
+Dalen Terry: 3 S k s
+Andre Jackson Jr.: 3 K k n
+Cody Williams: 3 C k n
+Devin Carter: 3 S k g
+Alex Poythress: 3 S k g
+Dylan Windler: 0 S n s
+Ignas Brazdeikis: 0 S n f
+Kai Jones: 3 K k s
+Matt Ryan: 0 S n s
+Jontay Porter: 2 S k f
+E.J. Liddell: 3 S k f
+Johnny Furphy: 0 S b n
+Walter Clayton: 3 K k g
+Ky Bowman: 3 K k g
+Killian Tillie: 0 S n s
+McKinley Wright IV: 3 S k g
+Skylar Mays: 3 S k g
+Tre Johnson: 3 S k s
+Kyle Collinsworth: 0 S n n
+Jordan Mickey: 3 S k s
+Josh Huestis: 3 S k g
+Džanan Musa: 0 S n s
+Nico Mannion: 0 S r n
+Joshua Primo: 2 C k n
+Patrick Baldwin Jr.: 2 S k s
+Rob Dillingham: 2 C k n
+Caleb Swanigan: 3 S k f
+KZ Okpala: 3 S k n
+TyTy Washington Jr.: 3 S k s
+Kam Jones: 3 S k f
+James Bouknight: 3 C k s
+Jacob Evans: 3 S k g
+Ben Saraf: 1 C n n
+Elijah Hughes: 3 S k f
+Daishen Nix: 3 S k s

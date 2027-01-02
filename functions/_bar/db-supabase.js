@@ -1,6 +1,9 @@
 /* Run The Pub's database calls, over Supabase's REST API with the service role. The functions are
  * supabase/194_bar_slots.sql (on 193's tables) and 201_bar_mid.sql (the night in progress) and 202_bar_gift.sql (the daily gift), granted to the service role only: no browser role can read or
  * write a bar. Every call names its slot, 1 to 3. */
+import { pack, unpack } from './shelf.js';
+const out = (r) => (r && r.bar ? { ...r, bar: unpack(r.bar) } : r);   // a pub's recipe book is stored small (shelf.js)
+
 export function supabaseDb(env, fetchFn = fetch) {
   const base = env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/';
   const h = { apikey: env.SUPABASE_SERVICE_ROLE, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE, 'Content-Type': 'application/json' };
@@ -10,10 +13,10 @@ export function supabaseDb(env, fetchFn = fetch) {
     return r.json();
   }
   return {
-    open: (uid, seed, bar, slot = 1) => rpc('bar_slot_open', { p_user: uid, p_slot: slot, p_seed: seed, p_bar: bar }),
-    file: (uid, f, slot = 1) => rpc('bar_slot_night_file', { p_user: uid, p_slot: slot, p_night: f.no, p_config_version: f.v, p_bar: f.bar, p_take: f.take, p_cheers: f.cheers, p_stars: f.stars, p_checksum: f.checksum, p_match: f.match }),
-    claim: (uid, bar, slot = 1) => rpc('bar_slot_claim', { p_user: uid, p_slot: slot, p_bar: bar }),
-    reset: (uid, bar, slot = 1) => rpc('bar_slot_reset', { p_user: uid, p_slot: slot, p_bar: bar }),
+    open: (uid, seed, bar, slot = 1) => rpc('bar_slot_open', { p_user: uid, p_slot: slot, p_seed: seed, p_bar: pack(bar) }).then(out),
+    file: (uid, f, slot = 1) => rpc('bar_slot_night_file', { p_user: uid, p_slot: slot, p_night: f.no, p_config_version: f.v, p_bar: pack(f.bar), p_take: f.take, p_cheers: f.cheers, p_stars: f.stars, p_checksum: f.checksum, p_match: f.match }),
+    claim: (uid, bar, slot = 1) => rpc('bar_slot_claim', { p_user: uid, p_slot: slot, p_bar: pack(bar) }),
+    reset: (uid, bar, slot = 1) => rpc('bar_slot_reset', { p_user: uid, p_slot: slot, p_bar: pack(bar) }),
     slots: (uid) => rpc('bar_slots', { p_user: uid }),
     drop: (uid, slot) => rpc('bar_slot_drop', { p_user: uid, p_slot: slot }),
     mid: (uid, slot = 1) => rpc('bar_slot_mid_get', { p_user: uid, p_slot: slot }),
@@ -30,7 +33,7 @@ export function memoryDb() {
   const bars = new Map(), nights = [], mids = new Map(), gifts = [];
   let nextId = 1;
   const key = (uid, slot) => (slot && slot !== 1 ? uid + '#' + slot : uid);
-  const view = (b) => JSON.parse(JSON.stringify({ bar: b.bar, nights_filed: b.filed, claimed: b.claimed }));
+  const view = (b) => JSON.parse(JSON.stringify({ bar: unpack(b.bar), nights_filed: b.filed, claimed: b.claimed }));
   return {
     bars, nights, mids, gifts, writes: 0,
     day: 1,   // the date, as a test moves it on
@@ -45,13 +48,13 @@ export function memoryDb() {
       if (!b) return null;
       if (f.no !== b.bar.night || f.bar.night !== f.no + 1) return { filed: false };
       nights.push({ uid, slot, ...f, bar: undefined }); this.writes++;
-      b.bar = JSON.parse(JSON.stringify(f.bar)); b.filed++;
+      b.bar = JSON.parse(JSON.stringify(pack(f.bar))); b.filed++;
       return { filed: true, night: b.bar.night };
     },
     async claim(uid, bar, slot = 1) {
       const b = bars.get(key(uid, slot));
       if (!b || b.filed > 0 || b.bar.night > 1 || b.claimed) return { claimed: false };
-      b.bar = JSON.parse(JSON.stringify(bar)); b.claimed = true; this.writes++;
+      b.bar = JSON.parse(JSON.stringify(pack(bar))); b.claimed = true; this.writes++;
       return { claimed: true };
     },
     async reset(uid, bar, slot = 1) {

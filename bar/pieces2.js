@@ -1,16 +1,13 @@
-/* Run The Pub: twelve more pieces, each in several finishes (the owner, 2026-12-22: "I want all 12. I want to give players as
- * much opportunity to customize their bar as we can"). Made as `pieces.js` is, into the room's own three batches, plus `L`, light
- * lying on the floor. Loaded only when a pub has one or somebody opens the shop (`loadNew` in room.js).
- *
- * A FINISH IS A ROW OF NUMBERS. One model reads it, so a new finish is a line here and its name in `CONFIG.items`, never a new model.
- * WHAT MOVES COSTS NO DRAW CALL. It is a run of corners in those meshes with a pose for the time (`moves`). Drawing only. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=17';
-import { ART } from './art.js?v=17';
-import { canvasTex } from './room.js?v=61';
-import { wallSpot, facing } from './pieces.js?v=17';
-import { placeOf } from './map.js?v=28';
-import { hang, PINS } from './art2.js?v=8';
+/* Run The Pub (WHY.md) */
+import * as THREE from './three.min.js?v=1';
+import { Prop, WOOD, PLAIN, CROSS, CLOTH, STONE, W, Zof } from './props.js?v=73';
+import { ART } from './art.js?v=64';
+import { canvasTex } from './room.js?v=153';
+import { wallSpot, facing } from './pieces.js?v=87';
+import { placeOf } from './map.js?v=82';
+import { late } from './late.js?v=20';
+/* a late file too, so it is asked for as this one was (late.js) */
+const { hang, PINS } = await late('./art2.js?v=64');
 
 hang(canvasTex);
 
@@ -18,8 +15,14 @@ const TAU = Math.PI * 2, Q = Math.PI / 2, BR = 0xc99a4a, GD = 0xffc83d, STEEL = 
 const INK = 0x1c1512, IRON = 0x2c2a2c, CREAM = 0xf0e2c0, DARK = 0x3a2114;
 const tone = (c, k) => { const f = (s) => Math.max(0, Math.min(255, (c >> s & 255) * k)) | 0; return f(16) << 16 | f(8) << 8 | f(0); };
 
-/* `h` is how tall it stands, for its shade. The rest of a piece is in `CONFIG.items`, and its finishes are named there. */
+/* `h` is how tall it stands, for its shade. (WHY.md) */
 export const NEW_PIECES = {
+  /* a house act's photo, one for each of them: [behind, clothes, skin, hair, how the hair sits] */
+  frame: { styles: {
+    gloria: { p: [0x7a3a4a, 0x6a1f5a, 0xe6b48c, 0xd8d2ca, 'bun'] }, otto: { p: [0x3a5a5a, 0x7a2430, 0xf2c9a1, 0x8a8884, 'thin'] }, mabel: { p: [0x7a4a2a, 0xe0a030, 0x7a4b2e, 0x1c1512, 'big'] }, linus: { p: [0x8a6a3a, 0x26407a, 0xe6b48c, 0x15120f, ''] },
+    teddy: { p: [0x3a5a4a, 0xb8542a, 0xf0c4a8, 0x6a4a2c, 'hat'], g: 1 }, josie: { p: [0x5a3a2a, 0x2f6f6a, 0xf6d7b8, 0xa8432a, 'long'], g: 1 }, wes: { p: [0x7a5a3a, 0x2a2422, 0x8f5b3a, 0x1c1512, 'long'], g: 1 }, nan: { p: [0x4a4a6a, 0x8a9a5a, 0xe6b48c, 0xc9c4ba, 'long'], g: 1 },
+    halfpast: { p: [0x24344a, 0x7a35c8, 0x8f5b3a, 0xe8c860, ''], d: 1 }, nora: { p: [0x7a3a3a, 0x1f8a5a, 0xf0c4a8, 0xc05a26, 'long'], m: 1 },
+    wetcoats: { p: [0x4a5a6a], four: [[-0.145, 0.105, 0xe88a2c, 0xf0c4a8, 0x2a3a4a], [0.145, 0.115, 0x24508a, 0xe6b48c, 0x1c3a66], [0.075, -0.035, 0x3f8a4a, 0x7a4b2e, 0x15120f], [-0.07, -0.05, 0xd23c2a, 0xa86f48, 0x1c1512]] } } },
   piano: { h: 1, styles: {
     walnut: { wood: 0x6b3a20, top: 0x8a5230, seat: 0x7a1f28 },
     ebony: { wood: 0x1c181a, top: 0x2c2628, seat: 0xa8262b },
@@ -86,19 +89,18 @@ export const NEW_PIECES = {
 };
 
 /* ---------------------------------------------------------------- tools the twelve share */
-/* `c` is what a model is handed: the four batches, the finish `s`, and the lists of what moves and what glows. A pose and a gain are
-   handed the time and `I`, what is going on in the pub (`tick`): empty for a picture in the shop */
+/* `c` is what a model is handed (WHY.md) */
 const both = (c, f) => { for (const k of 'BMGL') f(c[k]); };
 const inn = (c, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => both(c, p => p.push(x, y, z, rx, ry, rz, s)), out = (c) => both(c, p => p.pop());
 const runs = (c, f) => { const a = {}; both(c, p => a[p.key] = p.n); f(); const r = []; both(c, p => { if (p.n > a[p.key]) r.push([p.key, a[p.key], p.n - a[p.key]]); }); return r; };
-/* what `make` draws is held by `pose(m, t)`, which sets `m`, a matrix in the piece's own metres, for a time in seconds */
+/* what `make` draws is held by `pose (WHY.md) */
 const moving = (c, pose, make) => c.moves.push({ runs: runs(c, make), pose });
 /* what `make` draws has its brightness set by `gain(t, hour)` */
 const shining = (c, gain, make) => c.glows.push({ runs: runs(c, make), gain });
 const pv = new THREE.Matrix4(), pr = new THREE.Matrix4(), pe = new THREE.Euler();
 /* turn and stretch round a point */
 const about = (m, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { m.makeTranslation(x, y, z); pr.makeRotationFromEuler(pe.set(rx, ry, rz)); m.multiply(pr); m.multiply(pr.makeScale(sx, sy, sz)); m.multiply(pv.makeTranslation(-x, -y, -z)); };
-/* a face covered with a picture laid again and again, cut where it runs out. It faces out of the front. */
+/* a face covered with a picture laid again and again, cut where it runs out. (WHY.md) */
 function tiled(p, x0, x1, y0, y1, z, cell, w, h, col = 0xffffff) {
   const R = ART[cell]; for (let y = y0; y < y1 - 1e-4; y += h) for (let x = x0; x < x1 - 1e-4; x += w) {
     const a = Math.min(x1, x + w), b = Math.min(y1, y + h), u = R[0] + (a - x) / w * (R[2] - R[0]), v = R[1] + (b - y) / h * (R[3] - R[1]);
@@ -118,7 +120,7 @@ function pool(L, x, y, z, rx, rz, col, k = 1) {
   const v = (i, [r, q]) => L.v(x + Math.cos(i / n * TAU) * rx * r, y, z + Math.sin(i / n * TAU) * rz * r, 0, 1, 0, q, -2, 0.5);
   for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = R[j], b = R[j + 1]; v(i, a); v(i + 1, b); v(i, b); if (j) { v(i, a); v(i + 1, a); v(i + 1, b); } }
 }
-/* DEEP BUTTONING: a cushion of diamonds, each swelling between four buttons. In the front's own plane, x0 to x1 and y0 to y1. */
+/* DEEP BUTTONING: a cushion of diamonds, each swelling between four buttons. (WHY.md) */
 function quilted(p, x0, x1, y0, y1, nx, ny, deep, col, stud) {
   const w = (x1 - x0) / nx, h = (y1 - y0) / ny, k = -1 - PLAIN, kc = new THREE.Color(col), hi = [kc.r, kc.g, kc.b], lo = hi.map(v => v * 0.5), md = hi.map(v => v * 0.78);
   const cl = (x, y) => [Math.max(x0, Math.min(x1, x)), Math.max(y0, Math.min(y1, y))];
@@ -146,8 +148,28 @@ function row(p, x0, x1, y, z, h, cols, seed) {
 }
 const nut = (M, x, y, z, r, col) => M.push(x, y, z, Q).lathe([[r, 0], [0, r * 0.8]], 5, col).pop();
 
-/* ---------------------------------------------------------------- the models. The front of each faces the street (z out), and it stands on its own middle */
+/* the models. (WHY.md) */
 const MAKE = {
+  /* THE PHOTO: a gilt frame, a cream mount, and whoever it is with what they play */
+  frame(c) {
+    const { B, M, s } = c, [bg, top, skin, hair, how] = s.p, cy = 1.72, X = 0.3, Y = 0.37, z = 0.034, el = (x, y, rx, ry, col, dz) => { B.push(x, y, z + dz, Q, 0, 0, 1, 1, 1); B.disc(0, 0, 0, rx, col, null, 16, ry / rx); B.pop(); };
+    B.as(WOOD).mould(0, cy, [[X + 0.05, Y + 0.05, 0], [X + 0.05, Y + 0.05, 0.045], [X + 0.03, Y + 0.03, 0.06], [X, Y, 0.032]], 0x4a2614); M.mould(0, cy, [[X + 0.004, Y + 0.004, 0.036], [X + 0.004, Y + 0.004, 0.044], [X - 0.012, Y - 0.012, 0.034]], GD);
+    B.as(PLAIN).patch(-X, X, cy - Y, cy + Y, z - 0.004, CREAM); B.patch(-0.225, 0.225, cy - 0.22, cy + 0.3, z - 0.002, bg); B.patch(-0.225, 0.225, cy - 0.22, cy - 0.1, z - 0.001, tone(bg, 0.6)); el(0.06, cy + 0.12, 0.15, 0.15, tone(bg, 1.35), 0);
+    /* a band is four of them in their coats, shoulder to shoulder */
+    if (s.four) { s.four.forEach(([x, up, coat, face, hat], i) => { const q = cy + up, d = 0.002 + i * 0.007; B.push(0, 0, d); B.tri([x - 0.098, cy - 0.22, z], [x + 0.098, cy - 0.22, z], [x + 0.066, q - 0.052, z], coat); B.tri([x - 0.098, cy - 0.22, z], [x + 0.066, q - 0.052, z], [x - 0.066, q - 0.052, z], coat); B.patch(x - 0.004, x + 0.004, cy - 0.22, q - 0.06, z + 0.001, tone(coat, 0.6)); el(x, q + 0.02, 0.061, 0.06, hat, 0.001); el(x, q, 0.052, 0.058, face, 0.002); B.patch(x - 0.05, x + 0.05, q + 0.026, q + 0.05, z + 0.003, hat); for (const k of [-1, 1]) B.patch(x + k * 0.02 - 0.006, x + k * 0.02 + 0.006, q - 0.004, q + 0.011, z + 0.004, INK); B.patch(x - 0.016, x + 0.016, q - 0.032, q - 0.024, z + 0.004, 0x9a3a34); B.pop(); }); M.bx(-0.07, 0.07, cy - 0.3, cy - 0.265, z - 0.002, z + 0.004, GD, { r: 0.004 }); return; }
+    const y = cy + 0.09; if (how === 'big') el(0, y + 0.035, 0.125, 0.12, hair, 0.002); if (how === 'long') { el(0, y - 0.01, 0.098, 0.125, hair, 0.002); }
+    B.tri([-0.15, cy - 0.22, z + 0.003], [0.15, cy - 0.22, z + 0.003], [0.1, y - 0.1, z + 0.003], top); B.tri([-0.15, cy - 0.22, z + 0.003], [0.1, y - 0.1, z + 0.003], [-0.1, y - 0.1, z + 0.003], top); B.patch(-0.028, 0.028, y - 0.12, y - 0.05, z + 0.004, tone(skin, 0.86));
+    if (how !== 'thin') el(0, y + 0.026, 0.083, 0.083, hair, 0.005); el(0, y, 0.072, 0.082, skin, 0.006); if (how !== 'thin') B.patch(-0.066, 0.066, y + 0.05, y + 0.078, z + 0.007, hair); else for (const k of [-1, 1]) el(k * 0.07, y + 0.01, 0.016, 0.03, hair, 0.007);
+    if (how === 'bun') el(0, y + 0.115, 0.036, 0.034, hair, 0.007); if (how === 'hat') { B.patch(-0.115, 0.115, y + 0.045, y + 0.062, z + 0.008, tone(hair, 0.8)); B.patch(-0.066, 0.066, y + 0.06, y + 0.125, z + 0.008, hair); }
+    for (const k of [-1, 1]) B.patch(k * 0.028 - 0.008, k * 0.028 + 0.008, y - 0.004, y + 0.016, z + 0.008, INK); B.patch(-0.024, 0.024, y - 0.044, y - 0.034, z + 0.008, 0x9a3a34);
+    if (s.g) { B.push(0, 0, 0, 0, 0, 0); el(-0.03, cy - 0.15, 0.062, 0.05, 0xd98a3a, 0.008); el(-0.03, cy - 0.15, 0.016, 0.016, INK, 0.009); B.pop(); B.push(0.03, cy - 0.135, z + 0.009, 0, 0, 0.35).patch(0, 0.19, -0.009, 0.009, 0, 0x3a2014).pop(); }
+    /* a DJ: his headphones, and a deck each side of him */
+    else if (s.d) { for (const k of [-1, 1]) { el(k * 0.08, y, 0.022, 0.034, 0x2ad0c8, 0.009); el(k * 0.105, cy - 0.17, 0.066, 0.036, 0x18161c, 0.009); el(k * 0.105, cy - 0.17, 0.022, 0.013, k < 0 ? 0xe84a9a : 0x2ad0c8, 0.01); } B.patch(-0.062, 0.062, y + 0.083, y + 0.097, z + 0.009, 0x24222c); B.patch(-0.225, 0.225, cy - 0.22, cy - 0.204, z + 0.011, 0x24222c); }
+    /* a comic: the microphone up, and round glasses */
+    else if (s.m) { B.push(0.05, cy - 0.085, z + 0.009, 0, 0, 0.35).patch(-0.011, 0.011, -0.09, 0.05, 0, 0x1c1a1e).pop(); el(0.03, cy - 0.028, 0.024, 0.026, 0xb4bac2, 0.01); el(0.058, cy - 0.11, 0.024, 0.022, skin, 0.011); for (const k of [-1, 1]) B.push(k * 0.028, y + 0.006, z + 0.009, Q).hoop(0, 0, 0, 0.021, 0.0035, INK, 10, 3).pop(); }
+    else { B.patch(-0.19, 0.19, cy - 0.215, cy - 0.17, z + 0.008, 0xf8f2e4); for (let i = 0; i < 12; i++) B.patch(-0.18 + i * 0.031, -0.168 + i * 0.031, cy - 0.197, cy - 0.17, z + 0.009, INK); }
+    M.bx(-0.07, 0.07, cy - 0.3, cy - 0.265, z - 0.002, z + 0.004, GD, { r: 0.004 });
+  },
   /* THE UPRIGHT */
   piano(c) {
     const { B, M, G, s } = c, w = s.wood, dk = tone(w, 0.72), gl = s.gilt ? GD : BR;
@@ -460,7 +482,7 @@ const MAKE = {
 const tiltM = new THREE.Matrix4().makeRotationX(Math.atan2(0.17, 0.86)).setPosition(0, 0.868, 0), tiltI = tiltM.clone().invert();
 const ey = new THREE.Matrix4(), ep = new THREE.Vector3(), eq = new THREE.Quaternion(), es = new THREE.Vector3();
 
-/* THE GLASS DRAWINGS: [colour, corners], x to X and y to Y either side of the middle. `up` lays a pane over the ones before it */
+/* THE GLASS DRAWINGS (WHY.md) */
 const pane = (col, pts, up = 0) => { pts.up = up; return [col, pts]; };
 const oval = (x, y, rx, ry, n = 8, a0 = 0) => { const p = []; for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; p.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]); } return p; };
 /* a border of small panes all round, leaving `b` */
@@ -487,18 +509,15 @@ const GLASS = {
     const lv = [-0.3, -0.17, -0.03, 0.1]; for (let i = 0; i < 3; i++) for (const e of [-1, 1]) o.push(pane([0xc86a1a, 0xe08a1e, 0xf0a42a][i], [[0, lv[i]], [e * g(lv[i]), lv[i]], [e * g(lv[i + 1]), lv[i + 1]], [0, lv[i + 1]]], 1)); for (const [x, y, r] of [[-0.08, 0.15, 0.062], [0.0, 0.18, 0.075], [0.085, 0.15, 0.06]]) o.push(pane(0xfffaf0, oval(x, y, r, r * 0.86, 9), 2)); o.push(pane(0xf4ead8, [[-g(0.1) - 0.012, 0.09], [g(0.1) + 0.012, 0.09], [g(0.1) + 0.012, 0.13], [-g(0.1) - 0.012, 0.13]], 3)); { const a = [], r = []; for (let i = 0; i <= 6; i++) { const t = -1.25 + i / 6 * 2.5; a.push([0.115 + Math.cos(t) * 0.115, -0.09 + Math.sin(t) * 0.115]); r.unshift([0.105 + Math.cos(t) * 0.065, -0.09 + Math.sin(t) * 0.075]); } o.push(pane(0xa8dcd8, a.concat(r), 1)); } o.push(pane(0x7a3a1a, [[-0.12, -0.3], [0.12, -0.3], [0.14, -0.35], [-0.14, -0.35]], 1)); return o; },
 };
 
-/* ---------------------------------------------------------------- one piece, then a room of them */
+/* one piece (WHY.md) */
 const kept = new Map();
-/* a piece in a finish, worked out once: its four batches at the middle of the floor, and what moves in it. On the east wall, which is
-   cut away in play, it keeps the faces that look into the room (`facing`) */
+/* a piece in a finish, worked out once (WHY.md) */
 export function piece(id, style, east) {
   const def = NEW_PIECES[id], st = def.styles[style] ? style : Object.keys(def.styles)[0], key = id + ':' + st + (east ? ':e' : ''); let k = kept.get(key);
   if (!k) { k = { B: new Prop(1500), M: new Prop(800), G: new Prop(300), L: new Prop(100), s: def.styles[st], moves: [], glows: [] }; for (const n of 'BMGL') { k[n].key = n; k[n].go(4, 7); k[n].as(n === 'B' ? WOOD : PLAIN); } k.B.foot = !!def.h; MAKE[id](k); if (east) { k.B = facing(k.B); k.M = facing(k.M); } kept.set(key, k); }
   return k;
 }
-/* The pieces here that stand in the pub, set down in the room's own batches (`all`: B, M, G). Gives back what is left to do once
-   those are meshes: `floor`, a mesh of the light they lay on it, `bind` to say which meshes they went in, and `tick(time, hour, I)`,
-   which moves what moves. `hour` is the light's own numbers (dusk.js). `map` null is a picture in the shop: the piece alone. */
+/* The pieces here that stand in the pub (WHY.md) */
 export function addNew(all, map, items, cfg) {
   const L = new Prop(400), P = { ...all, L }, moves = [], glows = [], shades = [], at = new Map(), nothing = {};
   for (const it of items) {
@@ -516,8 +535,7 @@ export function addNew(all, map, items, cfg) {
   }
   return { floor, shades, at, bind: (B, M, G) => {
     mesh = { B, M, G, L: floor }; const went = {};
-    /* a mesh that casts a thin shadow has its triangles in another order (`thinShadow`): find where each moving corner went, and the
-       few stretches of the mesh they lie in */
+    /* (WHY.md) */
     for (const n of 'BMG') { const q = mesh[n] && mesh[n].userData.order; if (q) { went[n] = new Uint32Array(q.length); q.forEach((old, i) => { went[n][old] = i; }); } }
     for (const v of moves.concat(glows)) v.runs = v.runs.map(([n, from, len]) => { const to = new Uint32Array(len), w = went[n], o = v.off[n] + from, spans = []; for (let i = 0; i < len; i++) to[i] = w ? w[(o + i) / 3 | 0] * 3 + (o + i) % 3 : o + i; for (const i of to.slice().sort()) { const q = spans[spans.length - 1]; if (q && i - q[0] - q[1] < 60) q[1] = i - q[0] + 1; else spans.push([i, 1]); } return [n, from, len, to, spans]; });
   }, tick: (t, h, I) => { for (const n of 'BMGL') if (mesh[n]) for (const a of ['position', 'normal', 'color']) mesh[n].geometry.attributes[a].clearUpdateRanges(); tick(t, h, I); } };

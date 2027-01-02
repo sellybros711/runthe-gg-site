@@ -1,24 +1,9 @@
-/* Run The Pub: the low sun, coming in.
- *
- * In play you look down into a room with its front wall left out, so a low sun would light every plank the same. Here it
- * comes in the way it does in a real pub: through the shopfront. `front.js` says where the door and the panes are, and
- * every lit surface asks one question of the sun light the scene already has: does the line from here to the sun pass
- * through an opening? So the panes lie across the floor in gold, climb over the bar and the tables, light whoever walks
- * through them, stretch as the sun goes down and are gone by dark.
- *
- * WHAT IT COSTS. No light, no shadow map and no picture. The question is a few multiplies in the shader every lit
- * material already runs (`patchSun` adds it to three.js's own light loop once, before any material is made), and a
- * strength of 0 skips it, so the home, the after hours room and a night after dark pay nothing for it. Three things are
- * drawn, one draw call each: the soft shade under everything that stands on the floor (all night), and the beams and the
- * dust in them (only while the sun is up).
- *
- * Everything here is in metres outside the world's scaled group: X = x - 4, Z = 7 - y, and a height is times K. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { K } from './room.js?v=61';
+/* Run The Pub: the low sun, coming in. (WHY.md) */
+import * as THREE from './three.min.js?v=1';
+import { K } from './room.js?v=153';
 
 const MAX_HOLES = 10, FRONT = 7;   // the front wall stands at Z = 7
-/* Shared by every material. They are typed arrays on purpose: three.js copies a vector or a list for each material but
-   hands a typed array on as it is, so one write here reaches them all. */
+/* Shared by every material. (WHY.md) */
 const uSun = new Float32Array(4);     // strength, what still reaches a spot no pane lights, how far west the sun stands, how high
 const uRoom = new Float32Array(4);    // the east wall, the bar's east face, its two ends
 const uTop = new Float32Array(4);     // the bar top's height, the panes' transom, how many openings, nothing
@@ -47,7 +32,7 @@ float sunIn(vec3 p) {
     }
     open += o;
   }
-  /* the bar stands in the way: past its east face, a spot whose line to the sun drops under the bar top is in its shade */
+  /* the bar stands in the way (WHY.md) */
   float bx = p.x - uRoom.y;
   if (bx > 0.0 && uSun.z > 0.001) {
     float t = bx / uSun.z, bs = 0.02 + 0.02 * t;
@@ -57,7 +42,7 @@ float sunIn(vec3 p) {
 }
 `;
 
-/* once, before the first material is made: the first directional light (`sun` in render.js) goes through the openings */
+/* once, before the first material is made (WHY.md) */
 let patched = false;
 export function patchSun() {
   if (patched) return; patched = true;
@@ -67,7 +52,7 @@ export function patchSun() {
   C.lights_fragment_begin = C.lights_fragment_begin.replace(at, at + `
     #if UNROLLED_LOOP_INDEX == 0
     if (uSun.x > 0.0) {
-      /* a sun this low skims a floor and hardly lights it, so what faces up is given more: the gold lies on the planks */
+      /* a sun this low skims a floor and hardly lights it (WHY.md) */
       float up = max(0.0, dot(geometryNormal, viewMatrix[1].xyz));
       directLight.color *= mix(uSun.y, 1.0 + 3.0 * up, sunIn(cameraPosition - vViewPosition * mat3(viewMatrix)));
     }
@@ -75,11 +60,7 @@ export function patchSun() {
   for (const id of ['standard', 'physical', 'lambert', 'phong', 'toon']) Object.assign(THREE.ShaderLib[id].uniforms, shared());
 }
 
-/* THE SHADE ON THE FLOOR. A flat piece lies under everyone and everything with legs: a soft dark round where it meets the
-   floor, all night, and in the sun a long shadow away from it. The long one is only drawn where the sun gets in, by the
-   same sum, so it never darkens a floor that is already in shade. `kind` 0 is the round, 1 the long one, 2 a straight run
-   (the foot of a wall or of the bar), dark along one edge. Out on the street 3 is the round and 4 the long one: nothing
-   stands between the sun and the pavement there, so trees and people throw theirs whole. */
+/* THE SHADE ON THE FLOOR. (WHY.md) */
 const MAX_SHADE = 320;
 export function createSunlight(scene) {
   const quad = new THREE.PlaneGeometry(1, 1); quad.rotateX(-Math.PI / 2);
@@ -93,7 +74,7 @@ export function createSunlight(scene) {
     uniforms: { ...shared(), uBox: { value: box }, uTint: { value: new THREE.Color(0x0c0812) } },
     vertexShader: `attribute vec4 aAt; attribute vec4 aHow; varying vec2 vP; varying vec3 vW; varying vec4 vHow; uniform vec4 uSun;
       void main() {
-        /* aAt: x, z, half width, half depth (a long one: how tall it is). aHow: kind, how dark, which edge (a run), nothing */
+        /* aAt: x, z, half width, half depth (a long one (WHY.md) */
         vec2 c = position.xz * 2.0, p; vHow = aHow;
         if (aHow.x == 1.0 || aHow.x == 4.0) {
           vec2 away = normalize(vec2(uSun.z, -1.0)), side = vec2(-away.y, away.x); float l = min(8.0, aAt.w / max(0.05, uSun.w));
@@ -119,8 +100,7 @@ export function createSunlight(scene) {
     aAt.array.set([x, z, w, d], n * 4); aHow.array.set([kind, dark, edge || 0, 0], n * 4); n++;
   };
 
-  /* THE BEAMS: a few thin sheets leaning in from every pane, brightest at the glass. They are laid out in the shader, so
-     they lean lower as the sun does. */
+  /* THE BEAMS: a few thin sheets leaning in from every pane, brightest at the glass. (WHY.md) */
   const MOTES = 150, beams = new THREE.Group(); beams.visible = false; scene.add(beams);
   const beamU = { ...shared(), uGlow: { value: new THREE.Color(1, 0.7, 0.4) }, uTime: { value: 0 } };
   const beamGeo = new THREE.BufferGeometry();
@@ -174,20 +154,22 @@ export function createSunlight(scene) {
   }
 
   return {
+    /* the dark between things (look.js DEEP) is the room's own (WHY.md) */
+    deep(on) { uTop[3] = on ? 1 : 0; },
     setRoom, begin() { n = 0; }, count: () => n, strength: () => uSun[0],
     /* the round under something, and its long shadow: `r` is how wide it is, `h` how tall, in metres */
     stand(x, y, r, h, dark = 1) { put(x - 4, 7 - y, r * 1.55, r * 1.55, 0, 0.42 * dark); if (uSun[0] > 0 && h) put(x - 4, 7 - y, r, h, 1, 0.62); },
     /* the same for what stands on the street: a tree, someone walking by, a car */
     street(x, y, w, d, h, r) { put(x - 4, 7 - y, w, d, 3, 0.5); if (uSun[0] > 0 && h) put(x - 4, 7 - y, r || w * 0.6, h, 4, 0.5); },
-    /* a dark run along the floor from [x0, y0] to [x1, y1]; `edge` is the side it is darkest on: 'e', 'w', 's', 'n' */
+    /* a dark run along the floor from [x0 (WHY.md) */
     run(x0, x1, y0, y1, edge, dark) { put((x0 + x1) / 2 - 4, 7 - (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 2, dark, { e: 0, w: 1, s: 2, n: 3 }[edge]); },
     end() { geo.instanceCount = n; aAt.needsUpdate = aHow.needsUpdate = true; },
     /* where the sun stands: `strength` 0 to 1, `low` 0 (as the bar opens) to 1 (going down) */
     sun(strength, low, leak, glow, time, px) {
       uSun[0] = strength; uSun[1] = leak; uSun[2] = 0.14 + 0.26 * low; uSun[3] = 0.33 - 0.22 * low;
-      beams.visible = !plain && strength > 0.01; beamU.uGlow.value.setRGB(glow[0], glow[1], glow[2]).multiplyScalar(0.11); beamU.uTime.value = time; moteU.uPx.value = px;
+      beams.visible = !plain && strength > 0.01; beamU.uGlow.value.setRGB(glow[0], glow[1], glow[2]).multiplyScalar(0.15); beamU.uTime.value = time; moteU.uPx.value = px;
     },
-    /* only the room asks where the sun gets in. The pour's close-up, the portraits and the street view never do. */
+    /* only the room asks where the sun gets in. (WHY.md) */
     /* a phone that cannot keep up: the light on the floor stays, the beams and the dust go */
     lite() { plain = true; beams.visible = false; },
     off() { uSun[0] = 0; beams.visible = false; }, show(on) { shade.visible = on; if (!on) beams.visible = false; },

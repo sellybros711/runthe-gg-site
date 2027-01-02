@@ -1,0 +1,41 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="may"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>B. The series, as a fight bill</title><link rel="stylesheet" href="b.css">
+<style>
+:root { --la: #4e2a86; --gold: #ffc531; }
+body { background: var(--trim); }
+/* the bill is cut on a slant: their stock over ours */
+.bill { position: absolute; left: 0; right: 0; top: 0; height: 47vh; overflow: hidden; background: var(--club); }
+.half { position: absolute; inset: 0; background: var(--la); clip-path: polygon(66% 0, 100% 0, 100% 100%, 34% 100%); }
+.bill .cutout { position: absolute; z-index: 3; }
+.ov { position: absolute; z-index: 4; font: 400 118px/.7 Wood; letter-spacing: -7px; color: #fff; } .ov.l { left: 6px; bottom: 88px; color: var(--trim); text-shadow: 4px 4px 0 var(--ink); } .ov.r { right: 14px; top: 58px; color: #fff; text-shadow: 4px 4px 0 var(--ink); }
+.nm { position: absolute; z-index: 5; color: #fff; font: 400 34px/.86 Tall; text-transform: uppercase; } .nm small { display: table; background: var(--ink); padding: 4px 8px 5px 12px; margin-left: -12px; font: 700 14px/1.15 Small; text-transform: none; letter-spacing: 0; margin-top: 4px; }
+.nm.l { left: 12px; bottom: 10px; } .nm.r { right: 0; top: 143px; text-align: right; } .nm.r span { padding-right: 14px; text-shadow: 3px 3px 0 var(--ink); } .nm.r small { margin: 4px 0 0 auto; padding: 4px 14px 5px 9px; } .nm.l span { text-shadow: 3px 3px 0 var(--ink); }
+.v { position: absolute; z-index: 6; left: 44%; top: 44%; font: 400 54px/1 Wood; color: var(--red); -webkit-text-stroke: 7px #fff; paint-order: stroke; transform: rotate(-9deg); }
+/* the rounds, printed on the side of whoever took them */
+.rounds { position: absolute; left: 0; right: 0; top: 47vh; height: 17.4vh; }
+.rounds ol { list-style: none; position: absolute; inset: 7px 12px 4px; display: grid; grid-template-rows: repeat(5, 1fr); font: 400 24px/1 Tall; } .rounds li { display: flex; align-items: center; gap: 8px; white-space: nowrap; letter-spacing: .3px; } .rounds li b { font: 400 25px/1 Wood; letter-spacing: -1px; } .rounds li.l { color: var(--deep); } .rounds li.r { justify-content: flex-end; color: var(--la); } .rounds li i { flex: 1; height: 3px; background: currentColor; font-style: normal; } .rounds li s { text-decoration: none; opacity: .72; }
+.rounds li.now { color: var(--red); justify-content: center; } .rounds li.now b { font-size: 21px; letter-spacing: 0; } .rounds li.now i { background: repeating-linear-gradient(90deg, currentColor 0 7px, #0000 7px 12px); }
+/* what you change: the pick is set in the big type, the others in the small */
+.plan { position: absolute; left: 0; right: 0; top: 64.6vh; height: 14.2vh; background: var(--ink); color: #fff; padding: 6px 12px 0; clip-path: polygon(0 7px, 100% 0, 100% 100%, 0 calc(100% - 7px)); display: flex; flex-wrap: wrap; align-content: center; column-gap: 18px; }
+.plan button { min-height: 44px; font: 400 20px/1 Tall; text-transform: uppercase; color: #a9b3b8; letter-spacing: .4px; } .plan button[aria-pressed=true] { flex: 0 0 100%; order: -1; min-height: 44px; font: 400 32px/1 Wood; text-transform: none; letter-spacing: -.8px; color: var(--trim); white-space: nowrap; }
+.tear { position: absolute; left: 0; right: 0; bottom: 62px; top: 78.6vh; display: flex; align-items: stretch; padding: 7px 4px 9px; gap: 0; }
+.tear button { flex: 1; padding: 6px 4px 0 14px; background: #fff; font-size: 13px; line-height: 1.08; border-left: 2px dashed #14181c44; } .tear button b { display: block; font: 400 25px/.88 Tall; text-transform: uppercase; margin-bottom: 3px; }
+.tear button[aria-pressed=true] { flex: 1.55; background: var(--red); color: #fff; transform: rotate(-2.4deg) translateY(-5px); border: 0; } .tear button[aria-pressed=true] b { font-size: 34px; } .tear span { display: none; } .tear button[aria-pressed=true] span { display: inline; }
+.go { position: absolute; bottom: 0; background: var(--ink); --under: var(--trim); } .home { color: #fff; }
+@media (max-height: 740px) { .ov { font-size: 92px; } .ov.r { top: 44px; } .nm { font-size: 28px; } .nm.r { top: 116px; } .nm small { font-size: 13px; } .ov.l { bottom: 76px; } .rounds ol { font-size: 19px; } .rounds li b { font-size: 19px; } .plan { padding-top: 0; } .plan button { min-height: 44px; font-size: 18px; } .plan button[aria-pressed=true] { font-size: 30px; } .tear button b { font-size: 21px; } .tear button[aria-pressed=true] b { font-size: 27px; } .tear button { font-size: 12px; padding-top: 4px; } }
+</style></head><body>
+<div class="bill" id="bill"><div class="half" id="half"></div><i class="cutout" id="har" data-pm="us:Harper" data-p="cock" data-f="3" data-z="4" data-k="away"></i><i class="cutout" id="wor" data-pm="LAL:Worthy" data-p="hold" data-f="5" data-z="4"></i>
+<b class="ov l" data-us></b><b class="ov r" data-la></b><div class="nm l"><span>Port Calder</span><small>Runners. Known for it.</small></div><div class="nm r"><span>Los Angeles</span><small>Closers. Feared.</small></div><b class="v">v</b></div>
+<button class="home">&lt; Out</button>
+<div class="rounds"><ol id="rounds"></ol></div>
+<div class="plan"><button aria-pressed="true">Run on every miss</button><button aria-pressed="false">Harper on Worthy</button><button aria-pressed="false">Slow it down</button></div>
+<div class="tear"><button class="tix" aria-pressed="true"><b>Ride the five</b><span>Price: their legs. </span>Harper and Thorpe are gassed.</button><button class="tix" aria-pressed="false"><b>Straight</b>Free.</button><button class="tix" aria-pressed="false"><b>Go deep</b>Price: Harper sits.</button></div>
+<button class="go">Tip off<small>Game 5, in Los Angeles</small></button>
+<script src="../shared/boot.js"></script><script src="b.js"></script><script>
+MOCK.ready(S => {
+  const M = MOCK, $ = q => document.querySelector(q), us = S.us, la = S.of('LAL'), P = S.post, H = $('#bill').clientHeight; $('[data-us]').textContent = us.o; $('[data-la]').textContent = la.o; $('.nm.l small').innerHTML = `Runners. Known for it.<br>${M.tonight(us.men)} on tired legs.`;
+  $('#har').dataset.h = Math.round(H * 1.16); $('#har').style.cssText = `left:${-H * .06}px;top:${H * .1}px`; $('#wor').dataset.h = Math.round(H * .98); $('#wor').style.cssText = `right:${-H * .1}px;top:${H * .43}px`;
+  B.dots($('#bill'), '#083f47', { dir: 2.2, from: -.3, to: 1.1, p: 9 }); B.dots($('#half'), '#ffc531', { dir: .7, from: -.35, to: 1, p: 9 }); B.men();
+  $('#rounds').innerHTML = P.g.map((g, i) => { const w = g.s[0] > g.s[1], a = Math.max(...g.s), b = Math.min(...g.s); return w ? `<li class="l"><b>${a}</b><s>${b}</s> GAME ${i + 1}<i></i></li>` : `<li class="r"><i></i>GAME ${i + 1} <s>${b}</s><b>${a}</b></li>`; }).join('') + '<li class="now"><i></i><b>Tonight. Winner goes on.</b><i></i></li>'; B.paper(); M.pick('.plan button'); M.pick('.tear button');
+});
+</script></body></html>

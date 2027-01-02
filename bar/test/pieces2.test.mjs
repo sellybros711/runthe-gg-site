@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../config.js';
-import { newBar, startNight, step, endNight, makeCtx, command, upgradeBar, replay, cashNow, liveMap, itemUnlocked, finishOf, isAway, cardFor, choiceOf } from '../sim.js';
+import { cfgFor, newBar, startNight, step, endNight, makeCtx, command, upgradeBar, replay, cashNow, liveMap, itemUnlocked, finishOf, isAway, cardFor, choiceOf } from '../sim.js';
 import { buildMap, canPlace, canHang, canSpot, covers, seatsOf, placeOf } from '../map.js';
 import { makeBot } from '../bot.js';
 import { runNights } from '../headless.mjs';
@@ -128,10 +128,11 @@ test('the piano: everyone waits longer by its number, once', () => {
 
 test('games: each adds what the config says, and all of them together stop at the cap', () => {
   /* the share of guests who plan one more, over many nights, is what the chance is */
-  const G = CONFIG.games; assert.deepEqual([G.shuffle, G.pinball, G.arcade, G.books, G.max], [0.2, 0.1, 0.1, 0.05, 0.5]);
+  /* the rule of a night begun before the living bar: since then a game is played and gives no chance of one more (`living.test.mjs`) */
+  const G = cfgFor(CONFIG, 1).games; assert.deepEqual([G.shuffle, G.pinball, G.arcade, G.books, G.max], [0.2, 0.1, 0.1, 0.05, 0.5]);
   const all = Object.keys(G).filter(k => k !== 'max'); assert.ok(all.every(id => CONFIG.items[id]), 'a game that is not on sale'); assert.ok(all.reduce((n, k) => n + G[k], 0) > G.max, 'the cap is never reached, so this test holds nothing');
   const items = Object.fromEntries(Object.entries(CONFIG.items).map(([k, d]) => [k, { ...d, vibe: 0, tags: {}, seats: 0 }])), cfg = { ...CONFIG, items };   // the games alone: no vibe, no other crowd
-  const plan = (ids) => { let more = 0, n = 0; for (let seed = 1; seed <= 24; seed++) { const bar = newBar(CONFIG, seed); bar.night = 7; bar.layout = { ...bar.layout, items: ids.map((id, i) => ({ uid: i + 1, id, gx: 4, gy: 3 })) }; const ctx = makeCtx(bar, cfg), S = startNight(bar, cfg), bot = makeBot(), met = new Set(); while (!S.done && S.phase !== 'after' && S.tick < 40000) { bot(S, ctx); step(S, ctx); for (const p of S.patrons) if (!met.has(p.id)) { met.add(p.id); n++; more += p.plan; } } } return more / n; };
+  const plan = (ids) => { let more = 0, n = 0; for (let seed = 1; seed <= 24; seed++) { const bar = newBar(CONFIG, seed); bar.rules = 1; bar.night = 7; bar.layout = { ...bar.layout, items: ids.map((id, i) => ({ uid: i + 1, id, gx: 4, gy: 3 })) }; const ctx = makeCtx(bar, cfg), S = startNight(bar, cfg), bot = makeBot(), met = new Set(); while (!S.done && S.phase !== 'after' && S.tick < 40000) { bot(S, ctx); step(S, ctx); for (const p of S.patrons) if (!met.has(p.id)) { met.add(p.id); n++; more += p.plan; } } } return more / n; };
   const none = plan([]), some = plan(['shuffle']), lots = plan(all), twice = plan(all.concat(all)); assert.ok(some > none + 0.08 && some < none + 0.35, 'shuffleboard: ' + (some - none)); assert.ok(lots > some, 'every game is no better than one'); assert.equal(twice, lots, 'the cap does not hold');
 });
 

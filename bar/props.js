@@ -1,30 +1,13 @@
-/* Run The Pub: the prop maker's bench. The shapes furniture is made of, all going into the room's shared meshes.
- *
- * The owner, 2026-12-22: "We need alot more detail and refined furniture and decorations". A piece used to be a few
- * plain boxes. Here are the parts a real one has: a box with its edges eased, a turned profile, a bent tube, a sawn
- * shape, a picture frame, and a painted face cut from one sheet of pixel art (`art.js`). Everything lands in a batch
- * with one material, so a carved chair costs the same draw calls as a crate: none of its own.
- *
- * TWO WAYS TO PLACE THINGS. The old way (`box`, `cyl`, `rbox`) takes the sim's metres, for what is part of the
- * building. The new way is for a thing that stands or hangs on its own: `go(x, y, turn)` puts you at its middle, and
- * from there x runs right, y runs up and z comes out of its front, in the world's own scale. Drawing only. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
-import { ART } from './art.js?v=17';
+/* Run The Pub: the prop maker's bench. (WHY.md) */
+import * as THREE from './three.min.js?v=1';
+import { ART } from './art.js?v=64';
 
-/* THE WORLD'S SCALE (the owner, 2026-12-08: "make the scale of everything smaller so we can fit more into the scene and
-   also space it out more", then "make people smaller and make sure everything is scaled properly"). The room keeps its
-   floor plan, and everything standing in it is K of its old size: people, furniture, the bar's height, the walls. The
-   renderer draws the whole world inside one group scaled by K, and W and Zof place things in that group so a spot on
-   the floor stays where the sim has it. So a height or a mesh's own size is scaled for free. A length along the floor
-   that passes through W and Zof is NOT scaled: that is right for the bar and the walls, and a thing that stands on its
-   own (a table, a chair, a door) is drawn around a pivot (`Prop.go`) so it shrinks toward its own middle. */
+/* THE WORLD'S SCALE (the owner, 2026-12-08 (WHY.md) */
 export const K = 0.8;
 export const W = (x) => (x - 4) / K, Zof = (y) => (7 - y) / K;
 const TAU = Math.PI * 2;
 
-/* ---------------------------------------------------------------- surfaces
-   What a colour is made of. The painted sheet sits at u 0 to 1; a plain colour carries its grain as a u below 0, which
-   the sheet reads as its white edge and `pixelSurface` (look.js) reads as which grain to paint. */
+/* surfaces What a colour is made of. (WHY.md) */
 export const WOOD = 0, PLAIN = 1, CROSS = 2, CLOTH = 3, STONE = 4;
 
 const rgb = new Map(), tint = new THREE.Color();
@@ -35,12 +18,11 @@ const stamps = new Map();
 const circ = new Map();
 const circle = (n, ph) => { const k = n + ':' + ph; let c = circ.get(k); if (!c) { c = []; for (let i = 0; i <= n; i++) { const a = ph + i / n * TAU; c.push([Math.cos(a), Math.sin(a)]); } circ.set(k, c); } return c; };
 
-/* A BATCH: everything of one material, one mesh. It starts out standing in the building's own metres */
+/* A BATCH: everything of one material, one mesh. (WHY.md) */
 export class Prop {
   constructor(size = 1500) { this.tg = []; this.cur = null; this.n = 0; this.P = new Float32Array(size * 9); this.N = new Float32Array(size * 9); this.C = new Float32Array(size * 9); this.U = new Float32Array(size * 6); this.m = ID.clone(); this.st = []; this.kind = WOOD; this.foot = false; }
   get p() { return this.P.subarray(0, this.n * 3); }
-  /* what follows belongs to one piece of the pub (`CONFIG.upgrade.pieces`); no argument ends it. `part` keeps only
-     the triangles a test passes, so the room can be built without one piece, or one piece built alone. */
+  /* (WHY.md) */
   tag(t) { this.cur = t || null; return this; }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
   /* a plain box in the building's metres, x0..x1 and y0..y1 (sim), height h0..h1 */
@@ -65,7 +47,7 @@ export class Prop {
     const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, q = colOf(col), k = -1 - this.kind;
     this.v(a[0], a[1], a[2], x, y, z, q, uv ? uv[0] : k, uv ? uv[1] : 0.5); this.v(b[0], b[1], b[2], x, y, z, q, uv ? uv[2] : k, uv ? uv[3] : 0.5); this.v(c[0], c[1], c[2], x, y, z, q, uv ? uv[4] : k, uv ? uv[5] : 0.5);
   }
-  /* one corner with a facing of its own, for a shape the bench has no name for: three make a triangle */
+  /* one corner with a facing of its own, for a shape the bench has no name for (WHY.md) */
   point(q, n, col) { this.v(q[0], q[1], q[2], n[0], n[1], n[2], colOf(col), -1 - this.kind, 0.5); return this; }
   part(keep) { return this.some(i => keep(this.tg[i])); }
   /* a copy with only the triangles whose number passes */
@@ -83,14 +65,14 @@ export class Prop {
   }
 
   /* ------------------------------------------------ where the work is */
-  /* stand at a spot on the floor (or at height h), turned; no arguments goes back to the building's own metres */
+  /* stand at a spot on the floor (WHY.md) */
   go(x, y, turn = 0, h = 0) { this.st.length = 0; if (x == null) this.m.copy(ID); else this.m.makeRotationY(turn).setPosition(W(x), h, Zof(y)); return this; }
   push(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) { this.st.push(this.m.clone()); tmp.makeRotationFromEuler(eu.set(rx, ry, rz)); tmp.scale(v0.set(sx, sy, sz)); tmp.setPosition(x, y, z); this.m.multiply(tmp); return this; }
   pop() { this.m.copy(this.st.pop()); return this; }
   as(kind) { this.kind = kind; return this; }
-  /* a part made once and set down many times: a chair, a stool, a ball. `key` names it, its colours and level and all */
+  /* a part made once and set down many times (WHY.md) */
   stamp(key, make) { let s = stamps.get(key); if (!s) { s = new Prop(200); s.foot = this.foot; make(s); stamps.set(key, s); } return this.put(s); }
-  /* what another batch made, set down here. It was made at the origin and its shade is in it already */
+  /* what another batch made, set down here. (WHY.md) */
   put(s) {
     const n = s.n, o = this.n, e = this.m.elements, a = s.P, b = s.N; while ((o + n) * 3 > this.P.length) this.grow();
     { const P = this.P, N = this.N; for (let i = 0, j = o * 3; i < n * 3; i += 3, j += 3) { const x = a[i], y = a[i + 1], z = a[i + 2], u = b[i], v = b[i + 1], w = b[i + 2];
@@ -100,9 +82,7 @@ export class Prop {
   }
 
   /* ------------------------------------------------ the shapes */
-  /* A BOX WITH ITS EDGES EASED. `r` is how much, 0 for a plain one. A face keeps its own facing and only the eased edge
-     turns the light, so a small box reads as a made thing. `t` paints faces from the sheet: { top, front, back, east,
-     west }, in the box's own colour, or in `tc` for a picture that has colours of its own. No underside unless asked for. */
+  /* A BOX WITH ITS EDGES EASED. (WHY.md) */
   bx(x0, x1, y0, y1, z0, z1, col, o = {}) {
     const L = [[x0, x1], [y0, y1], [z0, z1]], r = Math.min(o.r == null ? 0.012 : o.r, (x1 - x0) * 0.45, (y1 - y0) * 0.45, (z1 - z0) * 0.45), c = colOf(col), ct = o.top == null ? c : colOf(o.top), k = -1 - this.kind, t = o.t || {}, off = o.off || '', tc = o.tc == null ? null : colOf(o.tc);
     /* the corner at signs s, on the face of axis a */
@@ -141,8 +121,7 @@ export class Prop {
     const b = Math.min(0.012, r * 0.25, (h1 - h0) * 0.3);
     this.push(W(x), 0, Zof(y)); this.lathe([[r, h0], [r, h1 - b], [r - b, h1], [0, h1, top]], n, col); this.pop();
   }
-  /* A TURNED SHAPE: [radius, height, colour] from the bottom up, round the y axis. A sharp step in the profile stays
-     sharp and a gentle one is smooth. `sx`, `sz` squash it, `a0`, `a1` cut a slice. */
+  /* A TURNED SHAPE: [radius, height, colour] from the bottom up, round the y axis. (WHY.md) */
   lathe(prof, n, col, o = {}) {
     const sx = o.sx || 1, sz = o.sz || 1, C = circle(n, o.ph || 0), k = -1 - this.kind, S = [];
     for (let i = 0; i + 1 < prof.length; i++) { const dr = prof[i + 1][0] - prof[i][0], dy = prof[i + 1][1] - prof[i][1], l = Math.hypot(dr, dy) || 1; S.push([dy / l, -dr / l]); }
@@ -170,7 +149,7 @@ export class Prop {
     for (let i = 0; i < n; i++) { const p = C[i], q = C[i + 1]; a(r0, q); a(r1, q); a(r1, p); a(r0, q); a(r1, p); a(r0, p); }
     return this;
   }
-  /* a round bar bent through these points, closed into a loop if asked. `r` is one radius or one a point */
+  /* a round bar bent through these points (WHY.md) */
   tube(pts, r, col, n = 6, loop) {
     const m = pts.length, c = colOf(col), k = -1 - this.kind, C = circle(n, 0), rings = [], R = (i) => typeof r === 'number' ? r : r[i];
     let nrm = null; const t = v0, b = v1, q = v2;
@@ -195,7 +174,7 @@ export class Prop {
     this.st.push(this.m.clone()); tmp.lookAt(v0.set(dx, dy, dz), v1.set(0, 0, 0), Math.abs(dy) > l * 0.95 ? v2.set(0, 0, 1) : v2.set(0, 1, 0)); tmp.setPosition(a[0], a[1], a[2]); this.m.multiply(tmp);
     this.bx(-w / 2, w / 2, -h / 2, h / 2, 0, l, col, { r: 0, under: true, ...o }); return this.pop();
   }
-  /* a shape sawn from a board: its outline [x, y] seen from the front, and how thick. A painted front if asked. */
+  /* a shape sawn from a board (WHY.md) */
   sawn(pts, z0, z1, col, o = {}) {
     let A = 0; pts.forEach(([u, w], i) => { const [a, b] = pts[(i + 1) % pts.length]; A += u * b - a * w; });
     const P = A < 0 ? pts.slice().reverse() : pts, c = colOf(col), cs = colOf(o.side == null ? col : o.side), k = -1 - this.kind, R = o.front && ART[o.front];
@@ -206,13 +185,13 @@ export class Prop {
     if (z1 > z0) P.forEach((a, i) => { const b = P[(i + 1) % P.length], nx = b[1] - a[1], ny = a[0] - b[0]; for (const [q, z] of [[a, z0], [b, z0], [b, z1], [a, z0], [b, z1], [a, z1]]) this.v(q[0], q[1], z, nx, ny, 0, cs, k, 0.5); });
     return this;
   }
-  /* a picture facing out of the front, and one lying flat. `spin` turns it a quarter one way, -1 the other */
+  /* a picture facing out of the front (WHY.md) */
   pic(x0, x1, y0, y1, z, cell, col = 0xffffff) { const c = colOf(col), R = ART[cell]; for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) this.v(i ? x1 : x0, j ? y1 : y0, z, 0, 0, 1, c, R[i ? 2 : 0], R[j ? 3 : 1]); return this; }
   mat(x0, x1, z0, z1, y, cell, col = 0xffffff, spin) { const c = colOf(col), R = ART[cell]; for (const [i, j] of [[0, 1], [1, 1], [1, 0], [0, 1], [1, 0], [0, 0]]) { const a = spin ? (spin < 0 ? j : 1 - j) : i, b = spin ? (spin < 0 ? 1 - i : i) : 1 - j; this.v(i ? x1 : x0, y, j ? z1 : z0, 0, 1, 0, c, R[a ? 2 : 0], R[b ? 3 : 1]); } return this; }
   /* a plain flat patch on the front, for a line or a tag */
   patch(x0, x1, y0, y1, z, col) { this.tri([x0, y0, z], [x1, y0, z], [x1, y1, z], col); this.tri([x0, y0, z], [x1, y1, z], [x0, y1, z], col); return this; }
   lay(x0, x1, z0, z1, y, col) { this.tri([x0, y, z1], [x1, y, z1], [x1, y, z0], col); this.tri([x0, y, z1], [x1, y, z0], [x0, y, z0], col); return this; }
-  /* A PICTURE FRAME, or any moulding round a rectangle: [half width, half height, z] from the outside in */
+  /* A PICTURE FRAME, or any moulding round a rectangle (WHY.md) */
   mould(x, y, loops, col) {
     const Q = ([w, h, z]) => [[x - w, y - h, z], [x + w, y - h, z], [x + w, y + h, z], [x - w, y + h, z]];
     for (let i = 0; i + 1 < loops.length; i++) { const a = Q(loops[i]), b = Q(loops[i + 1]); for (let j = 0; j < 4; j++) { const e = (j + 1) % 4; this.quad(a[j], a[e], b[e], b[j], col); } }
@@ -226,9 +205,7 @@ export class Prop {
   }
 }
 
-/* A SHADOW NEEDS NO BUTTONS. A shadow is drawn from the light's side by drawing every shape a second time, into a picture
-   whose dots are a couple of centimetres across. A bead, a bevel or a coaster is lost in it and costs as much as a table.
-   So the big triangles of a mesh go first and the shadow is drawn from those alone. What you see is untouched. */
+/* A SHADOW NEEDS NO BUTTONS. (WHY.md) */
 const TINY = 0.0011;
 export function thinShadow(mesh) {
   const g = mesh.geometry, P = g.attributes.position.array, n = P.length / 9, big = [], small = [];

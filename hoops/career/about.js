@@ -33,6 +33,7 @@
  *   mid    games 28 to 55, the All-Star break and the trade deadline
  *   late   games 56 to 82, then the awards
  *   po     the playoffs, a round a step, and Game 7 is yours to take
+ *          (each of these four also deals the season's beats: beats.js)
  *   off    development, contracts, free agency, and the question of retiring
  *
  * A step never runs while a card is pending. `step()` moves one phase and

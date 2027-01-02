@@ -42,11 +42,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
 
 const failures = [];
 let passed = 0;
@@ -131,7 +130,7 @@ section('0. the share preview leads with Career, in the hero\'s own words');
   ok(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the page is still noindexed');
 }
 
-const browser = await pw.chromium.launch({ executablePath: CHROME });
+const browser = await launch();
 
 // ── 1. the front page fits ──────────────────────────────────────────────────
 section('1. the front page is under two screens, on the widths that bind');
@@ -160,6 +159,18 @@ section('1. the front page is under two screens, on the widths that bind');
        An open card of prose still fails it at the tight width. */
     ok(screens < 2.9, `${w}x${h}: ${screens.toFixed(2)} screens (${g.page}px)`);
     ok(g.over === 0, `${w}x${h}: nothing hangs off the side`);
+    /* DESKTOP SPACING (2026-12-23): the career card's words sat 32px off the frame and 10 off the court, a door's
+       icon sat on its frame, and the draft card wore the Locker's sticky heading box (one class name, two owners). */
+    if (w >= 920) {
+      const sp = await page.evaluate(() => {
+        const q = (e) => e.getBoundingClientRect(), body = q(document.querySelector('.ch-body')), b = q(document.querySelector('#b-career')), hd = getComputedStyle(document.querySelector('#classic .cl-head'));
+        const doors = [...document.querySelectorAll('#s-home .hdoor')].map((e) => Math.round(q(e.querySelector('.hu-i')).left - q(e).left)), row = q(document.querySelector('#s-home .hrow')), how = q(document.querySelector('#home-howto'));
+        return { l: Math.round(b.left - body.left), r: Math.round(body.right - b.right), doors, gap: Math.round(how.top - row.bottom), bg: hd.backgroundColor, pos: hd.position, shadow: hd.boxShadow };
+      });
+      ok(sp.l === sp.r && sp.l >= 16, `${w}x${h}: the career card's button has the same air on both sides (${sp.l} and ${sp.r}px)`);
+      ok(sp.doors.length === 3 && sp.doors.every((x) => x >= 10) && sp.gap >= 14, `${w}x${h}: a door's icon keeps off its frame, and the row off the card under it (${sp.doors.join(', ')}; ${sp.gap}px)`);
+      ok(sp.bg === 'rgba(0, 0, 0, 0)' && sp.pos === 'static' && sp.shadow === 'none', `${w}x${h}: the draft card's words sit on the card, in nobody else's box (${sp.bg}, ${sp.pos})`);
+    }
     ok(boom.length === 0, `${w}x${h}: no page errors (${boom.join(' | ') || 'none'})`);
     await ctx.close();
   }
@@ -523,6 +534,132 @@ section('4b. the tiles that sell a career show without one and leave with one');
   }
 }
 
+// ── 4c. New career and Delete career, from the front page ─────────────────────
+/* The owner (2026-12-23): "there should be a way on the home page to start a new
+   career or delete the one that pops up". Both are there with a career and not
+   without one, both ask first and name who goes, keeping him changes no byte of
+   any key, and a yes takes the career in progress and nothing else: every other
+   key a player has is read before and after. */
+section('4c. New career and Delete career ask first, and take only the career in progress');
+{
+  const saves = JSON.parse(fs.readFileSync(path.join(HERE, 'build/fixtures/career-v1-saves.json'), 'utf8')).saves;
+  const C = createRequire(import.meta.url)('./career.js');
+  const E = createRequire(import.meta.url)('./economy.js');
+  /* a finished career beside him, with the shelves that are built from it */
+  const past = { id: 'past-1', name: 'Old Timer', num: 9, pos: 'C', from: 2001, to: 2015, age: 36, verdict: 'A real career', score: 41, totals: { pts: 9000, seasons: 14, rings: 1 }, teams: ['BOS'], at: 5 };
+  const wallet = E.fresh();
+  E.award(wallet, 'badge:probe', 500, 'badge');
+  ok(E.balance(wallet) > 0, 'the seeded wallet holds coins, or the claim about it proves nothing');
+  const other = {
+    'rtf.wallet.v1': JSON.stringify(wallet), 'rtf.ward.v1': JSON.stringify({ v: 1, own: { probe: 1 } }),
+    'rtf.daily.v1': JSON.stringify({ v: 1, day: 3, streak: 4, bestStreak: 6, played: 9 }),
+    'runthefloor_career_v1': JSON.stringify({ version: 1, runs: 3, rings: 1, bestWins: 60, bestLabel: '60-22', rows: [], feats: { probe: 2 } }),
+    'rtf.fix.v1': JSON.stringify({ days: { 500: { odds: 0.4 } } }), 'rtf.passes.v1': JSON.stringify({ days: {} }),
+    'rtf.conquest.best.v1': JSON.stringify({ best: 7, runs: 2, cleared: 0 }),
+  };
+  const dump = (page) => page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+  const seen = (page, id) => page.evaluate((id) => { const e = document.getElementById(id); return !!(e && e.getClientRects().length); }, id);
+  for (const [w, h] of [[390, 844], [1440, 900], [360, 640]]) for (const k of [null, 'hs_sophomore', 'nba_mid']) {
+    const who = `${w}, ${k || 'no career'}`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const boom = [];
+    page.on('pageerror', (e) => boom.push(String(e).slice(0, 200)));
+    await page.addInitScript(([c, past, other]) => {
+      try {
+        if (sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('rtf.guide.v1', '1');
+        for (const k in other) localStorage.setItem(k, other[k]);
+        localStorage.setItem('rtf.life.v1', JSON.stringify({ cur: c, hof: [past] }));
+      } catch (e) {}
+    }, [k ? saves[k] : null, past, other]);
+    await page.route('**/*', serve);
+    const land = async () => {
+      await page.goto('http://local.test/hoops/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#b-career:not([disabled])', { state: 'attached', timeout: 30000 });
+      await page.waitForSelector('#ch-cast .ch-p.c .rtf-baller', { state: 'attached', timeout: 30000 });
+    };
+    await land();
+    const both = [await seen(page, 'b-newcareer'), await seen(page, 'b-delcareer')];
+    if (!k) {
+      ok(await page.$('#ch-acts') && !both[0] && !both[1], `${who}: neither New career nor Delete career is drawn`);
+      await ctx.close();
+      continue;
+    }
+    ok(both[0] && both[1], `${who}: New career and Delete career are both on the card`);
+    if (!both[0] || !both[1]) { await ctx.close(); continue; }
+    const box = await page.evaluate(() => {
+      const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top + scrollY, r: b.right, b: b.bottom + scrollY, h: b.height }; };
+      const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+      const btn = ['b-newcareer', 'b-delcareer'].map((i) => document.getElementById(i)), men = [...document.querySelectorAll('#ch-cast .rtf-baller')].map(r);
+      const rest = ['#ch-cur', '#b-pcard', '#ch-best', '#b-career'].map((q) => document.querySelector(q)).filter((e) => e && e.getClientRects().length && !e.closest('#dock')).map(r); /* the dock is pinned over the page and the page scrolls clear of it */
+      const bs = btn.map(r);
+      return { h: Math.min(...bs.map((b) => b.h)), bottom: Math.max(...bs.map((b) => b.b)), px: Math.min(...btn.map((e) => parseFloat(getComputedStyle(e).fontSize))),
+        men: bs.some((b) => men.some((m) => hit(b, m))), rest: bs.some((b) => rest.some((m) => hit(b, m))) || hit(bs[0], bs[1]),
+        cut: btn.some((e) => e.scrollWidth > e.clientWidth), dock: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock')) || 0, go: document.querySelector('#b-career').textContent.trim() };
+    });
+    ok(box.h >= 44 && box.px >= 10 && !box.cut, `${who}: both are 44px to the thumb and 10px to the eye (${box.h}px, ${box.px}px)`);
+    ok(!box.men && !box.rest, `${who}: neither overlaps a figure on the stage or anything else on the card`);
+    if (h > 700) ok(box.bottom <= h - box.dock, `${who}: both are on the first screen, clear of the dock (${Math.round(box.bottom)} of ${h - box.dock})`);
+    ok(/^Continue/.test(box.go), `${who}: Continue is still the main button ("${box.go}")`);
+
+    const L = C.migrate(JSON.parse(JSON.stringify(saves[k]))), ovr = String(C.show(C.view(L).ovr));
+    const before = await dump(page);
+    for (const [id, how] of [['b-delcareer', 'Escape'], ['b-newcareer', 'Escape'], ['b-delcareer', 'button'], ['b-newcareer', 'button'], ['b-delcareer', 'outside'], ['b-newcareer', 'outside'], ['b-delcareer', 'Enter']]) {
+      await page.focus('#' + id);
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#rtf-front:not([hidden]) #fr-yes', { timeout: 5000 });
+      const q = await page.evaluate(() => {
+        const s = document.querySelector('#rtf-front .k-sheet'), y = document.querySelector('#fr-yes'), n = document.querySelector('#fr-no');
+        return { text: s.innerText, role: s.getAttribute('role'), modal: s.getAttribute('aria-modal'), label: s.getAttribute('aria-label'), focus: document.activeElement.id, bg: getComputedStyle(y).backgroundColor, bgNo: getComputedStyle(n).backgroundColor,
+          h: Math.min(y.getBoundingClientRect().height, n.getBoundingClientRect().height), fit: s.scrollHeight <= s.clientHeight + 1 };
+      });
+      if (how === 'Escape') {
+        ok(q.text.includes(L.name) && q.text.includes(ovr + ' OVR') && q.text.includes('Age ' + L.age) && /\d{4}-\d\d/.test(q.text), `${who}, ${id}: the question names him, his year and his overall`);
+        ok(/cannot be undone/i.test(q.text) && /coins/i.test(q.text) && /finished careers stay/i.test(q.text), `${who}, ${id}: it says it cannot be undone and what stays`);
+        if (id === 'b-newcareer') ok(/one career at a time/i.test(q.text) && /replaces/i.test(q.text), `${who}: New career says it replaces him`);
+        ok(q.role === 'dialog' && q.modal === 'true' && !!q.label, `${who}, ${id}: a reader hears a dialog (${q.label})`);
+        ok(q.focus === 'fr-no', `${who}, ${id}: focus starts on the way out, not on the wipe (${q.focus})`);
+        const [r, g, b] = q.bg.match(/\d+/g).map(Number);
+        ok(r > 140 && g < 70 && b < 70 && q.bg !== q.bgNo, `${who}, ${id}: the wipe is the red one (${q.bg})`);
+        ok(q.h >= 44 && q.fit, `${who}, ${id}: both answers are 44px and the sheet needs no scroll (${q.h}px)`);
+      }
+      if (how === 'button') await page.click('#fr-no');
+      else if (how === 'outside') await page.mouse.click(4, 4);
+      else await page.keyboard.press(how);
+      await page.waitForFunction(() => document.querySelector('#rtf-front').hidden, null, { timeout: 5000 });
+      const back = await page.evaluate(() => document.activeElement.id);
+      ok(JSON.stringify(await dump(page)) === JSON.stringify(before), `${who}, ${id} then ${how}: not a byte of any save moved`);
+      ok(back === id, `${who}, ${id} then ${how}: focus goes back to the button (${back})`);
+    }
+
+    /* and yes: the career goes, and nothing else does */
+    const fresh = k === 'hs_sophomore';
+    await page.click(fresh ? '#b-newcareer' : '#b-delcareer');
+    await page.click('#fr-yes');
+    await page.waitForFunction(() => { const v = JSON.parse(localStorage.getItem('rtf.life.v1') || 'null'); return v && v.cur === null; }, null, { timeout: 5000 }).catch(() => {});
+    const after = await dump(page), life = JSON.parse(after['rtf.life.v1']);
+    ok(life.cur === null, `${who}: a yes takes the career in progress`);
+    ok(life.hof.length === 1 && life.hof[0].id === 'past-1' && (life.arc || []).length === 1, `${who}: the finished career is still in the Hall and the Vault`);
+    const moved = Object.keys(before).filter((x) => x !== 'rtf.life.v1' && x !== 'rtf.rev.v1' && after[x] !== before[x]);
+    ok(moved.length === 0 && Object.keys(other).every((x) => after[x]), `${who}: coins, closet, daily, streak, badges and the modes are untouched (${moved.join(', ') || 'none moved'})`);
+    if (fresh) {
+      ok(await page.waitForSelector('#s-car.active #cr-go', { timeout: 10000 }).then(() => true, () => false), `${who}: New career opens the builder`);
+      await land();
+    }
+    const front = await page.evaluate(() => ({ acts: document.querySelector('#ch-acts').hidden, cur: document.querySelector('#ch-cur').hidden, go: document.querySelector('#b-career').textContent.trim(), say: document.querySelector('#ch-say').getClientRects().length, focus: document.activeElement.id }));
+    ok(front.acts && front.cur && front.say && /^Start/.test(front.go), `${who}: the front page is the one with no career ("${front.go}")`);
+    if (!fresh) {
+      ok(front.focus === 'b-career', `${who}: focus lands on Start (${front.focus})`);
+      await land();
+      ok(await page.evaluate(() => document.querySelector('#ch-cur').hidden), `${who}: and he is still gone after a reload`);
+    }
+    ok(boom.length === 0, `${who}: no page errors (${boom.join(' | ') || 'none'})`);
+    await ctx.close();
+  }
+}
+
 // ── 5. a load that fails says so, and Retry brings it back ─────────────────
 section('5. a failed load: a sentence a player reads, and a Retry that works');
 {
@@ -768,7 +905,7 @@ section('7. what blocks the front page: counted, weighed, and career after Start
   ok(tags.length > 30 && blocking.length > 10, `the page's scripts were read (${tags.length}, ${blocking.length} blocking)`);
   ok(blocking.length <= MAX_BLOCKING, `the front page blocks on at most ${MAX_BLOCKING} scripts (${blocking.length})`);
   ok(kb <= MAX_BLOCKING_KB, `and at most ${MAX_BLOCKING_KB} KB of them, gzipped (${Math.round(kb)} KB)`);
-  const need = ['career.js', 'possession.js', 'court.js', 'possession-ui.js', 'scenes.js', 'stage3d.js', 'career-ui.js'];
+  const need = ['career.js', 'possession.js', 'courtman.js', 'court3p.js', 'court.js', 'possession-ui.js', 'scenes.js', 'stage3d.js', 'career-ui.js'];
   ok(need.every((n) => later.includes(n)), `career's scripts load after Start, not before it (${need.filter((n) => !later.includes(n)).join(', ') || 'all later'})`);
   ok(later.indexOf('career.js') < later.indexOf('career-ui.js') && later.indexOf('scenes.js') < later.indexOf('career-ui.js'), 'and in the order they read each other');
   /* the preload is the very request shell.js makes, or the league downloads twice */

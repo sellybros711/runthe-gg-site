@@ -1,0 +1,437 @@
+name: Ring Chasers checks
+
+# Ring Chasers is served and unlisted until the owner puts it live. This runs only
+# when the game changes, or a page that could list it. Every job at the same time:
+#
+#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
+#   truth     every claim a page or the booth makes, held beside whole seasons
+#   same      a night put down and opened again is the same night, and a run opened again before every step is the same run
+#   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
+#   market    who can be signed, and how often a good man can be had
+#   trade     thousands of offers: nobody gives a man away, every roster and payroll is legal
+#   mood      temperaments never change, moods move only when they may and for a true reason, a word to a man is kept or broken by what happened
+#   world     leagues of 50 seasons with nobody at the desk, held beside the real one
+#   screens   every page and sheet, on two phone sizes
+#   wide      the same pages on a small Android phone, a tablet and two desktops, and what belongs to them: the saved spots, the keyboard, the phone's Back
+#   hoop      every kind of shot at every hoop: through the middle of the rim, or never inside it. And the arena: pieces do what they say, the crowd waits for the ball. And practice: what is seen is what happened
+#   season    a whole season by touch, at a phone's density, with the memory its pictures take
+#   pace      every moment that pops up: a tap before it has landed does nothing, and the second time is shorter. And the first season guide: at its time, over nothing, and then gone
+#   stress    put away or killed at any moment while something goes on by itself, on a phone six times slower. And three saves from before open and play on
+#   street    the ten men of a new club walking in, and the first page: nobody jumps, nothing stops, on slow and fast screens, hidden and shown again
+#   decider   a finals game seven by touch: left in the middle and come back to, and the bench's question waits for him however long he takes
+#   account   the club on the account and the board of Decade Scores, against a made up server
+#   saving    the page stopped at every kind of step, and all of it there again
+#
+# No secrets, no deploy.
+
+on:
+  pull_request:
+    paths:
+      - 'ringchasers/**'
+      - 'functions/_ringchasers/**'
+      - 'functions/api/ringchasers/**'
+      - 'functions/_floor-general/**'
+      - 'arcade/auth*.js'
+      - 'assets/cloudsave.js'
+      - 'index.html'
+      - 'sitemap.xml'
+      - 'arcade/index.html'
+      - 'scripts/newsletter/games.json'
+      - '.github/workflows/ringchasers-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ringchasers/**'
+      - 'functions/_ringchasers/**'
+      - 'functions/api/ringchasers/**'
+      - 'functions/_floor-general/**'
+      - 'arcade/auth*.js'
+      - 'assets/cloudsave.js'
+      - '.github/workflows/ringchasers-checks.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ringchasers-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/posture.mjs
+      - run: node ringchasers/tools/stamp.mjs --check
+      - run: node ringchasers/tools/copy-check.mjs
+      - run: node ringchasers/tools/pay.mjs
+      - name: A save from before real dollars is turned once
+        run: node ringchasers/tools/oldsave.mjs
+      - run: node ringchasers/tools/money.mjs 2 4
+      - run: node ringchasers/tools/check-looks.mjs
+      - run: node ringchasers/tools/kits.mjs
+      - run: node ringchasers/tools/rotation.mjs
+      - run: node ringchasers/tools/logos.mjs
+
+  truth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/copy-truth.mjs
+      - run: node ringchasers/tools/decades.mjs
+
+  same:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/same-night.mjs
+
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/draft.mjs
+
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/market.mjs
+
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/trade.mjs
+
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/dev.mjs
+
+  mood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/mood.mjs
+
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node ringchasers/tools/world.mjs
+        env:
+          JOBS: '4'
+
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [390x844, 375x667]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every page and sheet
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+
+  wide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [360x640, 360x740, 768x1024, 1280x800, 1920x1080, layout]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every page and sheet, or the layout itself
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          if [ "${{ matrix.size }}" = layout ]; then
+            node ringchasers/tools/wide.mjs http://localhost:8000/ringchasers/
+          else
+            node ringchasers/tools/ui-check.mjs http://localhost:8000/ringchasers/ ${{ matrix.size }}
+          fi
+
+  drag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The roster by touch
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/drag.mjs http://localhost:8000/ringchasers/
+
+  sure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every decision that cannot be taken back is asked about first
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/sure.mjs http://localhost:8000/ringchasers/ 390x844
+          node ringchasers/tools/mood.mjs asks http://localhost:8000/ringchasers/
+
+  hoop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The ball, the rim and the net, practice as it is seen, then the arena and its crowd
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/gym.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/box.mjs http://localhost:8000/ringchasers/ 6
+          node ringchasers/tools/last.mjs http://localhost:8000/ringchasers/ 60
+          node ringchasers/tools/scenes.mjs http://localhost:8000/ringchasers/ 390x844
+          node ringchasers/tools/scenes.mjs http://localhost:8000/ringchasers/ 375x667
+
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: A season by touch, and the memory its pictures take
+        env:
+          SLOW: '4'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node -r ./ringchasers/tools/memory.js ringchasers/tools/play.js http://localhost:8000/ringchasers/ 41 390x844 - 2022 1
+
+  pace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every moment lands before it can be left
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/pace.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/guide.mjs http://localhost:8000/ringchasers/
+
+  street:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The street of a new club, and the one on the first page
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/street.mjs http://localhost:8000/ringchasers/ first -q
+          node ringchasers/tools/street.mjs http://localhost:8000/ringchasers/ title -q
+
+  decider:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: A finals game seven by touch, left in the middle, and a question nobody answers for him
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/decider.mjs http://localhost:8000/ringchasers/
+
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Stopped or put away at any moment, on a slow phone, and saves from before
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          CPU=6 node ringchasers/tools/killed.mjs http://localhost:8000/ringchasers/ 390x844 stress 26
+          node ringchasers/tools/oldsave-trust.mjs http://localhost:8000/ringchasers/
+
+  maker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: The club maker answers every tap
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/maker.mjs http://localhost:8000/ringchasers/
+
+  saving:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Stopped at every step, and back
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/killed.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/oldsave.mjs http://localhost:8000/ringchasers/
+
+  account:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Guest, sign in, two clubs, no network, the board
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/account.mjs http://localhost:8000/ringchasers/

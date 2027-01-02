@@ -117,7 +117,7 @@ Object.assign(ACTS, {
       remember(L, 'move.buyout', true);
       const to = contenders(L, 3)[Math.floor(r() * 3)];
       const give = round1(L.contract.salary * 0.12);
-      L.cash = round1(L.cash - give);
+      L.cash = round2(L.cash - give);
       tradeTo(L, to, r);
       TRADED = null;
       L.contract = { years: 1, total: 1, salary: round1(capFor(L.year) * MIN_PCT), kind: 'min', start: L.year };

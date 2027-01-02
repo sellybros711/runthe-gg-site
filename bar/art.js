@@ -1,14 +1,7 @@
-/* Run The Pub: the painted sheet. Every small picture on the furniture: a dartboard, a worn table top, the buttons on
- * a booth, a speaker's cloth, the poster. All painted in code in big pixels, on ONE sheet, so a painted face costs no
- * draw call: a shape in a shared mesh just looks at its own corner of the sheet (`Prop.bx` and `Prop.pic` in `props.js`).
- *
- * `art(name, w, h, paint)` adds a picture, w by h pixels. A pixel is about a centimetre and a half in the room. Shades
- * of grey are for things whose colour comes from the shape (a table top at each level), and everything else is in its
- * own colours. Nothing here says a price or a score: a number a player reads is the game's. The sheet itself is painted
- * once, the first time a room is built. */
-import * as THREE from '/assets/vendor/three-0.180.0/three.module.min.js';
+/* Run The Pub: the painted sheet. (WHY.md) */
+import * as THREE from './three.min.js?v=1';
 
-/* the top half is painted here. The bottom half is white until the pieces in `pieces2.js` arrive with their own pictures (`lower`) */
+/* the top half is painted here. (WHY.md) */
 const WIDE = 512, HIGH = 512, MINE = 256, cells = [];
 /* each picture's corners on the sheet, [left, bottom, right, top] from 0 to 1 */
 export const ART = {};
@@ -20,7 +13,7 @@ export function brush(g, w, h, seed) {
   let s = seed * 7919 + 13; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const b = {
     w, h, rnd,
-    /* what touches the picture's edge runs two pixels past it, so a far off face does not pick up its neighbour */
+    /* what touches the picture's edge runs two pixels past it (WHY.md) */
     r: (x, y, a, c, col) => { x = Math.round(x); y = Math.round(y); a = x + Math.round(a); c = y + Math.round(c); if (x <= 0) x = -2; if (y <= 0) y = -2; if (a >= w) a = w + 2; if (c >= h) c = h + 2; g.fillStyle = col; g.fillRect(x, y, a - x, c - y); },
     all: (col) => b.r(0, 0, w, h, col),
     disc: (x, y, r, col, sy = 1) => { for (let j = -Math.ceil(r * sy); j <= r * sy; j++) { const k = Math.sqrt(Math.max(0, r * r - j * j / sy / sy)); if (k > 0) b.r(x - k, y + j, k * 2, 1, col); } },
@@ -55,7 +48,7 @@ art('drawer', 24, 12, (b) => { b.all('#dcdcdc'); b.box(0, 0, 24, 12, '#707070');
 /* ---------------------------------------------------------------- stitched things */
 art('tuft', 48, 28, (b) => { b.all('#dedede'); for (let j = 0; j < 4; j++) for (let i = -1; i < 7; i++) { const x = i * 8 + (j % 2) * 4 + 4, y = j * 8 + 2; b.line(x, y, x + 4, y + 8, '#9a9a9a'); b.line(x, y, x - 4, y + 8, '#9a9a9a'); b.r(x - 1, y + 2, 3, 2, '#f6f6f6'); b.r(x, y + 4, 2, 1, '#ffffff'); } for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { const x = i * 8 + (j % 2) * 4 + 4, y = j * 8 + 2; b.r(x - 1, y - 1, 2, 2, '#5c5c5c'); b.r(x - 1, y - 1, 1, 1, '#ffffff'); } b.box(0, 0, 48, 28, '#b0b0b0'); });
 art('cushion', 48, 20, (b) => { b.all('#e2e2e2'); for (let i = 0; i <= 6; i++) { b.r(i * 8, 0, 1, 20, '#9c9c9c'); b.r(i * 8 + 1, 2, 2, 15, '#f8f8f8'); } b.box(0, 0, 48, 20, '#a8a8a8'); b.disc(13, 11, 5, 'rgba(255,255,255,.3)', 0.7); b.disc(35, 11, 5, 'rgba(255,255,255,.3)', 0.7); b.line(29, 14, 34, 16, '#7a7a7a'); });
-/* a stool's round seat from above: a stitched ring, seams to the button, and a shine where it is sat on. Worn has a patch */
+/* a stool's round seat from above (WHY.md) */
 const seat = (b, worn) => { b.all('#d4d4d4'); b.disc(16, 16, 15, '#e4e4e4'); for (const [x, y] of [[1, 0], [0, 1], [0.72, 0.72], [-0.72, 0.72]]) for (const s of [-1, 1]) b.line(15.5 + x * 3 * s, 15.5 + y * 3 * s, 15.5 + x * 11 * s, 15.5 + y * 11 * s, '#b4b4b4'); b.circle(16, 16, 12.4, '#a8a8a8'); for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; b.r(16 + Math.cos(a) * 13.4 - 0.5, 16 + Math.sin(a) * 13.4 - 0.5, 1, 1, '#ffffff'); } b.disc(12, 11, 3, 'rgba(255,255,255,.5)'); if (worn) { b.disc(20, 19, 4, 'rgba(255,235,205,.45)'); b.line(18, 21, 24, 17, '#5a4a3a'); b.r(9, 19, 6, 3, '#b8b0a4'); b.box(9, 19, 6, 3, '#6a6258'); } else b.disc(16, 16, 1.6, '#6a6a6a'); };
 art('seat', 32, 32, (b) => seat(b)); art('seatworn', 32, 32, (b) => seat(b, true));
 art('leopard', 32, 32, (b) => { b.all('#c99a4f'); for (let i = 0; i < 26; i++) { const x = b.rnd() * 30, y = b.rnd() * 30; b.r(x, y, 4, 3, '#3a2412'); b.r(x + 1, y + 1, 2, 1, '#8a5a2a'); } b.circle(16, 16, 12, '#7a5426'); });
@@ -113,12 +106,13 @@ art('coinslot', 16, 10, (b) => { b.all('#d8dde2'); b.box(0, 0, 16, 10, '#6a7278'
 art('ashstone', 40, 20, (b) => { b.all('#5a5450'); for (let j = 0; j < 2; j++) for (let i = -1; i < 4; i++) { const x = i * 12 + j * 6, t = 150 + b.rnd() * 60 | 0; b.r(x + 1, j * 10 + 1, 10, 8, 'rgb(' + t + ',' + (t - 6) + ',' + (t - 14) + ')'); b.r(x + 1, j * 10 + 1, 10, 1, '#e0d8cc'); b.r(x + 1, j * 10 + 8, 10, 1, '#7a726a'); } b.spots(30, ['rgba(0,0,0,.18)', 'rgba(255,255,255,.2)'], 2); });
 art('embers', 28, 28, (b) => { b.all('#2a1410'); for (let i = 0; i < 90; i++) { const a = b.rnd() * 6.28, r = Math.sqrt(b.rnd()) * 13; b.r(14 + Math.cos(a) * r, 14 + Math.sin(a) * r, 2, 2, r < 7 ? ['#ffd860', '#ff9a2a', '#ff5a1a'][i % 3] : ['#a02a10', '#5a1c10', '#ff5a1a', '#6a5a54'][i % 4]); } });
 art('sidewalk', 32, 44, (b) => { b.all('#22302a'); b.spots(40, ['#2a3a34', '#1c2824'], 7, 2); b.mid('COME', 3, '#fff6e0', 1); b.mid('ON IN', 10, '#ffd070', 1); b.r(11, 21, 9, 13, '#f0a83a'); b.r(11, 18, 9, 4, '#ffffff'); b.r(12, 17, 3, 1, '#ffffff'); b.box(20, 23, 4, 8, '#f6f2e4'); b.r(13, 23, 1, 9, '#ffe09a'); b.r(5, 38, 22, 1, '#f08a8a'); b.r(23, 36, 4, 1, '#f08a8a'); b.r(24, 40, 3, 1, '#f08a8a'); b.r(8, 41, 14, 1, '#8fd8ff'); });
+art('special', 32, 44, (b) => { b.all('#22302a'); b.mid('TONIGHT', 4, '#fff6e0', 1); for (const [x, y, w] of [[15, 13, 2], [14, 16, 4], [5, 19, 22], [8, 22, 16], [10, 24, 12], [9, 27, 14], [8, 30, 6], [18, 30, 6]]) b.r(x, y, w, 3, '#ffd24a'); b.r(6, 37, 20, 1, '#f08a8a'); b.r(9, 40, 14, 1, '#f08a8a'); });
 art('slice', 24, 34, (b) => { b.all('#22302a'); b.box(0, 0, 24, 34, '#7a4a2a'); b.mid('HOT', 3, '#ffd070'); for (let k = 0; k < 13; k++) b.r(12 - (13 - k) * 0.55, 11 + k, (13 - k) * 1.1, 1, k < 2 ? '#c98a3a' : '#f4c040'); b.r(9, 14, 2, 2, '#c8302a'); b.r(13, 15, 2, 2, '#c8302a'); b.r(11, 19, 2, 2, '#c8302a'); b.mid('SLICE', 26, '#f6f2e4'); });
 art('books', 40, 18, (b) => { b.all('#4a2c16'); const C = ['#a8322a', '#2f6d72', '#d9b24a', '#5a4680', '#4a8046', '#e8dcc0', '#c06a30', '#2c5080']; for (let j = 0; j < 2; j++) for (let x = 1; x < 38;) { const a = 2 + (b.rnd() * 3 | 0); b.r(x, 1 + j * 9, a, 7, C[b.rnd() * 8 | 0]); b.r(x, 3 + j * 9, a, 1, 'rgba(255,240,200,.5)'); x += a; b.r(x - 1, 1 + j * 9, 1, 7, 'rgba(0,0,0,.3)'); } });
 art('taxi', 24, 8, (b) => { b.all('#fff2c0'); b.mid('TAXI', 2, '#17181c'); b.box(0, 0, 24, 8, '#e9b520'); });
 art('bark', 12, 12, (b) => { b.all('#c89a62'); b.circle(6, 6, 3, '#9a6a38'); b.circle(6, 6, 5, '#7a4e28', 2); b.r(5, 5, 2, 2, '#9a6a38'); });
 
-/* where each picture sits: tallest first in rows. The left edge of the sheet is white, for everything that is not painted. */
+/* where each picture sits: tallest first in rows. (WHY.md) */
 {
   let x = 6, y = 2, row = 0;
   for (const c of cells.slice().sort((a, b) => b.h - a.h || b.w - a.w)) {
@@ -129,7 +123,7 @@ art('bark', 12, 12, (b) => { b.all('#c89a62'); b.circle(6, 6, 3, '#9a6a38'); b.c
   }
 }
 let made = null;
-/* the sheet. `tex` is `canvasTex`, so it is shrunk to the room's big pixels and short palette like every painted surface */
+/* the sheet. `tex` is `canvasTex` (WHY.md) */
 export function sheet(tex) {
   if (made) return made;
   made = tex(WIDE * 2, HIGH * 2, (g) => {
@@ -141,6 +135,5 @@ export function sheet(tex) {
   made.userData.sheet = true;
   return made;
 }
-/* pictures that came later, painted on a canvas half as tall as the sheet, go in the bottom half. Everything already standing
-   looks at the top, so nothing is built again. */
+/* pictures that came later (WHY.md) */
 export function lower(tex, half) { const t = sheet(tex); t.image.getContext('2d').drawImage(half, 0, MINE); t.needsUpdate = true; }

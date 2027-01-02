@@ -16,6 +16,8 @@
  *            the pass, the countdown, the welcome back card, a guest, and the bottom ad banner landing AFTER the home is
  *            drawn (it moves the doors and resizes nothing). The two titles share a line, and Putt Putt's lives are inside
  *            its gold button (the owner, 2026-12-22).
+ *   ME       the Me page's eight tiles each show the item worn, drawn, within a few seconds, whether the 3D pictures' worker
+ *            is still starting or already up (a tile that dropped its data-g3d ticket stayed blank for good).
  *   SIDEWAYS a phone held sideways has its own layout (.ft-land): a strip with the gift note and the Today bar, the two
  *            doors at the sides and the golfer between them. Every state and five sizes, with and without a notch and the ad:
  *            nothing overlaps, is cut or sits under the notch, and the play buttons are on the first screen. Turning the
@@ -139,6 +141,23 @@ try {
     r = await stage(page, {});
     await page.evaluate(() => document.querySelector('.ft-door.pro .ft-play').click());
     ok(`${w}x${h}: a guest's Play 18 starts today's round`, (await page.evaluate(() => window.__calls.join(','))) === 'play18');
+    await page.context().close();
+  }
+
+  head('the Me page: every worn item has its picture');
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (const warm of [false, true]) {
+    const page = await open('2026-12-05T16:00:00Z', w, h);
+    if (warm) await page.waitForFunction(() => _g3wState === 2, null, { timeout: 30000 });
+    await stage(page, { uid: 'h-me' });
+    await page.evaluate(() => { S.look = Object.assign({}, DEFLOOK, { cap: true, hatStyle: 'santa', eyewear: 'goggles', top: 'santacoat', leg: 'santatrousers', club: 'candycane', ball: 'snowball', cleats: Object.keys(PXG_CLEATS)[0] });
+      S.overlay = null; S.screen = 'me'; render(); });
+    // a tile counts once its picture has loaded and paints a fair share of its own box, so a clear 1 by 1 blank never does
+    const tiles = () => page.evaluate(() => [].map.call(document.querySelectorAll('.ft-mescr .ft-slot'), (e) => { const im = e.querySelector('img'), out = { slot: e.getAttribute('aria-label'), n: 0 };
+      if (!im || !im.complete || im.naturalWidth < 8) return out;
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) out.n++; return out; }));
+    let r = []; for (let t = 0; t < 40; t++) { r = await tiles(); if (r.length === 8 && r.every((x) => x.n > 60)) break; await page.waitForTimeout(200); }
+    ok(`${w}x${h}, worker ${warm ? 'ready' : 'still starting'}: all eight tiles are drawn, with no scroll or tap`, r.length === 8 && r.every((x) => x.n > 60), r);
     await page.context().close();
   }
 
