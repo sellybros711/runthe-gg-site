@@ -103,6 +103,8 @@ function due(S) { const H = hall(S), U = H.up; if (U && !U.done && H.men[U.i]) r
 /* where a man stands, yours or one who left and still plays: nothing while he is far from it (NEAR points, and something won or the years of an old man). road: everybody on his way, for the trophy room */
 const NEAR = 4, OLD = 33, stand = (S, m) => { const H = S.hall, h = H && H.men[m.i]; if (!h || gone_(S, m.i)) return null; const v = worthOf(H, h); return v >= NEAR && (h.aw.length || h.pk || m.age >= OLD || (S.last || {})[m.i] === S.year) ? { v, of: BAR, s: h.s, need: HERE, t: tally(H, h), left: !S.roster.some(q => q.i === m.i) } : null; };
 const road = S => Object.keys(hall(S).men).map(i => ({ m: S.roster.find(m => m.i === i) || X.DATA.men.find(m => m.i === i) || { i, n: S.hall.men[i].n, p: S.hall.men[i].p }, h: S.hall.men[i] })).map(q => ({ ...q, q: stand(S, q.m) })).filter(q => q.q).sort((a, b) => b.q.v - a.q.v || b.q.s - a.q.s || (a.m.i < b.m.i ? -1 : 1));
+/* one of yours who has passed the bar and has not been told. S.hall.seen: who has */
+const fresh = S => { const H = hall(S), l = S.roster.filter(m => !m.out && H.men[m.i] && clears(H, H.men[m.i]) && !(H.seen || []).includes(m.i)); return l.length ? l.sort((a, b) => worthOf(H, H.men[b.i]) - worthOf(H, H.men[a.i]) || (a.i < b.i ? -1 : 1))[0].i : null; };
 const agree = (S, i) => { hall(S).up = { i, n: S.n, st: S.stretch }; };
 /* a number goes up, and nobody wears it again */
 function retire(S, i) { const H = hall(S), h = H.men[i]; H.up = { i, n: S.n, st: S.stretch, done: 1 }; if (H.ret.some(q => q.i === i)) return null; const q = { i, n: h.n, no: String(h.no), y: S.year, y0: h.y0, y1: h.y1, s: h.s, t: h.t, aw: h.aw.length, pts: h.pts }; H.ret.push(q); settle(S); return q; }
@@ -117,7 +119,7 @@ function near(S0) {
     if (root.AWARDS) { const q = root.AWARDS.chase(S); if (q) add(.45, q); } }
   if (!L.length) return ''; return L.sort((a, b) => a[0] - b[0])[0][1];
 }
-root.RECORDS = { REC, GP, BAR, HERE, WALL, REST, TOLL, PICKS, hall, man, mark, season, stars, starsOf, race, worthOf, clears, tally, count, MANY, FOUR, stand, road, ready, due, agree, retire, refuse, settle, numOf, hangs, near, wore, behind, ord, plural, last, num };
+root.RECORDS = { REC, GP, BAR, HERE, WALL, REST, TOLL, PICKS, hall, man, mark, season, stars, starsOf, race, worthOf, clears, tally, count, MANY, FOUR, stand, road, ready, fresh, due, agree, retire, refuse, settle, numOf, hangs, near, wore, behind, ord, plural, last, num };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ---------- THE PAGES ---------- */
