@@ -22,7 +22,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The board of Decade Scores** (`decades.js`, `functions/_ringchasers/`, `supabase/205`): the page sends ten seasons and never a score. `decade-rule.js` is the one rule, for the page and the server. Change `seasonScore`, the playoffs or the fans in `sim.js`, and change it too (`tools/decades.mjs` says so).
   The server also loads `club-maker.js` and the files it requires, so they must stay free of anything only a page has. The owner runs 205 by hand. Until then the board says it is not open and scores wait on the phone.
 - **Nothing opens by itself, but for two things.** One sheet at a time. A person with news ("You are the GM", below), and the first season
-  (`guide.js`, the owner's call for this game only): one line at a time from the owner, the coach or the scout, at the moment it matters, with a ring on the thing it means, and a list that opens once a stretch.
+  (`guide.js`, the owner's call for this game only): one line at a time from the owner, the coach or the scout, at the moment it matters, with a ring on the thing it means, and a list that opens once a stretch, until he says Don't show again (`S.gd.shy`, back on in Settings).
   It stops nobody, it is never up with anything else, and it never covers what it points at. It is off after one tap ("No more tips", or Settings on your desk), for a club made after any club here finished a season, and for good when season one ends.
   `ITEMS` is the list. Something new a GM can do in his first year gets a row there: who says it, when, how the run says it was done, the way to it. A tick is never a tap. Run `node tools/guide.mjs`.
 - **Numbers in copy come from the engine.**
