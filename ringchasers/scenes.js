@@ -1,6 +1,7 @@
 /* RING CHASERS: THE BIG NIGHTS. The trophy handed over on the floor and the Finals MVP, ring night, and the day a man who won it here comes back.
    Every one is told on the same stage: your building (or the one it was won in), its crowd, the real men in that night's shirts, and a table in the middle of the floor. Nothing here decides anything: who won, who was on the team and who was the best man is in the save before the first frame.
      SCENES.title(next)   the trophy, then the Finals MVP. Once for every title: S.po.cer says it has been told
+     SCENES.number(next)  a number goes up. One a night, and never on a night that has rings
      SCENES.night(next)   in front of a big night at home: the rings, the season after a title, or a ring for a man who came back in another shirt. Calls next at once when there is nothing to tell
    HOW IT GOES ON. A scene is a list of beats. There is no key until a beat has landed, and it takes no tap for the first half second (WAIT). S.scn remembers which kinds have been told in full: after that they are shorter, never instant. Killed in the middle, it begins again, and nothing is given twice */
 (function () {
@@ -61,7 +62,7 @@ const owed = S => { const H = R.hall(S), W = H.won_ || []; const l = W[W.length 
 const back = (S, t) => { for (const l of R.hall(S).won_ || []) for (const q of l.men) if (!l.got.includes(q.i) && !S.roster.some(m => m.i === q.i)) { const m = X.clubMen(S, t).find(m => m.i === q.i); if (m && !m.out) return { l, men: [m], y: l.y, back: t }; } return null; };
 const HOMECOMING = 120;   // new fans, when one of the old ones is given his
 function night(next) {
-  const S = U.S, o = owed(S) || (S.now && back(S, S.now.big)); if (!o) return next();   // a big night is always at home
+  const S = U.S, o = owed(S) || (S.now && back(S, S.now.big)); if (!o) return number(next);   // a big night is always at home
   const kind = o.back ? 'return' : 'ring', long = full(kind), t = o.back, uk = KITS.of(S.club, S.year).home, tk = t && U.tonight(t).away, rg = TROPHY.rings(S).find(q => q.y === o.y) || TROPHY.rings(S).pop(), cl = rg.cl, G = stage({ dark: 1, wide: 18 }), { O } = G, coach = PPL.bossOf(U.coach(), S.year, uk, 0), line = o.men.slice(-13), sm = innerHeight < 740, Z0 = sm ? 74 : 92; TROPHY.nights();
   const L = line.map((m, i) => { const a = G.man(t ? U.away(m, t, tk) : U.wear(m, uk), t ? (MOTION.calm ? -60 : -230) : -58 - (i % 4) * 34, t ? 20 : -78 + Math.floor(i / 4) * 34); a.m = m; a.base = 'idle'; return a; }), HC = G.man(coach, 40, 22); HC.base = 'idle'; if (t) S.roster.filter(m => o.l.men.some(q => q.i === m.i)).slice(0, 6).forEach((m, i) => { const a = G.man(U.wear(m, uk), 78 + (i % 3) * 32, -60 + Math.floor(i / 3) * 40); a.base = 'clap'; a.pal = 1; });
   /* the number on his back tonight. He may have worn another one the year they won */
@@ -82,7 +83,35 @@ function night(next) {
     G.card(`<small class="aw0">${o.y} to ${o.y + 1}</small><h2 class="pop">The banner goes up</h2><p class="mut">${S.titles > 1 ? `That is ${S.titles} of them.` : 'The first one.'}</p>`); going = G.t; G.speak('Look up.'); yield long ? 3.4 : 2.4; done(); G.key('Play the game', `${U.city(S.now.big)} is here`, next);
   }()); const a_ = () => L[L.length - 1];
 }
-window.SCENES = { title, night, owed, back, HOMECOMING };
+/* ---------- A NUMBER GOES UP: one of ours who has stopped, the season after (who and when: due, in records.js). One a night. You are asked once. Then the building is his: he walks out in a suit, his shirt with his name and number goes up to the roof, and it is still there when the game begins ---------- */
+/* what the club owner says of him, by temper, and what he says himself, by the kind of man he is (mood.js). None names a number */
+const OF = { patient: 'We waited years for a man like {last}. He was worth it.', hasty: 'I wanted to win. {last} wanted it more.', tight: 'I paid {last} every year. Best money I ever spent.', stars: 'They came to see {last}. So did I.' };
+const HIS = { comp: 'I hated losing here. Thanks for hating it with me.', pro: 'I came to work every day. Thank you for noticing.', show: 'You were loud every night. Do it one more time!', work: 'I gave you all I had. I would do it again.', quiet: 'I never know what to say. Thank you.', mate: 'That shirt belongs to everybody I played with.', home: 'I never wanted to play anywhere else. This is home.' };
+/* his back: the shirt with his name over the number. px: how wide */
+const plainly = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').toUpperCase();
+function backOf(u, n, no, px) { const E = LOGO.plainShirt(u, no, px), c = PPL.cv(E.width, E.height), g = c.getContext('2d'); g.putImageData(E, 0, 0); const t = plainly(n), G_ = HOME.glyphs(t), w = Math.min(px * .62, G_.length * px / 44), d = w / G_.length, h = Math.max(d, px / 56), x0 = (E.width - w) / 2, y0 = E.height * .27; g.fillStyle = u.n; G_.forEach((q, i) => q.forEach((v, j) => { if (v) { const a = Math.round(x0 + i * d), b = Math.round(y0 + j * h); g.fillRect(a, b, Math.round(x0 + (i + 1) * d) - a, Math.round(y0 + (j + 1) * h) - b); } })); return c; }
+function number(next) {
+  const S = U.S, i = R.due(S); if (!i) return next(); const H = R.hall(S), h = H.men[i], no = String(h.no), long = full('number'), then = MAKER.then(S, h.y1 || S.year), home = KITS.of(then, h.y1 || S.year).home, m = { i, n: h.n, p: h.p, no: h.no }, look = PPL.lookOf(m, h.y1 || S.year), suit = HALL.dressed({ p: h.p, no: +no || 0 }, look, S.club.t), his = { p: h.p, no: h.no, ...home, look }, boss = VOICES.ownerOf(S), fam = last(h.n), uk = KITS.of(S.club, S.year).home;
+  const G = stage({ dark: 1, table: 0 }), { O } = G; G.p.classList.add('numg'); const many = (n, w) => R.plural(n, w), mvp = R.count(h, 'mvp'), fm = R.count(h, 'fmvp'), facts = [[R.num(h.s), h.s === 1 ? 'season' : 'seasons'], [R.num(h.pts), 'points'], [h.t, h.t === 1 ? 'title' : 'titles'], [mvp, mvp === 1 ? 'MVP' : 'MVPs'], [fm, fm === 1 ? 'Finals MVP' : 'Finals MVPs'], [h.pk, 'All-Star']].filter(q => q[0]);
+  const shirtPic = () => pic(backOf(home, fam, no, 68 * 3), 68), card = (t, sub) => `<div class="numc">${shirtPic()}<div><small class="aw0">${h.y0} to ${h.y1 + 1}</small><h2>${E(h.n)}</h2>${t ? `<p>${t}</p>` : ''}</div></div>${sub || ''}`, stats = `<p class="scs">${facts.slice(0, 4).map(([v, k]) => `<b>${v}</b><small>${k}</small>`).join('')}</p>`, honor = [many(h.s, 'season') + ' here', h.t && many(h.t, 'title'), mvp && many(mvp, 'MVP'), fm && many(fm, 'Finals MVP')].filter(Boolean).map(q => `<span class="nw1">${q}</span>`).join(' · ');
+  const A_ = G.man(suit, MOTION.calm ? -40 : -230, 8), BO = G.man(boss.kit, 62, 20); A_.base = BO.base = 'idle'; G.spot = BO; G.sx = 62; G.sz = 20; if (O.board.drop < 36) O.board.drop = 36;
+  /* the men of today stand along the floor for him */ const five = best(S.roster.filter(q => !q.out)).slice(0, 8); five.forEach((q, k) => { const a = G.man(U.wear(q, uk), (k % 2 ? 1 : -1) * (74 + (k >> 1) * 28), -52 + (k >> 1) * 6); a.base = 'clap'; });
+  G.voice(boss.kit, boss.n); let going = 0, hung = 0; const st_ = v => G.st.snap(v), big = backOf(home, fam, no, Math.round(52 * G.z));
+  /* up, on two lines, from over his head to its place on the wire. It hangs on the wire with the others from then on */
+  G.after = g => { if (!going || hung) return; const e = ease(MOTION.calm ? 1 : Math.min(1, (G.t - going) / RISE)), cx = O.pj(0, .5)[0], n = Math.min(6, H.ret.length + 1), [x0, y0] = O.pj(0, C.D(8)), X1 = cx - (n * 34 + 10) / 2 + (n - 1) * 34 + 9 + 13, w = 52 - 26 * e, hh = w * 28 / 26, x = x0 + (X1 - x0) * e, y = y0 - 118 + (8 - y0 + 118) * e; g.fillStyle = '#c9b98a'; g.fillRect(st_(x - w * .25), 0, 1, Math.max(0, y + 2)); g.fillRect(st_(x + w * .25), 0, 1, Math.max(0, y + 2)); g.drawImage(big, st_(x - w / 2), st_(y), w, hh); };
+  const RISE = long ? 4.6 : 3, show_ = function* () {
+    G.card(`<small class="aw0">Before the game</small><h2>${E(S.club.city)}, please stand</h2>`); G.speak(OF[boss.t].replace('{last}', fam)); yield long ? 3.6 : 2.2;
+    G.spot = A_; O.board.card = { kit: his, no, l: [`FOR THE ${plainly(S.club.name)}`, ...facts.map(([v, k]) => `${v} ${k.toUpperCase()}`)], t: O.board.t }; G.card(card(honor)); G.walk(A_, 0, 8, long ? 66 : 84); FXS.fx('hot'); G.roar(6, -100); yield [G.there(A_), 5]; A_.look = [0, 3]; A_.act = 'refGood'; G.roar(9); yield long ? 2 : 1.1; A_.act = null;
+    G.card(card(`What he did here:`, stats)); yield long ? 2.4 : 1.3; G.voice(suit, h.n); G.speak(HIS[window.MOOD ? MOOD.type(i) : 'home']); yield long ? 3.4 : 2;
+    A_.look = [0, 9]; G.card(`<small class="aw0">${E(h.n)}</small><h2 class="pop">Number ${no} goes up</h2>`); going = G.t; O.cheer = 9; yield RISE + .2;
+    R.retire(S, i); told('number'); U.save(); O.hang = R.hang(S); hung = 1; G.dark = 0; O.party([S.club.c, S.club.t, '#fff6e2']); FXS.fx('win'); G.roar(9); G.men.forEach(a => { if (a !== A_ && a !== BO) a.base = 'cheer'; }); BO.base = 'clap'; A_.act = 'refGood'; G.card(`<small class="aw0">${E(h.n)}</small><h2 class="pop">Number ${no} is retired</h2><p class="mut">Nobody here wears it again.</p>`); yield long ? 2.2 : 1.4; G.key('Play the game', `${U.city(S.now.big)} is here`, next);
+  };
+  if (H.up && H.up.i === i && !H.up.done) return G.say(show_());
+  /* the question, before anything is played */
+  G.card(card(honor, `<p>Retire his number? It hangs here, and nobody wears it again.</p>`)); G.speak('This one is up to you.'); $('#ft', G.p).innerHTML = `<button class="k" data-no>Leave it</button>${K.go(`Retire #${no}`, 'Before this game', 'star', 'data-yes')}`; const t0 = performance.now(), soon = () => performance.now() - t0 < WAIT; let once = 0;
+  on('[data-no]', () => { if (once || soon()) return; once = 1; R.refuse(S, i); U.save(); next(); }, G.p); on('[data-yes]', () => { if (once || soon()) return; once = 1; $('#ft', G.p).innerHTML = ''; R.agree(S, i); U.save(); G.say(show_()); }, G.p);
+}
+window.SCENES = { title, night, number, owed, back, HOMECOMING };
 /* the trophy comes before the page with the banner (yearend.js) */
 const champs = FL.champs; FL.champs = () => title(champs);
 })();
