@@ -9,7 +9,7 @@
    In the save: S.foc = { i: who, n: film a stretch, at: work in the bar, need: what the bar takes, got: { id: points ever }, yr: [year, { id: points }], last: what went in when the last stretch closed, up: a raise nobody has seen yet, cl: { club: [id, work] } }. A save without it has nobody in focus */
 (function (root) {
 const X = () => root.SIM, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const AMOUNTS = [3, 6, 9, 12], PLAY = { five: 1, sub: .5, out: 0 }, PUSH = .5, MOST = 8, TOP = 90, BASE = 15, FROM = 74, TWICE = 4, EASY = 3, STEEP = 1.15, AGES = [[22, 1], [23, 1.1], [24, 1.2], [25, 1.4], [26, 1.7], [27, 2.2], [28, 3], [99, 4]], YOUNG = 25, SEASON = 18;
+const AMOUNTS = [3, 6, 9, 12], PLAY = { five: 1, sub: .5, out: 0 }, PUSH = .5, MOST = 8, TOP = 90, BASE = 15, FROM = 74, TWICE = 4, EASY = 3, STEEP = 1.15, AGES = [[22, 1], [23, 1.1], [24, 1.2], [25, 1.4], [26, 1.7], [27, 2.2], [28, 3], [99, 4]], YOUNG = 25, SEASON = 10;
 const F = root.FOCUS = { AMOUNTS, PLAY, PUSH, MOST, TOP, YOUNG, SEASON, off: 0, clubsOff: 0 };
 const price = F.price = (to, age, gained) => Math.round(BASE * Math.pow(2, Math.max(0, to - FROM) / TWICE) * Math.pow(STEEP, Math.max(0, gained + 1 - EASY)) * AGES.find(q => age <= q[0])[1]);
 const has = S => S.foc || (S.foc = { got: {} }), got = F.got = (S, i) => ((S.foc || {}).got || {})[i] || 0;

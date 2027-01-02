@@ -6,7 +6,7 @@
      nobody gains more than MOST, goes past TOP, or gains from season PRIME on, whoever worked with him. The price only ever goes up
      what he is today does not move with it, and a run with nobody in focus goes on as if none of this was here
      a save in the middle plays on the same, and a save from before all this opens as it was
-     the other clubs keep to the same prices and stops, one man each. They put in less than a sensible hand does (SEASON in focus.js, 18 and not 24): with 24 the league had 6.29 men of 75 and up a club and tools/world.mjs allows 6.28
+     the other clubs keep to the same prices and stops, one man each. They put in less than a sensible hand does (SEASON in focus.js, 10 and not 24): with 18 the league has 6.28 men of 75 and up a club, and tools/world.mjs wants it under that
    node tools/focus.mjs balance [runs]    slow (hours): titles in ten seasons, the season of the first and wins, for three hands from three years: nobody in focus and the other clubs without one, the other clubs only,
      a sensible hand, and everything into one man. It fails when the sensible one wins more than nobody by more than the noise (two standard errors of the difference) */
 import { createRequire } from 'module'; import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url'; import { dirname, join } from 'path'; const R = createRequire(import.meta.url), HERE = dirname(fileURLToPath(import.meta.url)), av = l => l.reduce((a, b) => a + b, 0) / l.length;
