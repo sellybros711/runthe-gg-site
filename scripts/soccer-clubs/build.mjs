@@ -101,7 +101,7 @@ for (const r of WC) {
   (bySurname.get(s) || bySurname.set(s, []).get(s)).push(r);
 }
 const wcBorn = (r) => (r.age_at_tournament ? r.year - r.age_at_tournament : null);
-function wcMatch(f, born, nations) {
+function wcMatch(f, born, nations, spells = []) {
   const sameYear = (r) => wcBorn(r) == null || Math.abs(wcBorn(r) - born) <= 1;
   const fits = (r) => sameYear(r) && (!nations.length || nations.includes(r.country));
   const one = (rows) => new Set(rows.map((r) => norm(r.name) + '|' + r.country)).size === 1;
@@ -117,6 +117,16 @@ function wcMatch(f, born, nations) {
     const has = (x) => toks.some((t) => t === x || (x.length >= 3 && t.startsWith(x)));
     const cands = new Map();
     for (const t of toks) for (const r of bySurname.get(t) || []) if (wcBorn(r) != null && fits(r) && norm(r.name).split(' ').every(has)) cands.set(r.player_id, r);
+    if (cands.size && one([...cands.values()])) m = [...cands.values()];
+  }
+  if (!m.length) {
+    // A nickname on one side ("Pep Guardiola" here, "Josep Guardiola" at the World Cup; "Txiki" and
+    // "Aitor" Begiristain): a shared word of the name, one birth year, his nation, and he was at
+    // the club the World Cup file says he went from, that year. One man, or no link.
+    const toks = new Set(norm(f.name).split(' '));
+    const atClub = (r) => r.club_id && spells.some((s) => s.club_id === r.club_id && s.from - 1 <= r.year && r.year <= (s.to ?? NOW) + 1);
+    const cands = new Map();
+    for (const t of toks) for (const r of bySurname.get(t) || []) if (wcBorn(r) != null && sameYear(r) && (!nations.length || nations.includes(r.country)) && atClub(r)) cands.set(r.player_id, r);
     if (cands.size && one([...cands.values()])) m = [...cands.values()];
   }
   return m;
@@ -181,7 +191,7 @@ for (const [id, f] of Object.entries(RAW.people)) {
   for (const n of [...f.sport, ...f.cit].map(nation)) if (n && typeof n === 'object') unknownNations[n.unknown] = (unknownNations[n.unknown] || 0) + 1;
   // config wc_link: a man the match can't settle (his World Cup clubs are outside the pool and a
   // namesake ties him), linked by hand to his World Cup rows
-  const wc = CFG.wc_link?.[id] ? CFG.wc_link[id].map((w) => WC.find((r) => r.player_id === w)).filter(Boolean) : wcMatch(f, born, nats);
+  const wc = CFG.wc_link?.[id] ? CFG.wc_link[id].map((w) => WC.find((r) => r.player_id === w)).filter(Boolean) : wcMatch(f, born, nats, spells);
   const pos = position(f.pos, wc);
   if (!pos) { dropped.no_position++; continue; }
   const sportNat = f.sport.map(nation).find((n) => typeof n === 'string');

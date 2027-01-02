@@ -46,6 +46,8 @@ export function nameProblems(name) {
     if (letters.length >= 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) why.push(`"${w}" in capitals`);
     const low = /^\p{Ll}/u.test(w) && !/^(d'|l'|o')/i.test(w);
     if (low && (i === 0 || !PARTICLES.has(w.toLowerCase()))) why.push(`"${w}" in lower case`);
+    // a look-alike letter from another alphabet ("Αrda" with a Greek capital alpha)
+    if (/\p{Script=Latin}/u.test(w) && /[\p{Script=Greek}\p{Script=Cyrillic}]/u.test(w)) why.push(`"${w}" mixes alphabets`);
   });
   return why;
 }
