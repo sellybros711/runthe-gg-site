@@ -90,7 +90,9 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   ok(poolUnits.length === listed && poolUnits.length >= 40, `the pool gives a squad for every club and decade it lists (${poolUnits.length})`);
   ok(poolUnits.every(u => units.includes(u)) && units.length === new Set(units.map(u => u.key)).size, 'a pool squad replaces the World Cup squad for the same club and decade');
   const rule = poolUnits.flatMap(u => u.squad.filter(p => p.club_side.rated === 'rule'));
-  ok(rule.length > 100 && rule.every(p => p.overall <= poolFile.rule_ceiling && p.person && !wcById[p.player_id]), `${rule.length} squad places go to men who never went to a World Cup, none rated above the file's ceiling of ${poolFile.rule_ceiling}`);
+  // a club legend with no World Cup is rated by hand (the pool's rated: 'legend'), held under legend_ceiling
+  const legend = new Set(poolFile.players.filter(m => m.rated === 'legend').map(m => m.id));
+  ok(rule.length > 100 && rule.every(p => p.overall <= (legend.has(p.player_id) ? poolFile.legend_ceiling : poolFile.rule_ceiling) && p.person && !wcById[p.player_id]), `${rule.length} squad places go to men who never went to a World Cup, none rated above the file's ceiling of ${poolFile.rule_ceiling} (${legend.size} legends rated by hand, none above ${poolFile.legend_ceiling})`);
   const linked = poolUnits.flatMap(u => u.squad.filter(p => p.club_side.rated === 'wc'));
   ok(linked.every(p => wcById[p.player_id] && p.overall === wcById[p.player_id].wc_overall), 'a World Cup man in the pool is his own World Cup row, id and rating');
   ok(poolUnits.every(u => u.squad.length <= C.POOL_SQUAD + 12 && ['GK', 'DEF', 'MID', 'FWD'].every(pos => u.squad.some(p => p.position === pos))), `a pool squad is a club's best ${C.POOL_SQUAD} or so, with every line in it`);
