@@ -98,7 +98,7 @@ function gm(how) {
   PROMISES.wire(); MAKER.doors(); on('[data-guide]', guide); on('[data-dec]', () => FLOW.decade(true)); on('[data-set]', settings);
 }
 /* a club that is about to be deleted: what goes with it, and what stays on this phone */
-const goneR = S => [['You lose', `${S.club.city} ${S.club.name}`, `Season ${S.n}, ${U.rec(S).W}-${U.rec(S).L}${S.titles ? `, ${S.titles} ${S.titles === 1 ? 'title' : 'titles'}` : ''}. All deleted.`, MAKER.badge(S.club, 52)], ['You keep', 'The combos you found', 'You learn the drills again.']];
+const goneR = S => [['You lose', `${S.club.city} ${S.club.name}`, `Season ${S.n}, ${U.rec(S).W}-${U.rec(S).L}${S.titles ? `, ${S.titles} ${S.titles === 1 ? 'title' : 'titles'}` : ''}. All deleted.`, MAKER.badge(S.club, 52)], ['You keep', 'The combos you unlocked', 'You learn the drills again.']];
 function settings() {
   const S = U.S; open(`<div class="scroll"><h2>Settings</h2><div class="me2"><span class="pw">${bust(you(), 'hips', 4, 250)}</span><div><b>${S.club.city} ${S.club.name}</b><small>${season(S.year)}</small><button class="k" data-look>Change your face</button></div></div><button class="k quiet place" data-snd role="switch" aria-checked="${FXS.on}"><span>Sound</span><span class="sw ${FXS.on ? 'on' : ''}"></span></button>${GUIDE.knob()}<button class="k bad wide" data-new><span>Start over<small>Deletes this club. We ask first</small></span></button></div>`, s => {
     GUIDE.wire(settings, s); on('[data-look]', () => { U.you++; gm('none'); settings(); }, s); on('[data-snd]', () => { FXS.set(!FXS.on); settings(); }, s);
