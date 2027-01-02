@@ -188,7 +188,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [360x640, 768x1024, 1280x800, 1920x1080, layout]
+        size: [360x640, 360x740, 768x1024, 1280x800, 1920x1080, layout]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -247,6 +247,7 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/sure.mjs http://localhost:8000/ringchasers/ 390x844
+          node ringchasers/tools/mood.mjs asks http://localhost:8000/ringchasers/
 
   hoop:
     runs-on: ubuntu-latest
