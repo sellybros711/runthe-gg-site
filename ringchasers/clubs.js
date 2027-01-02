@@ -30,7 +30,8 @@ function people(S) {
 }
 /* what a man is worth to a club with this plan. A good one who will be gone soon is worth little to a club that is years away */
 const price = (q, plan) => { const w = NOW[plan] == null ? .6 : NOW[plan], old = q.age > 32 ? Math.max(.35, 1 - (q.age - 32) * .1) : 1; return w * worth(q.o) + (1 - w) * worth(q.late) * old + (q.y <= 4 ? (1 - w) * worth(q.pt) * .3 : 0); };
-const byO = (a, b) => b.o - a.o || (a.i < b.i ? -1 : 1), strong = l => X().quality(l), payOf = q => X().market(q.o) * (q.y <= 4 ? .65 : 1);
+/* payOf: what a man costs ANOTHER club when it builds its roster, in units of LINE. It is not what he is paid (pay.js), and no page shows it. A star costs less here than his real pay, so a good club can keep two of them: on the real curve the best clubs were weaker, and titles came easier to you */
+const byO = (a, b) => b.o - a.o || (a.i < b.i ? -1 : 1), strong = l => X().quality(l), payOf = q => X().LINE * Math.exp((q.o - 70) / 11) / 26 * (q.y <= 4 ? .65 : 1);
 /* a pick in the first round, by how good the club it comes from should be. far: a year later */
 const pickWorth = (rank, n, far) => (60 + 330 * Math.exp(-(n - 1 - rank) / 6)) * (far ? .85 : 1);
 
@@ -99,7 +100,7 @@ function summer(S, T) {
 /* the last season of the deal a man had when this world took over (S.wv): a kid is on his first one, and the rest are somewhere in theirs. Seeded, so it need not be kept */
 const firstDeal = (S, m) => { const y = S.wv || S.year, e = X().seasonOf(m, y); return e > 0 && e <= 4 ? y + 4 - e : y + Math.floor(X().rng(S.seed + ':ends' + m.i)() * 4); };
 
-/* CLUBS TRADE WITH EACH OTHER in the season too: once in a while (when 0), and most of all at the deadline (when 1). Clubs that are out of it sell to clubs that are in it, and both have to like it by the same numbers you get (TRADE.between). So a star hardly ever moves.
+/* CLUBS TRADE WITH EACH OTHER in the season too: once in a while (when 0), and most of all at the deadline (when 1). Clubs that are out of it sell to clubs that are in it, and both have to like it by the same numbers you get (TRADE.between). A star never moves this way, not even an old one off a club that tears it down: that one waits for you to call.
    A man you own or a hurt man is never in it, and nobody goes twice in a season */
 const SELLS = [[.12, 1], [.8, 4]];   // the chance a club looks for a trade, and the most there are
 function deadline(S, when = 1) {
