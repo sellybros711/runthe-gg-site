@@ -48,6 +48,10 @@ const POS = new Set(['GK', 'DEF', 'MID', 'FWD']);
 const year = new Date().getUTCFullYear();
 
 if (D.rule_ceiling !== CFG.rule_ceiling) fail(`rule_ceiling ${D.rule_ceiling} is not config's ${CFG.rule_ceiling}`);
+if (D.legend_ceiling !== CFG.legend_ceiling) fail(`legend_ceiling ${D.legend_ceiling} is not config's ${CFG.legend_ceiling}`);
+for (const [id, L] of Object.entries(CFG.legends || {})) {
+  if (!Number.isInteger(L.overall) || L.overall <= CFG.rule_ceiling || L.overall > CFG.legend_ceiling) fail(`config legend ${L.name} (${id}): ${L.overall} is not above the rule's ${CFG.rule_ceiling} and at most ${CFG.legend_ceiling}`);
+}
 const leagues = new Set(CFG.leagues.map((l) => l.name));
 for (const [id, c] of Object.entries(D.clubs)) {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) fail(`club id ${id} is not a slug`);
@@ -79,6 +83,12 @@ for (const p of D.players) {
   if (p.rated === 'rule') {
     if (p.overall > CFG.rule_ceiling || p.overall < CFG.rule_floor) fail(`${who}: rule rating ${p.overall} outside ${CFG.rule_floor}-${CFG.rule_ceiling}`);
     if (p.wc_ids.length) fail(`${who}: rated by the rule but has World Cup ids`);
+  } else if (p.rated === 'legend') {
+    const L = CFG.legends?.[p.id];
+    if (!L) fail(`${who}: rated as a legend but not in config legends`);
+    else if (p.overall !== L.overall) fail(`${who}: legend rating ${p.overall} is not config's ${L.overall}`);
+    if (p.overall > CFG.legend_ceiling) fail(`${who}: legend rating ${p.overall} above ${CFG.legend_ceiling}`);
+    if (p.wc_ids.length) fail(`${who}: a legend with World Cup ids keeps his World Cup rating`);
   } else if (p.rated === 'wc') {
     const rows = p.wc_ids.map((w) => WCROW.get(w));
     if (!rows.length || rows.some((r) => !r)) fail(`${who}: wc_ids missing from players_all`);

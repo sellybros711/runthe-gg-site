@@ -26,12 +26,11 @@ function season(S) {
 }
 /* what changed it since the last stretch ended, the biggest first */
 const since = (S, n) => of(S).log.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, n || 3);
-/* THE FORECAST: every stretch still to play, [{ k, in, out, cash }], as if nobody does anything. broke: the first one that ends with nothing, end: what is left in April, low: the least there is on the way.
+/* THE FORECAST: every stretch still to play, [{ k, in, out, cash }], as if nobody does anything. The fans come and go as a team this good should have them (SIM.fansIn), and it wins as many big nights in a row as it should: those sell tickets. tools/money.mjs says whether it leans. broke: the first one that ends with nothing, end: what is left in April, low: the least there is on the way.
    A stretch that ends under the least a club may hold (FLOOR$) is one the league has to lend for, so that is what running out means */
-const RUN = 1;   // big nights won in a row, for the stretches after the next one: about what a club has, and the few fans a season adds with it. tools/money.mjs says whether it still leans
 function ahead(S) {
-  const x = X(), l = [], done = (S.hist || []).length; let cash = S.cash, broke = null; if (S.phase === 'over') return { l, end: cash, low: cash, broke }; const out = x.bills(S), cost = Object.values(out).reduce((a, b) => a + b, 0);
-  for (let k = done; k < x.GAMES.length; k++) { const inn = x.gateOf(S, k, k === done ? S.streak : RUN) + x.leaguePay(S); cash += inn - cost; if (cash < x.floorOf(S) && broke == null) broke = k; l.push({ k, in: inn, out: cost, cash }); }
+  const x = X(), l = [], done = (S.hist || []).length; let cash = S.cash, broke = null, fans = S.fans, run = S.streak || 0; if (S.phase === 'over') return { l, end: cash, low: cash, broke }; const out = x.bills(S), cost = Object.values(out).reduce((a, b) => a + b, 0);
+  const lead = x.leadOf(S), win = x.winsAt(lead); for (let k = done; k < x.GAMES.length; k++) { const C = { ...S, fans }, inn = x.gateOf(C, k, run) + x.leaguePay(S); cash += inn - cost; if (cash < x.floorOf(S) && broke == null) broke = k; l.push({ k, in: inn, out: cost, cash }); fans = Math.max(1500, fans + x.fansIn(C, k, lead)); run = Math.min(4, win * (run + 1)); }
   return { l, end: cash, low: Math.min(S.cash, ...l.map(q => q.cash)), broke };
 }
 /* what would help, each one worked out by doing it to a copy: { k, v: what it is worth by April, m or j: who }. The most first */
