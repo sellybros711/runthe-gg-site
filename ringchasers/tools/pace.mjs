@@ -23,6 +23,7 @@ const MO = '.mo .mo-ft .go', moGone = () => !document.querySelector('.mo:not(.by
   'm.deal': { at: 'plan', key: MO, gone: moGone, show: async () => { UI.phone('none'); const S = UI.S; for (const m of S.roster) if (SIM.shop(S, m.i)[0]) { UI.block(m, () => {}); break; } await new Promise(r => setTimeout(r, 520)); window.__t = performance.now(); document.querySelector('#sheet [data-sure]').click(); } },
   report: { at: 'games', show: () => { BOARD.report(UI.S.day.P); } },
   'm.unlock': { at: 'plan', key: MO, gone: moGone, show: () => { UI.ROLE.reveal({ k: 'open', i: SIM.five(UI.S)[4].i, r: 'night', first: 1, was: 'spark', took: 0 }, () => {}); } },
+  staff: { at: 'plan', key: SH, show: async () => { const S = UI.S; S.film = 400; UI.staffPage('none'); UI.staffTrain('head'); await new Promise(r => setTimeout(r, 520)); window.__t = performance.now(); document.querySelector('#sheet [data-sure]').click(); } },
   horn: { at: 'big', key: '.page:last-child [data-next]', show: async () => { FLOW.bigNight(); await new Promise(r => setTimeout(r, 300)); window.__t = performance.now(); document.querySelector('.page:last-child [data-fin]').click(); } },
   missed: { at: 'over', show: () => { const S = UI.S; S.W = 8; S.L = 74; FLOW.seasonEnd(); } },
   round: { at: 'over', show: () => { const S = UI.S; S.W = 70; S.L = 12; SIM.openPost(S); const n = S.post.now, g = { s: [100, 90], w: true, how: 'even', plan: 'own', d: null }; n.g = Array.from({ length: n.need }, () => ({ ...g })); n.x = n.need; n.y = 0; n.won = true; n.done = 1; n.hold = null; FLOW.seasonEnd(); } },
