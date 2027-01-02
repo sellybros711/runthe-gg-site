@@ -211,12 +211,17 @@ async function buildMLB() {
   }
   // most recent college on record (the school a player is known for); the
   // education shape has drifted before, so accept the common name keys.
+  // The Stats API shortened some schools to a bare city (2027-01-01: Cochrane, Donovan and Brett
+  // went from "Boston University" to "Boston"). A bare city is two schools to a fan, so put the
+  // full name back. It still writes "Boston College" in full, so "Boston" is only ever BU.
+  const MLB_COLLEGE_NAME = { Boston: 'Boston University' };
   function colMLB(p) {
     const ed = p && p.education;
     const cs = ed && (ed.colleges || ed.college);
     if (!Array.isArray(cs) || !cs.length) return null;
     const c = cs[cs.length - 1];
-    return (c && (c.schoolName || c.name || c.school)) || null;
+    const name = (c && (c.schoolName || c.name || c.school)) || null;
+    return MLB_COLLEGE_NAME[name] || name;
   }
 
   const players = [];
