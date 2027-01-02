@@ -95,7 +95,7 @@ drill: {
 },
 /* ---------- what is true today ---------- */
 /* one found before today that the next drill lands */
-combo: L('You know what this makes. {combo}.|Finish it off. {combo}.|This one gives us {combo}. We\'ve seen it work.|Last piece of {combo}. Do it right.|{combo} again. I wrote it down last time.|We found {combo} once. Here it is again.'),
+combo: L('You know what this makes. {combo}.|Finish it off. {combo}.|This one gives us {combo}. We\'ve seen it work.|Last piece of {combo}. Do it right.|{combo} again. I wrote it down last time.|We unlocked {combo} once. Here it is again.'),
 /* how the last one went */
 snag: L('{man}, sit this one out. You\'re worn out.|{man} is done for a bit. Get him some water.|{man}, take a seat. Everybody else, in.|Give {man} a towel. He sits this one.'),
 hot: L('{man}, whatever that was, keep it.|Everybody see {man} just now? Like that.|{man} was on fire. Somebody join him.|That was {man}\'s drill. Whose is this?|{man}, save some of that for the games.'),
