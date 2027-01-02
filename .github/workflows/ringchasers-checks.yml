@@ -84,6 +84,7 @@ jobs:
         with:
           node-version: '22'
       - run: node ringchasers/tools/copy-truth.mjs
+      - run: node ringchasers/tools/retired.js 1 20
       - run: node ringchasers/tools/decades.mjs
 
   same:
