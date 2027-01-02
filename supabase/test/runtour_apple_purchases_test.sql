@@ -1,9 +1,9 @@
--- Run The Tour bought through Apple (202). Chain:
+-- Run The Tour bought through Apple (206). Chain:
 --   psql -d papple -f supabase/test/baseball_pro_base.sql      (auth.users and the roles)
 --   psql -d papple -f supabase/test/runtour_wallet_base.sql    (golf's wallet, copied from the live database)
 --   psql -d papple -f supabase/138_putt_lives.sql, 146, 149, 151, 152    (the lives)
---   psql -d papple -f supabase/202_runtour_apple_purchases.sql
---   psql -d papple -f supabase/202_runtour_apple_purchases.sql  (twice: it is safe to re-run)
+--   psql -d papple -f supabase/206_runtour_apple_purchases.sql
+--   psql -d papple -f supabase/206_runtour_apple_purchases.sql  (twice: it is safe to re-run)
 --   psql -d papple -f supabase/test/runtour_apple_purchases_test.sql
 \set ON_ERROR_STOP on
 create or replace function pg_temp.claim(ok boolean, what text) returns void language plpgsql as $$

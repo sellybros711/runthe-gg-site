@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- 202_runtour_apple_purchases.sql : Run The Tour bought in the iOS app, through Apple.
+-- 206_runtour_apple_purchases.sql : Run The Tour bought in the iOS app, through Apple.
 --
 -- Safe to run more than once. Needs golf's wallet (coin_purchase, coin_wallet, tour_pass and
 -- runtour_credit_purchase / runtour_credit_tokens / runtour_grant_pass / runtour_refund_purchase,

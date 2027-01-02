@@ -14,7 +14,7 @@
  *
  * THE APP GRANTS NOTHING. It buys through Apple and re-reads the wallet. This webhook is the only
  * grantor, and the database decides what each product is worth (apple_product() in
- * supabase/202_runtour_apple_purchases.sql). Every buy is filed once by Apple's transaction id, so
+ * supabase/206_runtour_apple_purchases.sql). Every buy is filed once by Apple's transaction id, so
  * RevenueCat retrying a delivery credits once.
  *
  *   NON_RENEWING_PURCHASE   a consumable or the Tour Pass was bought   -> apple_purchase_credit
