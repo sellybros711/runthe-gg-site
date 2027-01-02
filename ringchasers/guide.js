@@ -1,11 +1,11 @@
 /* RING CHASERS: THE FIRST SEASON. The people of the club show you around, one line at a time, when it matters. It is over when the season is.
    This game only: on the rest of the site no guide opens by itself. So it has an off switch (Settings on your desk, and a key on every tip), and somebody who has finished a season with any club starts with it off.
    A TIP is a small card on the club page (or the summer page) and a soft ring on the thing it means. It stops nobody: the page under it works. It is there until the thing is done, or Later, or No more tips. One at a time, never with a sheet, a person, a ticker or a moment that is landing. Then the ring goes on ahead, from page to page, until he is there.
-   THE LIST is every item below that can still be done or is done. A key on the club page, and it opens by itself once when a new stretch starts. After the season it is on your desk.
+   THE LIST is every item below that can still be done or is done. A key on the club page, and it opens by itself once when a new stretch starts, until he says Don't show again. After the season it is on your desk.
    ITEMS are in the order the season makes them possible. done(S) asks the run. Where the run keeps nothing (a page that was read), the page itself says so (did).
-   S.gd   { on, did: { item: 1 }, no: { item: times he said Later }, saw: { item: times it came up }, nap: { item: 1, not again this stretch }, at: the stretch its counts are for, list: the last stretch the list opened in, end }   in the save, so a phone that dies loses nothing
+   S.gd   { on, did: { item: 1 }, no: { item: times he said Later }, saw: { item: times it came up }, nap: { item: 1, not again this stretch }, at: the stretch its counts are for, list: the last stretch the list opened in, shy: 1 the list does not open by itself any more, end }   in the save, so a phone that dies loses nothing
    rtr_guide   on the phone: some club here has finished a season
-   GUIDE.screen(page)   every page goes by here (show() in ui.js), after the voices. GUIDE.keep(S)   every save */
+   GUIDE.screen(page)   every page goes by here (show() in ui.js), after the voices. GUIDE.keep(S)   every save. GUIDE.sheet(true)   the list as it opens by itself */
 (function () {
 const U = UI, K = PARTS, { X, open, on, shut, season } = U, app = document.getElementById('app'), FLAG = 'rtr_guide', Q = new URLSearchParams(location.search), off = Q.get('voices') === 'off' || Q.get('guide') === 'off';   // off: for the tools that look at something else
 const HERE = '.page:last-child ', tab = k => `#tabs [data-tab="${k}"]:not([aria-current])`, OFFICE = tab('office'), KEY = '.page.home:last-child .foot [data-go]', plan = S => S.phase === 'plan', time = S => S.phase === 'over' ? 9 : S.stretch, spring = S => S.phase === 'over' || S.off, staff = S => Object.keys(X.JOBS).filter(j => S.staff[j]).length;
@@ -71,14 +71,15 @@ const due = S => { const g = S.gd, t = S.stretch; if (!g.on) return null; if (g.
 const set = v => { const S = U.S; if (!live(S)) return; S.gd.on = v ? 1 : 0; if (!v) { drop(); point(null); } U.keep(); };
 
 /* ---------- THE LIST ---------- */
-function sheet() {
+/* own: true when it opened by itself. Then it has the key that stops that, for good in this run. It stands at the top on the left: far from the X and from Close */
+function sheet(own) {
   const S = U.S; keep(S); if (!G(S)) return; /* what there is still to do comes first */ const L = list(S).sort((a, b) => did(S, a.id) - did(S, b.id)), [n, all] = count(S); S.gd.list = S.stretch; drop(); point(null); U.keep();
-  open(`<div class="scroll"><h2>Your first season</h2><p>${n} of ${all} done.</p><div class="gd-list">${L.map(q => { const ok = did(S, q.id), s = says(S, q), to = !ok && q.go && !S.gd.end && (!q.when || q.when(S)) && !(S.off && !SUMMER.includes(q.id)), t = to ? 'button' : 'div'; return `<${t} class="${to ? 'k quiet ' : ''}gd-row${ok ? ' ok' : ''}" ${to ? `data-g="${q.id}"` : ''}><span class="pp">${U.pic(VOICES.head(s, 40), 40)}</span><span>${s.text}</span>${ok ? `<i class="gd-ok" aria-label="Done">${K.ic('check', 1)}</i>` : to ? K.ic('next', .9) : ''}</${t}>`; }).join('')}</div></div><div class="foot">${K.go('Close', '', '', 'data-ok')}</div>`, s => { on('[data-ok]', shut, s); on('[data-g]', d => { const q = find(d.g); shut(); point(q); q.go(); }, s); }, null, 'tall gd');
+  open(`<div class="scroll"><h2>Your first season</h2><p>${n} of ${all} done.</p>${own === true && live(S) ? '<button class="k gd-shy" data-gs>Don\'t show again</button>' : ''}<div class="gd-list">${L.map(q => { const ok = did(S, q.id), s = says(S, q), to = !ok && q.go && !S.gd.end && (!q.when || q.when(S)) && !(S.off && !SUMMER.includes(q.id)), t = to ? 'button' : 'div'; return `<${t} class="${to ? 'k quiet ' : ''}gd-row${ok ? ' ok' : ''}" ${to ? `data-g="${q.id}"` : ''}><span class="pp">${U.pic(VOICES.head(s, 40), 40)}</span><span>${s.text}</span>${ok ? `<i class="gd-ok" aria-label="Done">${K.ic('check', 1)}</i>` : to ? K.ic('next', .9) : ''}</${t}>`; }).join('')}</div></div><div class="foot">${K.go('Close', '', '', 'data-ok')}</div>`, s => { on('[data-ok]', shut, s); on('[data-gs]', () => { FXS.fx('tap'); S.gd.shy = 1; U.keep(); shut(); U.toast('It\'s under Guide on the club page.'); }, s); on('[data-g]', d => { const q = find(d.g); shut(); point(q); q.go(); }, s); }, null, 'tall gd');
 }
 /* the key on the club page, under the one that holds what they said */
-const key = p => { const S = U.S, [n, all] = count(S), b = document.createElement('button'); b.className = 'k gd-key'; b.innerHTML = `${K.ic('check', 1)}<b>${n}/${all}</b>`; b.setAttribute('aria-label', `Your first season. ${n} of ${all} done`); b.onclick = () => { FXS.fx('tap'); sheet(); }; p.querySelector('.mid').append(b); };
+const key = p => { const S = U.S, [n, all] = count(S), b = document.createElement('button'); b.className = 'k gd-key'; b.innerHTML = `<small>Guide</small><b>${n}/${all}</b>`; b.setAttribute('aria-label', `Guide to your first season. ${n} of ${all} done`); b.onclick = () => { FXS.fx('tap'); sheet(); }; p.querySelector('.mid').append(b); };
 /* on your desk: the switch while it lasts, and the list for good */
-const door = () => G(U.S) ? '<button class="k quiet wide" data-gl>Your first season</button>' : '', knob = () => live(U.S) ? `<button class="k quiet place" data-gt role="switch" aria-checked="${!!U.S.gd.on}"><span>First season tips</span><span class="sw ${U.S.gd.on ? 'on' : ''}"></span></button>` : '', wire = (again, s) => { on('[data-gl]', sheet, s); on('[data-gt]', () => { set(!U.S.gd.on); again(); }, s); };
+const door = () => G(U.S) ? '<button class="k quiet wide" data-gl>Your first season</button>' : '', knob = () => live(U.S) ? `<button class="k quiet place" data-gt role="switch" aria-checked="${!!U.S.gd.on}"><span>First season tips</span><span class="sw ${U.S.gd.on ? 'on' : ''}"></span></button>${/* with the tips off it does not open by itself either */ U.S.gd.on ? `<button class="k quiet place" data-gw role="switch" aria-checked="${!U.S.gd.shy}"><span>Guide opens by itself</span><span class="sw ${U.S.gd.shy ? '' : 'on'}"></span></button>` : ''}` : '', wire = (again, s) => { on('[data-gl]', sheet, s); on('[data-gt]', () => { set(!U.S.gd.on); again(); }, s); on('[data-gw]', () => { U.S.gd.shy = U.S.gd.shy ? 0 : 1; U.keep(); again(); }, s); };
 
 /* the last word of the owner, when the season is over (the trigger is in voices.js) */
 window.VOICE_LINES['o.guide'] = { all: ['You\'ve seen a whole year of it. The {club} are all yours now.', 'One full season. You know this job now, so no more tips.', 'That\'s a year. From here, nobody tells you how to run the {club}.'], patient: ['One full year. You know this job now, and the {club} have roots.'], hasty: ['You know the job now. What\'s next for the {club}?'], tight: ['A full year, and every bill is read. No more tips from me.'], stars: ['A whole year! I told everyone at dinner the {club} are yours.'] };
@@ -89,11 +90,13 @@ function screen(p) {
   page = p; t0 = performance.now(); drop(); const S = U.S; if (off || !S || !S.phase || S.phase === 'expand') return point(null); keep(S); if (!live(S)) return point(null);
   const C = p.classList; if (C.contains('ros')) mark('roster'); if (C.contains('mny')) mark('money'); if (way && did(S, way.id)) point(null); if (C.contains('home') && !C.contains('first')) { point(null); key(p); }
 }
+/* NOTHING COMES UP UNDER A FINGER: while one is down, or just was, the page stays as it is. A list over the key he was pressing took his tap, and sent him somewhere else */
+let held = false; addEventListener('pointerdown', () => { held = true; }, true); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { held = false; t0 = Math.max(t0, performance.now()); }, true);
 /* looked at a few times a second, and only where there is room for it */
 setInterval(() => {
   const S = U.S; if (off || !page || !page.isConnected || U.page !== page || !live(S)) return; if (page.matches('.lge.sked')) mark('schedule'); if (way && did(S, way.id)) { drop(); point(null); } if (tip) { if (front() && !document.querySelector('.toast')) drop(); return; }
-  if (spent === page || !room(page) || front() || performance.now() - t0 < 700 / U.base) return; const g = S.gd;
-  if (page.classList.contains('home') && S.phase === 'plan' && S.stretch > g.list && g.on) { const [n, all] = count(S); g.list = S.stretch; spent = page; if (n < all) return sheet(); }
+  if (spent === page || !room(page) || front() || held || performance.now() - t0 < 700 / U.base) return; const g = S.gd;
+  if (page.classList.contains('home') && S.phase === 'plan' && S.stretch > g.list && g.on && !g.shy) { const [n, all] = count(S); g.list = S.stretch; spent = page; if (n < all) { sheet(true); /* it came by itself: a tap already on its way was meant for the page */ return U.still(450, 0); } }
   const q = due(S), e = q && aim(q); if (e) show(q, e);
 }, 200);
 /* what the run does not keep: two men who traded places, a piece of the arena, an offer that was heard, a stat sheet that was read */
