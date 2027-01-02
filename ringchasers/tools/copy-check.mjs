@@ -36,9 +36,10 @@ export const GLOSSARY = [
   ['start over', 'delete this club and begin again', 'new run, restart'],
   ['temperament', 'what kind of player he is to work with, made up by the game: Competitor, Homebody. It never changes', 'personality, character, trait'],
   ['mood', 'how he feels about your club: Happy, Content, Restless, Unhappy', 'morale, emotional status'],
-  ['role', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second', 'job, position, fit'],
-  ['advanced role', 'a role nobody has at the start. It is found, never hinted at', 'secret role, hidden role, class'],
-  ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his role', 'level, rank, stars'],
+  ['unlocked, unlock', 'what you discover and what is counted: combos, archetypes, drills', 'found, find, discovered'],
+  ['archetype', 'what a man does on the court: Shooter, Stopper. He has one, and may learn a second. Written once, ROLES.WORD in roles.js', 'role, job, position, fit'],
+  ['advanced archetype', 'one nobody has at the start. It is unlocked, never hinted at', 'found, secret, hidden, class'],
+  ['New to it, Knows it, Good at it, Mastered', 'how well a man knows his archetype', 'level, rank, stars'],
   ['Dev Squad', 'where young players play all season, away from the club. Development squad where it is explained. He is sent there, and called back', 'minors, farm, affiliate, assigned'],
   ['Game film', 'what you spend on one man to make him better, film where space is tight. Earned, never bought', 'tape, video, points. And never a drill'],
 ];
@@ -77,6 +78,8 @@ const V = /^(voices-lines|booth)\.js$/, BANNED = [
   [/\b(let him walk|walks away|let .* go)$/i, 'reads as harmless. Say release, leave or fire'],
   [/\bput (you|us) out\b|for real\?|dapped|\bdropp?(s|ed)? \{|drops \{/i, 'slang that hides what happened'],
   [/\bYMCA\b/, 'a real organization'],
+  [/\b(found|find|finds|discover(s|ed)?)\b[^.|]*(\bcombos?\b|\bdrills?\b|\barchetypes?\b)|(\bcombos?\b|\bdrills?\b|\barchetypes?\b)[^.|]*\b(found|find|discover(s|ed)?)\b|\{\} of \{\} found|\b(all|not) found\b|still to find|nobody has found/i, 'say unlocked. Combos, drills and archetypes are unlocked, never found'],
+  [/\broles?\b/i, 'say archetype, from ROLES.WORD in roles.js. And one is unlocked, not found'],
   [/\bannex\b|\bd-squad\b/i, 'an old name of it. Say Dev Squad, or development squad where there is room (NAME and LONG in dev.js)'],
   [/\b(game tape|own tape|the tape|opponent film|film and talk|film session)\b/i, 'film is what you spend on a man, and a drill never costs it. Say Game film, or what the drill does'],
   [/play like \{\}\.|\{\} lower\.?$|\{\} better\b|\{\} over$/, 'a number with nothing to say of what. OVR, dollars, energy', V, 'num'],
@@ -95,6 +98,10 @@ const THERE = /^(He got here|He played full minutes|He just got here|He needs|He
 for (const l of L) if (/^(ui|board|office|flow|yearend|start|roles-page|promises|awards|records|reveals|draft-night|club-maker)\.js$/.test(l.file) && /^(He|She|They|It|This|That|Them|These|Those)\b/.test(l.text) && !THERE.test(l.text.replace(/^(He|It|That)'s /, '$1 is ').replace(/^They're /, 'They are ')) && !/^(These (starters|clash|rookies)|Those drills|This season)/.test(l.text) && !left(l.text)) say(l, 'who? Nobody is named before it. Name him, or add it to THERE once you have read it on its screen');
 /* the eight and the words for them come from one place */
 globalThis.window = globalThis; for (const f of ['data', 'drills', 'looks-data', 'looks', 'game', 'sim']) require(`../${f}.js`); require('../booth.js'); require('../voices-lines.js');
+/* a slot is blank by the time the list above is read, so a line that names a combo is looked at whole */
+for (const l of L) for (const t of l.text.split('|')) if (/\{combo\}/.test(t) && /\b(found|find|discover(s|ed)?)\b/i.test(t)) say({ ...l, text: t }, 'say unlocked. A combo is unlocked, never found');
+/* the word for an archetype is typed once, in roles.js, and read from there everywhere else. So it can be changed with one edit */
+{ const W = globalThis.ROLES.WORD, typed = new RegExp(`\\b(${W.one}|${W.many})\\b`, 'i'), own = readFileSync(join(HOME, 'roles.js'), 'utf8').split('\n').findIndex(l => l.startsWith('const WORD = ')) + 1; for (const l of L) if (typed.test(l.text) && !(l.file === 'roles.js' && l.line === own)) say(l, 'never typed by hand. Read it from ROLES.WORD in roles.js'); }
 const B = globalThis.BOOK, eight = Object.values(B.CATS).map(c => c.n), first = GLOSSARY.find(g => g[0].startsWith('Shooting'))[0].split(', '); if (eight.join() !== first.join()) bad.push('drills.js  the eight are not the ones in the glossary: ' + eight.join(', ')); if (B.STEPS.slice(1).join(', ') !== GLOSSARY.find(g => g[0].startsWith('Forming'))[0]) bad.push('drills.js  the steps are not the ones in the glossary: ' + B.STEPS.join(', '));
 /* slots: a voice line only holds slots its trigger gives, a booth line only the ones words() fills. And a booth line that calls a man by a slot of a pass is fair only after one (booth.js, fair) */
 import { readFileSync } from 'fs'; import { HOME } from './copy-list.mjs'; import { join } from 'path'; const src = f => readFileSync(join(HOME, f), 'utf8'), known = new Set([...src('booth.js').match(/const val = \{[\s\S]*?\}\}?;/)[0].matchAll(/\b([A-Za-z]\w?\d?|ser2?):/g)].map(m => m[1])), G = globalThis.BOOTH; for (const o of ['CALL', 'WHY', 'SHOWS', 'SPRING']) for (const k in G[o]) for (const t of G[o][k]) for (const m of t.matchAll(/\{(\w+)\}/g)) if (!known.has(m[1])) bad.push(`booth.js  ${k}: nobody fills {${m[1]}} in "${t}"`);
