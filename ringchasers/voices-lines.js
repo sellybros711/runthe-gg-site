@@ -8,7 +8,7 @@ root.VOICE_LINES = {
 /* ---------- THE HEAD COACH ---------- */
 'c.hello': ['I\'m {me}. I coach {a} and {b}.', '{me}. Give me {a}, give me {b}, and leave the gym to me.', 'Name\'s {me}. We\'ll do {a} and {b} till they dream about it.'],
 'c.open': ['New legs, same playbook. The summer cost us {pct}% of our work.', 'They came back tan and forgot {pct}% of it. Every fall.', 'We lost {pct}% of our work over the summer. The gym fixes that.', 'First day back. {pct}% of what I taught them is gone.'],
-'c.combo': ['{of}, same day. That\'s {combo}.', 'See that? We found {combo}.', 'Those drills go together. I\'m calling it {combo}.', 'Write this down. {of} make {combo}.', 'We\'ve got {combo} now. Took us long enough.'],
+'c.combo': ['{of}, same day. That\'s {combo}.', 'See that? We unlocked {combo}.', 'Those drills go together. I\'m calling it {combo}.', 'Write this down. {of} make {combo}.', 'We\'ve got {combo} now. Took us long enough.'],
 'c.again': ['{combo} worked again.', '{combo}. Still works.', 'Ran {combo} again. Smooth.', '{combo} again. Good habit.', '{combo}. They don\'t think about it now.'],
 'c.drill': ['We learned a new drill: {drill}.', 'We can run {drill} now.', 'Added {drill}. Try it.', 'We know {drill} now.', 'Got a new one. {drill}.', '{drill}. It goes on the list.'],
 'c.hot': ['{man} was on fire today.', '{man} didn\'t want to go home.', 'Best man in the gym? {man}.', '{man} got it today. Don\'t tell him.', '{man} ran the place today.'],
@@ -195,7 +195,7 @@ root.VOICE_LINES = {
 't.fresh': ['Everybody\'s legs are good. {en} energy.', '{en} energy for the starters. I folded towels.', 'My table\'s empty. I\'m bored.', 'Fresh legs, all five. {en} energy.'],
 't.low': ['{man} is at {en} energy. I\'m watching.', '{man} got ice and a nap. {en} energy.', '{man} is running heavy. {en} energy.', 'I taped {man} twice. {en} energy.', '[rest] Easy on {man}, please. {en} energy.'],
 't.clean': ['Nobody hurt last stretch. Knock on wood.', 'Nobody hurt. My table is empty.', 'All healthy. I did a crossword.', 'No sprains, no stitches. I like that.'],
-'w.combo': ['The {club} found {n} new combos.', 'I counted {n} new combos out there.', '{n} new combos. They\'re learning together.', '{n} new combos since the season began.'],
+'w.combo': ['The {club} unlocked {n} new combos.', 'I counted {n} new combos out there.', '{n} new combos. They\'re learning together.', '{n} new combos since the season began.'],
 'w.core': ['{n} {club} starters have been here for years.', '{n} starters, together for years.', '{n} of five starters stayed. I like that.', '{n} starters who know each other well.'],
 'w.kid': ['My piece this week is on {kid}.', '{kid} starts, and he\'s still learning.', 'I asked {kid} what he\'s learned. A lot.', 'I keep watching {kid} between plays.'],
 'w.good': ['The {club} are lighting up my phone lines!', 'All my callers want is the {club}!', 'What a show lately! {w} and {l}!', 'I\'m opening the show with the {club}!'],
