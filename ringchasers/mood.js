@@ -28,7 +28,7 @@ const PAYS = { '-2': 1.06, '-1': 1.03, 0: 1, 1: .98 }, NO = .5, NO_HOME = .25, M
 const num = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
 const SAY = {
   bench: w => `No start in ${num(w[1])} stretches.`, lied: () => 'You broke your word to him.', friend: w => `Wanted ${w[1]} to stay.`, lose: w => `${num(w[1])[0].toUpperCase() + num(w[1]).slice(1)} losing seasons in a row.`, dry: w => `No playoffs in ${num(w[1])} seasons.`, pay: () => 'Paid far less than others this good.', role: () => 'His role doesn\'t fit him.',
-  title: w => `Won the title here in ${w[1]}.`, kept: () => 'You kept your word to him.', win: w => `The club won ${w[2]} games in ${w[1]}.`, big: w => `Made the playoffs in ${w[1]}.`, teach: w => `Teaches ${w[1]}.`, home: (w, m) => `${String(num(m.with || 1))[0].toUpperCase() + String(num(m.with || 1)).slice(1)} seasons with this club.`, starts: w => `Started ${w[2]} of 4 stretches in ${w[1]}.`, fits: () => 'Good at his role.', deal: () => 'Signed a new deal here.' };
+  title: w => `Won the title here in ${w[1]}.`, kept: () => 'You kept your word to him.', win: w => `The club won ${w[2]} games in ${w[1]}.`, big: w => `Made the playoffs in ${w[1]}.`, teach: w => `Teaches ${w[1]}.`, home: (w, m) => `${num(m.with || 1)[0].toUpperCase() + String(num(m.with || 1)).slice(1)} seasons with this club.`, starts: w => `Started ${w[2]} of 4 stretches in ${w[1]}.`, fits: () => 'Good at his role.', deal: () => 'Signed a new deal here.' };
 const why = m => m.mw && v_(m) && SAY[m.mw[0]] ? SAY[m.mw[0]](m.mw, m) : '';
 const want = m => type(m.i) === 'mate' && m.y >= OLDER ? 'A young man to teach' : TYPES[type(m.i)].want;
 const M_ = S => S.mood = S.mood || { news: [] };
