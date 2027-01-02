@@ -72,7 +72,7 @@ jobs:
       - run: node ringchasers/tools/pay.mjs
       - name: A save from before real dollars is turned once
         run: node ringchasers/tools/oldsave.mjs
-      - run: node ringchasers/tools/money.mjs 2 4
+      - run: node ringchasers/tools/money.mjs 5 5
       - run: node ringchasers/tools/check-looks.mjs
       - run: node ringchasers/tools/kits.mjs
       - run: node ringchasers/tools/rotation.mjs
