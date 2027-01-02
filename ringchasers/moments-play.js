@@ -5,7 +5,6 @@
      MOMENTS.stay(l)                your own men who signed again, the best one first
      MOMENTS.gone(m, kit, cost)     a man you let go
      MOMENTS.hurt(m, over)          who, how many games, and the month he is back
-     MOMENTS.level(m, r, lv, from)  a role one level up
      MOMENTS.unlock(e, key)         a new archetype. e: what ROLES.open gave
      MOMENTS.purse(k, v, seen, key) prize money that is in your cash already. seen: the thing in the save that remembers it was shown
      MOMENTS.cash(made, a)          coins from a up to the count on top, when something was made */
@@ -36,16 +35,13 @@ const gone = (m, was, cost) => play('leave', { man: was, you: you(), club: U.S.c
 /* the months he misses, and the one he is back in, as the engine says it (SIM.backSay) */
 const MON = ['NOV', 'DEC', 'JAN', 'MAR'], HURT = (m, over) => { const S = U.S, n = over ? 0 : X.outFor(S, m), say = X.backSay(S, m), q = (say.match(/in ([A-Z][a-z]{2})/) || [])[1], last = q ? q.toUpperCase() : /playoffs/.test(say) ? 'APR' : '', M = over ? ['APR'] : MON.slice(S.stretch, Math.min(MON.length, S.stretch + m.hurt)); if (last && M[M.length - 1] !== last) M.push(last); else if (!last) M.push(MON[0]);   /* not this season: the next one starts here */ return { n, say, M: M.length ? M : ['APR'] }; };
 const hurt = (m, over) => { const S = U.S, { n, say, M } = HURT(m, over), doc = S.staff && S.staff.trainer; return play('hurt', { man: kit(m), doc: PPL.suited(PPL.someone(600 + sum(doc ? doc.n : 'Trainer') % 900, { shorts: false }), '#dfe6ea', '#c4203a'), club: S.club, months: M, count: n ? { to: n, pre: 'About', l: n === 1 ? 'game' : 'games' } : null, title: `${name(m)} is hurt`, line: n ? `${say}.` : `His season is over. ${say}.`, keys: over ? [go('home', 'Back to the club')] : [go('home', 'Back to the club', 1), go('replace', 'Find a replacement')] }); };
-const level = (m, r, lv, from) => { const R = ROLES.R[r], c = R.cat, LV = ROLES.LV; return play('level', { man: kit(m), act: ['inside', 'glass', 'legs'].includes(c) ? 'inside' : 'shoot', at: U.S, bar: { n: R.n, icon: K.chip(c, 44), c: K.COL[c], from, was: LV[lv - 1], now: LV[lv] }, title: `${X.surname(m, U.S.roster)} levels up`, line: R.do, keys: [go('on', 'Back to his training')] }); };
 /* A NEW ARCHETYPE: he does it, the badge, and what it is for your team (you in roles.js). took: he is one from today, and can stay what he was */
 const unlock = (e, key) => { const S = U.S, m = X.man(S, e.i), r = ROLES.R[e.r], was = e.took && m.ro === e.r && ROLES.R[e.was]; return play('unlock', { man: kit(m), act: ['inside', 'glass', 'legs'].includes(r.cat) ? 'inside' : 'shoot', at: S, badge: r.cat, c: K.COL[r.cat], over: `You unlocked ${r.rare ? `a rare ${ROLES.WORD.one}` : ROLES.WORD.a}`, title: r.n, line: `${name(m)} ${m.ro === e.r ? 'is one' : 'can be one'} now. ${r.you}`, keys: [...(was ? [go('was', `Keep him ${was.a}`, 1)] : []), go('on', key)] }).then(k => { if (k === 'was' && ROLES.change(S, m, e.was)) { FXS.fx('stamp'); U.save(); } return k; }); };
-/* how far into its level a role is, 0 to 1 (ROLES.AT) */
-const into = (m, r) => { const A = ROLES.AT, l = ROLES.level(m, r), p = ROLES.pts(m, r); return l > 2 ? 1 : Math.max(0, Math.min(.94, (p - A[l]) / (A[l + 1] - A[l]))); };
 const SAYP = { playoffs: ['for making the playoffs'], round: ['for the round'], title: ['for the title'] };
 async function purse(k, v, seen, key) { const S = U.S; if (!v || seen && seen.told) return; const o = VOICES.owner(S), men = X.five(S).filter(Boolean).map(kit); await play('purse', { boss: VOICES.person({ who: 'owner', by: o.n }).kit, men, at: S, cash: { from: S.cash - v, to: S.cash, say: usd }, quote: { t: VOICES.purseSay(S, k, v) }, title: `${usd(v)} ${SAYP[k]}`, line: 'It\'s in your cash.', keys: [go('on', key)] }); if (seen) { seen.told = 1; U.save(); } }
 /* on a page that is a scene already: the coins go up, and the count on top rolls by itself (top, in ui.js) */
 const cash = (made, a) => { const b = document.getElementById('bank'); return made > 0 && a && b ? MOMENT.fly(K.ic('coin', 1.5), a, b, Math.max(3, Math.min(10, Math.round(made / Math.max(1, U.S.cash) * 24)))) : Promise.resolve(); };
 addEventListener('load', () => setTimeout(() => ART.load('things'), 2500));
 TRADES.result = (D, A) => void answer(D, A);
-window.MOMENTS = { before, deal, answer, sign, refuse, stay, gone, hurt, level, unlock, into, purse, cash, room, gm };
+window.MOMENTS = { before, deal, answer, sign, refuse, stay, gone, hurt, unlock, purse, cash, room, gm };
 })();

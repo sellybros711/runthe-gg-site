@@ -270,6 +270,7 @@ jobs:
           sleep 1
           node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/gym.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/session.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/advice.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/box.mjs http://localhost:8000/ringchasers/ 6
