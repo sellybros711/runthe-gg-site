@@ -33,6 +33,7 @@ node golf/check-putt-camera.mjs             the camera behind the ball: the defa
 node golf/check-putt-aim.mjs                the aim line: the flat roll of the pull, straight, faded at its end, more of it for a better putter (serves itself)
 node golf/check-putt-power.mjs              the pull: which curve is live, every hole at its full pull, the Daily Hole's day, a made up thumb (serves itself)
 node golf/check-putt-slopes.mjs             every slope drawn smooth, every bridge down on its floor, the ball on both (serves itself, every hole, three minutes)
+node golf/check-golf-sound.mjs               the ball's sounds: every recording credited and decoding, the band follows the pull, the cup, the rail, the water (serves itself)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
 node golf/putt/ace.mjs <tour> <n>           build an ace for one hole, then verify it with robust()
@@ -156,6 +157,11 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   set players have (b). Every set has the same full pull, `MAX_FT`. `?power=a|b|c`, `?rel=0|1` and `?fine=0|1` compare. The Daily Hole takes
   the live set from the day `POWER.day`, whatever the address says, so no board is played on two. A change of the live set after that day
   has to come in at a day boundary of its own.
+- **What a ball sounds like is a real recording** (the owner, 2026-12-31: "we need the sound effects to not be synthesized sounds").
+  `golf/golfsound.js` plays `golf/sounds/*.mp3`: the strike by the pull (four bands), the cup by the ball's speed. No oscillator and no made
+  up noise in either. A recording is CC0 with its line in `golf/sounds/CREDITS.md`, cut by `build.py`. **Read the page, not just its
+  licence:** freesound's yukon456 golf sounds say CC0 and are cut from a PGA TOUR video. A new or changed mp3 bumps `V` in golfsound.js.
+  `golf/check-golf-sound.mjs` holds it.
 - **Where the camera stands is `STANDS` in cam3d.js** (the owner, 2026-12-29: "The camera angle is too low"). `?cam=low|high` compare.
 - **A slope is drawn as a slope and a bridge lands on the floor** (the owner, 2026-12-29). What joins two heights (a ramp lane, a
   river down a level) is a piece with `z(x, y)` that `C.slopeAt` answers, never a room at a height between. A bridge's corners are read off
