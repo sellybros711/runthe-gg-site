@@ -383,5 +383,7 @@ GO.event = () => {
 };
 /* awards night has a page of its own and no name for ui.js to know it by, so it is told here */
 const awards = FLOW.awards; FLOW.awards = () => { awards(); GO.screen(U.page, true); };
-Object.assign(GO, { log, owner, mem, message, get open() { return open; }, BUDGET, EFFECT, OWNERS, person, head, poolOf, fillIn });
+/* the league has paid: the club owner says how much, on the page where it was won. The same line every time it is opened */
+const purse = (S, k, v) => { const o = owner(S), l = LINES['o.purse.' + k][o.t]; return `<div class="prs"><i>${U.pic(head({ who: 'owner', by: o.n }, 40), 40)}</i><p>“${fillIn(l[Math.floor(X.rng(S.tag + ':purse' + k + ((S.post || S.po).rounds || []).length)() * l.length)], { cash: usd(v) })}”<small>${o.n}, club owner</small></p></div>`; };
+Object.assign(GO, { log, purse, owner, mem, message, get open() { return open; }, BUDGET, EFFECT, OWNERS, person, head, poolOf, fillIn });
 })();
