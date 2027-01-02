@@ -24,8 +24,21 @@ function hall(S) {
   for (const m of S.roster) if ((m.with || 0) > 1) man(H, m).s = Math.max(0, m.with - 1); S.years.forEach((y, k) => { const a = H.rec.wins; if (!a || y.W > a.v) H.rec.wins = { v: y.W, who: '', y: y.y, n: k + 1 }; if (y.title) H.champs.me = (H.champs.me || 0) + 1; }); return H;
 }
 const man = (H, m) => H.men[m.i] || (H.men[m.i] = { n: m.n, p: m.p, no: m.no, s: 0, g: 0, pts: 0, reb: 0, aw: [], t: 0, pk: 0, o: m.o, y0: 0, y1: 0, left: 0 });
-/* the number on his back: his real one that year, or the game's own when nobody knows it */
-const wore = (m, y) => { const l = typeof root.look === 'function' && String(m.i)[0] === 'r' ? root.look(m.i, y) : null; return l && l.num != null ? l.num00 ? '00' : String(l.num) : String(m.no); };
+/* A NUMBER FOR EVERY MAN OF A CLUB, and never two with one (the owner's rule). He asks for his real one (real), or the game's own when nobody knows it. Of two who come in with the same one, the better man has it, then the one who was
+   there longer, then the older. The other counts up from it to the first that is free, after 99 from 0. A number that hangs in the building is not free.
+   It is settled when he joins, yours and every other club, and it is his for as long as he is there, also when the man who had it goes. At his next club it starts again from his real one. S.nums: { club: { man: number } }, 00 is '00' */
+const real = (m, y) => { const l = typeof root.look === 'function' && String(m.i)[0] === 'r' ? root.look(m.i, y) : null; return l && l.num != null ? l.num00 ? '00' : String(l.num) : String(m.no); };
+let flat = { of: null, v: null };
+function settle(S) {
+  const old = S.nums || {}, out = {}, club = {}; for (const m of X.DATA.men) if (m.t && !S.gone[m.i]) (club[m.t] = club[m.t] || []).push(m); club.me = S.roster;
+  for (const t in club) { const was = old[t] || {}, now = out[t] = {}, used = new Map(t === 'me' && S.hall ? S.hall.ret.map(q => [String(q.no), q.i]) : []), free = (no, i) => !used.has(no) || used.get(no) === i, give = (m, no) => { used.set(no, m.i); now[m.i] = no === '00' ? no : +no; }, come = [];
+    for (const m of club[t]) if (was[m.i] != null) give(m, String(was[m.i])); else come.push(m); come.sort((a, b) => b.o - a.o || (b.with || 0) - (a.with || 0) || (b.age || 0) - (a.age || 0) || (a.i < b.i ? -1 : 1));
+    for (const m of come.filter(m => { const no = real(m, S.year); return free(no, m.i) ? (give(m, no), false) : true; })) { let v = +real(m, S.year); do v = (v + 1) % 100; while (!free(String(v), m.i)); give(m, String(v)); } }
+  S.nums = out; return out;
+}
+/* what he wears now, or null for a man on no club. Somebody nobody has looked at yet makes the clubs settle first */
+function numOf(S, i) { if (!S || !S.gone || !S.roster) return null; const look = () => { if (flat.of !== S.nums) flat = { of: S.nums, v: Object.assign({}, ...Object.values(S.nums || {})), no: new Set() }; return flat.v[i]; }; let v = look(); /* no: on no club when he was looked at. One of ours is asked every time, since he may have been picked a moment ago */ if (v == null && (S.roster.some(m => m.i === i) || !flat.no.has(i))) { if (S.roster.some(m => m.i === i) || X.DATA.men.some(m => m.i === i && m.t && !S.gone[i])) { settle(S); v = look(); } else flat.no.add(i); } return v == null ? null : String(v); }
+const wore = (S, m) => numOf(S, m.i) || real(m, S.year);
 /* a mark. The first one ever is only written down. One that passes a mark from an earlier season is news, once a season */
 function mark(S, k, v, who, i) {
   const H = hall(S), R = H.rec[k], low = REC[k].low; if (v == null || !(v > 0) || R && (low ? v >= R.v : v <= R.v)) return; const same = R && REC[k].all && R.i && R.i === i, old = R && R.n < S.n && !same ? { v: R.v, who: R.who, y: R.y } : R && R.was || null; H.rec[k] = { v, who: who || '', i: i || '', y: S.year, n: S.n, was: old };
@@ -58,14 +71,16 @@ function stars(S) { const mine = S.roster.filter(m => !m.out && !m.hurt && (m.st
    record: the seasons the file has (a: 'star'), and the ones it lacks (RAW.as: before 1974, and years he was picked and could not play). 1998 had no game */
 function starsOf(S, i) { const w = X.world(S.seed).get(i), H = hall(S), G = H.asg || {}, ys = new Set(); if (w) for (const y in w.r) if (/star/.test(w.r[y].a || '')) ys.add(+y); if (/^r\d+$/.test(i)) for (const y of root.RAW.as[i.slice(1)] || []) ys.add(y); ys.delete(1998); let n = 0; for (const y of ys) if (y <= S.year && !G[y]) n++; for (const y in G) if (G[y].includes(i)) n++; return n; }
 door('nextStretch', (real, S) => { real(S); if (S.stretch !== 2) return; const H = hall(S), A = stars(S), L = A.filter(m => S.roster.includes(m)); (H.asg = H.asg || {})[S.year] = A.map(m => m.i); H.brk = { n: S.n, men: L.map(m => m.i), fans: L.length * STARFANS, rest: REST, toll: TOLL, seen: 0 }; for (const m of S.roster) if (!m.out) m.en = X.clamp(m.en + (L.includes(m) ? -TOLL : REST), 10, 100); for (const m of L) man(H, m).pk++; S.fans += H.brk.fans; });
+/* a rookie has his number with the pick. Draft night keeps its save before it */
+door('pick', (real, S, ...a) => { const n = real(S, ...a); settle(S); return n; });
 /* the season is over: what each man did goes with him for good */
 door('closeSeason', (real, S) => {
   const had = !!S.decade, sc = real(S), H = hall(S), T = season(S), champ = S.po.champ; if (S.phase !== 'over' && !S.hist.length) return sc;
   if (T.g) { mark(S, 'off', Math.round(T.pf / T.g)); mark(S, 'def', Math.round(T.pa / T.g)); }
-  for (const m of S.roster) { const b = T.box[m.i], h = man(H, m); h.o = Math.max(h.o, m.o); h.no = wore(m, S.year); if (!b) continue; if (!h.y0) h.y0 = S.year; h.y1 = S.year; h.s++; h.g += b[0]; h.pts += b[1]; h.reb += b[2]; if (champ.me) h.t++; mark(S, 'cpts', h.pts, m.n, m.i); mark(S, 'cyrs', h.s, m.n, m.i); }
+  for (const m of S.roster) { const b = T.box[m.i], h = man(H, m); h.o = Math.max(h.o, m.o); h.no = wore(S, m); if (!b) continue; if (!h.y0) h.y0 = S.year; h.y1 = S.year; h.s++; h.g += b[0]; h.pts += b[1]; h.reb += b[2]; if (champ.me) h.t++; mark(S, 'cpts', h.pts, m.n, m.i); mark(S, 'cyrs', h.s, m.n, m.i); }
   const k = champ.me ? 'me' : champ.t; H.champs[k] = (H.champs[k] || 0) + 1; mark(S, 'ltit', H.champs[k], champ.city, k); const w = [{ W: S.W, c: S.club.city }, ...Object.keys(S.table).map(t => ({ W: S.table[t].W, c: X.DATA.clubs[t].city }))].sort((a, b) => b.W - a.W)[0]; mark(S, 'lwins', w.W, w.c);
   const all = [...S.roster.filter(m => T.box[m.i] && T.box[m.i][0] >= GP * .6).map(m => ({ n: m.n, i: m.i, o: m.o, v: Math.round(T.box[m.i][1] / T.box[m.i][0]) })), ...X.DATA.men.filter(m => !S.gone[m.i] && !CAREER.sat(S, m)).map(m => ({ n: m.n, i: m.i, o: m.o, v: Math.round(m.pts) }))], best = f => all.reduce((a, b) => f(b) > f(a) ? b : a); { const a = best(q => q.v), b = best(q => q.o); mark(S, 'lpts', a.v, a.n, a.i); mark(S, 'lovr', b.o, b.n, b.i); }
-  if (champ.me) (H.won_ = H.won_ || []).push({ y: S.year, men: S.roster.map(m => ({ i: m.i, n: m.n, no: String(wore(m, S.year)), p: m.p })), got: [] }); /* who was on it: they all have a ring coming (scenes.js) */ if (root.AWARDS) { root.AWARDS.finalsMvp(S); root.AWARDS.give(S); } if (!had && S.decade) S.decade.hall = { aw: H.trophies.length, ret: H.ret.length, men: H.trophies.filter(q => q.i).length, top: H.rec.wins && H.rec.wins.v }; return sc;
+  if (champ.me) (H.won_ = H.won_ || []).push({ y: S.year, men: S.roster.map(m => ({ i: m.i, n: m.n, no: String(wore(S, m)), p: m.p })), got: [] }); /* who was on it: they all have a ring coming (scenes.js) */ if (root.AWARDS) { root.AWARDS.finalsMvp(S); root.AWARDS.give(S); } if (!had && S.decade) S.decade.hall = { aw: H.trophies.length, ret: H.ret.length, men: H.trophies.filter(q => q.i).length, top: H.rec.wins && H.rec.wins.v }; return sc;
 });
 /* a year goes by. What everybody was rated is kept for one season, so next spring knows who got better */
 door('turn', (real, S) => {
@@ -76,8 +91,6 @@ door('turn', (real, S) => {
 /* a number goes up, and nobody wears it again */
 function retire(S, i) { const H = hall(S), h = H.men[i]; H.ask = H.ask.filter(q => q !== i); if (H.ret.some(q => q.i === i)) return null; const q = { i, n: h.n, no: String(h.no), y: S.year, y0: h.y0, y1: h.y1, s: h.s, t: h.t, aw: h.aw.length, pts: h.pts }; H.ret.push(q); return q; }
 const refuse = (S, i) => { const H = hall(S); H.ask = H.ask.filter(q => q !== i); H.no = [...(H.no || []), i]; };
-/* a man in a retired number gets the next free one. The man himself keeps his, if he ever comes back */
-const swapNo = (S, m, no) => { const R = hall(S).ret; if (!R.some(q => q.no === String(no) && q.i !== m.i)) return null; let v = (+no || 0) + 1; const on_ = new Set(S.roster.filter(q => q.i !== m.i).map(q => wore(q, S.year))); while (R.some(q => q.no === String(v)) || on_.has(String(v))) v = v % 54 + 1; return v; };
 
 /* WHAT IS IN REACH, one line, the nearest of them. Said from the book and the season as it stands */
 function near(S0) {
@@ -88,15 +101,15 @@ function near(S0) {
     if (root.AWARDS) { const q = root.AWARDS.chase(S); if (q) add(.45, q); } }
   if (!L.length) return ''; return L.sort((a, b) => a[0] - b[0])[0][1];
 }
-root.RECORDS = { REC, GP, STAY, BAR, WALL, REST, TOLL, PICKS, hall, man, mark, season, stars, starsOf, race, worthOf, clears, retire, refuse, swapNo, near, wore, behind, ord, plural, last, num };
+root.RECORDS = { REC, GP, STAY, BAR, WALL, REST, TOLL, PICKS, hall, man, mark, season, stars, starsOf, race, worthOf, clears, retire, refuse, settle, numOf, near, wore, behind, ord, plural, last, num };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* ---------- THE PAGES ---------- */
 (function () {
 if (typeof document === 'undefined') return;
 const X = SIM, U = UI, K = PARTS, R = RECORDS, FL = window.FLOW, { $, show, on, deep, pic, bust, kit, fill, flow, name, num } = U, { REC, hall, plural, last, ord } = R, { rgb, hex, mix } = PPL, two = y => `${y}-${String((y + 1) % 100).padStart(2, '0')}`, AN = k => AWARDS.NAME[k], E = REVEALS.E, /* who the club was that year (MAKER.then): an old shirt keeps its old colors */ shirtOf = (S, q) => KITS.of(MAKER.then(S, q.y1 || S.year), q.y1 || S.year).home;
-/* A RETIRED NUMBER IS NOT GIVEN OUT AGAIN: whoever comes in with it wears the next free one, on every page and on every floor. The one place a look is asked for is PPL.lookOf */
-const look = PPL.lookOf, made = new Map(); PPL.lookOf = (m, y) => { const l = look(m, y), S = U.S, H = S && S.hall; if (!H || !H.ret.length || !m.mine && !S.roster.some(q => q.i === m.i)) return l; const no = PPL.wears(m.no, l), id = [m.i, y, S.seed, H.ret.length, no].join(); if (made.has(id)) return made.get(id); const v = R.swapNo(S, m, no), o = v == null ? l : { ...(l || {}), num: v, num00: false }; made.set(id, o); return o; };
+/* HIS NUMBER IS THE CLUB'S TO GIVE (settle, above), on every page and on every floor. The one place a look is asked for is PPL.lookOf. A page about an old year shows what a man of another club wore then */
+const look = PPL.lookOf, made = new Map(); PPL.lookOf = (m, y) => { const l = look(m, y), S = U.S, no = S && (y == null || y >= S.year || S.roster.some(q => q.i === m.i)) ? R.numOf(S, m.i) : null; if (no == null || no === PPL.wears(m.no, l)) return l; const id = [m.i, y, no].join(); if (made.has(id)) return made.get(id); if (made.size > 3000) made.clear(); const o = { ...(l || {}), num: +no, num00: no === '00' }; made.set(id, o); return o; };
 /* a record that fell, as the paper has it */
 R.news = (S, k) => { const q = hall(S).rec[k], r = REC[k], w = q.was; return `<div class="fell1">${K.ic('star', 1.4)}<p><b>${r.lg ? 'League record' : 'Club record'}. ${r.n}: ${low(r.say(q.v))}${q.who ? `, ${E(q.who)}` : ''}.</b>${w ? ` It was ${low(r.say(w.v))}${w.who && w.who !== q.who ? `, ${E(w.who)}` : ''}, in ${two(w.y)}.` : ''}</p></div>`; };
 const low = s => /^(OVR)/.test(s) ? s : s[0].toLowerCase() + s.slice(1), ORDER = ['wins', 'run', 'start', 'wpts', 'pts', 'back', 'night', 'cpts', 'home', 'road', 'rout', 'reb', 'caw', 'lwins', 'ltit', 'lmvp'], byWeight = l => l.slice().sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
