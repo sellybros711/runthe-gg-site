@@ -95,7 +95,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 - **The big nights are told on one stage** (`scenes.js`): the trophy and the Finals MVP before the page with the banner, the rings in front of the first big night at home after a title, and a ring for a man who won it here and comes back in another shirt.
   Nothing is decided there. `S.hall.won_` holds who was on each title team and who has his ring, `S.po.cer` says the trophy has been told. It is given when the scene has landed, so a kill in the middle begins it again. Hold it with `node tools/scenes.mjs <url>`.
   **The Finals MVP is counted, not voted** (`finalsMvp`, `awards.js`): from the box scores of those games (`n.box`), only a man of the club that won, only when you were in it. He is not one of the seven.
-- **The bench is asked, never made to play.** `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
+- **The bench is asked, never made to play, and it waits** (the owner's call). Nothing answers for him, however long he takes: the booth says that it waits. `B.ask()` says when: one timeout, and at most two questions at the end (who takes it, or foul or not). The odds on a foul question are the game played out from there many times.
 - **A deciding night is watched**: the first game somebody can win the series in, and the last game there can be (`SIM.watched`). The score goes in the book the moment it is over.
 - **All training is drills, or a session paid for in Game film.** Both feed the one growth model: `work()` for a drill, `FILM.work` for a session. No third way to train a man, and neither passes the best he could reach.
 - **Practice has no timed input, and one speed** (the owner's call). Watch it or skip it. The men on the floor are the men the drill works (`PLAYS.worked`, which asks `SIM.inGroup`), filled up with others only when the drill takes more. A man on fire earns more by himself.
@@ -276,7 +276,7 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
 
 **Stamp before every commit:** `node tools/stamp.mjs`. A phone holds a file for four hours, and the stamp in `index.html` gives each release new addresses. After a merge, run it again. `copy-check` fails on an old one.
 
-**CI:** `.github/workflows/ringchasers-checks.yml` runs the words, stamp, uniforms, looks, posture, the draft, the world, every screen at two phone sizes and four others, and one season with its memory, only when the game changes.
+**CI:** `.github/workflows/ringchasers-checks.yml` runs the words, stamp, uniforms, looks, posture, the draft, the world, every screen at two phone sizes and five others, and one season with its memory, only when the game changes.
 
 **Pictures have a budget.** An iPhone gives a page about 400 MB of canvas and then draws every new one blank. Anything kept goes on a `PPL.shelf(pixels)`, a page's own canvases are given back when it goes (`PPL.wipe`), and `node -r ./tools/memory.js tools/play.js <url> 41 390x844 - 2022 3` must stay under its limit. Run it after a change to how anything is drawn or kept.
 
@@ -377,6 +377,10 @@ The owner picked it (direction D, `tools/ui-mock/d/`). Every screen is built fro
 node tools/ui-check.mjs <url>  every screen at both phone sizes against the rules above: taps, the one orange key, type, colors, banners, the sides, stacked sheets, and drills in sight (add a size and `list` to watch it go, `club=City/Name/Arena` to play it with a long name)
 node tools/wide.mjs <url> [folder]   every other screen: which layout a size gets, the saved spots, whole pixels, a decision by keyboard, the phone's Back, a tablet turned in a night, a phone on its side
 node tools/sure.mjs <url> [WxH] [out.png]   every decision that cannot be taken back: the first tap changes nothing, Go back keeps your choices, a double tap does not go through, it is done once, and what it said is what happened
+                               TAPS=3 GAP=150 CPU=6: every yes tapped three times, 150 ms apart, on a phone six times slower
+node tools/killed.mjs <url> [WxH]   the page killed at 77 steps of a run, and each of them is there again. CPU=6 for a slow phone
+node tools/killed.mjs <url> 390x844 stress [how many] [only these]   killed or put away at any moment while something goes on by itself: he comes back to what he had seen, and nothing was decided for him (`stress.mjs`)
+node tools/oldsave-trust.mjs <url>   three saves from before, each in the middle of something, open as they were and play on
 node tools/check-looks.mjs     every man resolves, values in range
 node tools/draft.mjs           the draft: odds against the real tables in every era, the sure things first, how far a man goes from his real place, the same seed the same draft, an old save, what the scouts say
 node tools/market.mjs          who is offered, whether every word about a chance is true, how often a good man can be had (`[summers]`)
@@ -387,7 +391,7 @@ node tools/build-careers.mjs   the ages in `careers.js`. Run it after `data.js` 
 node tools/games.js            the games simmed and watched, side by side: points, fouls, shots, sets, late fouls, and a point of edge
 node tools/spacing.mjs <url>   room to play in: three men in 8 feet, both corners filled, and every spot on the floor and on the screen (run it at 390x844 and 375x667)
 node tools/booth.mjs <url>     twenty nights of the booth: how many lines, repeats, time to read, and every line set in the strip with the longest names
-node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to
+node tools/decider.mjs <url>    a finals game seven by touch at both sizes, left in the middle and come back to, and a question left alone for half a minute is still there
 node tools/court-sheet.mjs <url> <out.png>   a picture of every shot, every set, the line, the questions and a title
 node tools/film.mjs <out.webm> <seconds> court|playoff|awards <url>   the last four minutes of a close night, a game seven and a title, or the whole show
 node tools/names.mjs <url>     2000 names nobody sane would type, read, typed and shown on every page that prints a club: nothing past its box, nothing but words, no slur through (an hour on a slow machine)

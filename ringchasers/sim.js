@@ -772,7 +772,7 @@ const START_REST = 22, ROUND_REST = 12, WINS = 4;   // every round is a best of 
 const roundOf = (left, cut) => left === 2 ? 'The Finals' : left === 4 ? 'Semifinals' : left === 8 && cut === 16 ? 'Round two' : 'Round one';
 function openPost(S) {
   const CUT = cut(S), T = standings(S), rank = T.findIndex(x => x.me) + 1; S.roster.forEach(m => { if (!m.out) { m.en = Math.min(100, m.en + START_REST); } }); mend(S);
-  S.post = { cut: CUT, rank, made: rank <= CUT, T, field: T.slice(0, CUT).map((x, k) => ({ ...x, seed: k + 1 })), rounds: [], now: null, n: 0 }; ready(S); return S.post;
+  S.post = { cut: CUT, rank, made: rank <= CUT, T, field: T.slice(0, CUT).map((x, k) => ({ ...x, seed: k + 1 })), rounds: [], now: null, n: 0 }; MO.spring(S, S.post.made); ready(S); return S.post;
 }
 const hosts = (a, b, k) => (k % 2 === 0) === (a.seed < b.seed), gameMean = (a, b, k) => (a.q - b.q) * .9 + (hosts(a, b, k) ? 1.5 : -1.5), gameMargin = (a, b, k, r) => gameMean(a, b, k) + r.n() * 11;   // the better seed has the first game at home, then turn about. gameMargin: two other clubs, only who won
 function ready(S) { const p = S.post; while (p.field.length > 1) { const L = p.field.length, need = WINS, i = p.field.findIndex(x => x.me); if (i >= 0) { const opp = p.field[L - 1 - i]; p.now = { left: L, need, opp, id: knownFor(S, opp.t), g: [], x: 0, y: 0, used: 0, plays: [], plan: 'own' }; return; } settle(S, null); } p.champ = p.field[0]; }
