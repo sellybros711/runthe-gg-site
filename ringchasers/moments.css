@@ -1,0 +1,27 @@
+/* RING CHASERS: MOMENTS (moments.js). The picture on top, the words under it, one key. A proposal: only lab-moments.html loads it */
+.mo{position:absolute;inset:0;z-index:20;overflow:hidden;background:var(--deep);color:var(--cream);--fg:var(--cream);--mut:var(--mute);--okc:#83e6a0;--badc:#ffa592;animation:moin .2s ease-out both}
+.mo.bye{animation:moout .18s ease-in both}@keyframes moin{from{opacity:0}}@keyframes moout{to{opacity:0}}
+.mo-st{position:absolute;inset:0;overflow:hidden}
+/* the words come up from under the floor, when there is something to say */
+.mo-dn{position:absolute;left:0;right:0;bottom:0;border-top:3px solid var(--trim);background:var(--deep);transform:translateY(100%);transition:transform .3s var(--in)}.mo-dn.on{transform:none}
+.mo-w{flex:none;min-height:148px;padding:14px 18px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.mo-tx{width:100%;min-height:96px;visibility:hidden}.mo-tx.on{visibility:visible;animation:land .26s ease-out both}
+.mo-tx h2{font:700 25px/1.12 var(--h);text-wrap:balance}.mo-tx p{margin-top:6px;font:600 16px/1.3 var(--t);color:var(--mute);text-wrap:balance}
+.mo-n{display:inline-flex;align-items:center;gap:12px;margin-top:10px;padding:5px 14px;border-radius:11px;background:var(--well,rgba(0,0,0,.36));font:700 15px/1.2 var(--t)}.mo-n b{font:800 23px/1.25 var(--t)}.mo-n i{font:700 17px/1 var(--t);color:var(--mute)}.mo-n u{width:0;height:0;border:6px solid transparent;border-left:8px solid var(--mute);border-right:0}
+.mo .hit{animation:mohit .26s ease-out}@keyframes mohit{40%{transform:scale(1.22)}}
+.mo-ft{flex:none}
+/* a line at his head */
+.mo-b{position:absolute;max-width:min(270px,calc(100% - 24px));padding:10px 14px 11px;border-radius:14px;background:var(--paper);color:var(--ink);font:700 16px/1.3 var(--t);box-shadow:var(--edge),0 6px 12px rgba(0,0,0,.35);text-wrap:balance;text-align:center}.mo-b.on{animation:pop .3s cubic-bezier(.3,1.4,.5,1) both}
+.mo-b::after{content:"";position:absolute;left:var(--t,50%);bottom:-9px;width:16px;height:16px;margin-left:-8px;background:var(--paper);box-shadow:2px 2px 0 var(--ink);transform:rotate(45deg);clip-path:polygon(100% 0,100% 100%,0 100%);padding:2px}
+/* the cash, where the coins go */
+.mo-hud{position:absolute;z-index:2;left:50%;top:12px;display:flex;align-items:center;gap:9px;min-height:46px;padding:5px 18px 5px 12px;border-radius:14px;background:rgba(15,12,28,.9);box-shadow:var(--edge),inset 0 0 0 2px rgba(255,200,58,.55);font:800 24px/1 var(--t);color:var(--gold);transform:translateX(-50%)}.mo-hud.hit{animation:mohud .16s ease-out}@keyframes mohud{45%{transform:translateX(-50%) scale(1.09)}}
+/* ONE bar */
+.mo-bar{display:flex;align-items:center;gap:13px;width:100%;text-align:left}.mo-bar>div{flex:1;min-width:0}.mo-bar p{display:flex;justify-content:space-between;align-items:center;font:800 18px/1.2 var(--t)}
+.mo-lv em{display:block;font:700 15px/1 var(--t);color:var(--mute)}.mo-lv .new{padding:6px 10px;border-radius:8px;background:var(--gold);color:var(--ink);font-weight:800;box-shadow:var(--edge);animation:moflip .42s ease-out both}@keyframes moflip{from{transform:rotateX(90deg) scale(1.3)}60%{transform:rotateX(-18deg) scale(1.1)}}
+.mo-tr{display:block;height:24px;margin-top:7px;padding:3px;border-radius:8px;background:var(--black);box-shadow:0 0 0 2px var(--ink);overflow:hidden}.mo-tr i{display:block;height:100%;border-radius:5px;background:var(--c);box-shadow:inset 0 4px rgba(255,255,255,.35)}.mo-tr.burst{animation:moburst .5s ease-out}@keyframes moburst{0%{background:#fff;box-shadow:0 0 0 3px #fff,0 0 26px 8px var(--gold)}}
+.mo-bar.won .mo-tr i{background:var(--gold)}.mo-level .mo-w{padding-top:16px}.mo-level .mo-tx{min-height:72px;margin-top:10px}.mo-level .mo-tx h2{font-size:23px}
+/* how many games */
+.mo-cnt{display:flex;align-items:baseline;justify-content:center;gap:10px}.mo-cnt b{min-width:1.25em;font:700 54px/1 var(--h);color:var(--gold);text-align:right}.mo-cnt span{font:800 20px/1 var(--t)}.mo-hurt .mo-tx{min-height:58px;margin-top:5px}.mo-hurt .mo-w{padding-top:10px}
+.mo-fly{position:absolute;left:0;top:0;z-index:30;pointer-events:none;margin:-14px 0 0 -14px}
+@media(max-height:740px){.mo-w{min-height:126px;padding-top:9px}.mo-tx{min-height:84px}.mo-tx h2{font-size:22px}.mo-tx p{font-size:15px;margin-top:4px}.mo-n{margin-top:7px}.mo-cnt b{font-size:42px}.mo-tr{height:20px}}
+@media (prefers-reduced-motion:reduce){.mo-dn{transition:none}.mo,.mo.bye,.mo *{animation:none!important}}
