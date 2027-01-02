@@ -27,5 +27,6 @@ M.out = S => O.outs(S).map(m => TRADE.theirs(S, m.t).find(q => q.i === m.i)).fil
 M.calls = row => { const L = M.out(U.S); return L.length ? `<p class="ld">They want a new team. Their clubs still ask full price.</p>${L.map(m => row(`data-out="${m.i}"`, m, U.away(m, m.t), U.RIVAL[m.t], `${U.posOf(m)} · ${city(m.t)}`, '', `<span class="mdl md-un">${face(-2, 15)}Unhappy</span>`)).join('')}` : ''; };
 M.onCalls = () => on('[data-out]', d => { const m = X.DATA.men.find(q => q.i === d.out); if (m) TRADES.build({ t: m.t, give: [], picks: [], get: [TRADE.theirs(U.S, m.t).find(q => q.i === m.i)], back: [] }); });
 /* ---------- HIS DEAL ENDS: what his mood does to it ---------- */
-M.deal = a => a.no ? 'He won\'t sign here again.' : O.v(a.m) > 0 ? 'Happy here. He asks for less.' : O.v(a.m) < 0 ? `${O.word(a.m)}. He asks for more.` : '';
+/* calm: what he would ask with no mood at all. At the most or the least a man may be paid his mood moves nothing, and then it is not said */
+M.deal = a => a.no ? 'He won\'t sign here again.' : a.ask.every((v, i) => v === a.calm[i]) ? '' : O.v(a.m) > 0 ? 'Happy here. He asks for less.' : O.v(a.m) < 0 ? `${O.word(a.m)}. He asks for more.` : '';
 })();

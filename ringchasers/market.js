@@ -37,8 +37,10 @@ function first(S) { for (const m of X().world(S.seed).men) { if (m.i in S.lg || 
 function stock(S) { let l = at(S).map(i => card(S, i)).filter(m => m.o <= LOW); for (const p of POS) while (l.filter(m => m.p === p).length < EACH) l.push(more(S, p)); for (let k = 0; l.length < POOL; k++) l.push(more(S, POS[k % 5])); }
 
 /* ---------- THE LIST ---------- */
+/* what a man may be paid, the least and the most of it, is the league's rule and not his (pay.js) */
+const PAY_ = () => root.PAY;
 const open = S => !!S.fa, fall = S => FALL[clamp((S.fd || 1) - 1, 0, DAYS - 1)], wants = (S, i) => open(S) ? S.fa[i] : null;
-const dressed = (S, m, k) => ({ ...m, f: X().flair(m), en: 100, pop: 0, ask: [X().r5(X().ask(S, m, 1) * (k || 1)), X().r5(X().ask(S, m, 3) * (k || 1))] });
+const dressed = (S, m, k) => ({ ...m, f: X().flair(m), en: 100, pop: 0, ask: [1, 3].map(y => X().ask(S, m, y, k)) });
 function list(S) { const n = {}, l = []; if (S.fa) for (const i in S.fa) if (!S.gone[i] && S.lg[i]) l.push({ ...dressed(S, card(S, i), fall(S)), fa: 1 }); l.sort(byO); return [...l, ...unsigned(S).filter(m => (n[m.p] = (n[m.p] || 0) + 1) <= EACH).map(m => dressed(S, m))]; }
 /* a save from before this rule: whoever is on it and on a club goes, and it gets its men without one */
 function check(S) { if (S.n === 1 && !S.wk) { S.wk = 1; first(S); } if (at(S).length < POS.length) stock(S); if (S.offers && S.offers.some(m => !S.gone[m.i] && !madeUp(m) && S.at[m.i] !== '-')) S.offers = list(S); }
@@ -47,7 +49,7 @@ function check(S) { if (S.n === 1 && !S.wk) { S.wk = 1; first(S); } if (at(S).le
 /* clubs.js calls it when every club has done its business. men: who changes clubs as a free agent. The ones you hear of wait for you (S.fa) and are on no club until they choose. Hands back the ones who wait */
 function hold(S, men, R, T) {
   const x = X(), r = x.rng(S.tag + ':market'), held = []; S.fa = {}; S.fd = 1; S.talks = 0; S.let = {}; S.fn = null; S.fs = []; for (const [lo, hi, n] of SHOW) held.push(...r.shuf(men.filter(q => q.o >= lo && q.o <= hi && !C.hurt(S, q.i, S.year, 0, q.age) && !prize(card(S, q.i))).sort(byO)).slice(0, n));
-  for (const q of held) { const b = x.rng(S.tag + ':bid' + q.i), l = R[q.t].slice().sort(byO), w = T[q.t]; S.fa[q.i] = { t: q.t, u: q.u, W: w ? w.W : null, s: w && w.W + w.L ? w.W / (w.W + w.L) : .3, up: l.indexOf(q) < 5 ? 1 : 0, pay: x.r5(x.market(q.o) * x.dear(S) * (.96 + b() * .2)), d: 1 + Math.floor(b() * 3) + (q.o >= 82 ? 0 : q.o >= 76 ? b() < .3 ? 1 : 0 : 1) }; if (q.o >= 82) S.fa[q.i].d = Math.min(2, S.fa[q.i].d); } return held;
+  for (const q of held) { const b = x.rng(S.tag + ':bid' + q.i), l = R[q.t].slice().sort(byO), w = T[q.t]; S.fa[q.i] = { t: q.t, u: q.u, W: w ? w.W : null, s: w && w.W + w.L ? w.W / (w.W + w.L) : .3, up: l.indexOf(q) < 5 ? 1 : 0, pay: PAY_().pay(S.year, q.o, card(S, q.i).y, .96 + b() * .2), d: 1 + Math.floor(b() * 3) + (q.o >= 82 ? 0 : q.o >= 76 ? b() < .3 ? 1 : 0 : 1) }; if (q.o >= 82) S.fa[q.i].d = Math.min(2, S.fa[q.i].d); } return held;
 }
 /* he signs with the club that wanted him */
 function gone(S, i) { const f = S.fa[i]; delete S.fa[i]; if (S.gone[i] || !S.lg[i]) return; S.at[i] = f.t; root.TRADE.came(S, i); S.lg[i] = S.lg[i].slice(); S.lg[i][8] = f.u; if (S.lg[i][0] >= WO().NEWS) WO().tell(S, ['s', S.year, 0, '', f.t, [i], S.lg[i][0]]); return f; }
@@ -63,11 +65,11 @@ let kept = {}; function starts(S, m) { const k = [S.tag, m.i, m.o, S.five, S.ros
 const lastW = S => { const y = S.years[S.years.length - 1]; return y ? { W: y.W, s: y.W / Math.max(1, y.W + y.L) } : { W: null, s: .2 }; };
 /* o: { d: which of DEALS, start: you say he starts, film: you show him film, pay: what was offered on an earlier day }. Hands back { p, w (WORDS), say: the two or three things that count most, why: what counts against you most, pay, yrs, bid } */
 function odds(S, m, o = {}) {
-  const f = (S.fa || {})[m.i]; if (!f) return null; const [yrs, k] = DEALS[o.d || 0], bid = X().r5(f.pay * fall(S)), pay = o.pay || X().r5(m.ask[yrs > 1 ? 1 : 0] * k), me = lastW(S), L = lean(S, m.i), first5 = starts(S, m), old = m.age > 30;
+  const f = (S.fa || {})[m.i]; if (!f) return null; const [yrs, k] = DEALS[o.d || 0], bid = Math.max(PAY_().low(S.year, m.y), PAY_().neat(f.pay * fall(S))), ask = m.ask[yrs > 1 ? 1 : 0], pay = o.pay || Math.min(PAY_().top(S.year, m.y), PAY_().neat(ask * k)), me = lastW(S), L = lean(S, m.i), first5 = starts(S, m), old = m.age > 30;
   const raw = { money: clamp((pay / bid - 1) / .22, -1.4, 1.4), win: clamp((me.s - f.s) / .25, -1.6, 1.6), role: (first5 || o.start ? 1 : 0) - f.up, town: clamp((S.fans - 13000) / 9000, -1, 1) }, part = {}; for (const q of LEANS) part[q] = raw[q] * WEIGHT[q] * (!L ? EVEN : q === L ? LEANS_ON : 1);
   const star = -STAR[0] * Math.max(0, m.o - 70) - STAR[1] * Math.max(0, m.o - 80) ** 2, sum = START + star + LEANS.reduce((a, q) => a + part[q], 0) + (o.start && first5 ? TOLD : 0) + (o.film ? SHOWN : 0) + (yrs > 1 ? LONG[old ? 1 : 0] : 0), z = 1 / (1 + Math.exp(-STEEP * sum)), mad = root.MOOD.never(S, m.i), p = mad || z < NEVER ? 0 : Math.min(MOST, z);
   const L2 = [...LEANS.map(q => [q, part[q]]), ['star', star]].filter(q => Math.abs(q[1]) > .12).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), against = L2.filter(q => q[1] < 0)[0];
-  return { p, w: word(p), lean: L, say: L2.slice(0, 3).map(([q, v]) => ({ k: q, good: v > 0 })), why: mad ? 'mad' : against ? against[0] : 'close', pay, yrs, bid, t: f.t, d: f.d, W: f.W, mine: me.W, first: first5, there: !!f.up };
+  return { p, w: word(p), lean: L, say: L2.slice(0, 3).map(([q, v]) => ({ k: q, good: v > 0 })), why: mad ? 'mad' : against ? against[0] : 'close', pay, yrs, bid, more: Math.round((pay / ask - 1) * 100), t: f.t, d: f.d, W: f.W, mine: me.W, first: first5, there: !!f.up };
 }
 /* the words for a chance: [up to, the word]. They have no hole between them, and tools/market.mjs counts the answers under every one of them */
 const WORDS = [[0, 'No chance'], [.25, 'Unlikely'], [.5, 'Maybe'], [.75, 'Good chance'], [1, 'Very likely']], word = p => WORDS.find(w => p <= w[0])[1];
