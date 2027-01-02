@@ -69,6 +69,9 @@ jobs:
       - run: node ringchasers/tools/posture.mjs
       - run: node ringchasers/tools/stamp.mjs --check
       - run: node ringchasers/tools/copy-check.mjs
+      - run: node ringchasers/tools/pay.mjs
+      - name: A save from before real dollars is turned once
+        run: node ringchasers/tools/oldsave.mjs
       - run: node ringchasers/tools/money.mjs 2 4
       - run: node ringchasers/tools/check-looks.mjs
       - run: node ringchasers/tools/kits.mjs
@@ -421,6 +424,7 @@ jobs:
           python3 -m http.server 8000 >/dev/null 2>&1 &
           sleep 1
           node ringchasers/tools/killed.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/oldsave.mjs http://localhost:8000/ringchasers/
 
   account:
     runs-on: ubuntu-latest
