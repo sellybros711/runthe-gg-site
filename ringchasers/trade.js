@@ -5,11 +5,15 @@
      A PICK     the men who go there, by the same sum. Where it falls: how good its club is, through the odds of the lottery. Next summer's class is one people have seen. Later ones are an average class, and a pick a year away is worth a little less (WAIT)
    WHAT A CLUB THINKS OF IT is its plan (WHEN): a club that wins counts this season, a club that rebuilds counts the ones to come. Its GM leans a little, and every GM is a little wrong about every man (EYE).
    WHAT IT ASKS is more than what it is worth: a little for any man (EDGE), a lot for a star (STAR), and for the men a club is built on far more than anybody pays on a normal day (DEAR). Some are not for sale at all (never): just drafted high, or just come in.
+   A GIFT (gift): the star prices are there so that nobody buys a star with less than a star. They never stand in the way of a better man. Man for man at least as good and clearly more on the table, and every club says yes, whatever it is after.
    WHAT IT TAKES: a pile is not a star. The best thing on the table counts in full, the next one less, and so on (PILE).
    THE RULES of a trade (rules): the money fits (BAND), both have a legal roster, nobody is without a first round pick two summers in a row, picks go AHEAD years ahead, and nothing after the deadline.
    All money in here is a share of the cap, never an amount.
+   HIS ANSWER (offer): you put an offer to their GM, and he says yes, comes back with a changed one he would take as it stands (counter), or says no and why. A rule in the way is never a lack of interest: when he likes it he puts the rule right himself.
+   HIS PATIENCE (PATIENCE, by his style): a poor offer costs some, an insult more, a near one next to nothing and a broken rule nothing at all. He says so before the last one. Then he is gone until the next stretch.
    A trade is D = { t: the club, give: [your men], picks: [your picks], get: [their men], back: [their picks] }. A pick is { y: the summer, t: whose it was }.
-   In the save: S.picks (every pick that moved, and all of yours: { y, t, h: who has it }), S.came (men who came to their club this season), S.dealt (your trades: { y, t, got, gave }), S.sore (clubs you got the better of: { club: [the season, how much more they ask] }) */
+   In the save: S.picks (every pick that moved, and all of yours: { y, t, h: who has it }), S.came (men who came to their club this season), S.dealt (your trades: { y, t, got, gave }), S.sore (clubs you got the better of: { club: [the season, how much more they ask] }),
+   S.talk (this stretch: { at, c: { club: patience used }, w: [clubs that warned you], g: [GMs who left] }) */
 (function (root) {
 const X = () => root.SIM, W = () => root.WORLD, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sum = l => l.reduce((a, b) => a + b, 0), byO = (a, b) => b.o - a.o || (a.i < b.i ? -1 : 1);
 
@@ -78,6 +82,12 @@ const EDGE = 1.12, STAR = 74, STEEP = .1, DEAR = 2.2, THROW = 6;
 const starTax = m => 1 + STEEP * Math.max(0, m.o - STAR), asks_ = memo('ask', (S, t, m) => { const v = both(S, t, m) * lean(S, t, m); return v <= 0 ? v : Math.max(THROW, v * starTax(m) * (status(S, t, m) === 'dear' ? DEAR : 1)); });
 /* a man counts less the more there are of them. What is worth less than nothing counts in full */
 const PILE = [1, .8, .6, .45, .3, .2], pile = l => { const up = l.filter(v => v > 0).sort((a, b) => b - a); return sum(up.map((v, k) => v * (PILE[k] || .1))) + sum(l.filter(v => v <= 0)); };
+/* A GIFT. GIFT: how much more there has to be on the table, by what the league and this club's own plan say, half and half, with no price on top. BULK: the same when he gives up more men than he gets, and the best of them all comes to him */
+const GIFT = 1.08, BULK = 1.7;
+function gift(S, D) {
+  const { t } = D, g = (D.give || []).slice().sort(byO), h = (D.get || []).slice().sort(byO); if (!h.length || !g.length || g[0].o < h[0].o) return false; const v = m => both(S, t, m), a = sum(g.map(v)) + sum((D.picks || []).map(p => pickTo(S, p, plan(S, t)))), b = sum(h.map(v)) + sum((D.back || []).map(p => pickTo(S, p, plan(S, t)))); if (a >= b && h.every((m, k) => g[k] && g[k].o > m.o && g[k].age <= m.age && v(g[k]) >= v(m))) return true; /* better and no older, man for man: nothing to think about */ if (a < Math.max(b * GIFT, b + 1)) return false;
+  return h.every((m, k) => g[k] && g[k].o >= m.o && v(g[k]) >= v(m)) || a >= b * BULK && v(g[0]) >= v(h[0]);
+}
 /* what makes a club ask more of you: it lost a trade to you, you put it out last year or it is chasing the same thing, it has just traded with you */
 const FOE = .12, AGAIN = .08, SORE = [.25, .4], SORE_Y = 2;
 const more = (S, t) => { const s = (S.sore || {})[t]; return 1 + (s && S.year - s[0] < SORE_Y ? s[1] : 0) + (rival(S, t) ? FOE : 0) + ((S.cool || {})[t] === S.year ? AGAIN : 0); }, rival = memo('rival', (S, t) => { if (S.foe === t) return true; const R = X().clubRank(S), k = R.indexOf(t), me = R.filter(c => X().clubQ(S, c) > X().myQ(S)).length; return k < 4 && me < 4; });
@@ -89,22 +99,24 @@ const most = (S, out) => Math.round(pays(out) * BAND + SLACK * unit(S));
 /* the most pay you may take back for these men: what fits under the cap, or the band */
 const mayTake = (S, out) => Math.max(most(S, out), X().room(S) + pays(out));
 const count = memo('count', (S, t) => men(S, t).length), same = (p, q) => p.y === q.y && p.t === q.t, inRow = (S, t, lose, win) => { const l = picksOf(S, t).filter(p => !lose.some(q => same(p, q))).concat(win); if (!lose.length) return 0; for (let k = 1; k < AHEAD; k++) if (!l.some(p => p.y === S.year + k) && !l.some(p => p.y === S.year + k + 1)) return S.year + k; return 0; };
-/* everything that stands in the way, the first one first: [{ k: closed, moves, fresh, guest, never, big, pay, few, many, row, empty, who: me or the club, m, n }] */
+/* the least more pay a side has to send, so that what it takes (inn for out) fits: under the cap, or inside the band. Rounded up the way a page shows it */
+const sendMore = (S, inn, out, free) => { const v = Math.max(1, Math.min((inn - out * BAND - SLACK * unit(S)) / BAND, inn - out - free)), u = Math.pow(10, Math.max(0, String(Math.ceil(v)).length - 3)) * (v > 1000 ? 5 : 1); return Math.ceil(v / u) * u; };
+/* everything that stands in the way, the first one first: [{ k: closed, moves, fresh, guest, never, big, pay, few, many, row, empty, who: me or the club, m, n, fix: how much more pay has to come from the side that sends too little }] */
 function rules(S, D) {
   const x = X(), L = [], { t } = D, give = D.give || [], get = D.get || [], pk = D.picks || [], bk = D.back || []; if (S.off || S.phase === 'over' || S.stretch >= x.DEADLINE) L.push({ k: 'closed' }); else if ((S.moves || 0) >= x.TRADES) L.push({ k: 'moves' });
-  for (const m of give) { if (m.fresh === S.year) L.push({ k: 'fresh', m }); if (m.fill || m.for || m.out) L.push({ k: 'guest', m }); if (refuses(S, t, m)) L.push({ k: 'big', m, who: t }); } for (const m of get) { if (status(S, t, m) === 'never') L.push({ k: 'never', m, who: t }); if (m.hurt) L.push({ k: 'hurt', m, who: t }); }
-  const a = pays(give), b = pays(get); if (x.payroll(S) - a + b > x.lineOf(S) && b > most(S, give)) L.push({ k: 'pay', who: 'me', n: b - Math.max(most(S, give), x.room(S) + a) }); const line = unit(S); if (billOf(S, t) - b + a > line && a > most(S, get)) L.push({ k: 'pay', who: t, n: a - Math.max(most(S, get), line - billOf(S, t) + b) });
+  for (const m of give) { if (m.fresh === S.year) L.push({ k: 'fresh', m }); if (m.fill || m.for || m.out) L.push({ k: 'guest', m }); if (refuses(S, t, m) && !gift(S, D)) L.push({ k: 'big', m, who: t }); } for (const m of get) { if (status(S, t, m) === 'never') L.push({ k: 'never', m, who: t }); if (m.hurt) L.push({ k: 'hurt', m, who: t }); }
+  const a = pays(give), b = pays(get); if (x.payroll(S) - a + b > x.lineOf(S) && b > most(S, give)) L.push({ k: 'pay', who: 'me', n: b - Math.max(most(S, give), x.room(S) + a), fix: sendMore(S, b, a, x.room(S)) }); const line = unit(S); if (billOf(S, t) - b + a > line && a > most(S, get)) L.push({ k: 'pay', who: t, n: a - Math.max(most(S, get), line - billOf(S, t) + b), fix: sendMore(S, a, b, line - billOf(S, t)) });
   const l = S.roster.filter(m => !give.includes(m)), n = x.places(S, l) + get.length, now = x.places(S), h = count(S, t), h1 = h - get.length + give.length; if (n > x.MOST) L.push({ k: 'many', who: 'me', n: n - x.MOST }); if (n < x.START && n < now) L.push({ k: 'few', who: 'me', n: x.START - n }); if (h1 > x.MOST) L.push({ k: 'many', who: t, n: h1 - x.MOST }); if (h1 < LEAST && h1 < h) L.push({ k: 'few', who: t, n: LEAST - h1 });
   const y1 = inRow(S, 'me', pk, bk), y2 = inRow(S, t, bk, pk); if (y1) L.push({ k: 'row', who: 'me', n: y1 }); if (y2) L.push({ k: 'row', who: t, n: y2 }); if (![give, get, pk, bk].some(q => q.length)) L.push({ k: 'empty' }); return L;
 }
 
 /* ---------- HOW THEIR GM SEES IT ---------- */
 /* { got, need, r (got for need), mood: cold | warm | close | yes, no: the rules that stop it, why: one reason in a word, ok: it can be done }. ok needs both: nothing against the rules, and at least what he asks for */
-const MOOD = [[1, 'yes'], [.82, 'close'], [.5, 'warm'], [-1e9, 'cold']];
+const GIVEN = 1.3, MOOD = [[1, 'yes'], [.82, 'close'], [.5, 'warm'], [-1e9, 'cold']];
 function see(S, D, no) {
   const { t } = D, give = D.give || [], get = D.get || [], pk = D.picks || [], bk = D.back || [], p = plan(S, t), want = wantOf(S, t); no = no || rules(S, D);
   const gm = give.map(m => toThem(S, t, m)), gp = pk.map(q => pickTo(S, q, p) * (want === 'kids' ? 1.05 : 1)), am = get.map(m => asks_(S, t, m)), ap = bk.map(q => Math.max(pickTo(S, q, p), pickValue(S, q)) * EDGE), wish = Math.max(0, sum(am) + sum(ap)), save = want === 'wages' ? Math.min(clamp((pays(get) - pays(give)) / unit(S), 0, .1) * RELIEF, Math.max(SPARE * RELIEF, NEED * wish)) : 0;
-  const got = pile([...gm, ...gp]) + save, ask = sum(am) + sum(ap), need = ask > 0 ? ask * EDGE * more(S, t) : ask, r = need > 1 ? got / need : got >= need && give.length + pk.length + get.length + bk.length ? 2 : 0, mood = MOOD.find(q => r >= q[0])[1], ok = !no.length && r >= 1;
+  const got = pile([...gm, ...gp]) + save, ask = sum(am) + sum(ap), need = ask > 0 ? ask * EDGE * more(S, t) : ask, r0 = need > 1 ? got / need : got >= need && give.length + pk.length + get.length + bk.length ? 2 : 0, r = r0 < GIVEN && gift(S, D) ? GIVEN : r0, mood = MOOD.find(q => r >= q[0])[1], ok = !no.length && r >= 1;
   return { got, need, r, mood, no, ok, plan: p, want, why: why(S, D, { mood, gm, gp, am, r, p, want, got, need }) };
 }
 /* the one thing that would help the most, or what he likes about it. A page has the words */
@@ -130,8 +142,35 @@ function least(S, D, n, test) {
   const have = [...mine(S).filter(m => !(D.give || []).includes(m)).map(m => ({ m, v: toThem(S, D.t, m), c: Math.max(4, value(S, m)) })), ...picksOf(S, 'me').filter(p => !(D.picks || []).some(q => same(p, q))).map(p => ({ p, v: pickTo(S, p, plan(S, D.t)), c: pickValue(S, p) }))].filter(b => b.v > 3 || b.m && b.m.pay).sort((a, b) => b.v - a.v).slice(0, 20); let best = null;
   const need = see(S, D, []), gap = need.need - need.got; const go = (from, l) => { if (l.length) { const c = sum(l.map(b => b.c)); if ((!best || c < best.c) && sum(l.map(b => Math.max(0, b.v))) >= gap * .8) { const give = [...(D.give || []), ...l.filter(b => b.m).map(b => b.m)], picks = [...(D.picks || []), ...l.filter(b => b.p).map(b => b.p)]; if ((!test || test(give, picks)) && see(S, { ...D, give, picks }, []).r >= 1 && !rules(S, { ...D, give, picks }).length) best = { c, give, picks, add: l.map(b => b.m || b.p) }; } } if (l.length < n) for (let k = from; k < have.length; k++) go(k + 1, [...l, have[k]]); }; go(0, []); return best;
 }
-/* HIS ANSWER to what is on the table: the least more of yours that would do it. Only when he is interested at all */
-const counter = (S, D) => { const q = see(S, D); if (q.ok || q.mood === 'cold' || !(D.get || []).concat(D.back || []).length) return null; return least(S, D, 2); };
+/* WHAT HE COMES BACK WITH: a whole trade he would make as it stands, and the rules allow. { D, add: [what was not there], off: [what is gone], kind: money | men | row | add | other | less }, or null
+   He likes it but a rule is in the way: the smallest change that puts it right, and out of his own pocket before yours. He asks for nothing more.
+   It is near: the least more of yours. Then another man of his for what you put up. Then the same without one of his things. Too far off (NEAR), and he has nothing to say */
+const NEAR = .5, SOFT = ['pay', 'few', 'many', 'row'], OTHER = 8, ids = l => new Set(l.map(z => z.i || z.y + z.t)), all4 = D => [...D.give, ...D.picks, ...D.get, ...D.back], clean = D => ({ t: D.t, give: D.give || [], picks: D.picks || [], get: D.get || [], back: D.back || [] });
+function counter(S, D, q) {
+  D = clean(D); q = q || see(S, D); const { t } = D, p = plan(S, t); if (q.ok || q.r < NEAR || !D.get.length && !D.back.length || q.no.some(z => !SOFT.includes(z.k))) return null;
+  const back_ = (E, kind) => { if (!E) return null; const a = ids(all4(D)), b = ids(all4(E)); return { D: E, kind, add: all4(E).filter(z => !a.has(z.i || z.y + z.t)), off: all4(D).filter(z => !b.has(z.i || z.y + z.t)) }; }, ok = E => E.give.length + E.picks.length && E.get.length + E.back.length && see(S, E).ok, free = theirs(S, t).filter(m => !D.get.some(h => h.i === m.i) && !status(S, t, m)), my = mine(S).filter(m => !D.give.includes(m)), ask = m => asks_(S, t, m);
+  /* one change: [what it costs him, is it more of yours, the trade after it] */
+  const less = (l, k) => l.filter((_, i) => i !== k), M = [...free.map(m => [Math.max(0, ask(m)), 0, E => ({ ...E, get: [...E.get, m] })]), ...my.map(m => [Math.max(0, -toThem(S, t, m)), 1, E => ({ ...E, give: [...E.give, m] })]), ...(D.give.length + D.picks.length > 1 ? [...D.give.map(m => [Math.max(0, toThem(S, t, m)), 0, E => ({ ...E, give: E.give.filter(z => z !== m) })]), ...D.picks.map(k => [pickTo(S, k, p), 0, E => ({ ...E, picks: E.picks.filter(z => z !== k) })])] : []),
+    ...D.picks.flatMap(k => picksOf(S, 'me').filter(z => !D.picks.some(c => same(c, z))).map(z => [Math.max(0, pickTo(S, k, p) - pickTo(S, z, p)), 0, E => ({ ...E, picks: [...E.picks.filter(c => c !== k), z] })])), ...(D.back.length && D.get.length + D.back.length > 1 ? D.back.map(k => [0, 1, E => ({ ...E, back: E.back.filter(z => z !== k) })]) : [])].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const fix = () => { const one = M.find(m => ok(m[2](D))); if (one && !one[1]) return one[2](D); let best = one ? { s: 1e5 + one[0], E: one[2](D) } : null; const L = [...M.filter(m => !m[1]).slice(0, 26), ...M.filter(m => m[1]).slice(0, 16)]; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const s = (L[i][1] + L[j][1]) * 1e5 + L[i][0] + L[j][0] + 20; if (best && s >= best.s) continue; const E = L[j][2](L[i][2](D)); if (ids(all4(E)).size === all4(E).length && ok(E)) best = { s, E }; } return best && best.E; };
+  const rule = q.no[0] && q.no[0].k, kind = { pay: 'money', few: 'men', many: 'men', row: 'row' }[rule]; if (q.r >= 1) return back_(fix(), kind);
+  const c = least(S, D, 2); if (c) return back_({ ...D, give: c.give, picks: c.picks }, 'add'); if (rule) { const E = fix(); if (E) return back_(E, kind); }
+  const top = D.get.slice().sort(byO)[0], rest = D.get.filter(m => m !== top); if (top) { const l = free.filter(m => m.o >= top.o - OTHER && m.o < top.o + 1).map(m => ({ m, s: value(S, m) * (m.p === top.p ? 1.3 : 1) })).sort((a, b) => b.s - a.s); for (const { m } of l) { const E = { ...D, get: [m, ...rest] }; if (ok(E)) return back_(E, 'other'); } }
+  if (D.get.length + D.back.length > 1) for (const E of [...D.back.map((_, i) => ({ ...D, back: less(D.back, i) })), ...D.get.map((m, i) => [m.o, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => ({ ...D, get: less(D.get, i) }))]) if (ok(E)) return back_(E, 'less'); return null;
+}
+/* HIS PATIENCE. COST: what an offer takes of it, by how near it was (r). LAST: what is left when he says that the next poor one is the last */
+const PATIENCE = { builder: 4, bold: 4, dealer: 6, saver: 5, loyal: 4, patient: 6 }, COST = [[.82, 0], [.5, .5], [.25, 1], [-1e9, 2]], LAST_ = 1;
+const talks = S => { const at = S.n + '.' + S.stretch; return S.talk && S.talk.at === at ? S.talk : { at, c: {}, w: [], g: [] }; }, patience = (S, t) => { const q = talks(S), of = PATIENCE[style(S, t)] || 4, gone = q.g.includes(t); return { of, left: gone ? 0 : of - (q.c[t] || 0), gone, warned: q.w.includes(t) }; };
+/* what he would say, and nothing changes. k: yes | counter | no. why: { k, m }, the one true reason. hard: a rule that stops you before he is asked */
+function answer(S, D) {
+  D = clean(D); const q = see(S, D), hard = q.no.find(z => z.k !== 'big' && !SOFT.includes(z.k)); if (hard) return { k: 'no', hard, q, cost: 0, why: { k: 'hard' } }; if (q.ok) return { k: 'yes', q, cost: 0, D, why: q.why }; const big = q.no.find(z => z.k === 'big'), cost = COST.find(c => q.r >= c[0])[1]; if (big) return { k: 'no', q, cost: 0, why: { k: 'old', m: big.m } };
+  const c = counter(S, D, q), soft = q.no[0], kind = soft && { pay: 'money', few: 'men', many: 'men', row: 'row' }[soft.k]; if (c) return { k: 'counter', q, cost, ...c, why: { k: 'c ' + c.kind, m: c.kind === 'other' ? c.add[0] : c.kind === 'less' ? c.off[0] : null } }; return { k: 'no', q, cost, why: q.r >= 1 ? { k: 'no ' + kind } : q.why };
+}
+/* THE OFFER IS MADE. The same, and it costs what it costs: this is in the save. k may be walk: he had enough, and he had said so. warn: he says so now */
+function offer(S, D) {
+  const P = patience(S, D.t); if (P.gone) return { k: 'walk', why: { k: 'walk' }, left: 0, of: P.of }; const A = answer(S, D); if (A.hard) return A; const T_ = S.talk = talks(S), t = D.t; let used = (T_.c[t] || 0) + A.cost;
+  if (A.cost && used >= P.of) { if (P.warned && A.k === 'no') { T_.c[t] = P.of; T_.g.push(t); return { ...A, k: 'walk', why: { k: 'walk' }, left: 0, of: P.of }; } used = P.of - .5; } T_.c[t] = used; const left = P.of - used, warn = A.cost > 0 && left <= LAST_ && !P.warned; if (warn) T_.w.push(t); return { ...A, left, of: P.of, warn };
+}
 
 /* ---------- IT IS DONE ---------- */
 /* what a trade leaves behind, called by SIM.swap */
@@ -141,5 +180,5 @@ function summer(S) {
   S.came = []; S.sore = S.sore || {}; for (const t in S.sore) if (S.year - S.sore[t][0] >= SORE_Y) delete S.sore[t];
   const now = i => { const m = S.roster.find(q => q.i === i), g = S.lg[i]; return m ? T(m.o) : g ? T(g[0]) : /^\d{4}/.test(i) ? slotValue(12) : 0; }; for (const d of S.dealt || []) if (d.y === S.year - 1 && !d.t.startsWith('?')) { const a = sum(d.got.map(now)), b = sum(d.gave.map(now)); if (a > b * 1.4 + 60) S.sore[W().heir(d.t, S.year)] = [S.year, clamp((a - b) / Math.max(120, a) * .6, .1, SORE[1])]; } fill(S);
 }
-root.TRADE = { value, pickValue, pickTo, slotValue, placeOf, classOf, odds, plan, style, picksOf, hand, fill, came, status, wantOf, toThem, asks: asks_, starTax, pile, more, rival, rules, see, mine, theirs, costs, least, counter, between, done, summer, mayTake, unit, shareOf, fair, eyes, T, WHEN, AHEAD, BAND, SLACK, LEAST, CURVE, FRANCHISE, FACE, KID, SORE_Y, EDGE };
+root.TRADE = { value, pickValue, pickTo, slotValue, placeOf, classOf, odds, plan, style, picksOf, hand, fill, came, status, wantOf, toThem, asks: asks_, starTax, pile, more, rival, rules, see, mine, theirs, costs, least, counter, answer, offer, patience, gift, PATIENCE, SOFT, between, done, summer, mayTake, unit, shareOf, fair, eyes, T, WHEN, AHEAD, BAND, SLACK, LEAST, CURVE, FRANCHISE, FACE, KID, SORE_Y, EDGE };
 })(typeof window !== 'undefined' ? window : globalThis);
