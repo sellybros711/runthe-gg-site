@@ -8,7 +8,7 @@
      the last key is a verdict and not what it does, or a word on any of it is cut */
 import { open, SCENE } from './clock.mjs';
 const [,, url, N = '4000'] = process.argv, bad = [], ok = (t, v, x) => { if (!v) bad.push(`${t}${x == null ? '' : ` (${typeof x === 'string' ? x : JSON.stringify(x)})`}`); }; let plays = 0, screens = 0;
-const KEYS = ['Done', 'See his new role'];
+const KEYS = ['Done', 'See his new archetype'];
 /* in the page: a man for a kind of thing to learn, and a session that comes out the way we want it. The engine draws it: only the tag it draws with is changed until it does */
 const HELP = () => { window.__want = null; const real = FILM.work; window.__calls = 0;
   window.__draw = (S, m, what, x, put, tag) => { const S0 = JSON.stringify({ ...S, roster: 0 }), m0 = JSON.stringify(m), t = S.tag; S.tag = tag; const o = real(S, m, what, x, put); S.tag = t; const back = () => { const a = JSON.parse(S0), b = JSON.parse(m0), keep = S.roster; for (const k in S) delete S[k]; Object.assign(S, a); S.roster = keep; for (const k in m) delete m[k]; Object.assign(m, b); }; return [o, back]; };
