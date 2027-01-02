@@ -3,7 +3,7 @@ name: Ring Chasers checks
 # Ring Chasers is served and unlisted until the owner puts it live. This runs only
 # when the game changes, or a page that could list it. Every job at the same time:
 #
-#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, still unlisted
+#   rules     no browser: the words, the release stamp, uniforms that never clash, looks, who may play where, how high a young man can go, still unlisted
 #   truth     every claim a page or the booth makes, held beside whole seasons
 #   same      a night put down and opened again is the same night, and a run opened again before every step is the same run
 #   draft     the lottery against the real tables, who goes where over hundreds of leagues, the data behind it
@@ -77,6 +77,7 @@ jobs:
       - run: node ringchasers/tools/kits.mjs
       - run: node ringchasers/tools/rotation.mjs
       - run: node ringchasers/tools/logos.mjs
+      - run: node ringchasers/tools/ceil.mjs
 
   truth:
     runs-on: ubuntu-latest
@@ -271,6 +272,7 @@ jobs:
           sleep 1
           node ringchasers/tools/hoop.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/gym.mjs http://localhost:8000/ringchasers/
+          node ringchasers/tools/session.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/advice.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/arena.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/box.mjs http://localhost:8000/ringchasers/ 6
