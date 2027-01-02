@@ -73,5 +73,6 @@ function care(G, { cl }) {
     /* a shelf, and a sink under it */ const S = W - 42; hang('shelf', W - 27, yF - 70); box(R, S + 6, yF - 40, 28, 10, '#fbfdfc', '#ffffff', '#b9c6c6'); R(S + 10, yF - 38, 20, 4, '#a9c2c8'); R(S + 17, yF - 50, 5, 9, '#5b6a78'); R(S + 13, yF - 50, 8, 3, '#c9d3da'); R(S + 16, yF - 30, 8, 26, '#dfe8e8'); R(S + 22, yF - 30, 2, 26, '#a9b8ba');
     hang('crutches', W - 19, yF + 20); hang('ice', 18, yF + 34); });
 }
-window.MROOMS = { office, press, care, thing, put, icon, hung: (g, l, dy) => { for (const [n, x, y, f] of l) put(g, n, x, y + dy, f); }, jersey, box, disc, tone, SIZE };
+/* what was cut for the last one, given back */ const free = () => { for (const k in kept) { kept[k].width = kept[k].height = 0; delete kept[k]; } };
+window.MROOMS = { free, office, press, care, thing, put, icon, hung: (g, l, dy) => { for (const [n, x, y, f] of l) put(g, n, x, y + dy, f); }, jersey, box, disc, tone, SIZE };
 })();
