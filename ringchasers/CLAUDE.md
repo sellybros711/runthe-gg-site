@@ -155,6 +155,8 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   `wn` (next season) and gets the strip under the top bar. `UI.capDraw(add)` shows it with a man you are only looking at. The roster says the cap space in its own bar, and the payroll is a tap away.
 - **A trade goes through `trade.js`**, the only file that says what a man or a pick is worth, who is for sale, what a club says to an offer and what is legal. Yours, theirs and one between two other clubs ask the same `TRADE.see(S, D)`.
   - Money in there is a share of the cap, never an amount. A star has to stay rare: far more than he is worth (`STAR`, `DEAR`), and some are not for sale at all (`status`).
+  - **Nobody says no to a gift** (`gift`). The star prices stop a star from being bought cheaply. They never stand in the way of a better man. A rule in the way is never a lack of interest: he likes it, and puts the rule right himself.
+  - **You offer to find out.** Before it is sent, the page has facts only: pay, cap, team, and the rule in the way with its fix. Never a hint of what he thinks. `TRADE.offer` is his answer: yes, a changed trade he would take as it stands, or no and why. It costs patience (`S.talk`, saved), and he warns you once before he leaves until the next stretch. `TRADES.result(D, A)` is where a scene hooks in.
   - Change a number, then run `node tools/trade.mjs`. It adds up what each side gets by itself, so never make it ask `see` instead.
 - **A big decision has one layout, `decide.js`**: the question, the man, what changes, the choice, the cap space, one main key. Sign, trade, release and keep are built on it. It is `UI.sure` inside, so it is the one question. `DECIDE.open({ at, view, fn, wire })`, and what `view` gives back is written at the top of the file.
   - The numbers come from `SIM.trial`: the act done to a copy of the club by the real rules. Never work out an after by hand. A wrapper round `SIM.sign`, `swap` or `waive` passes on every argument.
@@ -333,6 +335,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **payroll, cap, cap space** | what players are paid, the most it should come to, and what is left under it | wages, wage line, wage room, salary, room |
 | **deal** | a player's contract: a price a year and a number of years | contract. And never a trade |
 | **trade, trade calls** | swapping men with a club, and the clubs that want to | deal, the phone |
+| **patience** | how many poor offers their GM hears before he leaves the talks | mood (a player has that), interest |
 | **release, leave, fire** | you let a player go now, a player goes when his deal ends, you let staff go | let go, walk, cut |
 | **tickets, ticket money** | what the building brings in | the gate |
 | **cash** | what is in the bank | money for one sum, funds |
