@@ -85,17 +85,16 @@ function night(next) {
   }()); const a_ = () => L[L.length - 1];
 }
 /* ---------- A NUMBER GOES UP: a man who played for us long and well, and has stopped, the season after (who and when: due, in records.js). One a night. You are asked once. Then the building is his: he walks out in a suit, his shirt with his name and number goes up to the roof, and it is still there when the game begins ---------- */
-/* what the club owner says of him, by temper, and what he says himself, by the kind of man he is (mood.js). None names a number */
+/* what the club owner says of him, by temper. The man himself never speaks, here or when he passes the bar: a real player is given no words that we made up. He waves, points at the crowd and has a hand on his chest */
 const OF = { patient: 'We waited years for a man like {last}. He was worth it.', hasty: 'I wanted to win. {last} wanted it more.', tight: 'I paid {last} a lot. Best money I ever spent.', stars: 'They came to see {last}. So did I.' };
-const HIS = { comp: 'I hated losing here. Thanks for hating it with me.', pro: 'I came to work every day. Thank you for noticing.', show: 'You were loud every night. Do it one more time!', work: 'I gave you all I had. I would do it again.', quiet: 'I never know what to say. Thank you.', mate: 'That shirt belongs to everybody I played with.', home: 'I close my eyes and I still hear this place.' };
 /* his back: the shirt with his name over the number. px: how wide */
 const plainly = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').toUpperCase();
 function backOf(u, n, no, px) { const E = LOGO.plainShirt(u, no, px), c = PPL.cv(E.width, E.height), g = c.getContext('2d'); g.putImageData(E, 0, 0); const t = plainly(n), G_ = HOME.glyphs(t), w = Math.min(px * .62, G_.length * px / 44), d = w / G_.length, h = Math.max(d, px / 56), x0 = (E.width - w) / 2, y0 = E.height * .27; g.fillStyle = u.n; G_.forEach((q, i) => q.forEach((v, j) => { if (v) { const a = Math.round(x0 + i * d), b = Math.round(y0 + j * h); g.fillRect(a, b, Math.round(x0 + (i + 1) * d) - a, Math.round(y0 + (j + 1) * h) - b); } })); return c; }
 /* THE SHIRT OVER THE CIRCLE, and what he earned coming in one thing at a time: the board names it, its trophy lands on the floor in front of him and his lamps come on, until all of them burn. Both nights below are built on it. S: { sh: his shirt (1 there, 2 on its way up, 3 down off its lines and into the owner's hands, 0 none), at: when it left, tr: the trophies on the floor } */
-const KIND = { mvp: 'mvp', fmvp: 'fmvp', t: 'title' }, SAYS_ = { s: (h, n) => R.plural(h.s, 'season'), t: h => R.plural(h.t, 'title'), pk: h => R.plural(h.pk, 'All-Star season'), aw: (h, n) => R.plural(n, 'more award'), top: (h, n) => n > 1 ? 'Most points ever' : 'Top three in points', fmvp: h => R.plural(R.count(h, 'fmvp'), 'Finals MVP'), mvp: h => R.plural(R.count(h, 'mvp'), 'MVP') };
+const KIND = { mvp: 'mvp', fmvp: 'fmvp', t: 'title' }, SAYS_ = { s: (h, n) => R.plural(h.s, 'season'), t: h => R.plural(h.t, 'title'), pk: h => R.plural(h.pk, 'All-Star season'), aw: (h, n) => R.plural(n, 'more award'), top: (h, n) => n > 1 ? 'Most points for the club' : 'Top three in club points', fmvp: h => R.plural(R.count(h, 'fmvp'), 'Finals MVP'), mvp: h => R.plural(R.count(h, 'mvp'), 'MVP') };
 function shirted(G, h, his, long) {
   const { O } = G, no = String(h.no), fam = last(h.n), big = backOf(his, fam, no, Math.round(52 * G.z)), Q = { sh: 1, at: 0, tr: [], rise: long ? 4.6 : 3, ghost: 0 }, s_ = v => G.st.snap(v), H = R.hall(U.S); if (O.board.drop < 36) O.board.drop = 36;
-  Q.card = (t, sub) => `<div class="numc">${pic(backOf(his, fam, no, 68 * 3), 68)}<div><small class="aw0">${h.y0} to ${h.y1 + 1}</small><h2>${E(h.n)}</h2>${t ? `<p>${t}</p>` : ''}</div></div>${sub || ''}`;
+  Q.card = (t, sub) => `<div class="numc">${pic(backOf(his, fam, no, 68 * 3), 68)}<div><small class="aw0">Club record book · ${h.y0} to ${h.y1 + 1}</small><h2>${E(h.n)}</h2>${t ? `<p>${t}</p>` : ''}</div></div>${sub || ''}`;
   /* its place on the wire, with the others */
   const place = () => { const n = Math.min(6, H.ret.length + 1); return [O.pj(0, .5)[0] - (n * 34 + 10) / 2 + (n - 1) * 34 + 22, 8]; }, line = (g, x, w, y) => { g.fillStyle = '#c9b98a'; for (const k of [-.25, .25]) g.fillRect(s_(x + w * k), 0, 1, Math.max(0, y + 2)); };
   G.after = g => {
@@ -124,8 +123,8 @@ function number(next) {
   const show_ = function* () {
     G.card(`<small class="aw0">Before the game</small><h2>${E(S.club.city)}, please stand</h2>`); G.spot = BO; G.speak(OF[boss.t].replace('{last}', fam)); yield long ? 3.4 : 2;
     G.spot = A_; Q.board(`FOR THE ${plainly(S.club.name)}`, ...facts.map(([v, k]) => `${v} ${k.toUpperCase()}`)); G.card(Q.card(honor)); G.walk(A_, 0, 8, long ? 66 : 84); FXS.fx('hot'); G.roar(6, -100); yield [G.there(A_), 5]; A_.look = [0, 3]; A_.act = 'refGood'; G.roar(9); yield long ? 2 : 1.1; A_.act = null;
-    G.card(Q.card('What he did here:', stats)); yield long ? 2.4 : 1.3; G.voice(suit, h.n); G.speak(HIS[window.MOOD ? MOOD.type(i) : 'home']); yield long ? 3.4 : 2;
-    A_.look = [0, 9]; G.card(`<small class="aw0">${E(h.n)}</small><h2 class="pop">Number ${no} goes up</h2>`); Q.at = G.t; Q.sh = 2; O.cheer = 9; yield Q.rise + .2;
+    G.card(Q.card('For this club:', stats)); yield long ? 1.5 : .8; A_.act = 'point'; O.cheer = 9; yield long ? 1.5 : .8; A_.act = null; yield .2; G.speak(`Thank you, ${fam}.`); A_.act = 'chest'; yield long ? 2 : 1.2;
+    G.card(`<small class="aw0">${E(h.n)}</small><h2 class="pop">Number ${no} goes up</h2>`); Q.at = G.t; Q.sh = 2; O.cheer = 9; yield Q.rise + .2;
     R.retire(S, i); told('number'); U.save(); O.hang = R.hang(S); Q.sh = 0; G.dark = 0; O.party([S.club.c, S.club.t, '#fff6e2']); FXS.fx('win'); G.roar(9); G.men.forEach(a => { if (a !== A_ && a !== BO) a.base = 'cheer'; }); BO.base = 'clap'; A_.act = 'refGood'; G.card(`<small class="aw0">${E(h.n)}</small><h2 class="pop">Number ${no} is retired</h2><p class="mut">${keeps ? `${E(U.name(keeps))} keeps it while he is here. Nobody new gets it.` : 'Nobody here wears it again.'}</p>`); yield long ? 2.2 : 1.4; G.key('Play the game', `${U.city(S.now.big)} is here`, next);
   };
   if (H.up && H.up.i === i && !H.up.done) return G.say(show_());

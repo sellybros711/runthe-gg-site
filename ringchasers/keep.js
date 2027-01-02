@@ -1,13 +1,14 @@
 /* RING CHASERS: WHAT IS KEPT ON THIS PHONE. The one place that touches localStorage.
    rtr_run    the club, as plain JSON of S. S.here says where you are (FLOW.resume reads it), S.day holds the practice and the games of the stretch you are in
-   rtr_run_b  the save before it, from the step before. It is used when the first one is broken
+   rtr_run_c  the save before it, from the step before. It is used when the first one is broken, or gone. It was rtr_run_b before save 8: a page still open on the old game clears a save it cannot read, and it knows that name
    rtr_new    a club whose first draft is not done. The old club stays in rtr_run until the new one opens
    rtr_cloud, rtr_decades   what the account holds, and the decades finished on this phone (account.js, decades.js). KEEP.heard hears of every save, and take() puts a club from the account here
    Nothing here ever throws. When the phone will not hold a save it is said once (KEEP.tell, set by ui.js) and the game goes on */
 (function () {
-const MAIN = 'rtr_run', BACK = 'rtr_run_b', NEW = 'rtr_new';
+const MAIN = 'rtr_run', BACK = 'rtr_run_c', NEW = 'rtr_new', WAS = 'rtr_run_b';
 let last = null, mark = '', told = {};   // last: what this page knows rtr_run to hold. Something else in there was put by another tab, and it is newer
 const raw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, drop = k => { try { localStorage.removeItem(k); } catch (e) { /* nothing is kept here */ } }, parse = t => { try { return JSON.parse(t); } catch (e) { return null; } };
+{ const t = raw(WAS); if (t != null) { drop(WAS); if (raw(BACK) == null) try { localStorage.setItem(BACK, t); } catch (e) { /* no room for it */ } } }
 /* put it there. Full? The backup goes first, and then once more */
 const put = (k, t) => { try { localStorage.setItem(k, t); return true; } catch (e) { if (k === BACK || raw(BACK) == null) return false; } drop(BACK); try { localStorage.setItem(k, t); return true; } catch (e) { return false; } };
 const good = r => !!r && typeof r === 'object' && !!r.club && Array.isArray(r.roster) && r.roster.length > 4, tell = k => { if (!told[k]) { told[k] = 1; KEEP.tell(k); } };
