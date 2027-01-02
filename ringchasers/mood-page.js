@@ -6,9 +6,8 @@
    Nothing opens by itself. The faces are drawn in code until there is art for them */
 (function () {
 const U = UI, K = PARTS, O = MOOD, { X, name, city, kit, on } = U, M = window.MOODS = {}, WHO = { '-2': 'un', '-1': 're', 0: 'co', 1: 'ha' };
-/* eyes, and a mouth that differs without its color too: up, level, down, and down with a brow */
-const LIP = { 1: 'M4 7h1v1h-1zM8 7h1v1h-1zM5 8h3v1h-3z', 0: 'M4 8h5v1h-5z', '-1': 'M4 9h2v-1h3v1h-2v1h-3z', '-2': 'M5 8h3v1h-3zM4 9h1v1h-1zM8 9h1v1h-1zM3 3h2v1h-2zM8 3h2v1h-2z' };
-const face = (v, px) => `<svg viewBox="0 0 13 13" width="${px || 13}" height="${px || 13}" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h7v1h2v2h1v7h-1v2h-2v1h-7v-1h-2v-2h-1v-7h1v-2h2z"/><path fill="#1b1122" d="M4 4h1v2h-1zM8 4h1v2h-1z${LIP[v]}"/></svg>`;
+/* the owner's four faces: a mouth and a brow that differ without the color too */
+const FACE = { 1: 'f_happy', 0: 'f_fine', '-1': 'f_low', '-2': 'f_mad' }, face = (v, px) => PARTS.ic(FACE[v], (px || 15) / 18);
 M.mark = m => { const v = O.v(m); return v && !O.guest(m) ? `<span class="mdf md-${WHO[v]}" role="img" aria-label="${O.MOODS[v]}">${face(v)}</span>` : ''; };
 const mentor = m => { const S = U.S, t = m.mb && X.man(S, m.mb), k = m.mt && X.man(S, m.mt); return t ? `Mentor: ${name(t)}` : k ? `Mentor to ${name(k)}` : ''; };
 M.mentor = m => m.mb ? mentor(m) : '';
