@@ -296,6 +296,9 @@ you pick. Its notes live in the knowledge base under `games/ringchasers/`.
   - It is a trade, not a gift. It may not make a well run club win more titles: `node tools/dev.mjs balance` after a change to a number in it, to growth or to scouting.
   - The range on him (`SIM.pot`) only ever gets smaller. He goes only before the first practice, and comes back only halfway or in the summer.
   - Its small picture is drawn in code because the owner has no art for it yet. His art replaces it.
+- **The focus player is `focus.js`, its pages are `focus-page.js`.** One man at a time. Game film goes into him by itself when a stretch closes, and a full bar raises what he could reach by one. It never raises what he is.
+  - The price rises with the rating, his age and the points he has already had. +8 in all is the most, and hard to get: the owner's call. A page shows the price from the range it shows, so the price tells nothing more.
+  - The other clubs keep the same rules (`F.clubs`). After a change to a number: `node tools/world.mjs` and `node tools/focus.mjs balance`.
 - **Files own one thing.** Rules: `sim.js`. A trade: `trade.js`, and its pages: `trade-page.js`. Who may play where, the ten, minutes and energy: `rotation.js`. The real cap and what a man is paid: `pay.js`. Where the cash went and where it goes: `books.js`, its page and every cash and cap bar: `money.js` and `money.css`. A man's career: `careers.js`. The other clubs: `clubs.js`. The shell, the club, the roster, the gym and the league: `ui.js`. The way in (title, year, first draft): `start.js`. The office and its doors: `office.js`. How good the staff is and what a level costs: `staff.js`, its pages: `staff-page.js`, what happens to them: `staff-scene.js`. Practice, the nights and the spring: `flow.js`. After the last game: `yearend.js`. Awards night: `awards.js`, what the commissioner says: `awards-lines.js`, its hall: `hall.js`, every trophy in the game: `trophies.js`, its look: `awards.css`. The record book, the trophy room, retired numbers and the break: `records.js`. When a moment can be left: `pace.js` and `pace.css`. The first season: `guide.js` and `guide.css`. The pace of a reveal and the summer man by man: `reveals.js`. Lottery night, the board, a man's report, scouting trips and the draft: `draft-night.js` and `draft-night.css`. How many at each position: `depth.js` and `depth.css`. Painted places: `places.js`. The library: `drills.js`. What every part looks like: `parts.js` and `style.css`. The practice plan, the report, the night
   before a big one and what you know (who you are, the years, drills, combos): `board.js`. The huddles, the coach on the gym floor and his words there: `huddle.js`. The promise: `promises.js`. Who talks and when: `voices.js`, their words: `voices-lines.js`. Any club, man by man, from its OVR or the standings: `teams.js`. What they wear: `kits.js`.
 
@@ -367,6 +370,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **advanced archetype** | one nobody has at the start. It is unlocked, never hinted at | found, secret, hidden, class |
 | **New to it, Knows it, Good at it, Mastered** | how well a man knows his archetype | level, rank, stars |
 | **Novice, Proven, Elite** | how good somebody on your staff is, and how far film can take him: five levels in each | rookie, tier, stars. And never said of a player |
+| **your focus, focus player** | the one man whose Game film goes by itself, to raise what he could reach | project, mentee, protege |
 | **Game film** (film where space is tight) | what you spend on one man, or on your staff, to make him better. Earned, never bought | tape, video, points. And never a drill |
 
 ## How it looks: raised means tap, sunk means read
@@ -414,6 +418,7 @@ node tools/draft.mjs           the draft: odds against the real tables in every 
 node tools/market.mjs          who is offered, whether every word about a chance is true, how often a good man can be had (`[summers]`)
 node tools/staff.mjs [url] [WxH]   the staff: what a card says is what the engine does, a level is paid for once, old saves are worth what they were (`balance [runs]`, slow: titles with and without training)
 node tools/trade.mjs           thousands of offers, greedy ones too: nobody gives a man away, rosters, pay and picks are legal (`[offers]`)
+node tools/focus.mjs           the focus player: what his page says is what the stretch does, film, the stops, saves, the other clubs (`[runs]`, and `balance [runs]`, slow)
 node tools/dev.mjs             the development team: who is down never plays, what its sheets say is what happens, saves (`[runs]`, and `balance [runs]`, slow: titles with and without it)
 node tools/world.mjs           nine leagues of 50 seasons with nobody at the desk, beside the real figures: how good, how old, how long, who moves, who wins. An old save, a save's weight, a season's time (`[leagues a year] [seasons] [years ...]`)
 node tools/build-careers.mjs   the ages in `careers.js`. Run it after `data.js` or `prospects.js` changes
