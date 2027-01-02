@@ -6,7 +6,7 @@
        keys                 [{ id, t, s, quiet }]   what each does, in words. The last one is the orange one
        num                  { l, from, to, say, good }   one number that changed. It is seen changing
        quote                { t }   what the one who decides says, in a bubble at his head
-     deal     yes: 1 or 0, you: kit, gm: kit, cl: his club (KITS.house), give: [kit, kit in their shirt], get: [kit, kit in your shirt], us: your club. Either man may be missing. brief: 1, only his head says no
+     deal     k: 'yes' | 'no' | 'counter' | 'walk', you: kit, gm: kit, cl: his club (KITS.house), give: [kit, kit in their shirt], get: [kit, kit in your shirt], us: your club. Either man may be missing. brief: 1, he has been seen today. word: a yes, and no trade yet. made: agreed a moment ago, so it is done now
      sign     yes: 1 or 0, man: [kit before, kit in your shirt], you: kit, shirt: a uniform (kits.js), no: his number, club, mark: its logo on a canvas
      leave    man: kit, you: kit, club
      level    man: kit, act: 'shoot' | 'inside', at: the run (for the gym), bar: { n, icon, c, from, was, now }
@@ -76,20 +76,26 @@ KIND.deal = {
   go: (G, d, o) => {
     const you = G.man(d.you, -28, .17, 'idle', 3), gm = G.man(d.gm, 28, .17, 'arms', 5), a = d.give[0] && !d.brief && G.man(d.give[0], -52, .5, 'idle', 3), b = d.get[0] && !d.brief && G.man(d.get[0], 52, .5, 'hips', 5), D = .29, top = G.y(D) - 29;
     desk(G, D, 104, (g, R, x, t) => { RM.put(g, 'files', x + 12, t + 8); RM.put(g, 'lamp', x + 96, t + 9); });
-    const pp = G.thing(D + .001, (g, R, q) => paper(g, R, G.x(0) + q.x, top, d.us.c, d.cl.c, q.ink)); pp.x = -15;
+    const pp = G.thing(D + .001, (g, R, q) => { paper(g, R, G.x(0) + q.x, top, d.us.c, d.cl.c, q.ink); if (q.more) RM.icon(g, 'plus', G.x(0) + q.x + 17, top - 11, 12); }); pp.x = -15;
     const st = G.thing(D + .002, (g, R, q) => RM.put(g, 'stamp', G.x(0) + q.x, top + 1 + q.y)); st.off = 1;
+    /* k: yes, no, counter (he changes it and gives it back) or walk (he has had enough, and goes). made: it was agreed a moment ago, so it begins with the hand. word: a yes that is not a trade yet, so nobody changes places */
+    const k = d.k || (d.yes ? 'yes' : 'no'), hush = s => d.brief ? s * .45 : s;
     G.say(function* () {
-      if (d.brief) { pp.x = 12; gm.base = 'mUp'; yield .2; fx('groan'); for (let i = 0; i < 4; i++) { gm.act = i & 1 ? 'mNoB' : 'mNoA'; yield .13; } gm.act = null; gm.base = 'arms'; you.base = 'sad'; G.slide(pp, 'x', -15, .2); o.bubble(gm, d.quote && d.quote.t); yield .2; o.say(); yield .15; o.land(); return; }
-      yield .2; you.act = 'pass'; fx('flip'); G.slide(pp, 'x', 14, .28); yield .32; you.act = null;
-      gm.act = 'mRead'; yield .5; gm.act = 'mUp'; yield .16;
-      if (d.yes) { gm.act = 'mNod'; yield .13; gm.act = 'mUp'; yield .1; } else for (let i = 0; i < 4; i++) { gm.act = i & 1 ? 'mNoB' : 'mNoA'; yield .15; }
-      /* the stamp */ st.off = 0; st.x = 14; st.y = -30; G.slide(st, 'y', 0, .13); yield .14; pp.ink = d.yes ? 'yes' : 'no'; G.shake = 1; fx('stamp'); G.pop(G.x(14), top, 8, ['#fff6e4', '#e6d2a4'], { v: 50, s: .3 }); yield .2; G.slide(st, 'y', -34, .16); yield .14; st.off = 1;
-      if (d.yes) {
-        G.slide(pp, 'x', 0, .2); if (a || b) G.say(function* () { yield .22; if (a) G.go(a, 52, .54, 140); if (b) G.go(b, -52, .46, 140); }()); G.turn(gm, 6); G.turn(you, 2); G.go(you, -17, .17, 60); G.go(gm, 17, .17, 60); yield .16; G.turn(you, 2); G.turn(gm, 6); for (let i = 0; i < 2; i++) { you.act = gm.act = 'mShakeA'; yield .11; you.act = gm.act = 'mShakeB'; yield .11; } fx('coin', 3); G.pop(G.x(0), G.y(.17) - 32, 8, ['#ffe28a', '#fff'], { v: 46, s: .35 });
+      if (k === 'no' && d.brief) { pp.x = 12; gm.base = 'mUp'; yield .2; fx('groan'); for (let i = 0; i < 4; i++) { gm.act = i & 1 ? 'mNoB' : 'mNoA'; yield .13; } gm.act = null; gm.base = 'arms'; you.base = 'sad'; G.slide(pp, 'x', -15, .2); o.bubble(gm, d.quote && d.quote.t); yield .2; o.say(); yield .15; o.land(); return; }
+      if (d.made) { pp.x = 0; pp.ink = 'yes'; gm.base = 'idle'; yield .2; } else {
+        yield hush(.2); you.act = 'pass'; fx('flip'); G.slide(pp, 'x', 14, hush(.28)); yield hush(.32); you.act = null;
+        gm.act = 'mRead'; yield hush(.5); gm.act = 'mUp'; yield .16;
+        if (k === 'yes') { gm.act = 'mNod'; yield .13; gm.act = 'mUp'; yield .1; } else if (k === 'counter') { /* he has a better idea */ gm.act = 'mNoA'; yield .18; gm.act = 'mUp'; yield .12; gm.act = 'mSignA'; yield .14; gm.act = 'mSignB'; fx('tap'); pp.more = 1; G.pop(G.x(14), top - 6, 9, ['#ffc83a', '#fff'], { v: 50, s: .3 }); yield .16; gm.act = 'pass'; fx('flip'); G.slide(pp, 'x', -13, .3); yield .3; gm.act = null; gm.base = 'hips'; you.base = 'mRead'; o.bubble(gm, d.quote && d.quote.t); yield .4; o.say(); yield .3; o.land(); return; }
+        else for (let i = 0; i < (k === 'walk' ? 5 : 4); i++) { gm.act = i & 1 ? 'mNoB' : 'mNoA'; yield .14; }
+        /* the stamp */ st.off = 0; st.x = 14; st.y = -30; G.slide(st, 'y', 0, .13); yield .14; pp.ink = k === 'yes' ? 'yes' : 'no'; G.shake = 1; fx('stamp'); G.pop(G.x(14), top, 8, ['#fff6e4', '#e6d2a4'], { v: 50, s: .3 }); yield .2; G.slide(st, 'y', -34, .16); yield .14; st.off = 1; }
+      if (k === 'yes') {
+        G.slide(pp, 'x', 0, .2); if (!d.word && (a || b)) G.say(function* () { yield .22; if (a) G.go(a, 52, .54, 140); if (b) G.go(b, -52, .46, 140); }()); G.turn(gm, 6); G.turn(you, 2); G.go(you, -17, .17, 60); G.go(gm, 17, .17, 60); yield .16; G.turn(you, 2); G.turn(gm, 6); for (let i = 0; i < 2; i++) { you.act = gm.act = 'mShakeA'; yield .11; you.act = gm.act = 'mShakeB'; yield .11; } fx('coin', 3); G.pop(G.x(0), G.y(.17) - 32, 8, ['#ffe28a', '#fff'], { v: 46, s: .35 });
+        if (d.word) { you.act = gm.act = null; yield .1; G.turn(you, 3); G.turn(gm, 5); you.base = 'pump'; gm.base = 'hips'; fx('win'); o.bubble(gm, d.quote && d.quote.t); yield .3; o.say(); yield .35; o.land(); return; }
         /* the two of them change places, and a hand for each other on the way */
         const q = b || a; if (q) yield [() => Math.abs(q.x) < 5, 1.4]; fx('bounce'); G.pop(G.x(0), G.y(.5) - 44, 7, ['#fff'], { v: 54, s: .25 }); G.flash = .5; if (a) a.kit = d.give[1]; if (b) b.kit = d.get[1]; if (q) yield* [G.there(q)]; if (b) { G.turn(b, 4); b.act = null; b.base = 'cheer'; } if (a) { G.turn(a, 5); a.base = 'clap'; } you.act = gm.act = null; you.base = 'clap'; gm.base = 'clap'; G.turn(you, 3); G.turn(gm, 5); fx('cheer'); G.rain([d.us.c, d.us.t, '#fff6e2'], 34); yield .1; o.say(); yield .4; o.land();
       } else {
-        gm.act = null; gm.base = 'arms'; G.slide(pp, 'x', -15, .3); fx('groan'); yield .3; you.base = 'sad'; you.act = null; if (a) a.base = 'hips'; if (b) { b.base = 'idle'; G.go(b, 112, .5, 76); } yield .15; o.bubble(gm, d.quote && d.quote.t); yield .36; o.say(); yield .28; o.land();
+        gm.act = null; G.slide(pp, 'x', -15, .3); fx('groan'); if (k === 'walk') { gm.base = 'point'; o.bubble(gm, d.quote && d.quote.t); yield .5; o.hush(); gm.base = 'idle'; fx('slam'); G.go(gm, 112, .17, 104); you.base = 'woe'; if (b) { b.base = 'idle'; G.go(b, 112, .5, 96); } if (a) a.base = 'hips'; yield .5; o.say(); yield .35; o.land(); return; }
+        gm.base = 'arms'; yield .3; you.base = 'sad'; you.act = null; if (a) a.base = 'hips'; if (b) { b.base = 'idle'; G.go(b, 112, .5, 76); } yield .15; o.bubble(gm, d.quote && d.quote.t); yield .36; o.say(); yield .28; o.land();
       } }()); }
 };
 
@@ -185,7 +191,7 @@ function play_(kind, d) {
     const near = m => { const [x, y] = G.scr(G.x(m.x, m.d), G.y(m.d) - 72 - (m.up || 0)); return { x, y }; }; let over = 0, seen = B ? B.from : 0;
     const o = {
       bubble: (m, t) => { if (!t) return; G.slide(G, 'lift', 0, .3); const b = $('.mo-b'), q = near(m), w = $('.mo-st').clientWidth; b.textContent = t; b.hidden = false; const bw = Math.min(w - 24, b.offsetWidth), l = clamp(q.x - bw / 2, 12, w - 12 - bw); b.style.left = l + 'px'; b.style.top = Math.max(d.cash ? 64 : 8, q.y - b.offsetHeight - 8) + 'px'; b.style.setProperty('--t', clamp(q.x - l, 18, bw - 18) + 'px'); b.classList.add('on'); },
-      say: () => { G.slide(G, 'lift', 0, .3); $('.mo-tx').innerHTML = `${d.over ? `<small>${esc(d.over)}</small>` : ''}<h2>${esc(d.title)}</h2>${d.line ? `<p>${esc(d.line)}</p>` : ''}${N ? `<div class="mo-n"><span>${esc(N.l)}</span><i>${esc((N.say || String)(N.from))}</i><u></u><b class="nn">${esc((N.say || String)(N.from))}</b></div>` : ''}`; $('.mo-tx').classList.add('on'); $('.mo-dn').classList.add('on'); if (N) setTimeout(() => tick($('.nn'), N.from, N.to, N.say, 620).then(() => { const b = $('.nn'); if (b && N.good != null) b.classList.add(N.good ? 'up' : 'dn'); }), calm() ? 0 : 260); },
+      hush: () => { $('.mo-b').hidden = true; }, say: () => { G.slide(G, 'lift', 0, .3); $('.mo-tx').innerHTML = `${d.over ? `<small>${esc(d.over)}</small>` : ''}<h2>${esc(d.title)}</h2>${d.line ? `<p>${esc(d.line)}</p>` : ''}${N ? `<div class="mo-n"><span>${esc(N.l)}</span><i>${esc((N.say || String)(N.from))}</i><u></u><b class="nn">${esc((N.say || String)(N.from))}</b></div>` : ''}`; $('.mo-tx').classList.add('on'); $('.mo-dn').classList.add('on'); if (N) setTimeout(() => tick($('.nn'), N.from, N.to, N.say, 620).then(() => { const b = $('.nn'); if (b && N.good != null) b.classList.add(N.good ? 'up' : 'dn'); }), calm() ? 0 : 260); },
       feed: k => { if (!B) return; const to = k < 2 ? lerp(B.from, .92, (k + 1) / 2) : B.to, was = seen; seen = to; fill($('.mo-tr'), { from: was, to: Math.min(1, to) }, 240); }, level: () => { const q = $('.mo-lv'); q.innerHTML = `<em class="new">${esc(B.now)}</em>`; $('.mo-bar').classList.add('won'); },
       count: u => { if (!d.count) return; const q = $('.mo-cnt b'); q.parentNode.style.visibility = ''; q.textContent = Math.round(d.count.to * u); q.classList.remove('hit'); void q.offsetWidth; q.classList.add('hit'); }, cash: u => { const q = $('.mo-hud'), b = q.querySelector('b'); b.textContent = d.cash.say(Math.round(lerp(d.cash.from, d.cash.to, u))); q.classList.remove('hit'); void q.offsetWidth; q.classList.add('hit'); },
       land: () => { e.dataset.land = 1; btn.forEach(b => { b.dataset.pace = 1; setTimeout(() => { b.disabled = false; delete b.dataset.pace; if (b.classList.contains('go') && document.activeElement === document.body) b.focus({ preventScroll: true }); }, 450 / U.base); }); } };

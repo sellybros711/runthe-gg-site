@@ -1,6 +1,6 @@
 /* RING CHASERS: WHO ACTS IN A MOMENT, AND WHAT IS SAID. moments.js plays it, this hands it the real men, clubs and numbers. Every one of them is called after the thing was done and saved.
      MOMENTS.deal(D, was, done)     a trade that was made. D: the offer (trade-page.js). was: from MOMENTS.before(D), asked before it was made
-     MOMENTS.no(D, why, line)       they said no. In full once for every club in a stretch, and after that only his head says it. Gives the key: 'change' or 'leave'
+     MOMENTS.answer(D, A)           what the other GM says to your offer: yes, no, a counter, or he leaves (TRADES.result)
      MOMENTS.sign(o) / refuse(o)    a man on no club: yes, and no
      MOMENTS.stay(l)                your own men who signed again, the best one first
      MOMENTS.gone(m, kit, cost)     a man you let go
@@ -12,20 +12,20 @@
 (function () {
 const U = UI, X = SIM, K = PARTS, { usd, city, name, kit, away, bust } = U, and = l => DECIDE.and(l), sum = s => [...String(s)].reduce((a, c) => a * 7 + c.charCodeAt(0), 0);
 const you = () => PPL.suited(U.youLook(), '#2f3b52', U.S.club.t), home = () => KITS.of(U.S.club, U.S.year).home, best = l => l.slice().sort((a, b) => b.o - a.o)[0], mark = () => K.crest(U.S.club, 64), YR = U.YR, go = (id, t, quiet) => ({ id, t, quiet });
-/* THE OTHER GM. The same man for as long as he has the job: his face comes from his name */
-const HAIR = ['short_none', 'buzz_none', 'long_none', 'afro_none', 'topknot_none'], gm = t => { const n = WORLD.club(U.S, t).gm.n; return PPL.suited(PPL.someone(700 + sum(n) % 190, { shorts: false, hat: null, sheet: HAIR[sum(n) % HAIR.length] }), ['#33373f', '#4a3a2e', '#3a2f4a', '#2e4038'][sum(n) % 4], U.RIVAL[t]); };
+/* the other GM has one face for as long as he has the job (trade-page.js) */ const gm = t => TRADES.gmKit(t);
 const gray = m => U.wear(m, { c: '#6a6b78', t: '#e9e4da', n: '#fff6e2' }), house = t => KITS.house(t, city(t), U.S.year), room = () => X.lineIf(U.S, 0).room, play = (k, d) => MOMENT.play(k, d), roster = () => { if (U.S.off || U.S.phase === 'over') return; U.goTab('roster', 'none'); };
 
 const before = D => ({ o: X.overall(U.S, 'me').o, give: D.give.length ? kit(best(D.give)) : null, get: D.get.length ? away(best(D.get), D.t) : null });
 function deal(D, was) {
   const S = U.S, g = D.give.length && best(D.give), b = D.get.length && best(D.get), now = b && X.man(S, b.i) || b, to = X.overall(S, 'me').o, sent = [...D.give.map(name), ...D.picks.map(p => `your ${p.y} pick`)], got = [...D.get.map(name), ...D.back.map(p => `a ${p.y} pick`)], one = D.get.length === 1 && !D.back.length, more = X.tradeOpen(S);
-  return play('deal', { yes: 1, you: you(), gm: gm(D.t), cl: house(D.t), us: S.club, give: [was.give, g && away(g, D.t)], get: [was.get, now && kit(now)], title: got.length ? `${one ? D.get[0].n : U.cap1(and(got))} ${got.length > 1 ? 'are' : 'is'} yours` : `${U.cap1(and(sent))} ${sent.length > 1 ? 'go' : 'goes'} to ${city(D.t)}`, line: got.length && sent.length ? `${U.cap1(and(sent))} ${sent.length > 1 ? 'go' : 'goes'} to ${city(D.t)}.` : '', num: was.o !== to ? { l: 'Team OVR', from: was.o, to, good: to > was.o } : null, keys: [...(more ? [go('more', 'More trades', 1)] : []), go('roster', 'See your roster')] }).then(k => { if (k === 'roster') roster(); });
+  return play('deal', { k: 'yes', made: agreed === sides(D), you: you(), gm: gm(D.t), cl: house(D.t), us: S.club, give: [was.give, g && away(g, D.t)], get: [was.get, now && kit(now)], title: got.length ? `${one ? D.get[0].n : U.cap1(and(got))} ${got.length > 1 ? 'are' : 'is'} yours` : `${U.cap1(and(sent))} ${sent.length > 1 ? 'go' : 'goes'} to ${city(D.t)}`, line: got.length && sent.length ? `${U.cap1(and(sent))} ${sent.length > 1 ? 'go' : 'goes'} to ${city(D.t)}.` : '', num: was.o !== to ? { l: 'Team OVR', from: was.o, to, good: to > was.o } : null, keys: [...(more ? [go('more', 'More trades', 1)] : []), go('roster', 'See your roster')] }).then(k => { if (k === 'roster') roster(); });
 }
-/* ten offers in a row to one club are not ten scenes */
-const heard = new Set();
-function no(D, why, line) {
-  const S = U.S, k = [S.tag, S.stretch, D.t].join(), brief = heard.has(k); heard.add(k); const g = D.give.length && best(D.give), b = D.get.length && best(D.get);
-  return play('deal', { yes: 0, brief, you: you(), gm: gm(D.t), cl: house(D.t), us: S.club, give: [g && kit(g)], get: [b && away(b, D.t)], quote: { t: why }, title: `${city(D.t)} says no`, line, keys: [go('leave', 'Leave it', 1), go('change', 'Change the offer')] });
+/* WHAT HE SAYS TO AN OFFER (TRADES.result). It is saved by then. In full once for every club in a stretch: ten offers in a row are not ten scenes. agreed: the offer he just said yes to */
+const heard = new Set(); let agreed = ''; const plain = t => { const e = document.createElement('i'); e.innerHTML = t; return e.textContent; }, press = q => { const e = document.querySelector('.page:last-child ' + q); if (e) e.click(); }, sides = D => [D.t, ...[...D.give, ...D.picks, ...D.get, ...D.back].map(z => z.i || z.y + z.t).sort()].join();
+function answer(D, A) {
+  const S = U.S, h = [S.tag, S.stretch, D.t].join(), brief = heard.has(h) && A.k !== 'walk', g = D.give.length && best(D.give), b = D.get.length && best(D.get), c = city(D.t), add = A.k === 'counter' && !(A.off || []).length && A.add.every(z => A.D.give.includes(z) || A.D.picks.includes(z)) ? A.add.map(z => z.i ? name(z) : `your ${z.y} pick`) : []; heard.add(h); agreed = A.k === 'yes' ? sides(D) : '';
+  const say = { yes: [`${c} says yes`, 'Nothing is done until you make the trade.', [go('back', 'Not yet', 1), go('look', 'Look at the trade')]], counter: [add.length ? `${c} wants more` : `${c} wants something else`, add.length ? `He also wants ${and(add)}.` : 'He changed the offer.', [go('back', 'See what he wants')]], no: [`${c} says no`, 'Change it and ask again.', [go('back', 'Back to your offer')]], walk: [`${TRADES.gmName(D.t)} left`, `No more talks with ${c} ${TRADES.until()}.`, [go('back', 'Back', 1), go('club', 'Talk to another club')]] }[A.k];
+  return play('deal', { k: A.k, word: 1, brief, you: you(), gm: gm(D.t), cl: house(D.t), us: S.club, give: [g && kit(g)], get: [b && away(b, D.t)], quote: { t: plain(A.say) }, title: say[0], line: say[1], keys: say[2] }).then(k => { if (k === 'look') press('[data-look]'); if (k === 'club') TRADES.clubs(); });
 }
 const shirt = m => { const k = kit(m); return { shirt: home(), no: PPL.wears(k.no, k.look), club: U.S.club, mark: mark(), you: you() }; };
 /* o: { m: who he was, yrs, pay, was: the cap space before, line, keys } */
@@ -46,5 +46,6 @@ async function purse(k, v, seen, key) { const S = U.S; if (!v || seen && seen.to
 /* on a page that is a scene already: the coins go up, and the count on top rolls by itself (top, in ui.js) */
 const cash = (made, a) => { const b = document.getElementById('bank'); return made > 0 && a && b ? MOMENT.fly(K.ic('coin', 1.5), a, b, Math.max(3, Math.min(10, Math.round(made / Math.max(1, U.S.cash) * 24)))) : Promise.resolve(); };
 addEventListener('load', () => setTimeout(() => ART.load('things'), 2500));
-window.MOMENTS = { before, deal, no, sign, refuse, stay, gone, hurt, level, unlock, into, purse, cash, room, gm };
+TRADES.result = (D, A) => void answer(D, A);
+window.MOMENTS = { before, deal, answer, sign, refuse, stay, gone, hurt, level, unlock, into, purse, cash, room, gm };
 })();
