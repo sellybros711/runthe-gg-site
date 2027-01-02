@@ -1,7 +1,8 @@
 /* RING CHASERS: WHAT HAPPENS TO YOUR STAFF IS ACTED OUT, never told in words alone (the owner's ask). On the gym floor, with the men of motion.js and the real floor of court.js.
      STAFFSHOW.play(kind, data)   a promise that is kept when he leaves. kind: 'level' (he got better: o from STAFF.train), 'hire' (one walks out, one walks in), 'fire' (one walks out). One sheet, and nothing is decided in it: it is all in the save before the first step
      STAFFSHOW.steps(job, w, o)   the five levels as five bars, and every one is as high as what he does there (STAFF.does). Gold: he has it. Striped: the next one. The rest say what they cost
-     STAFFSHOW.stand(el, kit)     him, alone on the floor, for a sheet that asks about him */
+     STAFFSHOW.stand(el, kit)     him, alone on the floor, for a sheet that asks about him
+     STAFFSHOW.pair(el, inn, out) who would come on the left, who would go on the right. Either can be nobody */
 (function () {
 const U = UI, C = COURT, K = PARTS, F = STAFF, { X, open, shut, on } = U, { Script, clock } = MOTION, calm = () => MOTION.calm;
 /* what the number of a job is: what it is of, and which way it goes */
@@ -21,7 +22,8 @@ function floor(el) {
   U.loop(el, dt => { const a = ck.run(dt, h => { t += h; for (let i = scripts.length - 1; i >= 0; i--) { scripts[i].step(h); if (scripts[i].over) scripts.splice(i, 1); } if (men.length > 1) MOTION.room(men, h, G.DP); for (const m of men) m.step(h, G.DP); for (const b of marks) b.t += h; while (marks.length && marks[0].t > .9) marks.shift(); }); for (const m of men) m.view(a); G.draw(dt, men, [], cross, a); });
   return q;
 }
-const there = m => [() => m.far() < 7, 2.6], stand = (el, kit) => { const q = floor(el), m = q.man(kit, 0, .5); m.base = 'hips'; q.say(function* () { for (;;) { yield 2.6; m.act = 'refGood'; yield .9; m.act = null; yield 1.6; m.look = [26, .7]; yield 1; m.look = [0, 3]; } }()); return q; };
+/* a low floor shows less of the wall, so he stands nearer */ const near = el => el.clientHeight < 140 ? .88 : .5;
+const there = m => [() => m.far() < 7, 2.6], stand = (el, kit) => { const q = floor(el), m = q.man(kit, 0, near(el)); m.base = 'hips'; q.say(function* () { for (;;) { yield 2.6; m.act = 'refGood'; yield .9; m.act = null; yield 1.6; m.look = [26, .7]; yield 1; m.look = [0, 3]; } }()); return q; };
 /* who he works on: somebody who is really on the team. The trainer: the one with the least energy. The assistant: the youngest */
 const fit = () => U.S.roster.filter(m => X.fit(m)), least = k => fit().slice().sort((a, b) => a[k] - b[k] || b.o - a.o)[0];
 /* HE IS AT WORK. fast: it has been seen in full before */
@@ -39,6 +41,7 @@ function drill(el, kit, l, mode, fast, hit) {
   const w = new C.Man(kit, men.length > 1 ? 44 : 30, men.length > 1 ? .16 : .44), Z = { drill: mode, id: 'solo', len: 40, work: men.map(a => a.m.i), on: men.map(a => a.m.i), next: () => shot++ % 4 !== 1, rep: () => {} }, P = PLAYS.gym(G, Z, men, S); w.K = 1.2; w.base = 'hips'; w.speak = () => {}; P.add(w); /* plays.js sends a coach to his place by the wall: this one stays where he is seen */ const go = w.go.bind(w), own = [w.x, w.d]; w.go = () => go(own[0], own[1], 90); let t = 0, on_ = 0; U.sp = 1;
   U.loop(el, dt => { t += Math.min(.05, dt); if (t > (fast ? .6 : 1.5)) hit(); const a0 = men[0]; w.look = [a0.x, a0.d]; if (!w.moving && !w.c) { const k = Math.floor(t / 1.1) % 3; if (k !== on_) { on_ = k; w.act = k === 1 ? 'refOne' : k === 2 ? 'clap' : null; } } P.draw(dt, w); }); return { men, w };
 }
+const pair = (el, inn, out) => { const q = floor(el), x = inn && out ? 42 : 0; if (inn) q.man(inn, -x, near(el)).base = 'hips'; if (out) q.man(out, x, near(el)).base = 'sad'; return q; };
 /* ONE GOES, ONE COMES. out, inn: their clothes, or nobody */
 const swap = (el, out, inn, hit) => { const q = floor(el), a = out && q.man(out, inn ? 30 : 0, .5); if (a) q.say(function* () { a.base = 'sad'; yield .7; a.act = null; a.base = 'idle'; a.look = null; a.go(q.W / 2 + 60, .5, 84); if (!inn) { yield .6; hit(); } }()); if (inn) { const b = q.man(inn, calm() ? 0 : -q.W / 2 - 30, .5); q.say(function* () { yield a ? 1 : .2; b.go(0, .5, 96); yield there(b); b.look = [0, 3]; hit(); b.act = 'chest'; yield .3; b.act = 'cheerA'; FXS.fx('cheer'); yield .9; b.act = null; b.base = 'hips'; }()); } return q; };
 
@@ -46,7 +49,7 @@ const swap = (el, out, inn, hit) => { const q = floor(el), a = out && q.man(out,
 const LATE = { level: [2600, 1100], hire: [2900, 1200], fire: [1700, 900] };
 function play(kind, d) { return new Promise(left => {
   const full = PACE.full(d.pace), { job: j, now: w, was: a } = d, go = w || a, T = calm() ? 60 : LATE[kind][full ? 0 : 1] / U.base, from = a ? main(j, a) : 0, to = w ? main(j, w) : 0;
-  open(`<div class="scroll stx" data-show="${kind}"><div class="st"></div><div class="stn"><small>${X.JOBS[j]}${w ? ` · ${F.tier(w)}` : ''}</small><h2>${go.n}</h2></div>${w ? steps(j, w, { from: kind === 'level' ? F.level(a) : .5, plain: 1 }) : ''}<p class="stv"><span>${OF[j]}</span><b data-at="${from}">${from}%</b><span>${WAY[j]}</span></p><div class="land">${d.got && d.got.length ? `<div class="brg">${d.got.map(i => `<span>${K.tile(i, 40)}${BOOK.D[i].n}</span>`).join('')}</div>` : ''}${d.say ? `<p class="stsay">"${d.say}"${d.by ? `<small>${d.by}</small>` : ''}</p>` : ''}</div></div><div class="foot">${K.go('Good', '', '', 'data-do')}</div>`, s => {
+  open(`<div class="scroll stx" data-show="${kind}"><div class="st"></div><div class="stn"><small>${X.JOBS[j]}${w ? ` · ${F.tier(w)}` : ''}</small><h2>${go.n}</h2></div>${w ? steps(j, w, { from: kind === 'level' ? F.level(a) : .5, plain: 1 }) : ''}<p class="stv"><span>${OF[j]}</span><b data-at="${from}">${from}%</b><span>${WAY[j]}</span></p><div class="land">${d.got && d.got.length ? `<div class="brg">${d.got.map(i => `<span>${K.tile(i, 40)}${BOOK.D[i].n}</span>`).join('')}</div>` : ''}${d.say ? `<p class="stsay">"${d.say}"${d.by ? `<small>${d.by}</small>` : ''}</p>` : ''}</div></div><div class="foot">${K.go('Back to staff', '', '', 'data-do')}</div>`, s => {
     const el = s.querySelector('.st'), kit = d.kit; const bars = [...s.querySelectorAll('.st5>span')], n = w ? F.level(w) : 0, live = () => s.querySelector('.stx') && bars.every(b => b.isConnected);
     const fill = k => { const b = bars[k - 1]; if (!b) return; b.className = 'on pop'; FXS.fx('coin', k); }, num = () => { const e = s.querySelector('.stv b'); K.count(e, to, v => v + '%', 800); };
     /* when it happens on the floor, the bar fills. Never later than LATE, on a phone that is slow */
@@ -57,5 +60,5 @@ function play(kind, d) { return new Promise(left => {
 }); }
 /* Game film goes from the count in the top bar to where it is used */
 function fly(n, to) { const a = document.querySelector('#top .film') || document.querySelector('#film'); if (calm() || !a || !to) return; const p = a.getBoundingClientRect(), q = to.getBoundingClientRect(); for (let i = 0; i < n; i++) { const e = document.createElement('i'); e.className = 'flyf'; e.innerHTML = K.ic('film', 1.25); e.style.left = p.left + p.width / 2 - 10 + 'px'; e.style.top = p.top + p.height / 2 - 10 + 'px'; document.body.append(e); U.fill(); const dx = q.left + q.width / 2 - p.left - p.width / 2, dy = q.top + q.height / 2 - p.top - p.height / 2; e.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .4 + (i % 2 ? 26 : -26)}px,${dy * .45}px) scale(1.25)`, opacity: 1, offset: .55 }, { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: .2 }], { duration: 620 / U.base, delay: i * 90 / U.base, easing: 'ease-in', fill: 'both' }).onfinish = () => { FXS.fx('coin', i); e.remove(); }; } }
-window.STAFFSHOW = { play, fly, steps, stand, floor, OF, WAY };
+window.STAFFSHOW = { play, fly, steps, stand, pair, floor, OF, WAY };
 })();
