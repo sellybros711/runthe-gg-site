@@ -5,7 +5,7 @@
    SERVICE: every SIM.GROW seasons here he goes up a tier and UP levels, for free, and his pay stays (raised).
    IN THE SAVE: S.staff[job] = { lv: the tier, l: the level, pay, with, film: what was spent on him }. One from before there were tiers has no l: he is then what he always was (OLD). */
 (function (root) {
-const TIER = ['', 'Novice', 'Proven', 'Elite'], STARTS = [0, 1, 3, 5], OLD = [0, 1, 3, 5], TOP = 5, UP = 2, COST = [0, 0, 30, 40, 50, 60];   // COST: the film for that level
+const TIER = ['', 'Novice', 'Proven', 'Elite'], STARTS = [0, 1, 3, 5], OLD = [0, 1, 3, 5], TOP = 5, UP = 2, COST = [0, 0, 20, 30, 40, 50];   // COST: the film for that level
 const level = w => w.l || OLD[w.lv], at = (lv, l) => 1 + (STARTS[lv] + l - 2) / 4, of = w => w ? at(w.lv, level(w)) : 0, tier = w => TIER[w.lv];
 /* the same man at another level, and at the best he can be before he goes up a tier */
 const as = (w, l) => ({ ...w, l }), best = w => as(w, TOP), up = w => level(w) < TOP ? as(w, level(w) + 1) : null, price = w => COST[level(w) + 1] || 0;
