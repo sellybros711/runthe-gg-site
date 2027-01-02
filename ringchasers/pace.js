@@ -6,9 +6,9 @@
 /* 1: every moment lands in full, every time. Nothing else has to change */
 const ALWAYS_FULL = 0;
 const LEAST = 1000, BEAT = 450, QUICK = .6, KINDS = {
-  report: [2600, 1200], role: [2200, 1100], hurt: [1800, 1000], horn: [1600, 1000], missed: [1300, 1000], round: [2200, 1200], title: [2600, 1600], seven: [1600, 1000], worth: [1800, 1200], decade: [3000, 2000], trade: [1600, 1000], staff: [4200, 2200],
+  report: [2600, 1200], horn: [1600, 1000], missed: [1300, 1000], round: [2200, 1200], title: [2600, 1600], seven: [1600, 1000], worth: [1800, 1200], decade: [3000, 2000], staff: [4200, 2200],
   /* what comes out one at a time. The first number is not used while it runs: the first time there is no Skip at all */ games: [1300, 1000], papers: [1300, 1000], 'break': [1300, 1000], summer: [1300, 1000], glance: [1300, 1000], lottery: [1300, 1000],
-  show: [4300, 1000], draft: [5000, 1000], pick: [3600, 2000], drafted: [1600, 1000], arena: [2300, 1700], answer: [1000, 1000], voice: [4600, 1100]
+  show: [4300, 1000], draft: [5000, 1000], pick: [3600, 2000], drafted: [1600, 1000], arena: [2300, 1700], voice: [4600, 1100]
 };
 const U = UI, mom = () => U.S && U.S.mom || {}, full = k => !!ALWAYS_FULL || !mom()[k];
 /* WHEN A KIND COUNTS AS SEEN: when it has landed and he leaves it, and at no other time. Never when it comes up, and never by itself while he looks at it: a phone that dies in the middle of his first one shows him his first one again, in full */

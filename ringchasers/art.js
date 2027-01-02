@@ -22,7 +22,7 @@ function put(g, sheet, name, x, y, w, h, o) {
 }
 
 /* ---------- ICONS: a square z points wide as a class on the page, made once. Those with something of the club in them are made again for each club ---------- */
-const OWN = { club: 1, roster: 1, fan: 1 }, OWNF = { a_deck: 1, a_front: 1, a_floor: 1, a_section: 1, swap: 1 }, made = {}; let sheet = null;
+const OWN = { club: 1, roster: 1, fan: 1, hall: 1, t1: 1, t2: 1, t3: 1, honor: 1 }, OWNF = { a_deck: 1, a_front: 1, a_floor: 1, a_section: 1, swap: 1 }, made = {}; let sheet = null;
 const lum = h => { const [r, g, b] = rgb(h).map(v => (v / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b; }, lift = h => lum(h) < .035 ? PPL.hex(PPL.mix(rgb(h), [255, 255, 255], .2)) : h;   // a black shirt on a dark bar is a dark gray one
 const own = () => lift(document.documentElement.style.getPropertyValue('--club').trim() || '#0f7f86');
 function cut(n, px, club) {

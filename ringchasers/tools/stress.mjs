@@ -27,7 +27,6 @@ export const PLACES = {
   papers: { at: 'big', span: 11, again: 1, go: () => { FLOW.bigNight(); document.querySelector('.page:last-child [data-fin]').click(); FLOW.verdict(); }, see: text('.wr.on'), all: '3' },
   'the break': { at: 'plan', span: 5, again: 1, go: () => { const S = UI.S; S.stretch = 2; RECORDS.hall(S).brk = { n: S.n, men: S.roster.slice(0, 2).map(m => m.i), fans: 360, rest: RECORDS.REST, toll: RECORDS.TOLL, seen: 0 }; RECORDS.pause(); }, see: text('.stars .land'), all: '2' },
   'awards night': { at: 'show', span: 40, all: '7', go: () => { FLOW.honors(); }, see: `UI.S.po && AWARDS.give(UI.S).L.slice(0, document.querySelector('.page:last-child .aws.out') ? AWARDS.give(UI.S).L.findIndex(a => a.k === document.querySelector('.page:last-child').dataset.at) + 1 : Math.max(0, AWARDS.give(UI.S).L.findIndex(a => a.k === document.querySelector('.page:last-child').dataset.at))).map(a => a.k + a.L[0].n)`, from: `AWARDS.give(UI.S).L.slice(0, AWARDS.give(UI.S).at).map(a => a.k + a.L[0].n)` },
-  'an answer': { at: 'summer', span: 3, again: 1, go: () => { const S = UI.S, m = S.offers[0]; S.fn = { day: 2, gone: [], mine: [{ i: m.i, n: m.n, p: m.p, also: m.also, o: m.o, t: 'BOS', why: 'role', pay: 900, yrs: 3 }] }; FLOW.market('none'); }, see: text('.ansr'), all: '1' },
   'the summer': { at: 'summer', span: 12, again: 1, go: () => { delete UI.S.off.shown; FLOW.summer(); }, see: text('#gd>div', '.reverse()') }
 };
 /* what is his to decide */
@@ -37,7 +36,7 @@ export async function stress(b, url, [w, h], many, only, bad) {
   const names = Object.keys(PLACES).filter(n => !only || only.split(',').includes(n)); let turn = 0, B = null, mom = null;
   const hand = async who => {
     const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(), S = (f, a) => p.evaluate(f, a); await p.addInitScript(GATE); const cdp = await c.newCDPSession(p); let n = '', note = ''; const ok = (t, v, x) => { if (!v) bad.push(`${n}, ${note}: ${t}${x == null ? '' : ` (${String(x).slice(0, 400)})`}`); }; p.on('pageerror', e => ok('an error', 0, e.stack)); p.on('console', m => /error|warning/.test(m.type()) && ok('an error', 0, m.text()));
-    await p.goto(url + '?seed=killed&voices=off'); await p.waitForSelector('[data-go]', { timeout: 30000 * SLOW }); if (!B) { [B, mom] = await S(CLUBS); } await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+    await p.goto(url + '?seed=killed&voices=off&moments=off'); await p.waitForSelector('[data-go]', { timeout: 30000 * SLOW }); if (!B) { [B, mom] = await S(CLUBS); } await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     while (left > 0) { left--; const at = names[turn % names.length], q = PLACES[at], j = (turn / names.length | 0) % 2, away = !!process.env.AWAY || rnd() < .5, when = Math.round(rnd() * q.span * 1000), gone = [2, 30, 600][rnd() * 3 | 0], back = away && rnd() < .5, knows = rnd() < .5; turn++; n = at; note = `${away ? `away at ${when} ms for ${gone} seconds${back ? ' and back' : ''}` : `dead at ${when} ms`}${knows ? ', seen before' : ''}`; count[at] = (count[at] || 0) + 1;
       try {
         await S(([t, mom, f]) => { UI.shut(); UI.free(); KEEP.set('rtr_run', null); UI.base = 1; UI.sp = 1; const S = UI.S = JSON.parse(t); S.mom = mom; SIM.load(S); PARTS.wear(S.club); UI.P = S.day && S.day.P; UI.N = S.day && S.day.N; UI.goTab('club', 'none'); window.__his = null; return (0, eval)('(' + f + ')')(); }, [B[q.at + j], knows ? mom : {}, q.go.toString()]);
@@ -55,7 +54,7 @@ export async function stress(b, url, [w, h], many, only, bad) {
         ok('something of his is not what it was', now.his === was.his, `${was.his} >> ${now.his}`); await S(() => { __go(); });
         /* and on for a while: still nothing is decided for him */
         await p.waitForTimeout(300); await S(() => { UI.base = 6; }); await p.waitForTimeout(1200); await S(() => { UI.base = 1; }); { const on = await S(HIS); ok('something was decided after he came back', on === was.his, `${was.his} >> ${on}`); }
-      } catch (e) { ok('stopped', 0, String(e.stack).slice(0, 500)); await p.goto(url + '?seed=killed&voices=off').catch(() => 0); await p.waitForSelector('[data-go]', { timeout: 30000 * SLOW }).catch(() => 0); }
+      } catch (e) { ok('stopped', 0, String(e.stack).slice(0, 500)); await p.goto(url + '?seed=killed&voices=off&moments=off').catch(() => 0); await p.waitForSelector('[data-go]', { timeout: 30000 * SLOW }).catch(() => 0); }
       if (process.env.LIST) console.log(((Date.now() - t0) / 1000).toFixed(0), who, n, note, bad.length);
     } await c.close(); };
   await Promise.all(Array.from({ length: +process.env.PHONES || 2 }, (_, i) => hand(i)));

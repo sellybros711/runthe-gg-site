@@ -2,6 +2,4 @@
 .k[data-pace]:disabled{padding:5px 14px 10px;background:var(--face);color:var(--ink);box-shadow:inset 0 2px var(--hi),inset 0 -5px var(--lip),var(--edge),var(--fall);transition:opacity .22s}.go[data-pace]:disabled{padding-bottom:12px;color:#fff}.quiet[data-pace]:disabled{color:var(--cream)}.k[data-pace]:disabled small{color:inherit}.quiet[data-pace]:disabled small{color:var(--mute)}
 .k[data-pace="0"]:disabled{visibility:hidden;opacity:0}
 .x[data-pace]:disabled{padding:0}
-/* who is hurt, and for how long: it comes down like a stamp */
-.hrt2.land{animation-delay:.35s}
-@media (prefers-reduced-motion:reduce){.k[data-pace]:disabled{transition:none}.hrt2.land{animation-delay:0s}}
+@media (prefers-reduced-motion:reduce){.k[data-pace]:disabled{transition:none}}

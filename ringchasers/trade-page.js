@@ -52,7 +52,7 @@ function ask(o) {
   DECIDE.open({ at: [o.at || 0], wire: (s, at) => { on('[data-chg]', () => build(L[at[0]]), s); if (o.wire) o.wire(s); }, view: ([k]) => { const D = L[k], C = after(D), n = left() - 1, no = T.see(U.S, D); return { ask: '', yes: 'Make the trade', off: no.no.length ? rule(D, no.no[0]) : no.ok ? '' : 'They say no', html: () => `${page_(D, C, { top: tabs(k), gm: gmSays(D.t, o.want && no.ok ? SAYS.gm(gmOf(D.t).style, 'call', { n: X.surname(D.get[0], []), w: WANTS(o.want) }, key_(D)) : no.no.length ? '' : why(D, no)) })}<p class="d-fin">You can\'t undo this. ${n > 0 ? `${n} more ${n === 1 ? 'trade' : 'trades'} this season.` : 'Your last trade this season.'}</p>${o.fixed ? '' : '<button class="k wide tchange" data-chg>Change the offer</button>'}${o.more || ''}` }; }, fn: ([k]) => make(L[k], o.done) });
 }
 function make(D, done) {
-  const h = page_(D, after(D), { h: 'Trade done' }); if (!X.tradeOpen(U.S)) return; go_(U.S, D); FXS.fx('stamp'); shut(); top(); T0 = null; if (done) done(D); open(`<div class="scroll">${h}</div><div class="foot">${K.go('Done', '', '', 'data-shut')}</div>`, s => { on('[data-shut]', shut, s); PACE.hold(s, 'trade', { key: '[data-shut],[data-x]' }); }, null, 'dec tdone'); toast(D.get.length ? `${and(D.get.map(name))} ${D.get.length > 1 ? 'are' : 'is'} yours.` : `${D.give.length ? and(D.give.map(name)) : 'Your pick'} ${D.give.length > 1 ? 'go' : 'goes'} to ${city(D.t)}.`);
+  if (!X.tradeOpen(U.S)) return; const was = MOMENTS.before(D); go_(U.S, D); FXS.fx('stamp'); shut(); top(); T0 = null; if (done) done(D); U.save(); void MOMENTS.deal(D, was);
 }
 
 /* ---------- WHAT THEIR GM SAYS ---------- */
@@ -112,5 +112,5 @@ const news = S => { const l = done_(S), e = l.find(e => e.when !== 'summer') || 
 const WHEN = { deadline: 'At the deadline', season: 'In the season', summer: 'In the summer' };
 function newsSheet() { const l = done_(U.S), got = (e, t, men, picks) => `<div>${ovr(men.length ? Math.max(...men.map(m => m.o)) : '-', RIVAL[t], 24, 0)}<span><b>${city(t)}</b><small>gets ${and([...men.map(m => `${name(m)} (${m.o})`), ...picks.map(pk_)])}</small></span></div>`; open(`<h2 class="bdh">Trades between clubs</h2><div class="scroll">${['deadline', 'season', 'summer'].map(w => { const q = l.filter(e => e.when === w); return q.length ? `<h3 class="lab">${WHEN[w]}</h3>${q.map(e => `<div class="mat tdeal">${got(e, e.to, e.men, [])}${got(e, e.from, e.back, e.picks)}<p class="tcoach tgm"><b>${gmName(e.to)}, ${city(e.to)}</b> ${SAYS.gm(gmOf(e.to).style, SAYS.KIND[T.plan(U.S, e.to)], { n: X.surname(e.men[0], e.men) }, e.to + e.men[0].i)}</p></div>`).join('')}` : ''; }).join('')}</div>`, null, null, 'dark tall brd tpick'); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-tnews]'); if (b) { FXS.fx('tap'); newsSheet(); } });
-window.TRADES = { fit, cell, news, ask, build, clubs, side, card, chip, result, gmKit, verdict, why, rule, PLAN, WANTS };
+window.TRADES = { fit, cell, news, ask, build, clubs, side, card, chip, result, gmKit, gmName, until, verdict, why, rule, PLAN, WANTS };
 })();
