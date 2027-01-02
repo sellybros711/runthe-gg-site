@@ -28,6 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { pageSource } from './build/page-source.mjs';
+import { launch } from './build/browser.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -134,8 +135,6 @@ const device = () => { global.localStorage = store(); W._reset(); return W; };
 
 /* 7. the page */
 async function browser(){
-  const pw = (() => { try { return require('playwright'); } catch (e) { return createRequire('/opt/node22/lib/node_modules/')('playwright'); } })();
-  const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css', '.woff2': 'font/woff2' };
   async function serve(route){
     const u = new URL(route.request().url());
@@ -147,7 +146,7 @@ async function browser(){
     if (!fs.existsSync(f)) return route.abort();
     await route.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   }
-  const b = await pw.chromium.launch(fs.existsSync(CHROME) ? { executablePath: CHROME } : {});
+  const b = await launch();
   const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const boom = [];

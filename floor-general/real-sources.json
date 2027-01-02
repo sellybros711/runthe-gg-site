@@ -1,0 +1,530 @@
+{
+ "about": "Where every fact in real.js came from. Each source names the exact version of the page that was read, on 2026-12-24, and what it says for each field. \"placed\" says what is on record about where the men stood and what we put there ourselves. check-game.mjs section 14 holds it.",
+ "colours": {
+  "teams": {
+   "title": "Wikipedia: Module:Sports color/basketball",
+   "url": "https://en.wikipedia.org/w/index.php?title=Module:Sports_color/basketball&oldid=1392445171",
+   "says": "today's colours for every team, used for every year but one"
+  },
+  "CLB": {
+   "title": "Wikipedia: Cleveland Cavaliers",
+   "url": "https://en.wikipedia.org/w/index.php?title=Cleveland_Cavaliers&oldid=1389837066",
+   "says": "blue first and orange second from 1987-88. The page names the colours, the two shades are ours"
+  }
+ },
+ "scenes": {
+  "r62_hundley": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1962 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1962_NBA_Finals&oldid=1385491810",
+     "gives": {
+      "date": "April 18",
+      "game": "Game 7",
+      "at": "Boston Garden, Boston",
+      "fin": "Los Angeles Lakers 107, Boston Celtics 110, overtime",
+      "no": "Hundley 33",
+      "real": "Selvy missed an open 12-footer from the baseline in the last 5 seconds of regulation"
+     }
+    },
+    {
+     "title": "Wikipedia: Frank Selvy",
+     "url": "https://en.wikipedia.org/w/index.php?title=Frank_Selvy&oldid=1385706276",
+     "gives": {
+      "score": "two Selvy baskets tie the game at 100",
+      "clock": "5 seconds left",
+      "who": "Selvy inbounds to Rodney \"Hot Rod\" Hundley, who dribbles to the top of the key",
+      "did": "pump-fakes to a covered West, then passes to an open Selvy in the left corner"
+     }
+    }
+   ],
+   "placed": "Hundley at the top of the key, West covered and Selvy open near the baseline are on record. The defenders' names, the other two Lakers and the exact spots are ours.",
+   "note": "How far out Selvy was is in dispute (12 feet on two pages, 18 on the Celtics and Lakers rivalry page), so the copy gives no distance."
+  },
+  "r74_kareem": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1974 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1974_NBA_Finals&oldid=1388093374",
+     "gives": {
+      "date": "May 10",
+      "game": "Game 6",
+      "at": "Boston Garden, Boston",
+      "fin": "Milwaukee Bucks 102, Boston Celtics 101, double overtime",
+      "no": "Abdul-Jabbar 33",
+      "score": "Havlicek's shot makes it 101-100 Boston",
+      "clock": "7 seconds left when Havlicek shot, timeout Milwaukee, 2 seconds left when the skyhook went in",
+      "who": "Abdul-Jabbar, with the ball",
+      "did": "dribbled to the baseline and shot the skyhook",
+      "dist": "17 feet",
+      "left": "2 seconds left",
+      "real": "play drawn up for McGlocklin, who could not get free; Davis covered as he cut; series tied 3-3, Boston led 3-2 before it"
+     }
+    }
+   ],
+   "placed": "The ball moving right of the lane to the baseline, McGlocklin not getting free and Davis covered on the cut are on record. Who was guarding Abdul-Jabbar, and the other men, are ours."
+  },
+  "r84_worthy": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1984 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1984_NBA_Finals&oldid=1383586158",
+     "gives": {
+      "date": "May 31",
+      "game": "Game 2",
+      "at": "Boston Garden, Boston",
+      "fin": "Los Angeles Lakers 121, Boston Celtics 124, overtime",
+      "score": "Lakers led 113-111",
+      "clock": "18 seconds left",
+      "who": "James Worthy passes",
+      "did": "Gerald Henderson stole the pass for a game tying layup",
+      "real": "Boston won in overtime and won the series in Game 7; Los Angeles had won Game 1"
+     }
+    },
+    {
+     "title": "Wikipedia: James Worthy",
+     "url": "https://en.wikipedia.org/w/index.php?title=James_Worthy&oldid=1391897013",
+     "gives": {
+      "no": "42",
+      "real": "errant cross-court pass stolen by Henderson"
+     }
+    }
+   ],
+   "placed": "Worthy's pass across the court and Henderson stealing it are on record. Who it was meant for is not, so nobody is named. Every spot is ours."
+  },
+  "r87_bird": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1987 NBA playoffs",
+     "url": "https://en.wikipedia.org/w/index.php?title=1987_NBA_playoffs&oldid=1392586465",
+     "gives": {
+      "date": "May 26",
+      "game": "Game 5, East Finals",
+      "at": "Boston Garden, Boston",
+      "fin": "Detroit Pistons 107, Boston Celtics 108",
+      "left": "layup with 1 second left"
+     }
+    },
+    {
+     "title": "Wikipedia: Larry Bird",
+     "url": "https://en.wikipedia.org/w/index.php?title=Larry_Bird&oldid=1391241578",
+     "gives": {
+      "no": "33",
+      "score": "Boston trailing 107-106",
+      "clock": "five seconds remaining",
+      "who": "Bird stole an inbound pass",
+      "did": "falling out of bounds, turned and passed to Dennis Johnson, who made the layup"
+     }
+    },
+    {
+     "title": "Wikipedia: Celtics-Pistons rivalry",
+     "url": "https://en.wikipedia.org/w/index.php?title=Celtics%E2%80%93Pistons_rivalry&oldid=1392679480",
+     "gives": {
+      "real": "Isiah Thomas's inbounds pass; Boston won the series in Game 7"
+     }
+    }
+   ],
+   "placed": "Bird falling out of bounds and Johnson sprinting to the rim are on record. The rest of the spots are ours."
+  },
+  "r87_magic": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1987 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1987_NBA_Finals&oldid=1390326976",
+     "gives": {
+      "date": "June 9",
+      "game": "Game 4",
+      "at": "Boston Garden, Boston",
+      "fin": "Los Angeles Lakers 107, Boston Celtics 106",
+      "no": "Magic Johnson 32",
+      "score": "106-104 Boston, then Abdul-Jabbar made one of two free throws, which is 106-105",
+      "clock": "seven seconds left",
+      "who": "Magic received the inbounds pass near the left sideline with McHale scrambling to guard him",
+      "dist": "twenty (20) feet from the basket",
+      "did": "dribbled, got McHale off balance, drove into the paint",
+      "left": "2 seconds left",
+      "real": "hook over McHale and Parish; Dennis Johnson switched onto Worthy; Lakers won in six"
+     }
+    },
+    {
+     "title": "Wikipedia: Magic Johnson",
+     "url": "https://en.wikipedia.org/w/index.php?title=Magic_Johnson&oldid=1392869471",
+     "gives": {
+      "real": "he called it his junior, junior, junior sky-hook"
+     }
+    }
+   ],
+   "placed": "Magic catching near the left sideline twenty feet out, McHale on him, Worthy covered by a switch and Parish at the rim are on record. Who threw it in and the other spots are ours."
+  },
+  "r89_jordan": {
+   "sources": [
+    {
+     "title": "Wikipedia: The Shot (Bulls-Cavaliers)",
+     "url": "https://en.wikipedia.org/w/index.php?title=The_Shot_%28Bulls%E2%80%93Cavaliers%29&oldid=1385001853",
+     "gives": {
+      "date": "May 7, 1989",
+      "game": "Game 5, East First Round",
+      "at": "Richfield Coliseum, Richfield Township, Ohio",
+      "fin": "Chicago Bulls 101, Cleveland Cavaliers 100",
+      "score": "Ehlo's layup makes it 100-99 Cleveland",
+      "clock": "3 seconds left",
+      "who": "Jordan, on the inbound pass from Brad Sellers",
+      "did": "jump shot at the foul line, hanging in the air over Ehlo",
+      "real": "Cleveland swept all six regular season games"
+     }
+    },
+    {
+     "title": "Wikipedia: Michael Jordan",
+     "url": "https://en.wikipedia.org/w/index.php?title=Michael_Jordan&oldid=1393014613",
+     "gives": {
+      "no": "23"
+     }
+    }
+   ],
+   "placed": "Jordan going left to the foul line with Ehlo on him and Sellers throwing it in are on record. Nance is near him because he doubled him on the inbounds. The rest are ours."
+  },
+  "r93_grant": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1993 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1993_NBA_Finals&oldid=1379413339",
+     "gives": {
+      "date": "June 20",
+      "game": "Game 6",
+      "at": "America West Arena, Phoenix",
+      "fin": "Chicago Bulls 99, Phoenix Suns 98",
+      "no": "Grant 54",
+      "score": "trailing 98-96",
+      "clock": "after Majerle's miss; the three went in with 3.9 seconds left",
+      "left": "3.9 seconds left",
+      "dist": "25 feet from the basket",
+      "who": "Grant, with Ainge coming at him",
+      "did": "fired a perfect pass to Paxson",
+      "real": "Westphal's instruction was no double teams; Grant had missed all five shots and was not a good free throw shooter late; third straight title"
+     }
+    }
+   ],
+   "placed": "Ainge leaving Paxson for Grant, and Paxson alone 25 feet out, are on record. Where Grant caught it exactly, and the other men, are ours."
+  },
+  "r95_miller": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1995 NBA playoffs",
+     "url": "https://en.wikipedia.org/w/index.php?title=1995_NBA_playoffs&oldid=1392586262",
+     "gives": {
+      "date": "May 7",
+      "game": "Game 1, East Semifinals",
+      "at": "Madison Square Garden, New York City",
+      "fin": "Indiana Pacers 107, New York Knicks 105"
+     }
+    },
+    {
+     "title": "Wikipedia: Reggie Miller",
+     "url": "https://en.wikipedia.org/w/index.php?title=Reggie_Miller&oldid=1388576694",
+     "gives": {
+      "no": "31",
+      "score": "105-99, then a three: 105-102",
+      "clock": "18.7 seconds left before the first three, 7.5 left when he was fouled at the end",
+      "who": "Miller stole the inbound pass from Anthony Mason",
+      "did": "dribbled back behind the arc and tied the game with another 3",
+      "pts": "eight (8) unanswered points",
+      "secs": "8.9 seconds",
+      "real": "two free throws won it"
+     }
+    },
+    {
+     "title": "Wikipedia: Knicks-Pacers rivalry",
+     "url": "https://en.wikipedia.org/w/index.php?title=Knicks%E2%80%93Pacers_rivalry&oldid=1392990979",
+     "gives": {
+      "real": "2 free throws, stealing the game 107-105"
+     }
+    }
+   ],
+   "placed": "The steal and the dribble back behind the arc are on record. How close his man was, and every other man, are ours."
+  },
+  "r97_jordan": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1997 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1997_NBA_Finals&oldid=1388163272",
+     "gives": {
+      "date": "June 13",
+      "game": "Game 6",
+      "at": "United Center, Chicago",
+      "fin": "Utah Jazz 86, Chicago Bulls 90",
+      "no": "Jordan 23",
+      "score": "tied at 86",
+      "clock": "timeout with 28 seconds left; Kerr's shot went in with 5 seconds left",
+      "who": "Jordan drew a double team",
+      "did": "passed to a wide-open Steve Kerr",
+      "dist": "17-footer",
+      "left": "5 seconds left",
+      "real": "the Jazz expected Jordan to take the final shot; it ended the Finals"
+     }
+    }
+   ],
+   "placed": "Two men on Jordan and Kerr wide open from 17 feet are on record. Where on the floor Jordan was, and the other men, are ours."
+  },
+  "r98_jordan": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1998 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=1998_NBA_Finals&oldid=1384108665",
+     "gives": {
+      "date": "June 14",
+      "game": "Game 6",
+      "at": "Delta Center, Salt Lake City",
+      "fin": "Chicago Bulls 87, Utah Jazz 86",
+      "no": "Jordan 23",
+      "score": "a Jordan layup makes it 86-85 Utah",
+      "clock": "he started his move with 10 seconds left and it went in with 5.2 left",
+      "who": "Jordan stole the ball from Karl Malone, Bryon Russell guarding him",
+      "did": "wide open, a jumper",
+      "dist": "20-foot",
+      "left": "5.2 seconds remaining",
+      "real": "possibly pushing off; the sixth title"
+     }
+    },
+    {
+     "title": "Wikipedia: Michael Jordan",
+     "url": "https://en.wikipedia.org/w/index.php?title=Michael_Jordan&oldid=1393014613",
+     "gives": {
+      "real": "the officials did not call a foul"
+     }
+    }
+   ],
+   "placed": "Jordan's crossover on Russell and the 20 foot jumper, wide open, are on record. Every other man is ours."
+  },
+  "r99_houston": {
+   "sources": [
+    {
+     "title": "Wikipedia: 1999 NBA playoffs",
+     "url": "https://en.wikipedia.org/w/index.php?title=1999_NBA_playoffs&oldid=1392586233",
+     "gives": {
+      "date": "May 16",
+      "game": "Game 5, East First Round",
+      "at": "Miami Arena, Miami",
+      "fin": "New York Knicks 78, Miami Heat 77",
+      "left": "0.8 seconds left",
+      "real": "second eighth seed to beat a top seed"
+     }
+    },
+    {
+     "title": "Wikipedia: Heat-Knicks rivalry",
+     "url": "https://en.wikipedia.org/w/index.php?title=Heat%E2%80%93Knicks_rivalry&oldid=1391824573",
+     "gives": {
+      "score": "Miami led 77-76",
+      "clock": "4.5 seconds left",
+      "did": "a running 1-hander, front rim, backboard and in"
+     }
+    },
+    {
+     "title": "Wikipedia: Allan Houston",
+     "url": "https://en.wikipedia.org/w/index.php?title=Allan_Houston&oldid=1387177443",
+     "gives": {
+      "no": "20",
+      "who": "Houston caught the inbounds pass",
+      "real": "a running jumper in the lane"
+     }
+    }
+   ],
+   "placed": "The running shot in the lane off the inbounds is on record. Who guarded him, and every spot, are ours."
+  },
+  "r05_ginobili": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2005 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2005_NBA_Finals&oldid=1371594729",
+     "gives": {
+      "date": "June 19",
+      "game": "Game 5",
+      "at": "The Palace of Auburn Hills",
+      "fin": "San Antonio Spurs 96, Detroit Pistons 95, overtime",
+      "no": "Ginobili 20",
+      "score": "Detroit ahead 95-93",
+      "clock": "nine (9) seconds left at the Billups miss, 5.8 left when Horry scored",
+      "left": "5.8 seconds remaining",
+      "who": "Horry inbounded the ball to Ginobili, who headed for the left corner",
+      "did": "dished it right back to Horry",
+      "real": "San Antonio won in seven"
+     }
+    }
+   ],
+   "placed": "Ginobili in the left corner, Wallace leaving Horry to double him, and Horry alone are on record. The other spots are ours. That Duncan was on the floor is taken from Wallace saying he had left to guard him."
+  },
+  "r13_bosh": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2013 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2013_NBA_Finals&oldid=1386888625",
+     "gives": {
+      "date": "June 18",
+      "game": "Game 6",
+      "at": "American Airlines Arena, Miami",
+      "fin": "San Antonio Spurs 100, Miami Heat 103, overtime",
+      "no": "Bosh 1",
+      "score": "95-92 San Antonio",
+      "clock": "20 seconds left at 94-92, 5.2 left when Allen's three went in",
+      "left": "5.2 left",
+      "who": "James missed and Bosh collected the offensive rebound",
+      "did": "passed to Allen, who stepped backward and made a three from the right corner",
+      "real": "forced and then won Game 7"
+     }
+    }
+   ],
+   "placed": "Bosh's rebound and Allen stepping back to the right corner are on record. Who guarded whom, and the other spots, are ours."
+  },
+  "r16_irving": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2016 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2016_NBA_Finals&oldid=1389066607",
+     "gives": {
+      "date": "June 19",
+      "game": "Game 7",
+      "at": "Oracle Arena, Oakland",
+      "fin": "Cleveland Cavaliers 93, Golden State Warriors 89",
+      "no": "Irving 2",
+      "score": "tied at 89",
+      "clock": "the three went in with 53 seconds remaining",
+      "left": "53 seconds",
+      "who": "Irving and Curry one on one",
+      "did": "a three over Stephen Curry"
+     }
+    }
+   ],
+   "placed": "Irving one on one with Curry is on record. Everybody else, and how far out they started, is ours."
+  },
+  "r18_smith": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2018 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2018_NBA_Finals&oldid=1391909924",
+     "gives": {
+      "date": "May 31",
+      "game": "Game 1",
+      "at": "Oracle Arena, Oakland",
+      "fin": "Cleveland Cavaliers 114, Golden State Warriors 124, overtime",
+      "no": "Smith 5",
+      "score": "tied at 107",
+      "who": "Smith collected an offensive rebound after a missed free throw by George Hill",
+      "did": "dribbled the ball towards half court",
+      "real": "Lue said Smith thought they were ahead; Smith denied not knowing the score"
+     }
+    },
+    {
+     "title": "Wikipedia: J. R. Smith",
+     "url": "https://en.wikipedia.org/w/index.php?title=J._R._Smith&oldid=1389321152",
+     "gives": {
+      "clock": "4.7 seconds left",
+      "late": "passed to George Hill with 1.2 seconds left"
+     }
+    }
+   ],
+   "placed": "Smith with the rebound of Hill's free throw is on record. Where LeBron and Hill were, and who was on Smith, are ours."
+  },
+  "r19_lillard": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2019 NBA playoffs",
+     "url": "https://en.wikipedia.org/w/index.php?title=2019_NBA_playoffs&oldid=1392589299",
+     "gives": {
+      "date": "April 23",
+      "game": "Game 5, West First Round",
+      "at": "Moda Center, Portland",
+      "fin": "Oklahoma City Thunder 115, Portland Trail Blazers 118",
+      "score": "a 115-115 tie",
+      "clock": "the shot went in at the buzzer, 0 left",
+      "who": "Lillard, with Paul George on him",
+      "did": "a 37 foot three",
+      "dist": "37 foot",
+      "pts": "50 points"
+     }
+    },
+    {
+     "title": "Wikipedia: Damian Lillard",
+     "url": "https://en.wikipedia.org/w/index.php?title=Damian_Lillard&oldid=1392781005",
+     "gives": {
+      "no": "0",
+      "threes": "ten (10) 3-pointers",
+      "real": "the series ended in five"
+     }
+    }
+   ],
+   "placed": "Lillard 37 feet out with Paul George on him is on record. How much time he had when he could have gone is not: it is ours, and so is every other man."
+  },
+  "r21_holiday": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2021 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2021_NBA_Finals&oldid=1388526488",
+     "gives": {
+      "date": "July 17",
+      "game": "Game 5",
+      "at": "Footprint Center, Phoenix",
+      "fin": "Milwaukee Bucks 123, Phoenix Suns 119",
+      "no": "Holiday 21",
+      "score": "120-119",
+      "clock": "about 16 seconds remaining",
+      "who": "Holiday pulled the ball from Booker's hands",
+      "did": "an alley-oop to Antetokounmpo, fouled by Paul on the finish",
+      "real": "he initially intended to run down the clock; Antetokounmpo was begging for the ball; Milwaukee won the title in Game 6"
+     }
+    }
+   ],
+   "placed": "The steal in the paint and Giannis running with Chris Paul near him are on record. Every spot is ours."
+  },
+  "r25_haliburton": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2025 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2025_NBA_Finals&oldid=1386317649",
+     "gives": {
+      "date": "June 5",
+      "game": "Game 1",
+      "at": "Paycom Center, Oklahoma City",
+      "fin": "Indiana Pacers 111, Oklahoma City Thunder 110",
+      "no": "Haliburton 0",
+      "score": "Thunder up 110-109",
+      "clock": "22 seconds left before the Oklahoma City miss, 0.3 left when it went in",
+      "left": "0.3 seconds left",
+      "dist": "21-foot",
+      "who": "Haliburton in transition, no timeout called",
+      "did": "a pull-up jump shot over Cason Wallace",
+      "real": "their first lead of the entire game"
+     }
+    }
+   ],
+   "placed": "The pull up over Cason Wallace from 21 feet is on record. Every other man is ours."
+  },
+  "r26_fox": {
+   "sources": [
+    {
+     "title": "Wikipedia: 2026 NBA Finals",
+     "url": "https://en.wikipedia.org/w/index.php?title=2026_NBA_Finals&oldid=1389879573",
+     "gives": {
+      "date": "June 10",
+      "game": "Game 4",
+      "at": "Madison Square Garden, New York",
+      "fin": "San Antonio Spurs 106, New York Knicks 107",
+      "no": "Fox 4",
+      "score": "Spurs up 106-105",
+      "clock": "30.2 seconds left at the free throws, 5.7 left after the block",
+      "who": "the Spurs had a runout after Brunson missed",
+      "did": "attempted a layup and was blocked by the trailing Anunoby",
+      "left": "1.2 seconds left",
+      "big": "29-point comeback"
+     }
+    },
+    {
+     "title": "Wikipedia: De'Aaron Fox",
+     "url": "https://en.wikipedia.org/w/index.php?title=De%27Aaron_Fox&oldid=1392965271",
+     "gives": {
+      "did": "attempted a layup rather than dribbling out the clock as was expected"
+     }
+    }
+   ],
+   "placed": "Fox ahead of the field with Anunoby trailing him is on record. Every spot is ours."
+  }
+ }
+}

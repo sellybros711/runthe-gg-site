@@ -677,7 +677,7 @@ story({
   money_broke: { at: 'off', req: { seasons: [3, null] }, when: (L) => L.earned > 5 && L.cash < L.earned * 0.3, w: 6,
     tag: 'Adviser\'s office', t: 'Your adviser wants a meeting.', x: 'The numbers are bad. You\'ve earned a lot. You\'ve kept very little.',
     o: [O('Listen and cut back', { cash: 0.6, morale: -4 }, 'A smaller house. Fewer cars. A real plan.', { sub: 'Fix it now', set: 'money.warned' }),
-      O('Ignore it', { morale: 2 }, 'You\'ll figure it out next season. Probably.', { sub: 'Worry about it later', set: 'money.ignored', do: (L) => { L.cash = round1(Math.max(0, L.cash - 0.4)); } })] },
+      O('Ignore it', { morale: 2 }, 'You\'ll figure it out next season. Probably.', { sub: 'Worry about it later', set: 'money.ignored', do: (L) => { L.cash = round2(Math.max(0, L.cash - 0.4)); } })] },
   money_generational: { at: 'off', req: { seasons: [8, null], cash: 30 }, w: 5,
     tag: 'Accountant\'s office', t: 'You have generational money now.', x: 'Your accountant says your great-grandkids will never need to work.',
     o: [O('Set up a trust', { morale: 6 }, 'Lawyers, signatures and peace of mind.', { sub: 'Think long term', set: 'money.gen' }),
@@ -1422,7 +1422,7 @@ function chooseAm(L, card, i, opt, rng, beats, touch) {
         const d = duelGame(L, t.cur.p, made, rng, card, i, beats, 'the ' + rname);
         if (made) { bump(L, { fame: 5 }); if (d.won) { L.am.winners = (L.am.winners || 0) + 1; clutchHit(L, beats); } }
         bump(L, { morale: (d.won ? 6 : -6) + (made ? 2 : -2) });
-        logIt(L, rname + ': ' + (made ? (d.won ? 'hit the winner.' : 'hit the shot. They answered.') : d.won ? 'missed it. ' + ((card.ctx && card.ctx.mate) || 'The bench') + ' saved it.' : 'missed the last shot.'), d.won ? 'gold' : 'bad');
+        logIt(L, rname + ': ' + (made ? (d.won ? 'hit the winner.' : 'hit the shot. They answered.') : d.won ? (LOST ? 'lost the ball. ' : 'missed it. ') + ((card.ctx && card.ctx.mate) || 'The bench') + ' saved it.' : LOST ? 'never got a shot off.' : 'missed the last shot.'), d.won ? 'gold' : 'bad');
         endTourneyGame(L, t, t.cur, d.won, beats);
         t.cur = null;
         runTourney(L, beats);

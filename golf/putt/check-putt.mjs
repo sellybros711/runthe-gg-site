@@ -1068,7 +1068,12 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       fs.readFile(f, (e, d) => { if (e){ r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type':TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
     await new Promise(res => srv.listen(0, res));
     const base = 'http://127.0.0.1:' + srv.address().port;
-    const b = await chromium.launch(), pg = await b.newPage({ viewport:{ width:390, height:844 } });
+    const b = await chromium.launch();
+    /* These sections hold the Classic camera, the one that looks down on the hole: its fit, its follow and its painters. The camera
+       behind the ball, which is what a player gets, has a check of its own (golf/check-putt-camera.mjs). */
+    const classic = o => o.addInitScript(() => { try { localStorage.setItem('ppt_cam_pref', 'classic'); } catch (e) {} });
+    { const np = b.newPage.bind(b), nc = b.newContext.bind(b); b.newPage = async o => { const q = await np(o); await classic(q); return q; }; b.newContext = async o => { const c = await nc(o); await classic(c); return c; }; }
+    const pg = await b.newPage({ viewport:{ width:390, height:844 } });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
     await pg.goto(base + '/golf/', { waitUntil:'domcontentloaded' });
@@ -2116,7 +2121,7 @@ if ((RUN_ROOMS || RUN_PAGE) && !args.includes('--no-browser')){
       claim(hs.length === 3 && hs[0] === '3 of 3' && hs[1] === '3 of 3' && hs[2] === '2 of 3', `nine lives are three hearts of three, the last heart emptying from the top (${hs.join(', ')})`); }
     await pg.click('.pp-pop [data-a="again"]');
     const [pw, pa] = await pg.evaluate(() => { const P = window.RTT_PUTT._state().play, C = P.C, a0 = Math.atan2(C.cup[1] - P.ball[1], C.cup[0] - P.ball[0]);
-      for (let da = 0; da <= 0.6; da += 0.004) for (const a of [a0 + da, a0 - da]) for (let p = 0.1; p < 1; p += 0.005){ const v = window.RTT_PUTT.speedFor(C, p * 42); if (window.RTT_PUTT.simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, 0).holed) return [p, a]; } return [null, null]; });
+      for (let da = 0; da <= 0.6; da += 0.004) for (const a of [a0 + da, a0 - da]) for (let p = 0.1; p < 1; p += 0.005){ const v = window.RTT_PUTT.speedFor(C, p * 42); if (window.RTT_PUTT.simulate(C, P.ball[0], P.ball[1], Math.cos(a) * v, Math.sin(a) * v, 0).holed) return [window.RTT_PUTT._pull(p * 42).share, a]; } return [null, null]; });
     claim(pw != null, 'the first hole can be aced');
     await putt(pw, pa); await pg.waitForSelector('.pp-pop');
     const r1 = await rec();

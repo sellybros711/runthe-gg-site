@@ -1,0 +1,29 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A. The league, in the stands</title><link rel="stylesheet" href="a.css">
+<style>
+.stage { height: 268px; } .stage canvas { position: absolute; left: 0; top: 0; }
+#opp { right: 14px; top: 34px; width: 150px; height: 168px; padding: 17px 6px 0; text-align: center; z-index: 2; } #opp h2 { font-weight: 400; font-size: 23px; line-height: .8; } #opp b { display: block; font-weight: 400; font-size: 72px; line-height: .74; margin: 7px 0 4px; text-shadow: 0 4px #0c3a22; } #opp span { font-size: 23px; line-height: .8; display: block; } #opp small { font-size: 18px; }
+.star { position: absolute; z-index: 3; right: 128px; top: 76px; }
+.who { position: absolute; z-index: 4; left: 12px; top: 72px; width: 130px; font-size: 20px; line-height: .9; text-shadow: 0 2px #1a0c0a, 1px 0 #1a0c0a, -1px 0 #1a0c0a; } .who b { font-weight: 400; font-size: 34px; display: block; line-height: .8; margin-bottom: 6px; } .who em { font-style: normal; color: #ffc23a; }
+.rail { position: absolute; z-index: 5; left: 0; right: 0; top: 236px; height: 32px; background: #120c0b; border: solid #6d4a3a; border-width: 3px 0; display: flex; padding: 3px 12px 0 12px; font-size: 19px; color: #c9a07c; } .rail span { width: 62px; text-align: right; } .rail span:first-child { width: auto; flex: 1; text-align: left; }
+.rows { position: absolute; inset: 268px 0 0; overflow-y: auto; scrollbar-width: none; background: #1a1110; }
+.sec { position: relative; display: block; width: 100%; height: 47px; } .sec canvas { position: absolute; left: 0; top: 0; }
+.sec p { position: absolute; left: 0; right: 0; bottom: 0; height: 25px; padding: 1px 12px 0 8px; display: flex; font-size: 22px; line-height: 1; color: #ffeed4; text-shadow: 0 2px #2a1a16; } .sec p i { font-style: normal; width: 27px; color: #bda08c; } .sec p span { flex: 1; } .sec p em { font-style: normal; width: 66px; text-align: right; } .sec p b { font-weight: 400; width: 48px; text-align: right; color: #ffc23a; font-size: 30px; line-height: .74; text-shadow: 0 0 9px #ff8a1ecc, 0 2px #2a1a16; }
+.me p { color: #fff; } .aisle { height: 26px; background: #3a2620; border: solid #c62a14; border-width: 3px 0 0; padding: 2px 12px; font-size: 18px; color: #ffb59a; }
+</style></head><body>
+<div class="stage" id="st"></div><button class="exit"><b>BACK</b></button>
+<div class="who"><b>Tonight</b>Boston, here.<br>McHale, <em>90</em>.<br>They sit on your best man.</div><i class="star" data-m="BOS:McHale" data-p="hold" data-f="3" data-z="2" data-k="away" data-w="0"></i>
+<section class="cloth sway" id="opp"><h2>Boston</h2><b data-n></b><span></span><small></small></section>
+<div class="rail"><span>A full row is a perfect season</span><span>Won</span><span style="width:48px">OVR</span></div><div class="rows" id="rows"></div>
+<script src="../shared/boot.js"></script><script src="a.js"></script><script>
+MOCK.ready(S => {
+  const M = MOCK, $ = q => document.querySelector(q), bo = S.of('BOS'); $('#opp b').textContent = bo.o; $('#opp span').textContent = bo.id.name; $('#opp small').textContent = bo.id.say; A.cloth($('#opp'), { c: M.color('BOS'), t: '#fdfbf4', tail: 'v', rope: 40, seed: 3, cut: 9 });
+  const st = $('#st'), B = A.bowl(st, { k: 1.5, full: 1, eye: 60, seed: 9 }); const k = B.st.fine, c = PPL.cv(B.st.g.canvas.width, B.st.g.canvas.height); B.st.at(0, 0); B.g.fillStyle = 'rgba(24,11,9,.35)'; B.g.fillRect(0, 0, B.st.W, B.st.H); st.append(A.roof(st.clientWidth, 84, { y: 9, lamps: 0 }));
+  const W = Math.min(430, innerWidth), heads = (i, x) => PPL.someone(300 + (i * 7 + x * 13) % 40);
+  $('#rows').innerHTML = S.table.map((r, i) => `<button class="sec${r.t === 'us' ? ' me' : ''}" data-t="${r.t}"><canvas></canvas><p><i>${i + 1}</i><span>${r.t === 'us' ? 'Port Calder' : r.short}</span><em>${r.W}-${r.L}</em><b>${r.o}</b></p></button>${i === 15 ? '<div class="aisle">The aisle. Nobody below here plays in April.</div>' : ''}`).join('');
+  /* every club gets one row of the house, filled as far as it has won, in its own color */
+  document.querySelectorAll('.sec').forEach((e, i) => { const r = S.table[i], me = r.t === 'us', c = e.querySelector('canvas'), g = c.getContext('2d'); c.width = W; c.height = 47; c.style.cssText = `width:${W}px;height:47px`; const q = PPL.rgb(M.color(r.t)), hx = (a, t) => PPL.hex(PPL.mix(q, a, t)); g.fillStyle = '#1e1413'; g.fillRect(0, 0, W, 47); const n = Math.floor(W / 15), full = Math.round(r.W / (r.W + r.L) * n);
+    for (let x = 0; x < n; x++) { g.fillStyle = hx([24, 12, 12], .72); g.fillRect(x * 15 + 3, 8, 12, 14); g.fillStyle = hx([24, 12, 12], .55); g.fillRect(x * 15 + 3, 8, 12, 2); if (x < full) { const p = heads(i, x), who = PPL.someone(300 + (i * 7 + x * 13) % 40, { shirt: x % 4 === 3 ? hx([255, 255, 255], .3) : M.color(r.t), topC: '#fdfbf4', hat: hx([255, 255, 255], .15), top: 'plain' }), f = PPL.folk(who, me && x % 3 === 0 ? 21 : 8, 4); g.drawImage(f, 12, 10, 32, 34, x * 15 - 7, me ? -5 : -3, 32, 34); } }
+    g.fillStyle = me ? M.color('us') : '#4a3730'; g.fillRect(0, 22, W, 25); g.fillStyle = me ? '#4fb0b0' : '#7a6054'; g.fillRect(0, 22, W, 2); g.fillStyle = me ? '#0a4a50' : '#2c1f1b'; g.fillRect(0, 45, W, 2); for (let x = 0; x < W; x += 7) { g.fillStyle = 'rgba(0,0,0,.09)'; g.fillRect(x + (x * 3) % 5, 27 + (x * 11 + i * 5) % 16, 3, 1); } });
+});
+</script></body></html>

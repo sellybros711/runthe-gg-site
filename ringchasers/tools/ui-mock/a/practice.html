@@ -1,0 +1,40 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A. Practice, let down from the beams</title><link rel="stylesheet" href="a.css">
+<style>
+body { background: #2a1a16; }
+.top { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: 246px; background: linear-gradient(#17100e, #3a221b); }
+.top h1 { position: absolute; z-index: 5; right: 12px; top: 21px; font-weight: 400; font-size: 25px; text-shadow: 0 2px #1a0c0a, 2px 0 #1a0c0a, -2px 0 #1a0c0a; }
+.up { position: absolute; z-index: 3; width: 92px; padding: 14px 8px 0; font-size: 20px; line-height: .82; color: #fff8e6; } .up svg { width: 56px; margin: 0 auto 5px; display: block; }
+.empty { position: absolute; z-index: 3; right: 6px; top: 62px; width: 84px; height: 150px; font-size: 19px; line-height: .86; color: #e9c9a4; padding: 92px 0 0 4px; }
+.empty::before { content: ''; position: absolute; left: 38px; top: -30px; width: 4px; height: 96px; background: repeating-linear-gradient(#96825f 0 4px, #5c4838 4px 6px); } .empty::after { content: ''; position: absolute; left: 30px; top: 64px; width: 14px; height: 15px; border: 4px solid #d8b67a; border-top-color: transparent; border-right-width: 4px; }
+.dr path, .dr circle, .dr rect { fill: none; stroke: #fff6df; stroke-width: 1.5; shape-rendering: crispEdges; } .dr .x { stroke: #ffc4ae; } .dr .a { stroke: #ffd35a; } .dr .p:not(.tip) { stroke-dasharray: 2 1.6; } .dr .b { fill: #ff9a3c; stroke: #ff9a3c; }
+#knot { position: absolute; z-index: 4; pointer-events: none; }
+.found { position: absolute; z-index: 5; left: 0; right: 0; top: 214px; height: 34px; background: #120c0b; border: solid #6d4a3a; border-width: 3px 0; padding: 4px 12px; font-size: 21px; color: #ffc23a; text-shadow: 0 0 9px #ff8a1e; white-space: nowrap; } .found span { color: #c9a07c; text-shadow: none; font-size: 19px; }
+.lib { position: absolute; inset: 246px 0 62px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; background: #2f1d18; }
+.beam { position: relative; padding: 41px 0 8px; } .beam > canvas { position: absolute; left: 0; top: 0; } .beam h2 { position: absolute; left: 12px; top: 7px; font-weight: 400; font-size: 24px; letter-spacing: .5px; color: #ffe3c4; text-shadow: 0 2px #4a1d12; } .beam h2 small { font-size: 18px; color: #f0b795; margin-left: 7px; }
+.hang { display: flex; align-items: flex-start; overflow-x: auto; scrollbar-width: none; padding: 0 0 12px 12px; gap: 12px; min-height: 146px; }
+.dl { position: relative; flex: none; width: 78px; padding: 13px 7px 14px; font-size: 19px; line-height: .82; color: #fff8e6; } .dl svg { width: 52px; display: block; margin: 0 auto 4px; }
+.dl[aria-pressed=true] { display: none; }
+.roll { position: relative; flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 34px); gap: 0 8px; padding: 0 14px 0 0; } .roll::after { content: attr(data-s); position: absolute; left: 0; top: 104px; font-size: 18px; color: #c79a7c; white-space: nowrap; }
+.roll > :nth-child(3n + 2) { margin-left: 13px; } .roll > :nth-child(3n) { margin-left: -5px; }
+.clue { position: relative; z-index: 2; margin: -4px 0 0 0; padding: 4px 12px 0 74px; min-height: 60px; font-size: 21px; line-height: .92; color: #ffe2b8; } .clue i { position: absolute; left: 10px; bottom: -4px; }
+</style></head><body>
+<div class="top" id="top"><h1>Practice 4 of 4</h1><div id="slots"></div><canvas id="knot"></canvas><button class="empty">Let down one more</button></div><button class="exit"><b>BACK</b></button>
+<div class="found">Tied: Board and run <span>&nbsp;easy points off a rebound</span></div>
+<div class="lib" id="lib"></div>
+<div class="table"><button class="horn">Start practice<small>3 of 4 let down</small></button></div>
+<script src="../shared/boot.js"></script><script src="a.js"></script><script>
+MOCK.ready(S => {
+  const M = MOCK, K = BOOK, $ = q => document.querySelector(q), COL = { shoot: '#c8500f', ball: '#1d7f4a', post: '#8a5d08', def: '#2460ab', tran: '#0d7c80', cond: '#a5331f', film: '#5b3f92', spec: '#a62a72' }, up = ['lanes', 'outl', 'shell'];
+  $('#top').prepend(A.roof(innerWidth > 430 ? 430 : innerWidth, 86, { y: 16, lamps: 0 }));
+  const at = [[10, 62, 122], [106, 62, 134], [208, 62, 128]]; $('#slots').innerHTML = up.map((d, i) => `<button class="cloth up" style="left:${at[i][0]}px;top:${at[i][1]}px;height:${at[i][2]}px;${i === 2 ? 'width:84px' : ''}">${M.drill(d)}<span>${K.D[d].n}</span></button>`).join('');
+  document.querySelectorAll('.up').forEach((e, i) => A.cloth(e, { c: COL[K.D[up[i]].fam], t: '#ffd35a', tail: ['flat', 'flat', 'v'][i], rope: 34, seed: i + 2, cut: 6 }));
+  /* the gold cord: these two belong together */
+  { const c = $('#knot'), g = c.getContext('2d'); c.width = 70; c.height = 32; c.style.cssText = 'left:44px;top:174px;width:140px;height:64px'; const p = (x, y, q) => { g.fillStyle = '#7a4a12'; g.fillRect(x, y + 1, 3, 3); g.fillStyle = q ? '#ffd35a' : '#ffefad'; g.fillRect(x, y, 3, 2); }; for (let i = 0; i <= 56; i++) p(6 + i, Math.round(4 + Math.sin(i / 56 * Math.PI) * 8), i % 4 < 2); for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28; p(Math.round(34 + s * (6 + Math.cos(a) * 5.5)), Math.round(11 + Math.sin(a) * 4), i % 4 < 2); } for (let i = 0; i < 8; i++) { p(32 - i * .4 | 0, 13 + i, i % 4 < 2); p(37 + i * .4 | 0, 13 + i, i % 4 < 2); } }
+  const fams = ['shoot', 'def', 'tran', 'ball', 'post', 'cond', 'film', 'spec'], lib = new Set(S.lib), w = Math.min(430, innerWidth);
+  $('#lib').innerHTML = fams.map((f, k) => { const all = Object.keys(K.D).filter(d => K.D[d].fam === f), know = all.filter(d => lib.has(d)), no = all.filter(d => !lib.has(d)); return `<section class="beam" data-f="${f}"><h2>${K.FAM[f][0]}<small>${know.length} of ${all.length}</small></h2><div class="hang">${know.map((d, i) => `<button class="cloth dl" data-d="${d}" aria-pressed="${up.includes(d)}" style="min-height:${[128, 118, 134, 122][(i + k) % 4]}px">${M.drill(d)}<span>${K.D[d].n}</span></button>`).join('')}<div class="roll" data-n="${no.length}" data-c="${COL[f]}" data-s="${no.length} still tied up"></div></div></section>${k === 0 ? '<div class="clue"><i data-folk="coach" data-fr="8" data-f="3" data-h="66"></i>There is a cord on Form shooting with nothing on the other end. Tired legs, maybe.</div>' : ''}`; }).join('');
+  document.querySelectorAll('.beam').forEach((b, i) => { const r = A.roof(w, 46, { y: 1, lamps: 0 }), c = PPL.cv(r.width, 21); c.getContext('2d').drawImage(r, 0, -1); c.style.cssText = `width:${r.width * 2}px;height:42px`; b.prepend(c); });
+  document.querySelectorAll('.dl').forEach((e, i) => A.cloth(e, { c: COL[K.D[e.dataset.d].fam], t: '#ffd35a', tail: ['flat', 'v', 'point', 'flat', 'v'][i % 5], rope: 14, seed: i, cut: 5, trim: i % 3 ? 0 : 1 }));
+  document.querySelectorAll('.roll').forEach((e, k) => { for (let i = 0; i < +e.dataset.n; i++) e.append(A.rolled(62 + (i * 13 + k * 7) % 26, e.dataset.c, i % 4 === 2 ? '#e0b04a' : '#b89a78', i + k)); });
+});
+</script></body></html>

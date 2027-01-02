@@ -100,13 +100,15 @@ function dayOf(t){
   var p = function(n){ return (n < 10 ? '0' : '') + n; };
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
-/* The instant an Eastern calendar day ('2026-10-17') starts, in ms. It asks
-   the zone for its hour at noon UTC that day rather than assuming an offset,
-   so a clock change is right. With no time zone data it is UTC midnight. */
+/* The instant an Eastern calendar day ('2026-10-17') starts, in ms. Midnight in
+   the East is 04:00 or 05:00 UTC, and it is the first of the two that is that
+   day already. It read the zone at noon once, which is the wrong side of 2am
+   on the two days a year the clocks change, so those days started an hour off.
+   With no time zone data it is UTC midnight. */
 function dayStart(day){
-  var base = Date.parse(day + 'T00:00:00Z'), h = 12;
-  try { h = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date(base + 12 * 36e5)); } catch (x) {}
-  return base + (12 - h) * 36e5;
+  var base = Date.parse(day + 'T00:00:00Z');
+  if (!ETF) return base;
+  return base + (dayOf(base + 4 * 36e5) === day ? 4 : 5) * 36e5;
 }
 
 /* ─── the wallet ────────────────────────────────────────────────────────── */

@@ -1,18 +1,4 @@
-/* Run The Pub: what a person is made of. The shapes, the paintings and the shader. `people.js` poses them.
- *
- * A FAMILY is one kind of part: all the heads, all the hair and hats, all the limbs. Everyone in the room draws from the
- * same nine, one draw call each, whatever they wear.
- *   THE SHAPES of a family share one grid of points. Where each point goes is written on a SHAPE SHEET, a texture of
- *   positions the vertex shader reads, one stretch a shape. So a cap, an afro and a ponytail are one mesh and one call,
- *   and a new shape is a function here, never a new mesh.
- *   THE PAINT is pixel art on a PAINT SHEET, one cell a painting. A pixel is a fixed colour, or one of four colours the
- *   person brings (`slot` 1 to 4) times a shade.
- *   Both sheets are filled in the first time somebody wears the thing.
- * NEAR AND FAR. The same shape functions are read on a fine grid for a close look (the home, the Look panel, portraits, the
- * pour) and on a coarse one for the room, where a person is about 80 dots tall and there can be fifty.
- *
- * A shape is a list of surfaces. A surface is f(u, v, heavy): u runs round to the right as you face it, v runs up, and it
- * gives [x, y, z, paint x, paint y, shade]. Units are 2 cm. x is their left, y up, z out of their front. */
+/* Run The Pub: what a person is made of. (WHY.md) */
 export const U = 0.02, HH = 24, TH = 26;
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const INK = 0x2a1c18, WHITE = 0xffffff, CREAM = 0xf2ede2, BRASS = 0xd8b24a;
@@ -25,9 +11,7 @@ const cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const pl = (pts) => (x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return pts[pts.length - 1][1]; };
 const pw = (s, p) => Math.sign(s) * Math.pow(Math.abs(s), 2 / p);
 
-/* ---------------------------------------------------------------- pixels
-   A cell of a paint sheet. A pixel is a hex number (a fixed colour), [slot, shade, shine], or null (clear). Alpha says
-   which: 0 clear, 1 to 6 eighths a slot, 7 eighths a fixed colour that shines, full a fixed colour. */
+/* pixels A cell of a paint sheet. (WHY.md) */
 class Tex {
   constructor(d, at, w, h) { this.d = d; this.at = at; this.w = w; this.h = h; }
   set(x, y, c) {
@@ -46,7 +30,7 @@ const s1 = (k, g) => [1, k, g], s2 = (k, g) => [2, k, g], s3 = (k) => [3, k], s4
 const shiny = (c) => c + 0x1000000;   // brass, pearl, a buckle: a fixed colour that shines
 
 /* ---------------------------------------------------------------- surfaces */
-/* a closed tube round a line of points: [x, y, z, r across, r deep] each. `face` turns the cross section */
+/* a closed tube round a line of points (WHY.md) */
 const sweep = (pts, paint, o = {}) => (u, v) => {
   const n = pts.length - 1, t = v * n, i = Math.min(n - 1, t | 0), k = t - i, e = o.straight ? k : k * k * (3 - 2 * k) * 0.4 + k * 0.6, A = pts[i], B = pts[i + 1], c = [0, 1, 2, 3, 4].map(j => mix(A[j], B[j] == null ? B[3] : B[j], e) || 0), rz = mix(A[4] == null ? A[3] : A[4], B[4] == null ? B[3] : B[4], e);
   const P = pts[Math.max(0, i - (k < 0.5 ? 1 : 0))], Q = pts[Math.min(n, i + (k < 0.5 ? 1 : 2))]; let d = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], l = Math.hypot(...d) || 1; d = d.map(x => x / l);
@@ -58,7 +42,7 @@ const sweep = (pts, paint, o = {}) => (u, v) => {
 /* a ball: a closed sweep up its middle */
 const ball = (x, y, z, rx, ry, rz, paint) => (u, v) => { const a = (u - 0.5) * TAU, b = (v - 0.5) * Math.PI, c = Math.cos(b), q = paint(u, v); return [x + rx * c * Math.sin(a), y + ry * Math.sin(b), z + rz * c * Math.cos(a), q[0], q[1], q[2] == null ? 1 : q[2]]; };
 const mir = (f) => f && ((u, v, h) => { const p = f(1 - u, v, h); return [-p[0], ...p.slice(1)]; });
-/* RINGS up an axis: [y, across, deep, forward, squareness, shade]. Between two rings a steep step stays a step. */
+/* RINGS up an axis: [y, across, deep, forward, squareness, shade]. (WHY.md) */
 const loft = (rings, paint, heavy) => (u, v, f) => {
   const n = rings.length - 1, t = v * n, i = Math.min(n - 1, t | 0), k = t - i, A = rings[i], B = rings[i + 1], g = (j, d) => { const a = A[j] == null ? d : A[j], b = B[j] == null ? d : B[j]; return mix(a, b, k); };
   const y = g(0); let rx = g(1), rz = mix(A[2] == null ? A[1] : A[2], B[2] == null ? B[1] : B[2], k), cz = g(3, 0);
@@ -69,8 +53,7 @@ const loft = (rings, paint, heavy) => (u, v, f) => {
   return [rx * pw(Math.sin(a), p), y, cz + rz * pw(Math.cos(a), p), q[0], q[1], g(5, 1) * (q[2] == null ? 1 : q[2])];
 };
 
-/* ---------------------------------------------------------------- the head: 26 wide, 24 tall, 24 deep, round, with a jaw that
-   narrows. Every head is the same size (the owner, 2026-12-03). A face spot is (X, Y): X is units round from the nose. */
+/* the head: 26 wide, 24 tall, 24 deep, round, with a jaw that narrows. (WHY.md) */
 const HP = 2.3, JAWS = [[0.03, 0.015], [0.047, 0.012], [0.014, 0.012]];
 const headR = (y, jaw = 0) => { const t = Math.abs(y - 12) / 12, s = Math.pow(Math.max(0, 1 - Math.pow(t, 2.6)), 1 / 2.6), j = y < 9 ? y - 9 : 0, J = JAWS[jaw]; return [13 * s * (1 + j * J[0]), 12 * s * (1 + j * J[1])]; };
 const headPt = (a, y, yr = y, jaw = 0) => { const [rx, rz] = headR(cl(yr, 0, 24), jaw); return [rx * pw(Math.sin(a), HP), y, rz * pw(Math.cos(a), HP)]; };
@@ -89,9 +72,7 @@ const headShape = (jaw, nose) => {
   }, mir(ball(12.9, 10.8, -0.3, 1.5, 2.7, 2.0, ear)), ball(12.9, 10.8, -0.3, 1.5, 2.7, 2.0, ear), ball(0, nh, headPt(0, nh)[2] + 0.05, nx, ny, nz, () => [44, 10])];
 };
 
-/* ---------------------------------------------------------------- the face, painted. A tile is 64 by 40 pixels, two a unit, X
-   -16 to 16 and Y 0 to 20. Slots: 1 skin, 2 iris, 3 hair, 4 lips, 6 the white of an eye (the iris shows through it, so
-   they can look about). */
+/* ---------------------------------------------------------------- the face, painted. (WHY.md) */
 const FW = 64, FHT = 40, EX = 6, EY = 11.3;
 const faceTile = (f) => (t) => t.box(0, 0, FW - 1, FHT - 1, (i, j) => f((i + 0.5) / 2 - 16, (j + 0.5) / 2));
 const EYE_SHAPES = [[2.6, 2.9, 2.3, 0], [2.85, 2.6, 2.1, 0.12], [2.55, 2.6, 2.5, -0.1], [2.7, 3.05, 2.2, 0.05]];
@@ -108,7 +89,7 @@ const eyeTile = (shape, kind, lash) => faceTile((X, Y) => {
   if (y > 0 && y > top + 0.8 && y < top + 1.3 && Math.abs(x) < w - 0.4) return s1(0.84);
   return y < 0 && e < 1.35 && Math.abs(x) < w - 0.6 ? s1(0.82) : undefined;
 });
-/* the iris and its light. Both lights are on the same side of both eyes, as one lamp would put them */
+/* the iris and its light. (WHY.md) */
 const irisTile = faceTile((X, Y) => {
   const c = X < 0 ? -EX : EX, x = X - c + (X < 0 ? -0.25 : 0.25), y = Y - EY + 0.15, e = Math.hypot(x / 2.3, y / 2.75);
   if ((x > -1.6 && x < -0.6 && y > 0.6 && y < 1.8) || (x > 0.8 && x < 1.3 && y > -1.5 && y < -0.9)) return WHITE;
@@ -130,7 +111,7 @@ const mouthTile = (kind, lips) => faceTile((X, Y) => {
   if (kind === 5) { const e = Math.hypot(X / 1.2, (y + 0.2) / 1); return e < 0.5 ? 0x4a1518 : e < 1 ? M : undefined; }
   return x < 2.6 && Math.abs(y + 0.4) < 0.3 ? M : x < 1.5 && y < -0.7 && y > -1.2 ? L : undefined;
 });
-/* what the skin wears: 1 plain, 2 freckles, 3 lines of age, 4 stubble, 5 a beauty mark, 6 painted lids, 7 age and stubble */
+/* what the skin wears (WHY.md) */
 const skinTile = (k) => faceTile((X, Y) => {
   const x = Math.abs(X), i = Math.floor(X * 2), j = Math.floor(Y * 2);
   if (k === 2 && x > 1.6 && x < 10 && Y > 5.6 && Y < 9 - x * 0.12 && hash(i, j, 4) > 0.83) return s1(0.74);
@@ -152,11 +133,7 @@ const MOUTH = FACE.length; for (let l = 0; l < 2; l++) for (let k = 0; k < 6; k+
 const LIDS = FACE.length; FACE.push(skinTile(6), skinTile(7));
 export const faceCell = { eyes: EYE, brow: (k) => BROW + k, mouth: (k, lips) => MOUTH + (lips ? 6 : 0) + k, skin: (k) => (k === 6 || k === 7 ? LIDS + k - 6 : k) };
 
-/* ---------------------------------------------------------------- hair and hats. A shape is a cap that swells off the head and
-   two extra pieces (a bun, a tail, a brim). `line(deg, a)` is the hairline: how low the hair comes at that angle from the
-   front (0 the nose, 180 the back). `th(deg, y, a)` is how thick it is. `lock` is [how many locks round, how deep, how
-   they lean, how far their tips drop], so the hair breaks into locks with points, not one shell.
-   Paint is 96 round and 48 up. Slots: 1 the hair or the hat, 2 the hair under a hat, 3 skin, 4 a band or a flower. */
+/* ---------------------------------------------------------------- hair and hats. (WHY.md) */
 const HT = 96, hairY = (y) => (y >= 0 ? 8 + y / 24 * 31 : Math.max(1, 8 + y * 0.5));
 const cap = ({ line, th, top = 24, lock, lump, y1 = 24, hold = 7, grow = 2.2 }) => (u, v) => {
   const a = (u - 0.5) * TAU, deg = Math.abs(a) / DEG, lk = lock ? Math.pow(Math.abs(Math.sin(a * lock[0] / 2 + 0.4)), 0.75) : 0, L = Math.min(top - 0.1, line(deg, a) - (lock ? (lock[3] || 0) * (lk - 0.4) : 0)), y = L + (top - L) * Math.sin(v * Math.PI / 2);
@@ -166,7 +143,7 @@ const cap = ({ line, th, top = 24, lock, lump, y1 = 24, hold = 7, grow = 2.2 }) 
   const q = off(a, Math.min(y, y1), t < 0 ? t : Math.max(0.08, t), Math.max(y, hold));
   return [q[0], q[1], q[2], u * HT, hairY(y), (lock ? 1 - 0.26 * (1 - Math.min(1, lean * 1.5)) * f : 1) * (0.72 + 0.28 * sm((y - L) / 3))];
 };
-/* a hat: under its edge the lower part of the cap is hair (or skin), and above it the hat stands off it */
+/* a hat: under its edge the lower part of the cap is hair (WHY.md) */
 const hatOn = ({ rim, th, low, hair = 0.9, tall = 0 }) => (u, v) => {
   const a = (u - 0.5) * TAU, deg = Math.abs(a) / DEG;
   if (v < 0.36) { const L = Math.min(rim + 0.4, low(deg)), y = L + (rim + 0.6 - L) * v / 0.36, q = off(a, y, hair * sm((y - L) / 1.6) + (deg < 60 ? -0.4 : 0.1), Math.max(y, 7)); return [q[0], q[1], q[2], u * HT, 1 + v / 0.36 * 9, 0.8]; }
@@ -213,6 +190,9 @@ const HAIR = [
 ];
 /* 30 to 32: a ball cap, a beanie and a bucket hat over long hair */
 HAIR.push([hatOn({ rim: 17, low: loose, hair: 1.6, th: (k) => 1.5 + 0.5 * sm(k * 3) }), HAIR[3][1], HAIR[3][2]], [hatOn({ rim: 16.2, low: loose, hair: 1.6, th: (k) => (k < 0.3 ? 2.7 - Math.pow(k / 0.3 - 0.5, 2) * 1.4 : 1.7 + 0.9 * sm((k - 0.3) * 2)), tall: 0.8 }), HAIR[11][1]], [hatOn({ rim: 16.4, low: loose, hair: 1.6, th: (k) => (k < 0.32 ? 6 - 14 * k : 1.7 + 0.9 * sm((k - 0.6) * 3)) })]);
+/* 33: parted in the middle, to the jaw, tucked back over the ears */
+HAIR.push([cap({ line: pl([[0, 22], [9, 20.4], [30, 16.4], [46, 11], [58, 6], [80, 3], [180, 0.6]]), th: (d, y) => 2.3 + 1.2 * sm((y - 14) / 8) - 2.4 * bump(d, y - 24, 10, 8), lock: [13, 1, 0.05, 1.8] })],
+  /* 34: short all over */ [cap({ line: short_, th: (d, y) => 0.55 + 1.1 * sm((y - 14) / 8), lock: [15, 0.8, 0.2, 1.4] })]);
 export const HATS = new Set([3, 11, 13, 23, 25, 26, 29, 30, 31, 32]), SOFT = new Set([1, 2, 7, 8, 15, 17, 19, 22, 27, 29, 30, 31, 32]);   // hats take a colour of their own, and the softer styles go without a beard
 /* locks painted down the cap: light and dark strands, a dark gap between locks, and a ring of shine round the crown */
 const strands = (gap, shine, f) => (t) => {
@@ -230,6 +210,7 @@ const hairPaint = (i) => {
   if (i === 4) return cropped(24);
   if (i === 16 || i === 18 || i === 21) return cropped(29, true);
   if (i === 24) return strands(4, 0);
+  if (i === 33) return strands(7, 1.32, (t) => { t.box(47, 28, 48, 43, s3(0.92)); t.box(45, 28, 46, 43, s1(0.66)); t.box(49, 28, 50, 43, s1(0.66)); });
   if (i === 14) return strands(6, 0, (t) => { for (let c = 0; c < 16; c++) for (let y = 2; y < 34; y += 4) { t.box(c * 6 + 1, y, c * 6 + 5, y, s1(0.7)); if (c % 5 === 2 && y === 6) t.box(c * 6 + 1, y, c * 6 + 5, y + 1, BRASS); } });
   if (i === 3) return hatPaint((t) => { seams(t); t.box(40, 18, 55, 31, CREAM); t.box(40, 18, 55, 18, 0xcfc4ac); t.box(45, 20, 50, 26, 0xf0a020); t.box(45, 26, 50, 28, WHITE); t.box(51, 21, 52, 25, 0xf0a020); });
   if (i === 25) return hatPaint((t) => { t.box(0, 14, HT - 1, 41, (x, y) => (x > 30 && x < 66 ? CREAM : (x + y) % 2 ? s1(0.62) : s1(0.95))); t.box(0, 12, HT - 1, 14, s1(0.8)); t.box(40, 18, 56, 28, 0xb8372e); t.box(42, 20, 54, 26, 0xe8c25a); t.box(44, 22, 52, 24, 0xb8372e); t.box(60, 42, 90, 43, S1); });
@@ -240,8 +221,7 @@ const hairPaint = (i) => {
   return strands(i === 2 || i === 8 || i === 15 || i === 19 ? 5 : 7, 1.32);
 };
 
-/* ---------------------------------------------------------------- beards. Volume, shut round the jaw, with the mouth left clear.
-   0 full, 1 trimmed, 2 goatee, 3 long, 4 moustache, 5 handlebar, 6 walrus, 7 mutton chops, 8 pencil moustache */
+/* ---------------------------------------------------------------- beards. (WHY.md) */
 const chin = (deg, top, th, long = 0) => (u, v) => {
   const a = (u * 2 - 1) * deg * DEG, d = Math.abs(a) / DEG, T = top(d), lk = Math.abs(Math.sin(a * 9)), y = mix(T, -0.2, Math.sin((1 - v) * Math.PI / 2)), e = Math.min(1, (T - y) / 1.4) * sm((deg - d) / 14), n = th * e * (0.8 + 0.3 * lk), q = off(a, y, 0.1 + n, Math.max(y, 1.6));
   const w = long * sm((3.4 - y) / 3.6) * sm((70 - d) / 40);
@@ -254,8 +234,7 @@ const BEARDS = [
   [chin(84, jawline, 2.3, 5), lip(4.8, 1.1, 0.9, 6.1, 1.5)], [null, lip(4.5, 0.8, 0.5, 6)], [null, lip(7.4, [0.95, 3.4], 1.6, 5.7, 1.2)], [null, lip(5.4, 1.75, 2.4, 5.4, 1.7)], [chin(82, pl([[0, -2], [22, -2], [34, 5.4], [50, 6.4], [66, 9], [74, 11]]), 1.7), lip(4.4, 0.8, 0.5, 6.1)], [null, lip(4, 0.42, 0.7, 5.9, 0.5)],
 ];
 
-/* ---------------------------------------------------------------- glasses, and what hangs from an ear.
-   0 square, 1 round, 2 shades, 3 aviators, 4 half moons low on the nose, 5 cat eye, 6 hoops, 7 studs, 8 round and tinted */
+/* glasses, and what hangs from an ear. 0 square (WHY.md) */
 const rims = (w, h, p, y, r, tilt = 0, lens = false, sag = 0) => {
   const at = (a, k, t) => { const c = pw(Math.cos(a), p) * w * k, s = pw(Math.sin(a), p) * h * k; return onFace(6.1 + c, y + s + c * tilt - (s < 0 ? sag * (1 - c / w) : 0) * k, t); };
   const rim = (u, v) => { const a = v * TAU, b = -u * TAU, q = at(a, 1 + Math.cos(b) * r / w, 1.15 + Math.sin(b) * r * 1.2); return [...q, 2, 2]; };
@@ -267,24 +246,21 @@ const lobes = (f) => [mir(f), f];
 const GLASSES = [rims(4.1, 3.3, 4.5, 11.2, 0.42), rims(3.7, 3.7, 2, 11.1, 0.34), rims(4.4, 3.2, 3.4, 11.4, 0.5, 0.06, true), rims(4.5, 3.6, 2.5, 11, 0.26, 0.02, true, 0.7), rims(3.4, 1.9, 2.6, 8.8, 0.28, 0, false, 0), rims(4.3, 3, 2.8, 11.4, 0.5, 0.2),
   lobes((u, v) => { const a = v * TAU, b = u * TAU, r = 2 + Math.cos(b) * 0.32; return [13.6 + Math.sin(b) * 0.32, 6.4 + Math.cos(a) * r, 0.2 - Math.sin(a) * r, 2, 2]; }), lobes(ball(13.9, 8.3, 0.4, 0.7, 0.7, 0.7, () => [2, 2])), rims(3.8, 3.8, 2, 11.1, 0.36, 0, true)];
 
-/* ---------------------------------------------------------------- the body. The torso is 26 tall, then the neck. Its paint is
-   128 round: 0 to 55 up the body (two a unit), 56 to 63 the collar, 64 to 79 the flaps and the hood. `cut` 1 is a finer
-   frame: narrower shoulders, more waist. */
+/* ---------------------------------------------------------------- the body. (WHY.md) */
 const HEM = [0, 1.5, 4, 7, 10, 13, 16, 18.5, 20.5, 22.2, 23.6, 24.6, 25.3];
 const WIDE = [pl([[0, 8.7], [3, 8.4], [8, 8], [13, 8.7], [17, 9.5], [19.5, 9.8], [21, 9.6], [22.3, 8.3], [23.5, 6.3], [24.6, 4.8], [25.3, 4.3]]), pl([[0, 8.8], [3, 8.3], [8, 7], [13, 7.7], [17, 8.4], [19.5, 8.6], [21, 8.4], [22.3, 7.3], [23.5, 5.6], [24.6, 4.4], [25.3, 3.9]])];
 const DEEP = [pl([[0, 5.4], [8, 5], [13, 5.5], [17.5, 5.9], [20, 5.6], [22, 5], [23.6, 4.4], [25.3, 4]]), pl([[0, 5.6], [8, 4.7], [13, 5.5], [16, 5.9], [19, 5.3], [22, 4.6], [23.6, 4], [25.3, 3.7]])];
 /* the heavy shape: a belly out front, wider hips, a fuller chest */
 const heavy = (y) => [y >= 23.4 ? 0.4 : 1.4 + 2.2 * bump(y - 7, 0, 7, 1), y >= 23.4 ? 0.4 : 1.1 + 4.2 * bump(y - 8, 0, 6.5, 1), 1, y >= 23.4 ? 0 : 2.3 * bump(y - 8, 0, 6.5, 1)];
-const bodyAt = (cut, a, y, t, f) => { let rx = WIDE[cut](y) + t, rz = DEEP[cut](y) + t, cz = 0; if (f) { const h = heavy(y); rx += h[0]; rz += h[1]; cz = h[3]; } return [rx * pw(Math.sin(a), 2.4), y, cz + rz * pw(Math.cos(a), 2.4)]; };
-/* `o.pad` how thick the cloth is, `o.hem` how low it hangs, `o.flare` how wide it stands there, `o.puff` quilted rolls */
+export const bodyAt = (cut, a, y, t, f) => { let rx = WIDE[cut](y) + t, rz = DEEP[cut](y) + t, cz = 0; if (f) { const h = heavy(y); rx += h[0]; rz += h[1]; cz = h[3]; } return [rx * pw(Math.sin(a), 2.4), y, cz + rz * pw(Math.cos(a), 2.4)]; };
+/* `o.pad` how thick the cloth is (WHY.md) */
 const trunk = (cut, o) => {
   const hem = o.hem || -0.6, pad = o.pad || 0, R = HEM.map(y => { const Y = y < 7 ? mix(hem, 7, y / 7) : y, q = Math.max(0, Y), P = pad * sm((25.4 - y) / 3) + (o.flare || 0) * sm((5 - Y) / 9) + (o.puff && y < 23 ? o.puff * (HEM.indexOf(y) % 2 ? 1 : -0.6) : 0) + (o.rib && y < 1 ? -0.5 : 0); return [Y, WIDE[cut](q) + P, DEEP[cut](q) + P, 0, 2.4, y > 24 ? 0.86 : 1]; });
   const first = R[0], nk = cut ? 3.3 : 3.8;
   const rings = [[first[0] + 0.5, first[1] - 1.4, first[2] - 1.4, 0, 2.4, 0.5], ...R, [25.35, nk, nk, 0, 2, 0.7], [29, nk - 0.1, nk - 0.1, 0.3, 2, 0.72]];
   return loft(rings, (u, y, v) => [u * 128, y >= 25.34 && v > 0.9 ? 54 : cl(y < 7 ? (y - hem) / (7 - hem) * 14 : y * 2, 0.2, 51.8)], heavy);
 };
-/* a ring of cloth round the neck, shut at the back. v runs up the outside, over the top and down inside.
-   `gap` leaves the front open (degrees each side), `out` how far the fold falls, `point` how low its corners hang */
+/* a ring of cloth round the neck (WHY.md) */
 const collar = (cut, { gap = 0, out = 1.4, tall = 1.8, point = 0, drop = 1.6, r = 0 }) => (u, v, f) => {
   const s = 2 * u - 1, a = s * (Math.PI - gap * DEG) + Math.PI, front = sm((Math.abs(((a % TAU) + TAU) % TAU - Math.PI) / DEG - 90) / 90), nk = (cut ? 3.9 : 4.4) + r + (f ? 0.4 : 0);
   const hang = drop + point * front, k = v < 0.62 ? v / 0.62 : 1 - (v - 0.62) / 0.38, R = v < 0.62 ? nk + 0.3 + out * (1 - k) * (1 - k * 0.3) : nk - 0.35, y = v < 0.62 ? 25.6 - hang + (hang + tall) * k : 24.6 + (tall + 1) * k;
@@ -292,14 +268,14 @@ const collar = (cut, { gap = 0, out = 1.4, tall = 1.8, point = 0, drop = 1.6, r 
 };
 /* a soft roll round the neck: a crew neck's rib, a turtleneck, a scarf */
 const roll = (cut, y, r, t, o = {}) => (u, v, f) => { const a = (u - 0.5) * TAU, b = v * TAU + 2.4, R = (cut ? 3.7 : 4.2) + r + (f ? 0.4 : 0) + t * Math.cos(b), w = o.lump ? o.lump * Math.sin(a * 3 + 1) : 0; return [Math.sin(a) * R * (o.wide || 1), y + (t * (o.tall || 1) + w) * Math.sin(b) - (o.dip || 0) * Math.max(0, Math.cos(a)), Math.cos(a) * R + 0.2, u * 128, 56.5 + v * 6.9]; };
-/* a panel laid on the body: across `x0(k)` to `x1(k)` (units round from the middle) and up y0 to y1, standing `t` off it */
+/* a panel laid on the body (WHY.md) */
 const panel = (cut, y0, y1, x0, x1, t, at, lean = 0) => (u, v, f) => { const k = v, y = mix(y0, y1, v) + lean * u, X = mix(x0(k), x1(k), u), e = Math.min(1, Math.min(u, 1 - u, v, 1 - v) * 12), q = bodyAt(cut, X / 8.6, y, t[0] + t[1] * e, f); return [...q, at[0] + 0.5 + u * (at[1] - 1), 64.5 + v * 15, 0.7 + 0.3 * e]; };
 const num = (k) => () => k, both = (f) => [mir(f), f];
 /* the hood, down between the shoulders */
 const hood = (x = 0) => ball(0, 21.8, -6.2, 7 + x, 4.4, 3.1, (u, v) => [64.5 + u * 63, 64.5 + v * 15, 0.8 + 0.2 * v]);
 const lapel = (cut, y0, y1, w, t = 0.5) => both(panel(cut, y0, y1, (k) => 0.4 + 3 * Math.pow(k, 0.8), (k) => 0.9 + (k > 0.72 ? mix(w, 4.6, (k - 0.72) / 0.28) : w * Math.pow(k / 0.72, 0.7)), [t, 0.35], [0, 32]));
 const pocket = (cut, x0, x1, y0, y1, t, at = [32, 32]) => panel(cut, y0, y1, num(x0), num(x1), [t, 0.45], at);
-/* one a kind of cloth, each in two cuts: the body, the neck, a left and a right piece, and one more */
+/* one a kind of cloth, each in two cuts (WHY.md) */
 const KINDS = {
   tee: (c) => [trunk(c, { pad: 0.35 }), roll(c, 25.1, 0.45, 0.5)],
   shirt: (c) => [trunk(c, { pad: 0.3 }), collar(c, { gap: 13, out: 2, point: 1.7 }), null, pocket(c, 2.6, 6.4, 14.5, 18.6, 0.3)],
@@ -320,24 +296,15 @@ const KINDS = {
   blazerSit: (c) => [trunk(c, { pad: 0.7, hem: -1, flare: 0.8 }), ...KINDS.blazer(c).slice(1)], coatSit: (c) => [trunk(c, { pad: 1.1, hem: -1, flare: 1.2 }), KINDS.coat(c)[1], null, null, hood(0.6)], scarfSit: (c) => [trunk(c, { pad: 1, hem: -1, flare: 1.2 }), ...KINDS.scarf(c).slice(1)],
 };
 const KIND = Object.keys(KINDS);
-/* the apron: a second body over the first. Its paint is clear where there is no cloth. A pocket and a bar towel stand off it. */
+/* the apron: a second body over the first. (WHY.md) */
 const apronShape = (c, towel, over) => [
   loft([-7.5, -6, -3.5, -1, 1.5, 4, 6.5, 9, 11, 13, 15, 17, 19, 21, 23].map(y => { const q = Math.max(0, y), p = 0.95 + over + (0.7 + over * 0.4) * sm((3 - y) / 9); return [y, WIDE[c](q) + p, DEEP[c](q) + p, 0, 2.4]; }), (u, y) => [u * 128, (y + 7.5) * 1.8], heavy), roll(c, 25.4, 1.1, 0.32),
   pocket(c, -5, 5, 2.4, 7.6, 0.95 + over, [0, 32]), towel ? panel(c, -5.5, 5, num(6), num(9.4), [1.1 + over * 1.2, 0.6], [32, 32]) : null, null];
 
-/* ---------------------------------------------------------------- what the tops look like, by number.
-   0 a plain tee, 1 a button-up, 2 a hoodie, 3 a striped tee, 4 an open jacket over a tee, 5 a flannel, 6 a team jersey, 7 a knit
-   sweater over a collar, 8 a suit and tie, 9 a dress, 10 a polo, 11 a v-neck tee, 12 a tank top, 13 a blazer over a tee
-   Seven only you wear, from the daily gift (`CONFIG.gift.pieces`): 14 an argyle sweater, 15 a fair isle sweater, 16 a waistcoat
-   over a shirt, 17 a gingham shirt, 18 a cardigan over a tee, 19 a raglan, 20 a shirt with small flowers.
-   Then more for the crowd: 21 a turtleneck, 22 dungarees over a tee, 23 a denim jacket, 24 a raincoat, 25 a puffer, 26 a long coat and a
-   scarf, 27 a henley, 28 a gilet over a shirt, 29 a linen shirt, 30 a two colour jacket, 31 a wrap top.
-   And for the regulars: 32 a flannel with braces, 33 a cardigan and pearls, 34 a suit with an open collar and a medallion
-   Nothing a guest wears has a print on it (the owner, 2026-12-07).
-   Slots: 1 the cloth, 2 its second colour, 3 skin, 4 a third colour (a scarf, a lining, a tie). */
+/* what the tops look like (WHY.md) */
 export const TOPS = ['tee', 'shirt', 'hoodie', 'tee', 'jacket', 'shirt', 'tee', 'sweater', 'blazer', 'dress', 'shirt', 'bare', 'bare', 'blazer', 'sweater', 'sweater', 'vest', 'shirt', 'sweater', 'tee', 'shirt', 'roll', 'bib', 'jacket', 'coat', 'puffer', 'scarf', 'tee', 'gilet', 'shirt', 'jacket', 'dress', 'shirt', 'sweater', 'blazer'];
 const ISLE = ['1010', '0100', '1010'], fl = Math.floor;
-/* cloth that is a pattern all over, on bodies and sleeves alike. They meet round the back (128 divides by each) */
+/* cloth that is a pattern all over, on bodies and sleeves alike. (WHY.md) */
 const WOVEN = {
   3: (x, y) => (fl(y / 6) % 2 ? S1 : S2),
   5: (x, y) => { const a = x % 16, b = y % 16, w = a < 5, h = b < 5; return a === 10 || b === 10 ? s1(1.34) : w && h ? s1(0.36) : w || h ? ((x + y) % 2 ? s1(0.52) : s1(0.68)) : S1; },
@@ -356,7 +323,7 @@ const button = (P, x, y, c = CREAM) => { P(x, y, x + 1, y + 1, c); P(x, y - 1, x
 const torsoPaint = (kind) => (t) => {
   const W = WOVEN[kind] || (() => S1), tucked = [1, 5, 10, 17, 20, 29, 32].includes(kind), rib = (x) => s1(x % 3 ? 0.94 : 0.72);
   t.box(0, 0, 127, 55, W); t.box(0, 52, 127, 55, (x, y) => s3(y < 54 ? 0.84 : 0.96));
-  /* F paints the front in columns 0 to 39, the middle between 19 and 20. B the same on the back. R a ring all the way round */
+  /* F paints the front in columns 0 to 39, the middle between 19 and 20. (WHY.md) */
   const F = (x0, y0, x1, y1, c) => t.box(44 + x0, y0, 44 + x1, y1, c), B = (x0, y0, x1, y1, c) => { for (let x = x0; x <= x1; x++) t.box(19 - x + 128, y0, 19 - x + 128, y1, c); }, R = (y0, y1, c) => t.box(0, y0, 127, y1, c), M = (x0, y0, x1, y1, c) => { F(x0, y0, x1, y1, c); F(39 - x1, y0, 39 - x0, y1, c); };
   const collarIs = (c) => t.box(0, 56, 127, 63, c), flap = (c, x0 = 0) => { t.box(x0, 64, x0 + 31, 79, c); }, edge = (x0, k, c = 1) => { t.box(x0, 64, x0 + 31, 65, [c, k]); t.box(x0, 78, x0 + 31, 79, [c, k]); t.box(x0, 64, x0 + 1, 79, [c, k]); t.box(x0 + 30, 64, x0 + 31, 79, [c, k]); };
   /* a front that opens on what is under it, `w(y)` columns each side of the middle */
@@ -431,8 +398,7 @@ const apronPaint = (t) => {
   t.box(0, 56, 127, 63, s1(1.35)); t.box(0, 64, 31, 79, (x, y) => (y > 77 || y < 66 || x < 2 || x > 29 ? s1(1.4) : x === 15 || x === 16 ? s1(0.7) : cl_(x, y))); t.box(6, 74, 8, 79, 0xe8c25a); t.box(6, 79, 8, 79, 0xf0a0a0);
   t.box(32, 64, 63, 79, (x, y) => (y === 66 || y === 68 ? 0xc0392b : (x + y) % 2 ? 0xf2ede2 : 0xe6dfd0));
 };
-/* ---------------------------------------------------------------- below the belt. 0 trousers, 1 jeans, 2 shorts, 3 a skirt, 4 a skirt
-   sat down in, 5 a dress's skirt, 6 the same sat down in. Slots: 1 the cloth, 2 the belt or the top's own hem */
+/* below the belt. 0 trousers (WHY.md) */
 const skirt = (cut, long, wide, sit) => (u, v, f) => {
   const s = (1 - v) * long, q = sm(s / long), a = (u - 0.5) * TAU, fold = 1 + 0.035 * q * Math.sin(a * 9), rx = (8.5 - (cut ? 0.2 : 0) + wide * q + (f ? 2 : 0)) * fold, rz = (5.4 + wide * 0.75 * q + (f ? 3 : 0)) * fold, x = rx * pw(Math.sin(a), 2.3), z = rz * pw(Math.cos(a), 2.3), uv = [u * 64, 1 + v * 30, 0.8 + 0.2 * v];
   if (!sit) return [x, 1.4 - s, z + (f ? 0.8 : 0), ...uv];
@@ -448,9 +414,7 @@ const hipsPaint = (k) => (t) => {
   else t.box(0, 0, 63, 31, (x, y) => (y < 2 ? s1(0.72) : y === 3 ? s1(1.2) : y > 28 ? s1(0.76) : x % 7 === 0 ? s1(0.78) : x % 7 === 1 ? s1(0.92) : S1));
 };
 
-/* ---------------------------------------------------------------- the limbs hang from a joint. A joint (an elbow, a knee) is a
-   ball on the LOWER half only, as wide as the limb. The upper half stops open there, so the two meet in a smooth line however
-   far it bends. Rings are [y, across, deep, forward]. Paint is 32 round and 32 up, two a unit, from `y0`. */
+/* the limbs hang from a joint. (WHY.md) */
 /* a limb is eleven rings: a short list is filled in where its rings are furthest apart */
 const eleven = (R) => { R = R.slice(); while (R.length < 11) { let b = 0; for (let i = 1; i < R.length - 1; i++) if (Math.abs(R[i + 1][0] - R[i][0]) > Math.abs(R[b + 1][0] - R[b][0])) b = i; const A = R[b], B = R[b + 1], m = (j, d) => ((A[j] == null ? d : A[j]) + (B[j] == null ? d : B[j])) / 2; R.splice(b + 1, 0, [m(0), m(1), (A[2] == null ? A[1] : A[2]) / 2 + (B[2] == null ? B[1] : B[2]) / 2, m(3, 0), 2, m(5, 1)]); } return R; };
 const limb = (R, y0, k0, k1) => loft(eleven(R), (u, y) => [u * 32, cl((y - y0) * 2 + 0.2, 0.1, 31.9)], (y) => [0, 0, mix(k0, k1, sm((y + 12) / 12))]);
@@ -460,16 +424,16 @@ const LIMBS = {
   /* upper arms: a long sleeve, a short one, a bare arm, a quilted one, a loose one */
   arm: ARM([[-10, 2.3], [-8, 2.45], [-5.5, 2.5], [-3, 2.65], [-0.8, 2.7], ...top(2.6, 0.4, 1.9)]), armShort: ARM([[-10, 2.1], [-6.4, 2.25], [-6.2, 2.3, 2.3, 0, 2, 0.6], [-6.5, 3.05], [-5.2, 3.1], [-3, 2.95], [-0.8, 2.8], ...top(2.65, 0.4, 1.9)]),
   armBare: ARM([[-10, 2.05], [-7.5, 2.2], [-5, 2.4], [-2.4, 2.4], [-0.6, 2.55], ...top(2.5, 0.5, 2)]), armPuff: ARM([[-10, 2.5], [-9, 3.3], [-7.4, 2.8, 2.8, 0, 2, 0.7], [-5.6, 3.6], [-3.8, 3, 3, 0, 2, 0.7], [-1.8, 3.7], [0, 3.1, 3.1, 0, 2, 0.8], [1.6, 2.8], [2.6, 1.6], [3, 0.01]]), armLoose: ARM([[-10, 2.75], [-8, 2.8], [-5.5, 2.85], [-3, 3.05], [-0.8, 3.15], ...top(2.8, 0.4, 2.1)]),
-  /* forearms: a sleeve to a cuff, a bare arm, a sleeve rolled to the elbow, quilted, loose to a ribbed cuff */
+  /* forearms (WHY.md) */
   fore: FORE([[-9.8, 1.4, 1.4, 0, 2, 0.6], [-10, 2.35], [-8.3, 2.5], [-8.1, 2.15, 2.15, 0, 2, 0.75], [-6, 2.2], [-3, 2.3], [0, 2.3], [1.3, 1.95], [2.1, 1.1], [2.35, 0.01]]), foreBare: FORE([[-10.4, 1.45], [-9, 1.5], [-7, 1.72], [-4.6, 2.05], [-2, 2.1], [0, 2.08], ...top(2.05, 0.1, 2)]),
   foreRoll: FORE([[-10.4, 1.45], [-9, 1.5], [-6.5, 1.78], [-4.6, 2, 2, 0, 2, 0.6], [-4.8, 2.75], [-3.6, 2.95], [-2.5, 2.75], [-2.4, 2.35], [0, 2.3], [1.7, 1.6], [2.35, 0.01]]), forePuff: FORE([[-9.8, 1.4, 1.4, 0, 2, 0.6], [-10, 2.2], [-9, 2.4], [-7.6, 3.2], [-6, 2.7, 2.7, 0, 2, 0.7], [-4, 3.3], [-2, 2.8, 2.8, 0, 2, 0.7], [0, 2.7], [1.7, 1.9], [2.6, 0.01]]), foreLoose: FORE([[-9.8, 1.4, 1.4, 0, 2, 0.6], [-10, 2], [-8.6, 2.05], [-8.2, 2.75], [-6, 2.75], [-3, 2.75], [0, 2.75], [1.4, 2.3], [2.3, 1.3], [2.7, 0.01]]),
   /* thighs: trousers, shorts, bare */
   thigh: LEG([[-13, 3.2], [-10.5, 3.35], [-8, 3.55], [-5, 3.85], [-2.5, 4.15], [-0.8, 4.15], ...top(4, 0.4, 2)]), thighShort: LEG([[-13, 2.75], [-10.4, 2.85], [-9.1, 2.95, 2.95, 0, 2, 0.6], [-9.4, 4.35], [-7.8, 4.4], [-5, 4.35], [-2, 4.3], ...top(4.1, 0.4, 2)]), thighBare: LEG([[-13, 2.75], [-10.5, 2.85], [-8, 3.05], [-5, 3.3], [-2, 3.5], ...top(3.4, 0, 2)]),
-  /* shins: trousers that break on the shoe, a turn-up, a bare leg in a sock, and a boot to the calf */
+  /* shins: trousers that break on the shoe (WHY.md) */
   shin: SHIN([[-11.4, 1.6, 1.6, 0, 2, 0.5], [-12.3, 3.3, 3.5, 0.2], [-11, 3.15, 3.3, 0.1], [-8, 3], [-4, 3.15], [-1.5, 3.2], [0, 3.2], [1.7, 2.65], [2.8, 1.5], [3.2, 0.01]]), shinCuff: SHIN([[-11, 1.6, 1.6, 0, 2, 0.5], [-11.4, 3.55], [-9.5, 3.6], [-9.3, 3, 3, 0, 2, 0.7], [-6, 2.95], [-2.5, 3.15], [0, 3.2], [1.7, 2.65], [2.8, 1.5], [3.2, 0.01]]),
   shinBare: SHIN([[-12.4, 2.1], [-9.2, 2.2], [-9, 2, 2, 0, 2, 0.8], [-6.5, 2.5, 2.6, -0.4], [-4, 2.75, 2.9, -0.5], [-1.5, 2.65], [0, 2.72], [1.4, 2.3], [2.4, 1.3], [2.75, 0.01]]), shinBoot: SHIN([[-12.6, 3], [-9, 2.9, 3, -0.1], [-5.6, 3.35, 3.35, -0.1], [-5.4, 3.4, 3.4, 0, 2], [-5.3, 2.6, 2.6, 0, 2, 0.6], [-3, 3.1], [0, 3.2], [1.7, 2.65], [2.8, 1.5], [3.2, 0.01]]),
 };
-/* sleeves and legs, painted. `rows` gives a pixel by its height in units (from the joint, up) and its column */
+/* sleeves and legs (WHY.md) */
 const limbPaint = (y0, f) => (t) => t.box(0, 0, 31, 31, (x, j) => f(j / 2 + y0, x, j));
 /* sleeves. Slots: 1 the sleeve, 2 skin, 3 its trim */
 const SLEEVES = [0, 3, 5, 7, 14, 15, 17, 18, 20, 21, 23, 25, 30];
@@ -490,8 +454,7 @@ Object.assign(LP, {
   shin: limbPaint(-13, (y, x) => (y < -11.6 ? s1(0.76) : x === 16 ? s1(1.12) : y === -9.5 && x > 9 && x < 20 ? s1(0.84) : S1)), shinCuff: limbPaint(-13, (y, x) => (y < -9.3 ? (y < -10.9 ? s1(1.25) : s1((x + y * 2) % 2 ? 1.5 : 1.36)) : y < -8.8 ? s1(0.66) : x === 24 ? 0xd89a4a : s1((x > 10 && x < 22 && y > -5 ? 1.14 : 1) * (hash(x, y * 2, 3) > 0.7 ? 0.92 : 1)))),
   shinBare: limbPaint(-13, (y) => (y < -9 ? (y === -9.5 || y === -10.5 ? s3(0.76) : S3) : y > -0.5 && y < 1 ? s2(0.94) : S2)), shinBoot: limbPaint(-13, (y, x) => (y < -5.2 ? (y > -6.2 ? s3(1.3) : s3(1, 0.5)) : S1)),
 });
-/* ---------------------------------------------------------------- hands. The thumb is to the front and the palm to the body. A pose
-   is how far the fingers curl and spread: 0 at rest, 1 round a glass, 2 open */
+/* ---------------------------------------------------------------- hands. (WHY.md) */
 const hand = (pose) => (near) => {
   const curlBy = [0.5, 2.5, 0.12][pose], spread = [0, 0.05, 0.5][pose], skin = () => [4, 4];
   const finger = (z, len, r, rz, y0) => { const pts = []; let x = 0, y = y0, a = 0; for (let i = 0; i < 5; i++) { const k = i / 4, w = i === 0 ? 1 : i === 4 ? 0.02 : i === 3 ? 0.86 : 1; pts.push([x, y, z + spread * z * k, r * w, rz * w]); a = curlBy * (0.25 + k * 0.8); const s = i === 3 ? r * 0.7 : len / 3.4; x -= Math.sin(a) * s; y -= Math.cos(a) * s; } return pts; };
@@ -500,8 +463,7 @@ const hand = (pose) => (near) => {
   const thumb = sweep(T, skin), F = near ? [finger(1.6, 3.3, 0.66, 0.62, -11.9), finger(0.53, 3.8, 0.68, 0.62, -12), finger(-0.55, 3.6, 0.66, 0.6, -12), finger(-1.6, 2.9, 0.6, 0.56, -11.8)].map(p => sweep(p, skin)) : [sweep(finger(0, 3.1, 0.72, 2.2, -12.3), skin, { p: 2.8 })];
   return [palm, thumb, ...F];
 };
-/* ---------------------------------------------------------------- shoes: a sole that stands out from the upper, a heel, a tongue.
-   0 a trainer, 1 a boot, 2 a smart shoe, 3 a high top. Slots: 1 the shoe, 2 its sole */
+/* shoes: a sole that stands out from the upper (WHY.md) */
 const shoeRings = [
   [[-6.3, 3.3, 6.6, 2], [-6.2, 3.9, 7.5, 2], [-4.9, 3.95, 7.6, 2], [-4.8, 3.55, 7.1, 1.9, 2.5, 0.8], [-3.7, 3.45, 6.7, 1.7], [-2.8, 3.2, 5.4, 0.9], [-2, 2.95, 4.2, 0.1], [-0.4, 2.8, 3.5, -0.4], [-0.6, 2.1, 2.6, -0.3, 2, 0.5]],
   [[-6.4, 3.4, 6.8, 1.9], [-6.3, 3.95, 7.5, 1.9], [-5, 3.95, 7.5, 1.9], [-4.9, 3.5, 7, 1.8, 2.5, 0.8], [-3.4, 3.5, 6.8, 1.6], [-2.4, 3.2, 5, 0.6], [-1, 3, 4, -0.2], [1.6, 3.15, 3.7, -0.4], [1.2, 2.2, 2.6, -0.3, 2, 0.5]],
@@ -516,8 +478,7 @@ const shoePaint = (k) => (t) => t.box(0, 0, 47, 15, (x, y) => {
   return sole ? (y === 1 ? 0xc0392b : CREAM) : f < 7 && y < 6 ? CREAM : f < 3 && y >= 6 ? (y % 2 ? WHITE : s1(0.7)) : f > 14 && f < 18 && y > 8 && y < 12 ? CREAM : y === 3 ? s1(0.7) : S1;
 });
 
-/* ================================================================ the families: how fine the grids are (columns round, rows
-   up, for each surface), the shapes, and the paint sheet */
+/* ================================================================ the families (WHY.md) */
 const SHAPES = { limb: Object.keys(LIMBS), hips: HIPS.length }, LIMB_PAINT = Object.keys(LP);
 const FAMILY = {
   head: { far: [[24, 12], [7, 4], [7, 4], [7, 4]], near: [[42, 26], [10, 7], [10, 7], [12, 7]], shape: (i) => headShape(i % 3, fl(i / 3)), shapes: 12, w: FW, h: FHT, paint: FACE, fat: 1, face: 1 },
@@ -534,8 +495,7 @@ export const FAMILIES = Object.keys(FAMILY);
 export const shapeAt = { limb: (n) => SHAPES.limb.indexOf(n), torso: (top, cut, sit) => { const k = KIND.indexOf(TOPS[top] + 'Sit'); return (sit && k > 0 ? k : KIND.indexOf(TOPS[top])) * 2 + cut; }, apron: (cut, towel, over) => KIND.length * 2 + (over ? 4 : 0) + (towel ? 2 : 0) + cut }, paintAt = { limb: (n) => LIMB_PAINT.indexOf(n), apron: TOPS.length };
 export const sleeveOf = (top) => { const w = { 32: 5, 33: 18, 24: 0, 29: 0 }[top]; const k = w != null ? w : top; return SLEEVES.includes(k) ? k : 0; };
 
-/* ---------------------------------------------------------------- the sheets, made once a page and shared by the room, the portraits
-   (snap.js) and the pour (pov.js) */
+/* the sheets (WHY.md) */
 const SHEET_W = 1024, made = new Map();
 export function family(THREE, name, near) {
   const key = name + (near ? 1 : 0); let q = made.get(key); if (q) return q;
@@ -545,10 +505,10 @@ export function family(THREE, name, near) {
   const sheet = new THREE.DataTexture(D, SHEET_W, rows, THREE.RGBAFormat, THREE.FloatType); sheet.magFilter = sheet.minFilter = THREE.NearestFilter; sheet.generateMipmaps = false;
   /* the paint is the same near and far */
   const other = made.get(name + (near ? 0 : 1)); let paint = other && other.paint;
-  if (!paint) { const d = new Uint8Array(F.w * F.h * F.paint.length * 4), t = new THREE.DataTexture(d, F.w, F.h * F.paint.length, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; paint = { t, d, done: new Set() }; }
+  if (!paint) { const d = new Uint8Array(F.w * F.h * F.paint.length * 4), t = new THREE.DataTexture(d, F.w, F.h * F.paint.length, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; paint = { t, d, done: new Set(), kept: new Set() }; }
   const id = new Float32Array(verts * 3); for (let i = 0; i < verts; i++) id[i * 3] = i;
-  const done = new Set();
-  /* write one shape: where each point is, which way it faces, how the heavy body moves it, and its spot on the paint */
+  const done = new Set(), kept = new Set();   // `kept`: filled ahead of time (`warm`) and not on the card yet
+  /* write one shape (WHY.md) */
   const shape = (s) => {
     done.add(s); const S = F.shape(s, near); let at = s * verts * 3;
     grids.forEach(([c, r], g) => {
@@ -573,23 +533,27 @@ export function family(THREE, name, near) {
   const cell = (i) => { paint.done.add(i); F.paint[i](new Tex(paint.d, F.w * F.h * i * 4, F.w, F.h)); };
   if (F.face) F.paint.forEach((_, i) => { if (!paint.done.has(i)) cell(i); });   // a face changes all night: have them all
   if (F.face) paint.t.needsUpdate = true;
-  q = { F, verts, id, idx: new Uint16Array(idx), sheet, paint, tris: idx.length / 3, need(s, c) { if (!done.has(s)) { shape(s); sheet.needsUpdate = true; } if (!paint.done.has(c)) { cell(c); paint.t.needsUpdate = true; } },
-    fill(i, last) { if (i < F.shapes && !done.has(i)) shape(i); if (i < F.paint.length && !paint.done.has(i)) cell(i); if (last) sheet.needsUpdate = paint.t.needsUpdate = true; } };
+  q = { F, verts, id, idx: new Uint16Array(idx), sheet, paint, tris: idx.length / 3, need(s, c) { if (!done.has(s) || kept.has(s)) { if (!done.has(s)) shape(s); kept.clear(); sheet.needsUpdate = true; } if (!paint.done.has(c) || paint.kept.has(c)) { if (!paint.done.has(c)) cell(c); paint.kept.clear(); paint.t.needsUpdate = true; } },
+    /* one shape or one painting, made ahead of the frame that shows it (pov.js), then the lot sent */
+    has: (s, c) => done.has(s) && paint.done.has(c), make(s, c) { if (s != null && !done.has(s)) { shape(s); kept.add(s); } if (c != null && !paint.done.has(c)) { cell(c); paint.kept.add(c); } }, send() { if (kept.size) { kept.clear(); sheet.needsUpdate = true; } if (paint.kept.size) { paint.kept.clear(); paint.t.needsUpdate = true; } },
+    fill(i, last) { if (i < F.shapes && !done.has(i)) { shape(i); kept.add(i); } if (i < F.paint.length && !paint.done.has(i)) { cell(i); paint.kept.add(i); } if (last) { kept.clear(); paint.kept.clear(); sheet.needsUpdate = paint.t.needsUpdate = true; } } };
   made.set(key, q); return q;
 }
 
-/* ---------------------------------------------------------------- one shader dresses everyone. `ins` is the weight, the shape, the
-   painting and how red the face is. `feat` is the face's four layers, and `mood` moves the brows and the eyes. */
+/* how strong the warm edge on people is */
+export const RIM = new Float32Array([0.12]);
+
+/* one shader dresses everyone. (WHY.md) */
 export function peopleMaterial(THREE, q, spare) {
   const F = q.F, m = new THREE.MeshStandardMaterial({ roughness: 0.84, envMapIntensity: 0.5, side: F.both ? THREE.DoubleSide : THREE.FrontSide, ...spare });
   const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('no ' + a); return s.replace(a, b); }, VARY = ['vec3 vA', 'vec3 vB', 'vec3 vC', 'vec3 vD', 'vec3 vPix', 'float vAo', ...(F.face ? ['vec4 vFeat', 'vec4 vMood', 'float vRed'] : [])].map(v => 'varying ' + v + ';\n').join('');
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { shp: { value: q.sheet }, pix: { value: q.paint.t }, dim: { value: new THREE.Vector3(F.w, F.h, q.verts) } });
+    Object.assign(sh.uniforms, { shp: { value: q.sheet }, pix: { value: q.paint.t }, dim: { value: new THREE.Vector3(F.w, F.h, q.verts) }, uRim: { value: RIM } });
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = rep(v, '#include <common>', '#include <common>\nuniform highp sampler2D shp;\nuniform vec3 dim;\nattribute vec3 palA, palB, palC, palD;\nattribute vec4 ins;\n' + (F.face ? 'attribute vec4 feat, mood;\n' : '') + VARY + `vec4 sheetAt(int k) { int n = (int(ins.y + 0.5) * int(dim.z) + int(position.x + 0.5)) * 3 + k; return texelFetch(shp, ivec2(n % ${SHEET_W}, n / ${SHEET_W}), 0); }`);
     v = rep(v, '#include <beginnormal_vertex>', 'vec4 sN = sheetAt(1); vec3 objectNormal = sN.xyz;');
     v = rep(v, '#include <begin_vertex>', 'vec4 sP = sheetAt(0), sF = sheetAt(2); vec3 transformed = sP.xyz + sF.xyz * ins.x;\nvA = palA; vB = palB; vC = palC; vD = palD; vPix = vec3(sP.w, sN.w, ins.z); vAo = sF.w;' + (F.face ? ' vFeat = feat; vMood = mood; vRed = ins.w;' : ''));
-    f = rep(f, '#include <common>', '#include <common>\nuniform sampler2D pix;\nuniform vec3 dim;\n' + VARY + `
+    f = rep(f, '#include <common>', '#include <common>\nuniform sampler2D pix;\nuniform vec3 dim;\nuniform float uRim[1];\n' + VARY + `
 float shine = 0.0;
 /* one pixel of the sheet, in this person's colours. No alpha: clear. */
 vec4 inkAt(vec2 p, float cell) {
@@ -618,8 +582,7 @@ vec4 look(vec2 P) {
   } else { t = tile(P, vFeat.y); c = mix(c, t.rgb, t.a); }
   return vec4(c, 1.0);
 }` : 'vec4 look(vec2 P) { return inkAt(P, vPix.z); }'));
-    /* a few samples inside the dot being drawn (four on a face, two on cloth): near, a pixel keeps its hard edge without a stair. Far off they settle into one
-       tone, so nothing crawls when they walk */
+    /* a few samples inside the dot being drawn (four on a face, two on cloth) (WHY.md) */
     f = rep(f, '#include <map_fragment>', `
   vec2 dx = dFdx(vPix.xy), dy = dFdy(vPix.xy); float lim = ${F.face ? '2.0' : '6.0'}; if (dot(dx, dx) > lim * lim * 4.0) dx = vec2(0.0); if (dot(dy, dy) > lim * lim * 4.0) dy = vec2(0.0);
   vec4 px = ${F.face ? 'look(vPix.xy + 0.125 * dx + 0.375 * dy) + look(vPix.xy - 0.375 * dx + 0.125 * dy) + look(vPix.xy + 0.375 * dx - 0.125 * dy) + look(vPix.xy - 0.125 * dx - 0.375 * dy)' : 'look(vPix.xy + 0.25 * dx + 0.25 * dy) + look(vPix.xy - 0.25 * dx - 0.25 * dy)'};
@@ -627,14 +590,13 @@ vec4 look(vec2 P) {
   diffuseColor.rgb = px.rgb / px.a * vAo;`);
     f = rep(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.22, clamp(shine, 0.0, 1.0));');
     /* a soft light round the edge, so nobody sinks into a dark room, and it is warm on skin */
-    f = rep(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * (e * e * e * 0.3 + 0.03)' + (F.face ? ' * vec3(1.25, 0.95, 0.85)' : '') + '; }');
+    f = rep(f, '#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float e = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += diffuseColor.rgb * (e * e * e * 0.3 + 0.03)' + (F.face ? ' * vec3(1.25, 0.95, 0.85)' : '') + ';\n    float up = dot(normal, viewMatrix[1].xyz); totalEmissiveRadiance += (diffuseColor.rgb * 0.7 + 0.1) * vec3(1.0, 0.6, 0.28) * 3.0 * uRim[0] * smoothstep(0.35, 0.95, e) * smoothstep(-0.5, 0.6, up); }');
     sh.vertexShader = v; sh.fragmentShader = f;
   };
   m.customProgramCacheKey = () => 'folk' + (F.face ? 'f' : ''); return m;
 }
 
-/* everything the room could need, made a little at a time while the home is up, so nobody new holds up a frame. Each sheet goes
-   to the card once, when it is whole. */
+/* everything the room could need (WHY.md) */
 let warming = false;
 export function warm(THREE) {
   if (warming) return; warming = true;

@@ -1,0 +1,36 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A. The five, under the lights</title><link rel="stylesheet" href="a.css">
+<style>
+.stage { bottom: 150px; }
+#ovr { left: 74px; top: 0; z-index: 4; padding-top: 14px; }
+#ovr::before { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 14px; border: solid #55403a; border-width: 0 3px; }
+.side { position: absolute; z-index: 4; left: 146px; top: 18px; font-size: 21px; line-height: .95; text-shadow: 0 2px #1a0c0a; } .side b { font-weight: 400; color: #ffc23a; }
+/* the wage line is the string of lamps along the balcony. Every lamp is the same slice of the line */
+.wage { position: absolute; z-index: 4; left: 0; right: 0; top: 76px; } .wage p { position: absolute; left: 12px; right: 12px; top: 17px; font-size: 19px; display: flex; justify-content: space-between; text-shadow: 0 2px #1a0c0a; } .wage p span:last-child { color: #ffd35a; } .wage canvas { width: 100%; height: 14px; display: block; }
+.pl { position: absolute; z-index: 3; width: 112px; min-height: 44px; margin-left: -56px; text-align: center; font-size: 21px; line-height: .85; text-shadow: 0 2px #1d0f0d, 2px 0 #1d0f0d, -2px 0 #1d0f0d, 0 -1px #1d0f0d; } .pl .bulbs { position: relative; display: inline-block; vertical-align: top; } .pl small { display: block; font-size: 18px; color: #ffe0a8; margin-top: 2px; }
+.pl[aria-pressed=true] { color: #ffd35a; }
+/* the bench: men behind the boards, and the boards say who they are */
+.bench { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 186px; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; background: linear-gradient(transparent 88px, #100b0a 88px); }
+.bench button { position: relative; flex: none; display: flex; flex-flow: row wrap; align-content: flex-start; align-items: flex-end; width: 94px; padding: 99px 0 0 9px; border-right: 3px solid #3a2620; line-height: .85; }
+.bench button.lead { width: 128px; } .bench i { position: absolute; left: 0; right: 0; bottom: 98px; height: 88px; overflow: hidden; display: flex; justify-content: center; } .bench i canvas { flex: none; } .bench b { font-weight: 400; font-size: 40px; color: #ffc23a; text-shadow: 0 0 10px #ff8a1e88; line-height: .8; } .bench .lead b { font-size: 48px; } .bench small { font-size: 18px; color: #e0b98f; margin-left: 4px; } .bench span { width: 100%; font-size: 20px; margin-top: 4px; white-space: nowrap; }
+.bench::before { content: ''; position: absolute; left: 0; width: 900px; top: 86px; height: 5px; background: #6d4a3a; border-top: 1px solid #b98a6a; z-index: 1; }
+.note { position: absolute; z-index: 6; right: 10px; bottom: 190px; max-width: 142px; font-size: 19px; line-height: .9; text-align: right; color: #ffe2b8; text-shadow: 0 2px #1d0f0d, 1px 0 #1d0f0d, -1px 0 #1d0f0d; }
+@media (max-height: 740px) { .note { display: none; } }
+</style></head><body>
+<div class="stage" id="st"></div><button class="exit"><b>BACK</b></button>
+<div class="bulbs" id="ovr" role="img"></div><p class="side"></p>
+<div class="wage"><canvas id="lamps"></canvas><p></p></div><div id="five"></div><p class="note">Jackson is better than Paxson. He just got healthy.</p><div class="bench" id="bench"></div>
+<script src="../shared/boot.js"></script><script src="a.js"></script><script>
+MOCK.ready(S => {
+  const M = MOCK, $ = q => document.querySelector(q), us = S.us; A.bulbs($('#ovr'), 13, 11, [{ t: '' + us.o, x: 1, y: 2 }], { p: 4 }); $('#ovr').setAttribute('aria-label', `Team overall ${us.o}`); $('.side').innerHTML = `Attack <b>${us.a}</b><br>Defense <b>${us.d}</b>`;
+  const L = S.line, n = 44, on = Math.floor(L.pay / L.line * n), c = $('#lamps'), g = c.getContext('2d'); c.width = n * 9; c.height = 14; g.fillStyle = '#5d3024'; g.fillRect(0, 0, n * 9, 6); g.fillStyle = '#a24a34'; g.fillRect(0, 0, n * 9, 2); for (let i = 0; i < n; i++) { const x = i * 9 + 2; g.fillStyle = '#2b1310'; g.fillRect(x + 1, 6, 3, 2); if (i < on) { g.fillStyle = '#ffb52e55'; g.fillRect(x - 1, 7, 7, 7); } g.fillStyle = i < on ? '#ffd978' : '#3a2620'; g.fillRect(x, 8, 5, 5); if (i < on) { g.fillStyle = '#fff'; g.fillRect(x + 1, 9, 2, 2); } }
+  $('.wage p').innerHTML = `<span>Wages ${M.usd(L.pay)}</span><span>Room for ${M.usd(L.room)}</span>`;
+  const st = $('#st'), K = 2, B = A.bowl(st, { k: K, eye: 0, seed: 3, full: .8 }), W = B.st.W, H = B.st.H, tall = st.clientHeight > 620, g2 = B.g; st.append(A.roof(st.clientWidth, 100, { y: 11, lamps: 0 })); g2.fine = B.st.fine;
+  const mid = Math.round(H * .3), P = [['Thorpe', .2, .36, 'sad', 4, 'PF'], ['Bol', .77, .345, 'flex', 4, 'C'], ['Harper', .15, .665, 'sadB', 3, 'SG'], ['McMillan', .845, .64, 'hips', 5, 'SF'], ['Paxson', .47, .84, 'hold', 4, 'PG']].map(([n, x, y, pose, f, at]) => ({ n, X: x * W, Y: y * H * (tall ? 1 : .93) + (tall ? 0 : 10), pose, f, at, m: M.man('us', n) }));
+  /* a longer floor than a big night's: here you look down on it */
+  const f = B.a.yF; { const k = PPL.cv(g2.canvas.width, g2.canvas.height); k.getContext('2d').drawImage(g2.canvas, 0, 0); B.st.at(0, 0); const N = B.st.fine, top = Math.round(H * .215); g2.drawImage(k, 0, (f - top - 4) * N, W * N, (top + 4) * N, 0, 0, W, top + 4); g2.drawImage(k, 0, f * N, W * N, (H - f) * N, 0, top + 4, W, H - top - 4); g2.fillStyle = 'rgba(28,11,10,.34)'; g2.fillRect(0, 0, W, H); }
+  for (const p of P) A.spot(g2, p.X, p.Y - 1, 26, [p.X * .7 + W * .15, 0], 1); A.men(g2, P.map(p => ({ kit: M.dress('us', p.m), x: p.X, y: p.Y, pose: p.pose, f: p.f })), 0);
+  $('#five').innerHTML = P.map(p => `<button class="pl" style="left:${p.X * K}px;top:${p.Y * K + 5}px"><span class="bulbs" data-v="${p.m.o}"></span><br>${p.at} ${p.n}${p.m.en < 40 ? '<small>worn out</small>' : p.n === 'McMillan' ? '<small>is a PG</small>' : M.pot(p.m) !== '' + p.m.o ? `<small>could be ${M.pot(p.m)}</small>` : ''}</button>`).join(''); document.querySelectorAll('.pl .bulbs').forEach(e => A.bulbs(e, 13, 9, [{ t: e.dataset.v, x: 1, y: 1 }], { p: 3 }));
+  $('#bench').innerHTML = ['Jackson', 'Petersen', 'Sparrow', 'Majerle', 'Oldham', 'Turner', 'Jones'].map((n, i) => { const m = M.man('us', n), q = M.pot(m); return `<button class="${i ? '' : 'lead'}"><i data-m="us:${n}" data-p="${['clapA', 'idle', 'hips', 'pump', 'flex', 'idle', 'hips'][i]}" data-z="${i ? 1 : 2}" data-w="${i ? 86 : 104}"></i><b>${m.o}</b><small>${m.p}</small><span>${n}</span><span style="font-size:18px;color:#c9a07c">${q === '' + m.o ? 'at his best' : 'to ' + (m.pot.hi)}</span></button>`; }).join('');
+});
+</script></body></html>
