@@ -1,6 +1,6 @@
 /* IS WHAT YOU SEE IN PRACTICE WHAT HAPPENED? node tools/gym.mjs <url> [days] [list]
    1 the rules, over leagues in three eras: who takes part, the XP a man is given is the XP his skill moved by, a man on fire makes every shot, a cold one starts with misses, and good and bad days even out over a season
-   2 watched, every frame: a shot that is shown going in counts as made and one that comes out as missed, each man's shots fall in the order that was settled, the XP that comes up off a man adds up to what he was given, his bar ends where his
+   2 watched, every frame: a shot that is shown going in counts as made and one that comes out as missed, each man's shots fall in the order that was settled, the XP he is handed as he goes adds up to what he was given, his bar ends where his
      skill is, every man of a drill is on the screen while it runs, and whoever is called out as on fire is on the screen and burning
    A tired man does half and a worn out one sits, only in drills that take effort. The XP bars say what the engine has.
    Dinner is the last thing of a day and a swim the first or the last: in a plan, on the page and in the day that is run.

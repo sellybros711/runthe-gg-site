@@ -7,7 +7,7 @@
 const X = () => root.SIM, RO = () => root.ROLES, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 /* key: [film, what it is called on a page] */
 const EARN = {
-  staff: [0, 'Your staff and gym'], night: [4, 'Won a big night'], better: [3, 'Beat a better team'], decider: [4, 'Won a deciding game'], series: [4, 'Won a playoff series'], combo: [2, 'Found a combo'], step: [5, 'Your identity grew'], word: [6, 'Kept a promise'],
+  staff: [0, 'Your staff and gym'], night: [4, 'Won a big night'], better: [3, 'Beat a better team'], decider: [4, 'Won a deciding game'], series: [4, 'Won a playoff series'], combo: [2, 'Unlocked a combo'], step: [5, 'Your identity grew'], word: [6, 'Kept a promise'],
   /* for the parts of the game that come after this one */
   promise: [6, 'Kept a yearly promise'], award: [4, 'Won an award'], record: [3, 'Set a record'], title: [10, 'Won the title']
 };
