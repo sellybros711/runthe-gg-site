@@ -50,5 +50,5 @@ xcrun simctl install "$DEVICE" "$APP_PATH"
 xcrun simctl launch "$DEVICE" gg.runthe.tour
 
 echo
-echo "DONE. Run The Tour is open in the Simulator."
+echo "DONE. Putt Putt Tour is open in the Simulator."
 echo "Buy buttons say purchases are coming until RevenueCat's key is in web/app-config.js."
