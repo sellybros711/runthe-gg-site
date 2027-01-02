@@ -136,14 +136,14 @@ function sign(cl, wide, most) { const t = (cl.arena || cl.name).toUpperCase(), w
 const badge = (cl, z) => `<i class="bdg" aria-hidden="true">${UI.pic(PARTS.crest(cl, Math.round((z || 26) * 1.16)), Math.round((z || 26) * 1.16))}</i>`;
 
 /* whose logos a phone needs before the first page: the three that are up, the one you made, and whoever this run is and was */
-const known = () => { const l = root.POOL.now().slice(); for (const k of ['rtr_run', 'rtr_run_b', 'rtr_new']) { const r = root.KEEP.get(k); if (r && r.club) l.push(r.club, ...(Array.isArray(r.was) ? r.was.map(w => w && w.club) : [])); } l.push(root.KEEP.get('rtr_club')); return l.filter(c => c && typeof c === 'object'); };
+const known = () => { const l = root.POOL.now().slice(); for (const k of ['rtr_run', 'rtr_run_c', 'rtr_new']) { const r = root.KEEP.get(k); if (r && r.club) l.push(r.club, ...(Array.isArray(r.was) ? r.was.map(w => w && w.club) : [])); } l.push(root.KEEP.get('rtr_club')); return l.filter(c => c && typeof c === 'object'); };
 
 const MAKER = root.MAKER = { known, MAP, stateOf, COLORS, HUES, KIND, EMBLEM, SIGNS, LONG, PLACE, ARENA, WANT, CATS, REBRAND, DECADE, dress, panels, foul, read, pair, taken, short, make, mend, surprise, arenaName, then, trim, mayRebrand, lossOf, rebrand, mix, board, spoken, SPOKEN, fit, sign, badge };
 if (typeof module !== 'undefined') module.exports = MAKER;
 
 /* ---------- THE PAGES. Everything from here on needs a screen ---------- */
 if (!root.document || !root.UI) return;
-const deep = UI.deep, doc = root.document, MAN = { p: 'SF', no: 23 }, by = id => doc.getElementById(id), low = () => innerHeight < 740;
+const deep = UI.deep, doc = root.document, MAN = { p: 'SF', no: 23 }, by = id => doc.getElementById(id), /* a low screen, by the very rule in club-maker.css: the sizes in both change together */ flat = root.matchMedia ? root.matchMedia('(max-height:740px)') : { matches: false }, low = () => flat.matches;
 /* the club you made last is kept on the phone, so a new run can have it again */
 const mine = cl => { if (cl) UI.KEEP.set('rtr_club', cl); const q = UI.KEEP.get('rtr_club'); return q && q.own ? make(q) : null; };
 const whose = (cl, year, u) => ({ ...MAN, ...KITS.of(cl, year)[u || 'home'], look: PPL.madeUp(17, MAN.p) }), man = (cl, year, u, pose, h) => UI.bust(whose(cl, year, u), pose || 'hips', 3, h), yearNow = () => UI.S ? UI.S.year : UI.year;
@@ -190,10 +190,12 @@ function* boards(cl, e) { const w = e.clientWidth, h = e.clientHeight, n = Math.
 /* the small ones under it are your own logo with each extra on it, so you pick with your eyes. One is painted again only when it would look different */
 const press = () => { for (const e of UI.$$('[data-em]')) e.setAttribute('aria-pressed', D.em === e.dataset.em); for (const e of UI.$$('[data-ex]')) e.setAttribute('aria-pressed', D.ex === e.dataset.ex); for (const e of UI.$$('[data-tx]')) e.setAttribute('aria-pressed', D.tx === e.dataset.tx); };
 function* tiles(cl) {
-  const z = low() ? 50 : 60, L = [...UI.$$('.em')].map(e => { const q = e.dataset.em ? { ...cl, ex: 'none', tx: 'none', em: e.dataset.em } : { ...cl, ex: e.dataset.ex }; return { e, q, id: [q.em, q.ex, LG.wordy(q) ? q.tx + q.name + q.abbr : '', q.m, q.s].join() }; }).filter(l => l.e.dataset.id !== l.id);
+  const z = low() ? 50 : 60, L = [...UI.$$('.em')].map(e => { const q = e.dataset.em ? { ...cl, ex: 'none', tx: 'none', em: e.dataset.em } : { ...cl, ex: e.dataset.ex }; return { e, q, id: [q.em, q.ex, LG.wordy(q) ? q.tx + q.name + q.abbr : '', q.m, q.s, z].join() }; }).filter(l => l.e.dataset.id !== l.id);
   for (const { e, q, id } of L) { if (!e.isConnected) continue; yield* LG.onIn(spot(e, z), q, z * ART.dpr()); e.dataset.id = id; yield; }
 }
 const pop = () => { const e = UI.$('.lg-d'); if (!e || MOTION.calm) return; e.classList.remove('hit'); requestAnimationFrame(() => e.classList.add('hit')); };
+/* the browser's bars came or went, and the rows have another size now: the small ones are painted again to fit */
+if (flat.addEventListener) flat.addEventListener('change', () => { if (UI.$('.lg-d')) preview(); });
 /* Surprise me: a few go by, and one stays */
 let turn_ = 0; function roll(fin) { let n = MOTION.calm ? 0 : 6; const me = ++turn_, go = () => { if (me !== turn_ || !UI.$('.lg-d')) return; if (!n--) return fin(); const r = Math.random; stand(make({ ...drawn(), em: pick(r, SIGNS), ...trim(r) }), 1); setTimeout(go, 70 + (6 - n) * 14); }; go(); }
 function step(k, how) {
