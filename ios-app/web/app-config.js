@@ -11,6 +11,13 @@
 window.RTG_APP = {
   platform: 'ios',
   REVENUECAT_IOS_KEY: '',
+  // Native sign in (app-shim.js, signIn). GOOGLE_IOS_CLIENT_ID is the iOS OAuth client from the Google
+  // Cloud project behind the site's Google sign in (it ends .apps.googleusercontent.com; not a
+  // secret). Empty hides the Google button, as before. Its reversed form is also a URL scheme in
+  // ios/App/App/Info.plist. APPLE_SIGNIN turns on Sign in with Apple once the Apple Developer account
+  // can sign the app (it needs the Sign in with Apple capability).
+  GOOGLE_IOS_CLIENT_ID: '',
+  APPLE_SIGNIN: false,
   PRODUCTS: {
     small:    'gg.runthe.tour.coins.small',     // Small Bucket, consumable
     medium:   'gg.runthe.tour.coins.medium',    // Medium Bucket, consumable

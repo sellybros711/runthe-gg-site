@@ -70,6 +70,15 @@ an app with an ad or a checkout left in.
 - **Products.** `PRODUCTS` in `web/app-config.js` maps the site's package ids to App Store product
   ids (`gg.runthe.tour.coins.small` and so on). Every one is a consumable except the Tour Pass,
   `gg.runthe.tour.pass.season`, a non-renewing subscription for one 60 day season.
+- **Sign in.** Email or username with a password, as on the site. Google and Apple sign in run
+  natively (`@capgo/capacitor-social-login`) and hand the ID token to Supabase
+  (`signInWithIdToken`), which signs in the same account as the site. Google needs
+  `GOOGLE_IOS_CLIENT_ID` in `web/app-config.js`, its reversed form as a URL scheme in
+  `ios/App/App/Info.plist`, and the iOS client ID added to Supabase's Google provider (Client IDs).
+  Apple needs `APPLE_SIGNIN: true`, the Sign in with Apple capability on the App target, and
+  `gg.runthe.tour` in Supabase's Apple provider (Client IDs). With neither set, the app shows
+  email sign in only. Only Google and Apple are bundled (`plugins.SocialLogin.providers` in
+  `capacitor.config.json`; the plugin's sync hook drops the Facebook SDK).
 - **Ads.** None. `build-web.mjs` strips the AdSense tag, the ad layer, the page's ad rails and the
   First Tee's ad slot and house ad.
 - **Site links.** A link to a site page outside `golf/` (privacy, terms, contact, password reset)

@@ -6,6 +6,7 @@
  *  - Every purchase goes through appBuy(kind, id): Apple in-app purchase through RevenueCat, credited
  *    to the same account by the server. No Stripe checkout ever runs in the app. Prices are Apple's.
  *  - Restore purchases sits next to Delete account.
+ *  - Sign in with Google and Apple run natively and sign in the site's own Supabase account.
  *  - Haptics on the stroke, the ball in the cup and a hole cleared.
  *  - A friendly note when offline. In-app account deletion. Lives and wallet refresh on return to the app.
  */
@@ -193,6 +194,88 @@
     if (typeof window.puttBuyLives === 'function') window.puttBuyLives = function (which) { return appBuy('lives', which); };
   }
 
+  /* ------------------------------------------------------------------ sign in with Google and Apple */
+  // The page's Google sign in is a web redirect that cannot come back into the app. So in the app both
+  // run natively (@capgo/capacitor-social-login) and hand the ID token to Supabase, which signs in the
+  // very same account the site uses (signInWithIdToken). The page's own sbApply then does everything a
+  // sign in does: the username picker for a new account, the cloud pull, the Putt Putt sync.
+  // The nonce: Google and Apple get its SHA-256, Supabase gets it raw and checks the one against the other.
+  var SocialLogin = plugin('SocialLogin');
+  var socialReady = false;
+  function randomNonce() { var a = new Uint8Array(32); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function sha256hex(s) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    });
+  }
+  function socialStart() {
+    if (!native || !SocialLogin || (!CFG.GOOGLE_IOS_CLIENT_ID && !CFG.APPLE_SIGNIN)) return;
+    var opts = {};
+    if (CFG.GOOGLE_IOS_CLIENT_ID) opts.google = { iOSClientId: CFG.GOOGLE_IOS_CLIENT_ID, mode: 'online' };
+    if (CFG.APPLE_SIGNIN) opts.apple = {};
+    quiet(function () {
+      return SocialLogin.initialize(opts).then(function () {
+        socialReady = true;
+        if (CFG.GOOGLE_IOS_CLIENT_ID) document.documentElement.classList.add('app-google');
+      });
+    });
+  }
+  function userCancelled(e) { var m = String((e && (e.message || e.code)) || ''); return /cancel/i.test(m) || m === '1001' || m === '-5'; }
+  // One native sign in. Resolves quietly when the player backs out of the sheet.
+  function nativeSignIn(provider) {
+    if (!socialReady) return Promise.reject(new Error('Sign in is not ready yet. Try again in a moment.'));
+    if (typeof sb === 'undefined' || !sb) return Promise.reject(new Error('Sign-in didn\'t load. Check your signal and try again.'));
+    var raw = randomNonce();
+    return sha256hex(raw).then(function (hashed) {
+      var options = provider === 'google' ? { scopes: ['email', 'profile'], nonce: hashed } : { scopes: ['email', 'name'], nonce: hashed };
+      return SocialLogin.login({ provider: provider, options: options });
+    }).then(function (res) {
+      var token = res && res.result && res.result.idToken;
+      if (!token) throw new Error((provider === 'google' ? 'Google' : 'Apple') + ' sign-in didn\'t finish. Try again.');
+      try { localStorage.setItem('rtt_oauth_pending', '1'); } catch (e) {}
+      return sb.auth.signInWithIdToken({ provider: provider, token: token, nonce: raw });
+    }).then(function (r) {
+      if (!r) return;
+      if (r.error) { try { localStorage.removeItem('rtt_oauth_pending'); } catch (e) {} throw new Error(r.error.message || 'Sign-in failed.'); }
+      if (typeof sbApply === 'function') return sbApply(r.data && r.data.session);
+    }, function (e) {
+      if (userCancelled(e)) return;   // backed out: nothing to say
+      throw e;
+    });
+  }
+  // The page's Google button calls sbSignInGoogle() inside its own busy and error handling.
+  function wrapGoogle() {
+    if (!CFG.GOOGLE_IOS_CLIENT_ID || (window.sbSignInGoogle && window.sbSignInGoogle._app)) return;
+    window.sbSignInGoogle = function () { return nativeSignIn('google'); };
+    window.sbSignInGoogle._app = true;
+  }
+  // Sign in with Apple goes above Google in the sign in sheet, with the same busy and error handling.
+  var APPLE_MARK = '<svg viewBox="0 0 17 20" aria-hidden="true"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.5 3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
+  function addApple() {
+    if (!CFG.APPLE_SIGNIN || !socialReady) return;
+    var g = document.querySelector('#au-google');
+    if (!g || g.parentNode.querySelector('.app-apple')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn app-apple';
+    b.innerHTML = APPLE_MARK + '<span>Continue with Apple</span>';
+    b.onclick = function () {
+      try {
+        if (S.acctBusy) return;
+        if (S.acctMode === 'signup' && typeof ageGateOk === 'function') {
+          var ag = ageGateOk(document); if (!ag.ok) { S.acctErr = ag.msg; render(); return; }
+        }
+        if (typeof setRemember === 'function') setRemember(true);
+        S.acctErr = ''; S.acctBusy = true; render();
+      } catch (e) {}
+      nativeSignIn('apple').then(function () {
+        S.acctBusy = false;
+        if (typeof sbSignedIn === 'function' && sbSignedIn() && sbUsername) S.overlay = 'record';
+        render();
+      }, function (e) { S.acctBusy = false; S.acctErr = (e && e.message) || 'Apple sign-in failed.'; render(); });
+    };
+    g.parentNode.insertBefore(b, g);
+  }
+
   /* ------------------------------------------------------------------ account deletion */
   // The golf page has sign up, so the app must let a player delete the account. The site's own
   // rtg_delete_my_account() (supabase/65_delete_account.sql) does the work.
@@ -266,12 +349,13 @@
     document.body.appendChild(note); online();
     puttFirst();
     window.addEventListener('online', online); window.addEventListener('offline', online);
-    wrapHost(); wrapCheckouts();
-    new MutationObserver(function () { addDelete(); }).observe(document.body, { childList: true, subtree: true });
+    wrapHost(); wrapCheckouts(); wrapGoogle();
+    new MutationObserver(function () { addDelete(); addApple(); wrapGoogle(); }).observe(document.body, { childList: true, subtree: true });
     if (native) {
       quiet(function () { return StatusBar.setStyle({ style: 'DARK' }); });
       quiet(function () { return App.addListener('resume', function () { refreshAccount(); iapFollowUser(); }); });
       quiet(function () { return SplashScreen.hide(); });
+      socialStart();
       iapStart().then(function () {
         try { if (sb && sb.auth && sb.auth.onAuthStateChange) sb.auth.onAuthStateChange(function () { setTimeout(iapFollowUser, 0); }); } catch (e) {}
       });
