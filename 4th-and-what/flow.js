@@ -252,7 +252,9 @@
     c.className = 'rescard ' + (td ? 'win td' : r.win ? 'win' : 'lose');
     var sit = A.sitText(shown && shown.seed === r.seed ? shown.sc : null);
     $('rDown').textContent = sit.down + ' · ' + sit.spot;
-    $('rTitle').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked off' : 'Stopped';
+    /* before 4th down a miss is not a stop, as on the stamp (QA, 2026-12-21) */
+    var early = r.downNum && r.downNum < 4;
+    $('rTitle').textContent = td ? 'Touchdown' : r.win ? 'First down' : r.outcome === 'interception' ? 'Picked off' : early ? (r.outcome === 'incomplete' || r.outcome === 'throwaway' ? 'Incomplete' : 'Short') : 'Stopped';
     var gained = r.outcome === 'incomplete' || r.outcome === 'throwaway' || r.outcome === 'interception' ? 'No gain' : (r.yards >= 0 ? 'Gained ' + r.yards : 'Lost ' + (-r.yards));
     var line = A.marginText(r) || gained + '.', why = r.reason;
     /* the line already says it: no "Incomplete. Incomplete." */

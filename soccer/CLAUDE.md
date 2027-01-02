@@ -77,9 +77,12 @@ node scripts/check-home-games.mjs              the home page card
   screen plays (`seasonCupLive`). Never let the match screen simulate a cup tie itself: the
   table, the board and the title odds would stop agreeing with what the player watched. The
   season is posted once, by `seasonFinish`, after the last whistle.
-- The cup's sides sit on the World Cup pool's rating scale, and the wheel is weighted by squad
-  size, so both sides draft to the same strength and the published odds hold for both.
-  `check-club` measures it. Change the spin or the pool and rerun it.
+- **Club ratings are for the club decade** (the owner's yes, 2026-12-23): a World Cup man is rated from
+  the World Cup nearest his spell, with his career rating (`clubRating` in `soccer/club.js`), never his
+  best World Cup anywhere. A World Cup man Wikidata has no spell for stays at the club he went to that
+  World Cup from. So a club draft comes in below a World Cup one, and the league's `SEASON.bands` sit
+  lower to match (the owner, 2026-12-23). `check-club` holds what a typical club draft wins (about
+  10%). Change the ratings, the spin, the pool or the bands and rerun it.
 - **Full squads only** (the owner, 2026-12-09). Once the pool holds `FULL_MIN` squads the club
   side's wheel, league and cup are the pool's clubs alone (`RTPClub.clubUnits`): no club known
   only from the men it sent to a World Cup. Under `FULL_MIN` (the pool missing or mostly failed)

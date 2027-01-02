@@ -30,6 +30,7 @@ import { onRequestPost as pitchGuest } from '../functions/api/pitch-guest.js';
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = require('./club.js');
+let clubMedian = null;   // the greedy club draft's median, for the season's title check
 const args = process.argv.slice(2);
 
 let fails = 0;
@@ -70,6 +71,14 @@ if (args.includes('--names')) {
 }
 
 ok(units.length >= 400 && clubs.length >= 200, `${units.length} club and decade squads to spin, ${clubs.length} club names`);
+{
+  // a rights request: one line in HIDE takes a club off the wheel and out of the cup, by id or by shown name
+  const byId = units[0], byName = units.find(u => u.id !== byId.id);
+  C.HIDE[byId.id] = 1; C.HIDE[byName.club] = 1;
+  const after = C.clubUnits(C.build(players), C.buildPool(poolFile, wcById, 2026));
+  delete C.HIDE[byId.id]; delete C.HIDE[byName.club];
+  ok(after.length > 0 && !after.some(u => u.id === byId.id || u.club === byName.club) && C.opponents(after, []).every(o => o.u ? o.u.id !== byId.id : true), 'a club in HIDE is left off the club side, by id or by name');
+}
 const branded = clubs.filter(c => C.BRAND_WORDS.test(c));
 ok(branded.length === 0, `no shown club name carries a brand${branded.length ? ': ' + branded.join(', ') : ''}`);
 ok(!clubs.some(c => C.SKIP[c]), 'no "Free agent" or federation shown as a club');
@@ -84,7 +93,16 @@ ok(units.every(u => u.squad.every(p => p.club_side && p.overall >= 1 && p.overal
   const rule = poolUnits.flatMap(u => u.squad.filter(p => p.club_side.rated === 'rule'));
   ok(rule.length > 100 && rule.every(p => p.overall <= poolFile.rule_ceiling && p.person && !wcById[p.player_id]), `${rule.length} squad places go to men who never went to a World Cup, none rated above the file's ceiling of ${poolFile.rule_ceiling}`);
   const linked = poolUnits.flatMap(u => u.squad.filter(p => p.club_side.rated === 'wc'));
-  ok(linked.every(p => wcById[p.player_id] && p.overall === wcById[p.player_id].wc_overall), 'a World Cup man in the pool is his own World Cup row, id and rating');
+  ok(linked.every(p => wcById[p.player_id] && p.overall === p.wc_overall && p.overall <= Math.max(C.clubRating(wcById[p.player_id], 0), 55)), 'a World Cup man in the pool is his own World Cup row, rated for the club side from it');
+  // the owner's yes (2026-12-23): rated from the World Cup nearest the spell, with his career rating, and
+  // a World Cup man Wikidata has no spell for is still at the club he went to that World Cup from
+  const at = (id, era, name) => { const u = poolUnits.find(x => x.id === id && x.era === era); const p = u && u.squad.find(q => q.name === name); return p ? p.overall : null; };
+  ok(at('barcelona', '2010s', 'Lionel Messi') >= 95 && at('real-madrid', '2010s', 'Sergio Ramos') >= 88 && at('manchester-city', '2010s', 'Sergio Agüero') >= 85 && at('bayern-munich', '2010s', 'Manuel Neuer') >= 90,
+    'the stars Wikidata misses are at their clubs: Messi, Ramos, Agüero, Neuer');
+  const deb = at('rennes', '2010s', 'Ousmane Dembélé'), kane = at('tottenham-hotspur', '2000s', 'Harry Kane');
+  ok(deb != null && deb <= 88 && kane != null && kane <= 86, `a teenager is not rated on a World Cup years later (Dembélé at Rennes ${deb}, Kane at Tottenham in the 2000s ${kane})`);
+  const wcSide = players.filter(p => p.year === 2026 && p.wc_overall === 99).length;
+  ok(wcSide >= 5, `the World Cup side keeps its own ratings (${wcSide} men at 99 in 2026)`);
   ok(poolUnits.every(u => u.squad.length <= C.POOL_SQUAD + 12 && ['GK', 'DEF', 'MID', 'FWD'].every(pos => u.squad.some(p => p.position === pos))), `a pool squad is a club's best ${C.POOL_SQUAD} or so, with every line in it`);
   const loaned = new Set(); poolFile.players.forEach(m => m.spells.forEach(sp => { if (sp.loan) loaned.add(m.id + '|' + sp.club_id); }));
   const onlyLoan = (m, id) => loaned.has(m + '|' + id) && !poolFile.players.find(x => x.id === m).spells.some(sp => sp.club_id === id && !sp.loan);
@@ -198,12 +216,16 @@ ok(new Set(units.map(u => u.club + '|' + u.era)).size === units.length, 'a shown
   const clubSpin = (open, picks, people) => C.spin(units, u => u.squad.some(p => !people.has(C.personKey(p)) && elig(p, open, picks).length), rnd).squad;
   const run = (fn) => { const a = Array.from({ length: 1500 }, () => draft(fn)).sort((x, y) => x - y); return { p50: a[Math.floor(a.length / 2)], over86: a.filter(x => x >= 86).length / a.length }; };
   const w = run(wcSpin), c = run(clubSpin);
-  ok(Math.abs(w.p50 - c.p50) <= 1.5, `a greedy club draft is as strong as a World Cup one: median ${c.p50.toFixed(1)} against ${w.p50.toFixed(1)}`);
+  clubMedian = c.p50;
+  // Club ratings come from the World Cup nearest a man's spell (the owner's yes, 2026-12-23), so a club
+  // draft comes in below a World Cup one, and the league's bands were lowered to match ("go with lowering
+  // the league bands", 2026-12-23). The title check below holds what a typical club draft wins.
+  ok(c.p50 >= 78 && c.p50 <= 88, `a greedy club draft lands where the league is tuned: median ${c.p50.toFixed(1)} (a World Cup one ${w.p50.toFixed(1)})`);
   // A club draft may come in stronger (the owner, 2026-12-09: "it's okay that it comes in stronger as it's
   // all relative"). It may not come in weaker, and an 86 side may not become the norm: the published
   // title odds are by squad rating, so they hold either way. With Barcelona, Juventus, Roma and Lazio
   // back in the pool (2026-12-10) the club side reaches 86 in about 70% of greedy drafts.
-  ok(c.over86 >= w.over86 - 0.12 && c.over86 <= 0.85, `and reaches 86 OVR at least as often, and not nearly always: ${Math.round(c.over86 * 100)}% against ${Math.round(w.over86 * 100)}%`);
+  ok(c.over86 >= 0.05 && c.over86 <= 0.6, `and 86 OVR is a good club draft, not the norm: ${Math.round(c.over86 * 100)}% reach it`);
 }
 
 // The Club Season: the league's rules, and how often each rating wins it. A change to the match
@@ -215,7 +237,7 @@ ok(new Set(units.map(u => u.club + '|' + u.era)).size === units.length, 'a shown
   const met = new Set(); let fair = one.rounds.length === 9;
   one.rounds.forEach(r => { const seen = new Set(); r.forEach(([a, b]) => { seen.add(a); seen.add(b); met.add(Math.min(a, b) + '-' + Math.max(a, b)); }); if (seen.size !== 10 || r.length !== 5) fair = false; });
   ok(one.teams.length === 10 && fair && met.size === 45, 'a season is ten clubs and nine rounds, every side plays once a round and meets every other once');
-  ok(new Set(one.teams.slice(1).map(t => t.name + t.era)).size === 9 && one.teams.slice(1).some(t => t.ovr >= 92) && one.teams.slice(1).some(t => t.ovr <= 73), 'nine different opponents, a favourite and a struggler among them');
+  ok(new Set(one.teams.slice(1).map(t => t.name + t.era)).size === 9 && one.teams.slice(1).some(t => t.ovr >= 87) && one.teams.slice(1).some(t => t.ovr <= 68), 'nine different opponents, a favourite and a struggler among them');
   C.seasonPlay(one, 88, 3, rnd); C.seasonPlay(one, 89.5, 6, rnd);
   const tb = C.seasonTable(one);
   ok(one.md === 9 && one.mine.length === 9 && tb.every(r => r.p === 9 && r.pts === r.w * 3 + r.d) && tb.reduce((a, r) => a + r.gd, 0) === 0 && tb.reduce((a, r) => a + r.w - r.l, 0) === 0, 'the table adds up: nine played each, points from results, goals for equal goals against');
@@ -229,8 +251,10 @@ ok(new Set(units.map(u => u.club + '|' + u.era)).size === units.length, 'a shown
   const pct = (x) => Math.round(x * 100) + '%';
   console.log(`     title odds by squad rating: 80 ${pct(o80.title)}, 86 ${pct(o86.title)}, 90 ${pct(o90.title)}, 95 ${pct(o95.title)}, 99 ${pct(o99.title)}; top four: ${pct(o80.top4)}, ${pct(o86.top4)}, ${pct(o90.top4)}, ${pct(o95.top4)}, ${pct(o99.top4)}`);
   ok(o80.title < o86.title && o86.title < o90.title && o90.title < o95.title && o95.title < o99.title, 'a better squad wins the league more often, at every step');
-  ok(o80.title <= 0.04 && o86.title >= 0.03 && o86.title <= 0.13 && o90.title >= 0.10 && o90.title <= 0.24 && o95.title >= 0.28 && o95.title <= 0.48 && o99.title >= 0.45 && o99.title <= 0.70, 'the title is hard but winnable: about 7% at 86, 16% at 90, 38% at 95, 57% at 99');
-  ok(o86.top4 >= 0.45 && o86.top4 <= 0.68 && o99.top4 >= 0.93, 'an 86 squad reaches the cup about half the time, a 99 nearly always');
+  ok(o80.title <= 0.09 && o86.title >= 0.13 && o86.title <= 0.26 && o90.title >= 0.30 && o90.title <= 0.46 && o95.title >= 0.50 && o95.title <= 0.70 && o99.title >= 0.64 && o99.title <= 0.84, 'the title is hard but winnable: about 19% at 86, 38% at 90, 60% at 95, 74% at 99');
+  ok(o80.top4 >= 0.4 && o80.top4 <= 0.62 && o99.top4 >= 0.95, 'an 80 squad reaches the cup about half the time, a 99 nearly always');
+  // what a typical club draft wins: about 11%, as before the ratings were corrected (the point of the retune)
+  if (clubMedian != null) { const typ = run(Math.round(clubMedian)); ok(typ.title >= 0.07 && typ.title <= 0.16, `a typical club draft (${clubMedian.toFixed(1)}) wins the league ${pct(typ.title)} of the time, about what it did before`); }
 }
 
 if (args.includes('--quick')) { console.log(fails ? `\n${fails} failed` : '\nall passed (data rules only)'); process.exit(fails ? 1 : 0); }
@@ -633,6 +657,38 @@ for (const [label, viewport] of [['phone', { width: 390, height: 844 }], ['deskt
   await page.click('#btn-setup-go');
   ok(await page.evaluate(() => isClub()), `${label}: Play another season starts another club draft`);
   ok(errors.length === 0, `${label}: no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
+}
+
+// The January transfer window (the owner's pick, 2026-12-23): two spins a window, still one signing
+{
+  const saved = JSON.parse(savedSeason.phone); saved.R.jan = true; saved.R.signed = 0;
+  const { ctx, page, errors } = await open('/soccer/', { width: 390, height: 844 }, ['rtp_season', JSON.stringify(saved)]);
+  const dates = await page.evaluate(() => [new Date(2027, 0, 1), new Date(2027, 1, 2, 23), new Date(2027, 1, 3), new Date(2026, 11, 31, 23), new Date(2027, 5, 1)].map(d => janWindowOn(d)));
+  ok(dates.join() === 'true,true,false,false,false', 'the January window runs from 1 January to 2 February, on the player\'s own date');
+  await page.click('#ko-resume-go');
+  await page.waitForFunction(() => document.getElementById('screen-season').classList.contains('active') && !!SEASONRUN, null, { timeout: 30000 });
+  const btn = await page.evaluate(() => document.getElementById('cs-window').innerText);
+  ok(/January window/i.test(btn) && /Two spins/i.test(btn), `a January season's window says it has two spins (${btn.replace(/\s+/g, ' ')})`);
+  await page.click('#cs-window');
+  await page.waitForFunction(() => SEASONRUN.stage === 'window' && !document.getElementById('spin-overlay').classList.contains('show'), null, { timeout: 30000 });
+  const first = await page.evaluate(() => ({ tag: document.querySelector('.cs-tag').textContent, again: !!document.getElementById('cs-spin2'), spins: SEASONRUN.wspins }));
+  ok(/January window/.test(first.tag) && /Spin 1 of 2/.test(first.tag) && first.again && first.spins === 1, `the first spin offers a second (${first.tag})`);
+  if (shots) await page.screenshot({ path: `${shots}/club-january-window.png` });
+  await page.click('#cs-spin2');
+  await page.waitForFunction(() => SEASONRUN.stage === 'window' && SEASONRUN.wspins === 2 && !document.getElementById('spin-overlay').classList.contains('show'), null, { timeout: 30000 });
+  const second = await page.evaluate(() => ({ tag: document.querySelector('.cs-tag').textContent, again: !!document.getElementById('cs-spin2'), saved: JSON.parse(localStorage.getItem('rtp_season')).R.wspins }));
+  ok(/Spin 2 of 2/.test(second.tag) && !second.again && second.saved === 2, 'the second spin is the last, and a reload cannot give a third');
+  await page.click('.cs-pl'); await page.click('#cs-sign');
+  const after = await page.evaluate(() => ({ stage: SEASONRUN.stage, signed: SEASONRUN.signed, spins: SEASONRUN.wspins }));
+  ok(after.stage === 'block' && after.signed === 1 && after.spins === 0, 'one signing closes the window');
+  await page.click('#cs-play');
+  await page.waitForTimeout(150);
+  const dd = await page.evaluate(() => document.getElementById('cs-window').innerText);
+  ok(/Deadline Day/i.test(dd), 'the second window is Deadline Day');
+  const plain = await page.evaluate(() => { SEASONRUN.jan = false; renderSeason(); return document.getElementById('cs-window').innerText; });
+  ok(/One spin/i.test(plain) && !/Deadline/i.test(plain), 'a season started outside January keeps one spin a window');
+  ok(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
   await ctx.close();
 }
 

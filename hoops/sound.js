@@ -15,14 +15,23 @@
  * context is made on the first cue after somebody has switched sound on, which
  * is always inside a press.
  *
- * window.RTF_SOUND: on(), setOn(v), cue(name, opts), crowd(level, seconds).
+ * A BED UNDER A POSSESSION. A possession is an animated moment, so it may hold
+ * two continuous sounds while it plays, and only possession-ui.js sets them,
+ * every frame: bed(level), a crowd that rises as the clock runs down, and
+ * hold(on, u), a soft tone that climbs while a shot is held and stops on the
+ * release. Each is one looping source under a gain that eases to the level
+ * asked for. Level 0 eases to silence and lets the source go. Sound off means
+ * nothing is made, and switching it off mid possession silences both.
+ *
+ * window.RTF_SOUND: on(), setOn(v), cue(name, opts), crowd(level, seconds),
+ * bed(level), hold(on, u), live() (for the checks: what is asked for now).
  */
 (function(){
 'use strict';
 var KEY = 'rtf.sound.v1';
 var ctx = null, master = null, noiseBuf = null;
 function on(){ try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; } }
-function setOn(v){ try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {} if (!v && ctx) { try { ctx.suspend(); } catch (e) {} } }
+function setOn(v){ try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {} if (!v) { bed(0); hold(false); if (ctx) { try { ctx.suspend(); } catch (e) {} } } }
 function audio(){
   if (!on()) return null;
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -98,5 +107,48 @@ function crowd(level, seconds){
   try { noise(c.currentTime, seconds || 3, 'bandpass', 700, 0.4, vol, 0.4); } catch (e) { return false; }
   return true;
 }
-window.RTF_SOUND = { on: on, setOn: setOn, cue: cue, crowd: crowd, CUES: Object.keys(CUES) };
+/* the bed and the held tone: what is asked for, and the nodes making it */
+var BED = { level: 0, src: null, g: null, f: null, off: 0 }, HOLD = { on: false, u: 0, o: null, g: null, off: 0 };
+function bed(level){
+  level = Math.max(0, Math.min(1, +level || 0));
+  var c = level > 0 ? audio() : ctx;
+  if (!c || (level > 0 && !on())) { level = 0; }
+  BED.level = level;
+  if (!c) return false;
+  try {
+    if (level > 0 && !BED.src) {
+      BED.src = c.createBufferSource(); BED.src.buffer = noiseBuf; BED.src.loop = true;
+      BED.f = c.createBiquadFilter(); BED.f.type = 'bandpass'; BED.f.frequency.value = 650; BED.f.Q.value = 0.45;
+      BED.g = c.createGain(); BED.g.gain.value = 0.0001;
+      BED.src.connect(BED.f); BED.f.connect(BED.g); BED.g.connect(master);
+      BED.src.start(c.currentTime, Math.random());
+    }
+    if (!BED.src) return true;
+    /* a crowd gets brighter as it gets louder */
+    BED.g.gain.setTargetAtTime(level > 0 ? 0.03 + level * 0.15 : 0.0001, c.currentTime, level > 0 ? 0.25 : 0.12);
+    BED.f.frequency.setTargetAtTime(600 + level * 500, c.currentTime, 0.3);
+    if (level === 0) { var s0 = BED.src; BED.src = null; try { s0.stop(c.currentTime + 0.6); } catch (e) {} }
+  } catch (e) { return false; }
+  return true;
+}
+function hold(isOn, u){
+  isOn = !!isOn; u = Math.max(0, Math.min(1, +u || 0));
+  var c = isOn ? audio() : ctx;
+  if (!c || (isOn && !on())) isOn = false;
+  HOLD.on = isOn; HOLD.u = isOn ? u : 0;
+  if (!c) return false;
+  try {
+    if (isOn && !HOLD.o) {
+      HOLD.o = c.createOscillator(); HOLD.o.type = 'triangle'; HOLD.o.frequency.value = 220;
+      HOLD.g = c.createGain(); HOLD.g.gain.value = 0.0001;
+      HOLD.o.connect(HOLD.g); HOLD.g.connect(master); HOLD.o.start(c.currentTime);
+    }
+    if (!HOLD.o) return true;
+    if (isOn) { HOLD.o.frequency.setTargetAtTime(220 + u * 520, c.currentTime, 0.03); HOLD.g.gain.setTargetAtTime(0.035, c.currentTime, 0.04); }
+    else { var o0 = HOLD.o; HOLD.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.02); HOLD.o = null; try { o0.stop(c.currentTime + 0.15); } catch (e) {} }
+  } catch (e) { return false; }
+  return true;
+}
+function live(){ return { ctx: !!ctx, bed: BED.level, bedOn: !!BED.src, hold: HOLD.on, holdOn: !!HOLD.o }; }
+window.RTF_SOUND = { on: on, setOn: setOn, cue: cue, crowd: crowd, bed: bed, hold: hold, live: live, CUES: Object.keys(CUES) };
 })();

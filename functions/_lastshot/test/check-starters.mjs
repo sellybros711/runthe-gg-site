@@ -206,7 +206,7 @@ async function run(name, viewport, mobile) {
   await page.click('#back');
   await page.click('#back');
   await page.click('#back');
-  await L(() => window.__lastShot.openLevel('2-4'));
+  await L(() => window.__lastShot.openLevel('2-2'));
   await page.waitForSelector('#lvlBar', { state: 'visible' });
   const scout = await page.textContent('#lvlScout');
   await page.click('#bPlays');
@@ -220,7 +220,7 @@ async function run(name, viewport, mobile) {
   ok(same(await clip(), edited) && !(await page.isDisabled('#bRun')), 'one Go at step makes it yours, Run It on');
   ok((await page.textContent('#lvlScout')) === scout && /Fight over/i.test(scout), 'the scout line stays: ' + scout);
   ok((await L(() => [1, 2, 3, 4].map(s => window.__lastShot.simulate(s).scheme).join())) === 'over,over,over,over', 'and the level still plays the scout\'s scheme');
-  ok(same(body(await L(() => window.__lastShot.ladder.plays['2-4'])), edited), 'the level keeps the edited play');
+  ok(same(body(await L(() => window.__lastShot.ladder.plays['2-2'])), edited), 'the level keeps the edited play');
   await runTo(5);
   ok((await page.textContent('#bSavePlay')) === 'Save this play', 'the level card has Save this play');
   await openCard(page);

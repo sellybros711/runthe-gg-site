@@ -125,12 +125,21 @@
 # named for its release, so those bytes never change and a phone can keep them for a year.
 /course/
   Cache-Control: no-cache
+# Its service worker is never held anywhere, so a fix to it, or its off switch, reaches a phone at once
+# (course/README.md, "Installed on a phone").
+/course/sw.js
+  Cache-Control: no-store
 /assets/vendor/three-0.180.0/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Run The Pub (unlisted). The page is revalidated like every page; its modules carry ?v=
 # (held by scripts/check-cachebust.mjs).
 /bar/
+  Cache-Control: no-cache
+
+# Floor General (unlisted). The page is revalidated like every page; its scripts carry ?v=
+# (held by scripts/check-cachebust.mjs).
+/floor-general/
   Cache-Control: no-cache
 
 # Game data is fetched by the pages and is never a page itself. Google was listing

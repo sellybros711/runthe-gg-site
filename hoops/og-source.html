@@ -3,7 +3,13 @@
 <!-- Internal build asset (renders the 1200x630 share image). Never a reader-facing page,
      so keep it out of search and out of any AdSense crawl. -->
 <meta name="robots" content="noindex, nofollow">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<!-- The game's own font files, beside this page, so the card renders the same with or
+     without a network. -->
+<style>
+  @font-face{font-family:'Anton';font-weight:400;src:url(fonts/anton-latin.woff2) format('woff2');}
+  @font-face{font-family:'Archivo';font-weight:100 900;src:url(fonts/archivo-latin.woff2) format('woff2');}
+  @font-face{font-family:'Press Start 2P';font-weight:400;src:url(fonts/pressstart2p-latin.woff2) format('woff2');}
+</style>
 <style>
   /* 1200x630, the size every platform crops a share preview from.
      The game's own language: the dark card stock, the orange the doors wear, Anton on
@@ -29,42 +35,53 @@
       radial-gradient(720px 460px at 0% 110%, rgba(58,68,102,.35), transparent 70%);}
   .scan{position:absolute;inset:0;z-index:5;pointer-events:none;
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 4px)}
+  /* CAREER LEADS (2026-12-21). The front page opens on Career, so the card a shared
+     link unfurls into does too: the wordmark, the hero's own headline and line, its
+     three feature tiles, and the hero's own stage on the right, captured from the live
+     front page by hoops/build/og.mjs. The draft card it replaced sold five spins and a
+     cap. Every word here is the front page's, so the two cannot drift apart: check-home
+     section 0 holds the tags to the hero line. */
   .wrap{position:relative;height:100%;display:flex;flex-direction:column;
-    justify-content:center;padding:0 74px 40px}
-  .eyebrow{font-weight:800;font-size:22px;letter-spacing:.2em;text-transform:uppercase;
-    color:#94a3b8;margin-bottom:26px}
-  .eyebrow b{color:#ffae3d}
+    justify-content:center;padding:0 0 30px 60px;width:620px}
+  .eyebrow{font-family:'Press Start 2P',sans-serif;font-size:15px;letter-spacing:.12em;
+    color:#ffae3d;margin-bottom:22px;display:flex;align-items:center}
   h1{font-family:'Press Start 2P',Anton,sans-serif;font-weight:400;text-transform:uppercase;line-height:1}
   h1 span{display:block}
-  h1 .one{font-size:40px;color:#e8edf7;text-shadow:4px 4px 0 #3a4466}
-  h1 .two{font-size:80px;color:#ffae3d;margin-top:14px;
-    text-shadow:0 6px 0 #e8632a,0 12px 0 #a8341f,8px 18px 0 #05060b}
-  p{font-size:27px;line-height:1.34;color:#cbd5e1;margin-top:36px;max-width:700px}
-  p b{color:#eef2f9;font-weight:700}
-  /* The five spots, in the draft board's own position colours, as pixel buttons. */
-  .slots{display:flex;gap:12px;margin-top:30px}
-  .slot{font-family:'Press Start 2P',sans-serif;font-size:16px;padding:14px 16px;color:#fff;
-    box-shadow:4px 4px 0 #05060b;border:3px solid rgba(0,0,0,.35)}
-  .pg{background:#3b82f6}.sg{background:#0891b2}.sf{background:#16a34a}.pf{background:#d97706}.c{background:#dc2626}
-  .url{position:absolute;right:74px;bottom:50px;text-align:right;
+  h1 .one{font-size:34px;color:#e8edf7;text-shadow:4px 4px 0 #3a4466}
+  h1 .two{font-size:68px;color:#ffae3d;margin-top:12px;
+    text-shadow:0 5px 0 #e8632a,0 10px 0 #a8341f,7px 15px 0 #05060b}
+  h2{font-family:'Anton',sans-serif;font-weight:400;font-size:50px;line-height:1.02;
+    text-transform:uppercase;color:#fff;margin-top:34px;letter-spacing:.01em}
+  p{font-size:24px;line-height:1.32;color:#cbd5e1;margin-top:12px;max-width:560px}
+  /* the hero's three tiles, on the kit's stepped 3px frame */
+  .feats{display:flex;gap:10px;margin-top:24px}
+  .feat{width:168px;padding:11px 12px;background:#121a36;box-shadow:inset 0 0 0 3px #2b3a6e,4px 4px 0 #05060b}
+  .feat b{display:block;font-weight:800;font-size:19px;color:#ffae3d}
+  .feat span{display:block;font-size:15px;color:#94a3b8;margin-top:3px}
+  .also{font-size:17px;color:#7c8aa5;margin-top:16px}
+  .stage{position:absolute;right:44px;top:96px;width:525px;height:400px;
+    box-shadow:0 0 0 3px #2b3a6e,0 0 0 6px #10131f,0 0 0 9px #3a4a86,10px 12px 0 9px #05060b}
+  .stage img{display:block;width:525px;height:400px;image-rendering:pixelated}
+  .url{position:absolute;right:44px;bottom:46px;text-align:right;
     font-family:'Press Start 2P',sans-serif;font-size:16px;color:#64748b}
   .url b{color:#e8edf7;font-weight:400}
   .url b i{color:#ffae3d;font-style:normal}
-  .ball{position:absolute;right:92px;top:74px;width:256px;height:256px;image-rendering:pixelated}
+  .ball{width:33px;height:33px;image-rendering:pixelated;margin-right:14px}
 </style></head>
 <body>
   <div class="wrap">
-    <img class="ball" src="logo.png" alt="">
-    <div class="eyebrow">Free &middot; No download &middot; Five spins, <b>one season</b></div>
+    <div class="eyebrow"><img class="ball" src="logo.png" alt="">Free &middot; Career mode</div>
     <h1><span class="one">Run The</span><span class="two">Floor</span></h1>
-    <p>Spin for a season and a club. Sign one player off each of five draws, under a
-       <b>$120M cap</b>. Then play all 82 games and chase a ring.</p>
-    <div class="slots">
-      <span class="slot pg">PG</span><span class="slot sg">SG</span>
-      <span class="slot sf">SF</span><span class="slot pf">PF</span>
-      <span class="slot c">C</span>
+    <h2>Build a player.<br>Live an NBA life.</h2>
+    <p>Make him yours, then play it out. High school to the Hall of Fame.</p>
+    <div class="feats">
+      <div class="feat"><b>Build him</b><span>Face, hair, size, kit</span></div>
+      <div class="feat"><b>Live it</b><span>Prep to the pros</span></div>
+      <div class="feat"><b>Call it</b><span>Contracts, rivals, Game 7s</span></div>
     </div>
+    <div class="also">Also here: daily puzzles, and a draft in five spins.</div>
   </div>
+  <div class="stage"><img id="stage" alt=""></div>
   <div class="url"><b>RUNTHE<i>.GG</i></b>/HOOPS</div>
   <div class="scan"></div>
 </body></html>

@@ -64,24 +64,34 @@ function rawGet(k){ try { var v = localStorage.getItem(k); return v ? JSON.parse
 function rawPut(k, v){
   try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
 }
-function modePush(key, slot){
-  if (!P.cloudMode || !P.cloudMode.ready()) return;
-  var CLm = modeCL();
+/* `wait` IS FOR A CALLER WHO TELLS THE PLAYER HOW IT WENT (Delete career). It
+   answers with what the shelf said to THIS write, and null when it said
+   nothing. The transport settles everybody waiting on a slot when the write in
+   flight lands, so a write queued behind another hears the other one's answer.
+   One that did not go out at once asks again until it has its own. Asking
+   again sends nothing when the bytes are up already. Who wins is not touched. */
+function modePush(key, slot, wait){
+  if (!P.cloudMode || !P.cloudMode.ready()) return null;
+  var CLm = modeCL(), out = false;
   var sent = P.cloudMode.push(slot, function(){
+    out = true;
     var payload = { rev: revs()[slot] || 0, v: rawGet(key) };
     return { payload: payload, progress: CLm.modeProgress(slot, payload) };
   });
-  if (sent && sent.then) sent.then(function(res){
+  if (!sent || !sent.then) return null;
+  var own = out;
+  return sent.then(function(res){
     /* REFUSED: the shelf is further along. Take what it holds. */
     if (res && res.ok === false) modeAdopt(key, slot, res, true);
+    return wait && !own ? modePush(key, slot, true) : res;
   });
 }
-function syncWrite(k){
+function syncWrite(k, wait){
   var CLm = modeCL();
   var slot = CLm && CLm.MODE_KEYS[k];
-  if (!slot) return;
+  if (!slot) return null;
   if (CLm.modeKind(slot) === 'clock') setRev(slot, (revs()[slot] || 0) + 1);
-  modePush(k, slot);
+  return modePush(k, slot, wait);
 }
 /* Which screen a key's record is on screen in. A record is never swapped out
    from under somebody playing it: the device keeps its own and its next write,
@@ -414,7 +424,7 @@ var CSS = [
   '.cq-lives .pxball.pop{animation:mxPop .6s ease forwards;}',
   '.cq-w{text-align:right;line-height:1;}',
   '.cq-w b{display:block;font-family:var(--pixel);font-size:20px;color:var(--ink);}',
-  '.cq-w span{font-size:9.5px;letter-spacing:.16em;color:var(--dim);font-weight:800;}',
+  '.cq-w span{font-size:10px;letter-spacing:.16em;color:var(--dim);font-weight:800;}',
   '.cq-line{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 0 6px;scrollbar-width:none;}',
   '.cq-line::-webkit-scrollbar{display:none;}',
   '.cq-q{flex:0 0 auto;width:62px;text-align:center;opacity:.55;}',
@@ -525,7 +535,7 @@ var CSS = [
   '.cq-verdict b{color:var(--ink);} .cq-verdict .up{color:var(--green);} .cq-verdict .dn{color:var(--red);}',
   /* the end */
   '.cq-trail{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}',
-  '.cq-trail .t{display:flex;flex-direction:column;align-items:center;width:44px;font-size:9.5px;font-weight:800;color:var(--mut);}',
+  '.cq-trail .t{display:flex;flex-direction:column;align-items:center;width:44px;font-size:10px;font-weight:800;color:var(--mut);}',
   '.cq-trail .t.l .jersey{filter:grayscale(1) brightness(.5);}',
   '.cq-big{font-family:var(--pixel);font-size:36px;color:#ffcf6b;text-shadow:0 3px 0 #a8341f;line-height:1;}',
 
@@ -559,7 +569,7 @@ var CSS = [
   '.fx-man.out{border-color:var(--red);background:#241416;}',
   '.fx-man.out .fn{text-decoration:line-through;text-decoration-color:rgba(239,68,68,.6);}',
   '.fx-man.in{border-color:#5eead4;background:#10221f;box-shadow:0 0 0 1px #5eead4 inset;}',
-  '.fx-tag{position:absolute;right:10px;top:-8px;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;',
+  '.fx-tag{position:absolute;right:10px;top:-8px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;',
   '  background:var(--red);color:#fff;border-radius:999px;padding:2px 8px;}',
   '.fx-tag.in{background:#14b8a6;}',
   '.fx-man.bn{padding:7px 12px;background:#10151f;}',
@@ -705,7 +715,7 @@ var CSS = [
   /* ── Six Passes ── */
   '.cq-head .ps-mh{color:var(--gold);text-shadow:0 2px 0 #7a5410;}',
   '.ps-clock{margin-left:auto;text-align:center;background:#05060b;border:2px solid #2a3350;border-radius:8px;padding:4px 10px;}',
-  '.ps-clock .mx-eyebrow{font-size:8px;letter-spacing:.14em;}',
+  '.ps-clock .mx-eyebrow{font-size:10px;letter-spacing:.14em;}',
   '.ps-clock b{display:block;font-family:var(--pixel);font-size:20px;color:#ff5a36;text-shadow:0 0 8px rgba(255,90,54,.6);}',
   '.ps-clock.low b{animation:psBlink 1s steps(2) infinite;}',
   '@keyframes psBlink{50%{opacity:.35}}',
@@ -726,7 +736,7 @@ var CSS = [
   '.ps-tlw{position:relative;background:linear-gradient(180deg,#0d1220,#090c14);border:1px solid #232c40;',
   '  border-radius:12px;padding:6px 6px 0;margin:0 0 10px;}',
   '.ps-tl{display:block;width:100%;height:auto;}',
-  '.ps-yr{font-size:9px;fill:#6b7a90;font-family:var(--body);font-weight:700;}',
+  '.ps-yr{font-size:10px;fill:#6b7a90;font-family:var(--body);font-weight:700;}',
   '.ps-tlw.fresh .ps-arc:last-of-type{stroke-dashoffset:0;animation:psArc .7s ease both;}',
   '@keyframes psArc{from{opacity:0;stroke-dasharray:0 400}to{opacity:1;stroke-dasharray:4 4}}',
   '.ps-ball{position:absolute;top:calc(84 / 104 * 100% - 15px);transition:left .7s cubic-bezier(.3,1.4,.5,1);}',
@@ -781,12 +791,12 @@ var CSS = [
   '.ps-hop.last .ps-lp .portrait{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,193,78,.35),0 0 16px rgba(242,193,78,.4);}',
   '.ps-hop.last b{color:var(--gold);}',
   '.ps-arrow{display:grid;justify-items:center;align-content:center;height:44px;min-width:34px;}',
-  '.ps-arrow span{font-size:9.5px;font-weight:800;color:var(--mut);white-space:nowrap;}',
+  '.ps-arrow span{font-size:10px;font-weight:800;color:var(--mut);white-space:nowrap;}',
   '.ps-arrow i{display:block;width:28px;height:2px;margin-top:4px;background:repeating-linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 7px);position:relative;}',
   '.ps-arrow i::after{content:"";position:absolute;right:-2px;top:-3px;border:4px solid transparent;border-left:6px solid var(--gold);border-right:0;}',
   '.ps-best{margin:10px auto 0;max-width:520px;}',
   '@media(max-width:480px){.ps-lane{gap:6px 2px;} .ps-hop{width:48px;} .ps-hop b{max-width:48px;font-size:10.5px;}',
-  '  .ps-arrow{min-width:36px;} .ps-arrow span{font-size:8.5px;} .ps-arrow i{width:24px;}}',
+  '  .ps-arrow{min-width:36px;} .ps-arrow span{font-size:10px;} .ps-arrow i{width:24px;}}',
   '.ps-acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px;}',
   '.ps-acts button{flex:0 1 320px;min-width:0;width:auto;}',
   /* THE DESKTOP. The page widens, the timeline sits between the two ends, and
@@ -820,17 +830,17 @@ var CSS = [
   '.mb-chain li{display:flex;align-items:baseline;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.04);}',
   '.mb-chain li b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
   '.mb-chain small{color:var(--dim);font-weight:600;font-variant-numeric:tabular-nums;}',
-  '.mb-chain em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5eead4;}',
+  '.mb-chain em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5eead4;}',
   '.mb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;}',
   '.mb-stats div{background:rgba(255,255,255,.03);border-radius:6px;padding:6px 8px;}',
-  '.mb-stats small{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:800;}',
+  '.mb-stats small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:800;}',
   '.mb-stats b{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:15px;}',
   '.mb-deals{margin:0 0 10px;padding:0;list-style:none;font-size:12px;color:var(--mut);display:grid;gap:3px;}',
   '.mb-deals b{color:var(--ink);}',
   '.mb-ros{display:grid;gap:2px;}',
   '.mb-man{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.04);}',
   '.mb-man small{color:var(--dim);font-weight:600;}',
-  '.mb-man em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5eead4;margin-left:6px;}'
+  '.mb-man em{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#5eead4;margin-left:6px;}'
 ].join('\n');
 
 (function inject(){
@@ -3475,7 +3485,7 @@ window.RTF_MODES_UI = {
   cloudAdopt: cloudAdopt,
   /* A key some other file keeps (Career's), sent to the shelf the same way
      this file's own records are. */
-  write: function(k){ syncWrite(k); },
+  write: function(k, wait){ return syncWrite(k, wait); },
   /* Whether this account owns Run The Floor Pro, for the arenas. */
   pro: function(){ return proOwned; },
   /* Whether Pro's doors are open: owning it, or PRO_LIVE off. Career asks this. */

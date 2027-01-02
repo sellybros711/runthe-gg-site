@@ -1,0 +1,50 @@
+<!doctype html><meta name="robots" content="noindex,nofollow">
+<html lang="en" data-when="mar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A. The club, cut in half</title><link rel="stylesheet" href="a.css">
+<style>
+.stage { bottom: 62px; }
+.stage canvas { position: absolute; left: 0; }
+#ban { left: 22px; top: 62px; width: 164px; height: 27vh; padding: 18px 8px 0 14px; color: #fffaf0; z-index: 3; }
+#ban b { font-weight: 400; font-size: 116px; line-height: .74; display: block; margin: 8px 0 7px; text-shadow: 0 4px #0a4a50; } #ban h2 { font-weight: 400; font-size: 21px; } #ban span { font-size: 25px; display: block; line-height: .85; } #ban small { font-size: 18px; color: #ffe9b0; }
+#rec { right: 10px; top: 92px; z-index: 3; } #rec::before { content: ''; position: absolute; left: 24px; right: 24px; top: -60px; height: 60px; border: solid #55403a; border-width: 0 3px; }
+.hooks { position: absolute; right: 14px; top: calc(92px + 74px); width: 160px; font-size: 18px; color: #d9b195; z-index: 3; line-height: .95; text-align: right; text-shadow: 0 2px #1a0c0a; }
+.room { position: absolute; display: flex; flex-direction: column; justify-content: flex-start; z-index: 4; padding: 5px 0 0 9px; font-size: 22px; line-height: .85; color: #fff2d8; text-shadow: 0 2px #1d0f0d, 2px 0 #1d0f0d, -1px 0 #1d0f0d, 0 -1px #1d0f0d; }
+.room small { display: block; font-size: 18px; color: #ffd98a; margin-top: 3px; }
+.horn b { font-weight: 400; }
+@media (max-height: 740px) { #ban { top: 52px; height: 29vh; padding-top: 15px; } #ban b { font-size: 92px; } }
+</style></head><body>
+<div class="stage" id="st"></div>
+<section class="cloth sway" id="ban"><h2>Port Calder</h2><b data-n></b><span>Runners</span><small>Known for it</small></section>
+<div class="bulbs" id="rec" role="img"></div><p class="hooks">13,669 fans.<br>No banners yet.</p>
+<div id="rooms"></div>
+<div class="table"><button class="horn"><b>Set practice</b><small>4 of 4, then Boston</small></button></div>
+<script src="../shared/boot.js"></script><script src="a.js"></script><script>
+MOCK.ready(S => {
+  const M = MOCK, $ = q => document.querySelector(q), us = S.us; $('#ban [data-n]').textContent = us.o; A.cloth($('#ban'), { c: RUN.mar.club.c, t: RUN.mar.club.t, tail: 'v', rope: 60, seed: 2, cut: 13 });
+  A.bulbs($('#rec'), 41, 15, [{ t: S.W + '-' + S.L, x: 5, y: 4 }], { p: 4 }); $('#rec').setAttribute('aria-label', `${S.W} wins, ${S.L} losses`); $('.hooks').firstChild.textContent = M.num(S.fans) + ' fans.';
+  const st = $('#st'), box = document.createElement('div'); box.style.cssText = 'position:absolute;inset:0'; st.append(box); const K = 1.5, H = Math.floor(st.clientHeight / K), RH = st.clientHeight > 650 ? 66 : 56, base = H - RH * 2 - 6, bowl = document.createElement('div'); bowl.style.cssText = `position:absolute;left:0;right:0;top:0;height:${(base + 88) * K}px`; box.append(bowl);
+  const B = A.bowl(bowl, { full: .93, eye: 0, seed: 7 }), W = B.st.W, g0 = B.g; g0.fine = B.st.fine;
+  /* two of the kids shooting on an empty night */
+  A.men(g0, [{ kit: M.dress('us', M.man('us', 'Majerle')), x: W * .67, y: B.a.yF + 52, pose: 'release', f: 6 }, { kit: M.dress('us', M.man('us', 'Bol')), x: W * .2, y: B.a.yF + 46, pose: 'jumpup', f: 3 }, { kit: M.dress('us', M.man('us', 'Sparrow')), x: W * .86, y: B.a.yF + 62, pose: 'chest', f: 6 }], 0);
+  const roof = A.roof(st.clientWidth, 130, { y: 15 }); box.append(roof);
+  /* THE CUT: everything under the floor, and the shell round it */
+  const n = B.st.fine, c = PPL.cv(W * n, H * n), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(n, 0, 0, n, 0, 0); g.fine = n; c.style.cssText = `width:${W * K}px;height:${H * K}px;top:0`; const R = (x, y, w, h, f) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  /* the evening outside, past the curve of the roof */
+  for (let x = 0; x < W; x++) { const u = (x - W / 2) / (W / 2), y = Math.round(Math.pow(Math.abs(u), 3.2) * 46); for (let j = 0; j < y; j++) { const t = j / 46 + ((x + j) & 1) * .08; R(x, j, 1, 1, t > .75 ? '#f0a25a' : t > .5 ? '#d9743f' : t > .25 ? '#a34a4a' : '#6b3350'); } if (y > 0) { R(x, y, 1, 4, '#0f5a60'); R(x, y, 1, 1, '#4fb0b0'); R(x, y + 4, 1, 2, '#2a1512'); } }
+  const brick = (x, y, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < 7; i++) R(x + i, y + j, 1, 1, j % 4 === 3 || (i + (j >> 2 & 1) * 3) % 6 === 5 ? '#6b3a2c' : '#a5543a'); }; brick(0, 50, H); brick(W - 7, 50, H);
+  const slab = y => { R(0, y, W, 6, '#8b7a70'); R(0, y, W, 1, '#cbb7a4'); R(0, y + 5, W, 1, '#3c2c28'); for (let i = 0; i < W; i += 23) R(i + (y % 9), y + 3, 2, 1, '#5d4e48'); };
+  const ST = (who, x, y, fr, f) => { COURT.shadow(g, x, y, 10); g.drawImage(PPL.folk(who, fr, f), Math.round(x - 28), Math.round(y - 58)); }, room = (x, w, y, wall, low, fl) => { R(x, y, w, RH, wall); for (let i = 0; i < w; i += 2) R(x + i, y + ((i * 7) % 11), 1, 1, low); R(x, y + RH * .58, w, RH * .42, low); R(x, y + RH - 14, w, 14, fl); R(x, y + RH - 14, w, 1, '#2a1a16'); for (let i = 0; i < 4; i++) R(x, y + i, w, 1, `rgba(20,8,8,${.4 - i * .1})`); }, wallv = (x, y) => { R(x, y, 5, RH, '#8b7a70'); R(x, y, 1, RH, '#cbb7a4'); R(x + 4, y, 1, RH, '#3c2c28'); };
+  const y1 = base, y2 = base + RH + 3, split1 = Math.round(W * .6), a2 = Math.round(W * .36), b2 = Math.round(W * .66), f1 = y1 + RH, f2 = y2 + RH;
+  /* the gym. It is lit, because it is next */
+  room(7, split1 - 7, y1 + 6, '#f0d9a4', '#0f7f86', '#d99a55'); for (let i = 9; i < split1; i += 11) R(i, f1 - 7, 1, 13, '#b9773d'); R(split1 - 30, y1 + 12, 3, RH - 12, '#5b4a48'); R(split1 - 44, y1 + 16, 3, 20, '#fff'); R(split1 - 41, y1 + 24, 11, 2, '#5b4a48'); R(split1 - 56, y1 + 32, 12, 2, '#ff7a2b'); for (let j = 0; j < 9; j++) for (let i = 0; i < 10 - j * .4; i += 2) R(split1 - 55 + i + (j & 1) + j * .2, y1 + 34 + j, 1, 1, '#fff'); R(54, f1 - 12, 34, 2, '#3a2a28'); for (let i = 0; i < 4; i++) g.drawImage(PPL.ball(1, i), 53 + i * 8, f1 - 22);
+  ST(M.folk('coach'), 26, f1 + 1, 12, 3); PPL.put(g, M.dress('us', M.man('us', 'Jackson')), 'gather', 2, split1 - 74, f1 + 3, {}); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,220,130,.13)'; for (const x of [.25, .7]) { g.beginPath(); g.moveTo(split1 * x - 5, y1 + 6); g.lineTo(split1 * x + 5, y1 + 6); g.lineTo(split1 * x + 38, f1 + 6); g.lineTo(split1 * x - 38, f1 + 6); g.fill(); } g.globalCompositeOperation = 'source-over';
+  /* the locker room */
+  room(split1 + 5, W - split1 - 12, y1 + 6, '#3e5a63', '#2c444c', '#6f7f7c'); for (let i = 0; i < 6; i++) { const x = split1 + 9 + i * 16; if (x > W - 20) break; R(x, y1 + 22, 14, RH - 26, '#1c6b72'); R(x, y1 + 22, 14, 1, '#59b3b3'); R(x + 13, y1 + 22, 1, RH - 26, '#0c3f45'); for (let q = 0; q < 3; q++) R(x + 3, y1 + 27 + q * 3, 7, 1, '#0c3f45'); R(x + 2, y1 + 37, 9, 3, '#f4ead2'); } PPL.put(g, M.dress('us', M.man('us', 'Harper')), 'sad', 4, split1 + 32, f1 + 3, {}); PPL.put(g, M.dress('us', M.man('us', 'Thorpe')), 'sadB', 5, split1 + 68, f1 + 3, {});
+  /* the office, the ticket window, the film room */
+  room(7, a2 - 7, y2 + 6, '#54705e', '#7a4a34', '#8f8379'); R(13, y2 + 26, 16, 18, '#1a2350'); R(20, y2 + 26, 1, 18, '#7a4a34'); R(16, y2 + 36, 4, 8, '#ffcf70'); ST(PPL.someone(1001, { shirt: '#fdfbf4', top: 'vest', topC: '#2f3b52', pants: '#22262b', shorts: false }), 60, f2 + 1, 8, 5); R(34, f2 - 16, 44, 4, '#c98a4a'); R(35, f2 - 12, 42, 16, '#8a5530'); R(40, f2 - 8, 16, 10, '#6b3f24'); R(68, f2 - 22, 9, 6, '#c62a14'); R(66, f2 - 24, 13, 3, '#e2452a');
+  room(a2 + 5, b2 - a2 - 5, y2 + 6, '#8a3a2a', '#6a2a22', '#8f8379'); R(a2 + 12, y2 + 28, 34, 24, '#ffdf9a'); R(a2 + 10, y2 + 24, 38, 4, '#ffd35a'); g.save(); g.beginPath(); g.rect(a2 + 12, y2 + 28, 34, 24); g.clip(); g.drawImage(PPL.folk(PPL.someone(12, { shorts: false }), 8, 4), a2 + 1, y2 + 14); g.restore(); R(a2 + 10, y2 + 51, 38, 4, '#c98a4a'); ST(PPL.someone(31), b2 - 13, f2 + 3, 8, 7);
+  room(b2 + 5, W - b2 - 12, y2 + 6, '#31263c', '#251b30', '#57475a'); R(b2 + 34, y2 + 20, 46, 30, '#f7f1e0'); for (const [x, y, w, h, q] of [[40, 24, 1, 20, '#c62a14'], [41, 24, 14, 1, '#c62a14'], [60, 30, 3, 3, '#0f7f86'], [50, 38, 3, 3, '#0f7f86'], [68, 40, 3, 3, '#0f7f86']]) R(b2 + x, y2 + y, w, h, q); g.fillStyle = 'rgba(255,246,214,.2)'; g.beginPath(); g.moveTo(b2 + 14, f2 - 20); g.lineTo(b2 + 34, y2 + 20); g.lineTo(b2 + 34, y2 + 50); g.fill(); R(b2 + 8, f2 - 22, 9, 6, '#8b7a70'); R(b2 + 11, f2 - 16, 2, 18, '#5b4a48');
+  slab(y1); slab(y2); wallv(split1, y1 + 6); wallv(a2, y2 + 6); wallv(b2, y2 + 6); brick(0, base, H); brick(W - 7, base, H); box.append(c);
+  const at = (x, y, w, name, sub) => `<button class="room" style="left:${x * K}px;top:${y * K}px;width:${w * K}px;height:${RH * K}px">${name}<small>${sub}</small></button>`;
+  $('#rooms').innerHTML = at(7, y1 + 6, split1 - 7, 'The gym', '23 of 73 drills') + at(split1 + 5, y1 + 6, W - split1 - 12, 'Lockers', '2 worn out') + at(7, y2 + 6, a2 - 7, 'Office', '2 calls') + at(a2 + 5, y2 + 6, b2 - a2 - 5, 'Tickets', M.usd(S.cash)) + at(b2 + 5, y2 + 6, W - b2 - 12, 'League', '7th of 26');
+});
+</script></body></html>

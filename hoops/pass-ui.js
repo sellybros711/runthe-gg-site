@@ -270,21 +270,23 @@ function xpPop(n){
 /* one card however many tiers one press crossed: it shows the highest */
 var tpEl = null, tpT = null;
 function tierPop(tier){
-  var d = P.def(P.season().n);
+  var d = P.def(P.season().n), K = window.RTF_KIT, lined = !!(K && K.post);
   if (!tpEl) {
     tpEl = document.createElement('button');
     tpEl.type = 'button'; tpEl.className = 'fp-tpop';
     tpEl.onclick = function(){ hideTier(); open(); };
-    (window.RTF_KIT && RTF_KIT.lane ? RTF_KIT.lane() : document.body).appendChild(tpEl);
+    if (!lined) (K && K.lane ? K.lane() : document.body).appendChild(tpEl);
   }
   tpEl.style.setProperty('--fpa', d.accent); tpEl.style.setProperty('--fpb', d.accent2);
   tpEl.innerHTML = '<span class="fp-tierb"><img class="fp-shield" alt="" src="' + shieldURL(d) + '"><b>' + tier + '</b></span><span><i>Floor Pass</i><b>Tier ' + tier + ' reached</b><em>Tap to claim</em></span>';
+  /* in the kit's lane it waits its turn in the one slot, and the lane puts it away */
+  if (lined) { var el = tpEl; K.post(el, 4200, function(){ el.remove(); if (tpEl === el) tpEl = null; }); if (tier % 5 === 0) confetti(); return; }
   requestAnimationFrame(function(){ if (tpEl) tpEl.classList.add('on'); });
   if (tier % 5 === 0) confetti();
   clearTimeout(tpT);
   tpT = setTimeout(hideTier, 4200);
 }
-function hideTier(){ clearTimeout(tpT); var el = tpEl; tpEl = null; if (!el) return; el.classList.remove('on'); setTimeout(function(){ el.remove(); }, 320); }
+function hideTier(){ clearTimeout(tpT); var el = tpEl; tpEl = null; if (!el) return; el.classList.remove('on', 'k-up'); setTimeout(function(){ el.remove(); }, 320); }
 var lastTier = null;
 PD.on(function(r){
   var st = PD.state();

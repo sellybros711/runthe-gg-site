@@ -133,9 +133,9 @@ function fallback(t, lane){
   return { coins: 200 + t * 22 };
 }
 /* Per season: its name, its colours and its pieces. A piece named here is an
-   exclusive (catalog.js excl), never in a pack or the shop. A season with no
-   entry pays the base lanes and no pieces, which is safe and empty: author the
-   next season before it starts. */
+   exclusive (catalog.js excl), never in a pack or the shop. Every season has
+   the same lanes on the same tiers (FREE_MILE and PREM_MILE pay the rest), so
+   a new season moves no number in the economy, only the pieces. */
 var SEASONS = {
   1: { name: 'Hardwood Classic', accent: '#f2b632', accent2: '#2c4bd6',
     lede: 'Royal and gold, the way the old barns looked.',
@@ -143,7 +143,30 @@ var SEASONS = {
     prem: { 10: ['ps1_band'], 20: ['ps1_shades'], 25: ['ps1_hitop'], 30: ['ps1_varsity'], 40: ['ps1_sleeve'], 45: ['ps1_chain'], 50: ['ps1_hoodie'], 60: ['id_tipoff', 'ps1_bomber'] },
     capstone: 'id_tipoff' },
 };
-function def(n){ return SEASONS[n] || { name: 'Floor Pass', accent: '#e8660f', accent2: '#ffb35a', free: {}, prem: {} }; }
+/* A SEASON THAT WAS NEVER WRITTEN RERUNS ONE THAT WAS. Season 2 began on
+   2026-12-11 with no entry here, and the old fallback was an empty pass: no
+   pieces, no capstone, "Floor Pass" for a name, on the front page. Now an
+   unwritten season n reruns written season ((n - 1) mod count) + 1: the same
+   pieces, capstone and lanes, named as a rerun. The claims are keyed on n, so
+   a rerun pays its lanes once and a piece already owned is not given twice.
+   Writing a real season is adding its entry above; nothing else changes. */
+var AUTHORED = Object.keys(SEASONS).map(Number).sort(function(a, b){ return a - b; });
+var RERUN = {};
+function def(n){
+  n = Math.max(1, n | 0);
+  if (SEASONS[n]) return SEASONS[n];
+  if (!RERUN[n]) {
+    var src = SEASONS[AUTHORED[(n - 1) % AUTHORED.length]], d = {};
+    for (var k in src) d[k] = src[k];
+    d.name = src.name + ' Rerun';
+    d.lede = 'The Season ' + AUTHORED[(n - 1) % AUTHORED.length] + ' track, back again.';
+    d.rerun = true;
+    RERUN[n] = d;
+  }
+  return RERUN[n];
+}
+/* authored(n): this season has its own entry, not a rerun */
+function authored(n){ return !!SEASONS[n | 0]; }
 function reward(t, lane, n){
   var base = (lane === 'prem' ? PREM_MILE : FREE_MILE)[t] || fallback(t, lane), r = {};
   for (var k in base) r[k] = Array.isArray(base[k]) ? base[k].slice() : base[k];
@@ -256,7 +279,7 @@ var API = {
   XP_RATE: XP_RATE, DAY_CAP: DAY_CAP, QUEST_XP: QUEST_XP, SEASONS: SEASONS, LOGS: LOGS,
   season: season, endsAt: endsAt, countdown: countdown, cost: cost, xpFor: xpFor, tierAt: tierAt,
   xp: xp, todayXp: todayXp, addXp: addXp, coinXp: coinXp, questXp: questXp,
-  def: def, reward: reward, pieces: pieces, claimed: claimed, paid: paid, notePaid: notePaid,
+  def: def, authored: authored, reward: reward, pieces: pieces, claimed: claimed, paid: paid, notePaid: notePaid,
   claim: claim, claimAll: claimAll, claimable: claimable, settle: settle, state: state,
   cleanLogs: cleanLogs, mergeLogs: mergeLogs, logCount: logCount, ensure: ensure,
 };

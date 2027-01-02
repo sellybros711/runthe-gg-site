@@ -16,6 +16,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { pageSource } from './build/page-source.mjs';
+import { launch } from './build/browser.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -207,8 +208,6 @@ head('5. THE PROJECTION IS A PERSPECTIVE');
 if (QUICK) finish();
 
 // ── 6. the page ──────────────────────────────────────────────────────────────
-const pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
-const CHROME = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 async function serve(route) {
   const u = new URL(route.request().url());
@@ -225,7 +224,13 @@ function fakeAuth(opts) {
   return (o) => {
     window.__acct = o.acct;
     window.__sent = [];
-    const fake = { boot() {}, onChange(f) { window.__authCb = f; setTimeout(f, 30); },
+    /* EVERY LISTENER, the way auth.js keeps them. This kept only the last one,
+       which was the page's while career-ui.js loaded first; now the career
+       scripts load after Start, career-ui's is last, and a change of account
+       never reached the page's arena. __authCb tells them all. */
+    const subs = window.__authSubs = [];
+    window.__authCb = () => subs.slice().forEach((g) => { try { g(); } catch (e) {} });
+    const fake = { boot() {}, onChange(f) { subs.push(f); setTimeout(f, 30); },
       /* the profile row, stood in: what the server holds, and every write sent to it */
       getProfile() { return Promise.resolve(window.__acct ? (o.row === undefined ? {} : o.row) : null); },
       setProfile(f) { window.__sent.push(f); return Promise.resolve({}); },
@@ -291,7 +296,7 @@ const RICH = { version: 1, runs: 60, rings: 6, playoffs: 40, bestWins: 68, bestR
   feats: { 'cq.best': 25, 'cq.runs': 12, 'ps.par': 3, 'ps.played': 12, 'fx.title': 2, 'fx.days': 12, 'daily.streak': 8 },
   days: Object.fromEntries(Array.from({ length: 13 }, (_, k) => ['2025-02-' + String(k + 1).padStart(2, '0'), 2])) };
 
-const browser = await pw.chromium.launch({ executablePath: CHROME });
+const browser = await launch();
 try {
   head('6. THE FIVE SPOTS STAND ON THE TILTED FLOOR, TO A PIXEL');
   for (const [w, h] of [[390, 844], [360, 740], [1280, 900]]) {

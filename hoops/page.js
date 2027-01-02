@@ -417,13 +417,95 @@ function renderAppBar(screen){
 
 // ── loading ────────────────────────────────────────────────────────────────
 
+/* A 404 or a 503 is a failed load too. Read as JSON it would throw a parse
+   error halfway down an HTML error page, which says nothing useful. */
+function fetchJson(url){
+  return fetch(url).then(function(r){
+    if (!r.ok) throw new Error(url + ' answered ' + r.status);
+    return r.json();
+  });
+}
+
+/* CAREER IS TWO SCRIPTS OF ITS OWN (career.js, career-ui.js), and when either
+   is missing career-ui.js quits before it paints the hero. The button then
+   sat disabled under "Start your career" for ever, with nothing to say why.
+   Now the hero says so and its button is the Retry. A reload is the retry:
+   every script that reads RTF_CAREER read it once, at parse time. */
+var CAREER_FAILED = 'Career did not load. Check your connection and retry.';
+function careerFailed(){
+  var go = $('b-career'), say = $('ch-say');
+  if (!go) return;
+  if (say) { say.hidden = false; say.textContent = CAREER_FAILED; say.classList.add('bad'); }
+  go.textContent = 'Retry';
+  go.disabled = false;
+  go.onclick = function(){ go.disabled = true; location.reload(); };
+}
+
+/* THE CAREER SCRIPTS, LOADED AFTER START IS READY. Every <script data-later>
+   in index.html (career.js, the court, the scenes, career-ui.js and the rest)
+   is brought in here, in the page's order (async false keeps it), once the
+   league is in. They are a megabyte the front page does not need to draw, so
+   on a phone Start no longer waits behind them. Nothing on the front page
+   reads them at parse time; what reads them at call time is guarded and is
+   asked again when they land (careerArrived). If career-ui.js is not there
+   once every one has settled, the Career card says so (careerFailed).
+
+   THE TAGS ARE COLLECTED ONCE THE PAGE HAS BEEN PARSED. On a return visit the
+   league comes out of cache in milliseconds, and a slow phone can still be
+   parsing the script tags at the foot of index.html. Collected then, the list
+   stopped at the tags parsed so far, card-ui.js and career-ui.js were never
+   asked for, and the card said Career did not load (its Retry was a reload
+   into the same race). readyState leaves 'loading' when the parser is done,
+   before the deferred supabase-js runs, so this does not wait on the CDN.
+   check-home 7 holds it. */
+var careerLoad = null;
+function loadCareerScripts(){
+  if (careerLoad) return careerLoad;
+  careerLoad = new Promise(function(parsed){
+    if (document.readyState !== 'loading') return parsed();
+    var wait = function(){
+      if (document.readyState === 'loading') return;
+      document.removeEventListener('readystatechange', wait);
+      parsed();
+    };
+    document.addEventListener('readystatechange', wait);
+  }).then(careerScripts).then(function(){ if (window.RTF_CAREER_UI) careerArrived(); else careerFailed(); });
+  return careerLoad;
+}
+function careerScripts(){
+  var tags = [].slice.call(document.querySelectorAll('script[data-later]'));
+  return new Promise(function(done){
+    var left = tags.length;
+    if (!left) return done();
+    var settle = function(){ if (--left === 0) done(); };
+    tags.forEach(function(t){
+      var s = document.createElement('script');
+      s.src = t.getAttribute('src');
+      s.async = false;
+      s.onload = settle; s.onerror = settle;
+      document.body.appendChild(s);
+    });
+  });
+}
+/* What drew itself without the career asks again now it is here: the coin
+   pill (it opens the Locker through career-ui), the daily strip's Locker tile
+   and the Floor Pass banner's figure. */
+function careerArrived(){
+  var on = document.querySelector('.screen.active');
+  renderCoins(on ? on.id : null);
+  try { if (window.RTF_DAILY_UI) window.RTF_DAILY_UI.render(); } catch (e) {}
+  try { if (window.RTF_PASS_UI) window.RTF_PASS_UI.render(); } catch (e) {}
+}
+
+var BOOT_FAILED = 'The league did not load. Check your connection and retry.';
 function boot(){
+  bootReset();
   Promise.all([
-    fetch('data/players.json?v=5').then(function(r){ return r.json(); })
+    fetchJson('data/players.json?v=5')
       .then(function(v){ bootStep('Players loaded.'); return v; }),
-    fetch('data/chemistry.json?v=1').then(function(r){ return r.json(); })
+    fetchJson('data/chemistry.json?v=1')
       .then(function(v){ bootStep(); return v; }).catch(function(){ bootStep(); return null; }),
-    fetch('data/teams.json?v=4').then(function(r){ return r.json(); })
+    fetchJson('data/teams.json?v=4')
       .then(function(v){ bootStep(); return v; }).catch(function(){ bootStep(); return null; })
   ]).then(function(res){
     if (res[1]) E.setCuratedChemistry(res[1]);
@@ -464,6 +546,8 @@ function boot(){
     if (yrs.length) $('home-era').textContent = yrs[0] + ' to ' + yrs[yrs.length - 1];
     $('b-start').disabled = false;
     bootStep('Real seasons. Real stats. From Basketball-Reference.');
+    /* The career scripts come next, once the page has painted (loadCareerScripts). */
+    if (window.requestIdleCallback) requestIdleCallback(loadCareerScripts, { timeout: 1200 }); else setTimeout(loadCareerScripts, 200);
 
     /* A SAVED RUN NO LONGER HIJACKS THE LOAD. It used to jump straight to
        whatever screen the run was on, so a returning player never saw this page
@@ -519,7 +603,11 @@ function boot(){
     /* The first-run guide no longer opens by itself (owner's call: no auto
        tutorial on any game). "Show me around" in How to play opens it. */
   }).catch(function(err){
-    bootFailed('The league did not load: ' + err.message);
+    /* The cause is for a developer, so it goes to the console. Before the
+       league is in, a Retry asks for the files again. After it, the failure
+       was a step of the boot itself, and only a fresh page starts that over. */
+    try { console.warn('hoops boot:', err); } catch (e) {}
+    bootFailed(BOOT_FAILED, DATA ? function(){ location.reload(); } : boot);
   });
 }
 
@@ -1362,16 +1450,44 @@ var BOOT_STEPS = 5, bootAt = 0;
 
 function bootStep(say){
   bootAt++;
-  var bar = $('boot-bar'), msg = $('loadmsg');
+  var bar = $('boot-bar'), msg = $('loadmsg'), box = $('boot');
+  /* A file that lands after another one failed must not walk a failed bar
+     back from full to two fifths, or overwrite the failure with progress. */
+  if (box && box.className.indexOf('failed') >= 0) return;
   if (bar) bar.style.width = Math.min(100, Math.round(100 * bootAt / BOOT_STEPS)) + '%';
   if (msg && say) msg.textContent = say;
 }
 
-function bootFailed(message){
+/* A FAILED LOAD SAYS SO IN WORDS AND OFFERS THE WAY BACK. It used to print
+   the browser's own error ("Failed to fetch") and stop there, which a player
+   on a train reads as a broken game. The cause goes to the console; the
+   screen gets a sentence and a Retry that runs `retry` once per press. */
+function bootFailed(message, retry){
   var box = $('boot'), msg = $('loadmsg');
   if (box) box.className = 'boot failed';
   if ($('boot-bar')) $('boot-bar').style.width = '100%';
   if (msg) msg.textContent = message;
+  if (!box || !retry) return;
+  var b = $('b-boot-retry');
+  if (!b) {
+    b = document.createElement('button');
+    b.type = 'button'; b.id = 'b-boot-retry'; b.className = 'rtf-retry';
+    b.textContent = 'Retry';
+    box.appendChild(b);
+  }
+  b.hidden = false;
+  b.disabled = false;
+  b.onclick = function(){ b.disabled = true; retry(); };
+}
+
+/* Back to the first step, for a Retry. */
+function bootReset(){
+  bootAt = 0;
+  var box = $('boot'), msg = $('loadmsg'), b = $('b-boot-retry');
+  if (box && box.className.indexOf('done') < 0) box.className = 'boot';
+  if ($('boot-bar')) $('boot-bar').style.width = '0%';
+  if (msg) msg.textContent = 'Loading the league...';
+  if (b) b.hidden = true;
 }
 
 // ── the connection rail ────────────────────────────────────────────────────
@@ -5939,11 +6055,20 @@ function paintBoard(){
     var got = res[0];
     total = res[1];
     if (got === null) {
+      /* A NETWORK THAT DROPPED GETS A RETRY. The foot used to print the raw
+         error ("top: Failed to fetch"), which is a developer's line on a
+         player's screen; it rides on the box as data-why now, for whoever is
+         debugging. A missing migration gets no Retry: asking again cannot
+         set up a table. With board.js itself missing (B is the stub), only a
+         fresh page can fetch it again. */
+      var retry = !B.needsMigration;
       list.innerHTML = '<div class="bd-empty bad">' + (B.needsMigration
         ? 'The leaderboard is not set up on this site yet.'
         : career ? 'Leaderboard not reachable right now. Your careers still count here.'
-        : 'Leaderboard not reachable right now. Your runs still count here.') + '</div>';
-      foot.textContent = B.lastError ? B.lastError.where + ': ' + B.lastError.message : '';
+        : 'Leaderboard not reachable right now. Your runs still count here.') + '</div>'
+        + (retry ? '<div class="bd-retry"><button type="button" class="rtf-retry" id="bd-retry">Retry</button></div>' : '');
+      if (B.lastError) list.firstChild.setAttribute('data-why', B.lastError.where + ': ' + B.lastError.message);
+      if (retry) $('bd-retry').onclick = B === window.RTF_BOARD ? paintBoard : function(){ location.reload(); };
       return;
     }
     if (!got.length) {
@@ -7414,6 +7539,16 @@ function renderCareerNote(){
  * A signed out player has a complete game and a complete career; what they do
  * not have is a row anybody else can see.
  */
+/* BEFORE THE LEAGUE IS IN, nobody else repaints the sheet. boot() registers
+   the page's own onChange only once the league has loaded, so with a league
+   that failed, an open sheet said "Checking" past the moment auth.js gave
+   up. This one stands in until then and steps aside after. */
+A.onChange(function(){
+  if (DATA || !$('sheet') || !$('sheet').classList.contains('open')) return;
+  renderAccount();
+  if (badgeTab === 'badges') renderBadges();
+});
+
 function renderAccount(){
   var el = $('pf-acct');
   if (!el) return;
@@ -7448,9 +7583,10 @@ function renderAccount(){
   };
 
   if (!st.ready && st.waiting) { say('Checking for your account.'); return; }
+  /* NOT COMING (a blocked CDN, or the deadline in auth.js passed): the
+     signed out state, said in one short line. */
   if (!st.ready) {
-    say('Accounts are down right now. Runs still count, just without a name. '
-      + 'Everything else works.');
+    say('Sign in did not load. You are playing signed out. Your runs still count.');
     return;
   }
 
@@ -7658,7 +7794,7 @@ function renderBadges(){
       g.appendChild(h); g.appendChild(p);
     } else if (!st.ready) {
       h.textContent = 'Badges need an account';
-      p.textContent = 'Accounts are down right now. Your runs still count toward them.';
+      p.textContent = 'Sign in did not load. Your runs still count toward them.';
       g.appendChild(h); g.appendChild(p);
     } else {
       h.textContent = 'Badges are for accounts';

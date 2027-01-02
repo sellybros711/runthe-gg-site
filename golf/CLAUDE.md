@@ -29,6 +29,10 @@ there are append-only: a changed decision is a new dated note that supersedes th
 ```
 node golf/putt/check-putt.mjs               physics, real greens, both tours replayed under par, dailies, the page
 node golf/putt/check-putt.mjs --quick       physics, the real greens and the page
+node golf/check-putt-camera.mjs             the camera behind the ball: the default, a hole start to finish, every fallback, the setting (serves itself; --all every hole)
+node golf/check-putt-aim.mjs                the aim line: the flat roll of the pull, straight, faded at its end, more of it for a better putter (serves itself)
+node golf/check-putt-power.mjs              the pull: which curve is live, every hole at its full pull, the Daily Hole's day, a made up thumb (serves itself)
+node golf/check-putt-slopes.mjs             every slope drawn smooth, every bridge down on its floor, the ball on both (serves itself, every hole, three minutes)
 node golf/putt/solve.mjs --tour main        search every hole for the par it should carry (the best part of an hour)
 node golf/putt/solve.mjs --tour members --only 3,7 --write    re-solve edited holes and record their routes
 node golf/putt/ace.mjs <tour> <n>           build an ace for one hole, then verify it with robust()
@@ -40,6 +44,9 @@ node golf/check-tracer3d.mjs                every course draws, nothing the ball
 node golf/check-boosts.mjs                  every boost from item to golfer, sim and screen; the frozen baseline (server on :8099)
 node golf/check-home.mjs                    the First Tee's doors, the Today bar and the pin sheet popover (server on :8099)
 node golf/check-protour-hub.mjs             the Pro Tour hub: one gold button, Career's big card, the rows and tools (server on :8099)
+node golf/check-play18.mjs                  Play 18 on one screen: Tee off above the fold, the ? only on a tap, the plan, the streak (server on :8099)
+node golf/check-putthub.mjs                 the Putt Putt hub (the app's home) on one screen: the world behind it, the tiles and Play (server on :8099)
+node golf/check-play18-draft.mjs            Play 18's draft and Your Creation on one screen at every size, eight taps to Tee off, the course's own stars, Career untouched (server on :8099)
 node golf/econ-sim.mjs                      a casual, regular and heavy player through a season, then their wins
 ```
 
@@ -134,6 +141,25 @@ node golf/econ-sim.mjs                      a casual, regular and heavy player t
   Over par card and the Lives sheet the hearts open (`buyRow`, `wireBuy`, `livesSheet`). The switch, `LIVES_BUY`,
   `LIVES_EXTRA_MAX` and the server's `PUTT_LIVES` move together: `node scripts/stripe/check-putt-lives.mjs`.
   **Re-running 146 after 151 undoes 151.**
+- **A themed hole is played from behind the ball** (`cam3d.js`, 2026-12-26). It is only how a hole is drawn and how a pull becomes a
+  direction: nothing in it may touch `simulate`, and a putt lands where it always did. Classic (`hole3d.js`'s still) stays as the
+  menu's setting and the fallback (no WebGL 2, a lost context, a device under `SLOW_FPS`), so a change to a hole's look goes in both.
+  A pull never turns the camera on its own. Every other move it makes while a putt waits is a pan, timed by `PAN` in cam3d.js (the owner,
+  2026-12-28: "much much faster"): half a circle in a third of a second, and a pull never waits for one.
+  `golf/check-putt-camera.mjs` holds it.
+- **The aim line is how far the putt rolls on flat carpet** (the owner, 2026-12-29: "the exact distance of the putt disregarding the slope",
+  "with the fade at the end", "This is much better"). Dashes, straight, from the pull's own feet (`aimLevel`): it never runs `simulate` and
+  never reads a slope, sand or water, which are his to judge. A better putter sees more of it (`AIM_SHOWN`, `trueSeen`), nobody less than a
+  few feet, and only the Scope Putter's tip is whole. The Bank Shot Putter's comes off what stands still (`bankRoll`). Copy reads `aimSeen`.
+  `?line=gauge|old` compare, and never on the scored Daily Hole. `golf/check-putt-aim.mjs` holds it.
+- **A pull becomes feet in one place, `pullFt`** (putt.js): only the strike reads it. `POWER.sets` is how it is pulled and `POWER.live` the
+  set players have (b). Every set has the same full pull, `MAX_FT`. `?power=a|b|c`, `?rel=0|1` and `?fine=0|1` compare. The Daily Hole takes
+  the live set from the day `POWER.day`, whatever the address says, so no board is played on two. A change of the live set after that day
+  has to come in at a day boundary of its own.
+- **Where the camera stands is `STANDS` in cam3d.js** (the owner, 2026-12-29: "The camera angle is too low"). `?cam=low|high` compare.
+- **A slope is drawn as a slope and a bridge lands on the floor** (the owner, 2026-12-29). What joins two heights (a ramp lane, a
+  river down a level) is a piece with `z(x, y)` that `C.slopeAt` answers, never a room at a height between. A bridge's corners are read off
+  the floor past each end (`deckZ`). The ball is drawn on what is drawn under it (`zAt`). `golf/check-putt-slopes.mjs` holds it.
 - `LIGHT` in `hole3d.js` is copied from PXHD: change one and change both.
 - **When the picture changes, bump the `?v=` of putt.js, trail.js or hole3d.js**, or a returning player
   sees the old cached trail. A renderer speedup must match the old render pixel for pixel: hash the

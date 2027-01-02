@@ -10,16 +10,44 @@ var BOOT_STEPS = 5, bootAt = 0;
 
 function bootStep(say){
   bootAt++;
-  var bar = $('boot-bar'), msg = $('loadmsg');
+  var bar = $('boot-bar'), msg = $('loadmsg'), box = $('boot');
+  /* A file that lands after another one failed must not walk a failed bar
+     back from full to two fifths, or overwrite the failure with progress. */
+  if (box && box.className.indexOf('failed') >= 0) return;
   if (bar) bar.style.width = Math.min(100, Math.round(100 * bootAt / BOOT_STEPS)) + '%';
   if (msg && say) msg.textContent = say;
 }
 
-function bootFailed(message){
+/* A FAILED LOAD SAYS SO IN WORDS AND OFFERS THE WAY BACK. It used to print
+   the browser's own error ("Failed to fetch") and stop there, which a player
+   on a train reads as a broken game. The cause goes to the console; the
+   screen gets a sentence and a Retry that runs `retry` once per press. */
+function bootFailed(message, retry){
   var box = $('boot'), msg = $('loadmsg');
   if (box) box.className = 'boot failed';
   if ($('boot-bar')) $('boot-bar').style.width = '100%';
   if (msg) msg.textContent = message;
+  if (!box || !retry) return;
+  var b = $('b-boot-retry');
+  if (!b) {
+    b = document.createElement('button');
+    b.type = 'button'; b.id = 'b-boot-retry'; b.className = 'rtf-retry';
+    b.textContent = 'Retry';
+    box.appendChild(b);
+  }
+  b.hidden = false;
+  b.disabled = false;
+  b.onclick = function(){ b.disabled = true; retry(); };
+}
+
+/* Back to the first step, for a Retry. */
+function bootReset(){
+  bootAt = 0;
+  var box = $('boot'), msg = $('loadmsg'), b = $('b-boot-retry');
+  if (box && box.className.indexOf('done') < 0) box.className = 'boot';
+  if ($('boot-bar')) $('boot-bar').style.width = '0%';
+  if (msg) msg.textContent = 'Loading the league...';
+  if (b) b.hidden = true;
 }
 
 // ── the connection rail ────────────────────────────────────────────────────

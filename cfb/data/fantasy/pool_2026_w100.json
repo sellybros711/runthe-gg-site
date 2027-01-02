@@ -244,8 +244,8 @@
    "id": "401874299",
    "kick": "2026-12-31T00:30Z",
    "neutral": true,
-   "spread": 1.5,
-   "total": 59.5,
+   "spread": null,
+   "total": null,
    "tv": [
     "TNT"
    ],
@@ -276,8 +276,8 @@
    "id": "401874320",
    "kick": "2027-01-01T17:00Z",
    "neutral": true,
-   "spread": -10,
-   "total": 43.5,
+   "spread": null,
+   "total": null,
    "tv": [
     "TNT"
    ],
@@ -308,8 +308,8 @@
    "id": "401874342",
    "kick": "2027-01-01T21:00Z",
    "neutral": true,
-   "spread": -17.5,
-   "total": 49.5,
+   "spread": null,
+   "total": null,
    "tv": [
     "ABC",
     "ESPN"
@@ -339,14 +339,14 @@
   },
   {
    "id": "401874321",
-   "kick": "2027-01-02T01:00Z",
+   "kick": "2027-01-02T21:00Z",
    "neutral": true,
    "spread": 3.5,
-   "total": 51.5,
+   "total": 49.5,
    "tv": [
-    "ESPN"
+    "ABC"
    ],
-   "note": "College Football Playoff Quarterfinal at the Rose Bowl Presented by Prudential",
+   "note": "College Football Playoff Quarterfinal at the Rose Bowl Game Pres. by Prudential",
    "round": 2,
    "home": {
     "id": "154",
@@ -405,8 +405,8 @@
    "id": "401874301",
    "kick": "2027-01-16T00:30Z",
    "neutral": true,
-   "spread": null,
-   "total": null,
+   "spread": 6.5,
+   "total": 56.5,
    "tv": [
     "ABC",
     "ESPN"
@@ -414,24 +414,24 @@
    "note": "College Football Playoff Semifinal at the Allstate Sugar Bowl",
    "round": 3,
    "home": {
-    "id": "-1",
-    "abbr": "TBD",
-    "school": "TBD",
-    "name": "TBD",
-    "color": null,
-    "alt": null,
-    "conf": null,
-    "rank": null
+    "id": "254",
+    "abbr": "UTAH",
+    "school": "Utah",
+    "name": "Utes",
+    "color": "be0000",
+    "alt": "ffffff",
+    "conf": "4",
+    "rank": 2
    },
    "away": {
-    "id": "-2",
-    "abbr": "TBD",
-    "school": "TBD",
-    "name": "TBD",
-    "color": null,
-    "alt": null,
-    "conf": null,
-    "rank": null
+    "id": "87",
+    "abbr": "ND",
+    "school": "Notre Dame",
+    "name": "Fighting Irish",
+    "color": "062340",
+    "alt": "c99700",
+    "conf": "18",
+    "rank": 3
    }
   },
   {

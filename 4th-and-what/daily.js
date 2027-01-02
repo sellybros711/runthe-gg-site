@@ -200,7 +200,8 @@
     $('hdMeta').textContent = teamsText(today) + ' · ' + clockText(today);
     $('hdGo').textContent = k ? (k.win ? 'You converted. See it' : 'You were stopped. See it') : 'Play today';
   }
-  function openDaily() { if (today) A.show('daily'); }
+  /* the day's play failed to load: the Daily still opens, says so and offers Try again (QA, 2026-12-22) */
+  function openDaily() { if (today || failed) A.show('daily'); }
 
   /* ---- the intro: the situation, big ---- */
   function renderIntro() {

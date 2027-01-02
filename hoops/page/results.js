@@ -825,11 +825,20 @@ function paintBoard(){
     var got = res[0];
     total = res[1];
     if (got === null) {
+      /* A NETWORK THAT DROPPED GETS A RETRY. The foot used to print the raw
+         error ("top: Failed to fetch"), which is a developer's line on a
+         player's screen; it rides on the box as data-why now, for whoever is
+         debugging. A missing migration gets no Retry: asking again cannot
+         set up a table. With board.js itself missing (B is the stub), only a
+         fresh page can fetch it again. */
+      var retry = !B.needsMigration;
       list.innerHTML = '<div class="bd-empty bad">' + (B.needsMigration
         ? 'The leaderboard is not set up on this site yet.'
         : career ? 'Leaderboard not reachable right now. Your careers still count here.'
-        : 'Leaderboard not reachable right now. Your runs still count here.') + '</div>';
-      foot.textContent = B.lastError ? B.lastError.where + ': ' + B.lastError.message : '';
+        : 'Leaderboard not reachable right now. Your runs still count here.') + '</div>'
+        + (retry ? '<div class="bd-retry"><button type="button" class="rtf-retry" id="bd-retry">Retry</button></div>' : '');
+      if (B.lastError) list.firstChild.setAttribute('data-why', B.lastError.where + ': ' + B.lastError.message);
+      if (retry) $('bd-retry').onclick = B === window.RTF_BOARD ? paintBoard : function(){ location.reload(); };
       return;
     }
     if (!got.length) {

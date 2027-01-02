@@ -132,10 +132,10 @@
       "want": 300
     },
     {
-      "say": "the aim line reaches four feet further",
+      "say": "the aim line shows the whole roll",
       "file": "golf/putt/putt.js",
-      "re": "puttEquipped\\(\\) === 'scope' \\? (\\d+) : 0",
-      "want": 4
+      "re": "AIM_SHOWN = \\{ tier:\\[[^\\]]*\\], scope:(\\d+) \\}",
+      "want": 1
     },
     {
       "say": "pays 280 coins",
