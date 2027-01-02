@@ -7,7 +7,7 @@
 const ALWAYS_FULL = 0;
 const LEAST = 1000, BEAT = 450, QUICK = .6, KINDS = {
   report: [2600, 1200], horn: [1600, 1000], missed: [1300, 1000], round: [2200, 1200], title: [2600, 1600], seven: [1600, 1000], worth: [1800, 1200], decade: [3000, 2000],
-  /* what comes out one at a time. The first number is not used while it runs: the first time there is no Skip at all */ games: [1300, 1000], papers: [1300, 1000], 'break': [1300, 1000], summer: [1300, 1000], glance: [1300, 1000], lottery: [1300, 1000], number: [1600, 1000],
+  /* what comes out one at a time. The first number is not used while it runs: the first time there is no Skip at all */ games: [1300, 1000], papers: [1300, 1000], 'break': [1300, 1000], summer: [1300, 1000], glance: [1300, 1000], lottery: [1300, 1000],
   show: [4300, 1000], draft: [5000, 1000], pick: [3600, 2000], drafted: [1600, 1000], arena: [2300, 1700], voice: [4600, 1100]
 };
 const U = UI, mom = () => U.S && U.S.mom || {}, full = k => !!ALWAYS_FULL || !mom()[k];

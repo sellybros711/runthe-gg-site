@@ -36,7 +36,6 @@ const MO = '.mo .mo-ft .go', moGone = () => !document.querySelector('.mo:not(.by
   'break': { at: 'plan', run: 1, show: () => { const S = UI.S; S.stretch = 2; RECORDS.hall(S).brk = { n: S.n, men: S.roster.slice(0, 2).map(m => m.i), fans: 360, rest: RECORDS.REST, toll: RECORDS.TOLL, seen: 0 }; RECORDS.pause(1); }, end: /season/ },
   summer: { at: 'summer', run: 1, base: 4, show: () => { delete UI.S.off.shown; FLOW.summer(); }, end: /whole/, cut: /summer/ },
   lottery: { at: 'done', run: 1, base: 5, show: async () => { FLOW.draft(); await new Promise(r => setTimeout(r, 200)); window.__t = performance.now(); document.querySelector('.page:last-child [data-go]').click(); }, end: /draft/ },
-  number: { at: 'plan', run: 1, show: async () => { const S = UI.S, i = S.roster[1].i, H = RECORDS.hall(S); H.men[i] = { n: S.roster[1].n, no: S.roster[1].no, p: S.roster[1].p, aw: [], ...H.men[i], y0: 1983, y1: S.year, s: 8, t: 1, pts: 9120 }; H.ask = [i]; RECORDS.night(() => UI.goTab('club', 'none')); window.__t = performance.now(); document.querySelector('.page:last-child [data-yes]').click(); }, end: /game/ }
 };
 const LATE = { show: 1, draft: 1, pick: 1, drafted: 1 };   // these run in one night, further down
 /* put the club there. mom: what it has seen before */

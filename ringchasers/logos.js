@@ -125,5 +125,5 @@ const shirt = (cl, u, no, px) => {
   const key = ['shirt', id(cl, px, { small: 1 }), u.c, u.t, u.st.id, no, ready(cl)].join(), had = shelf.get(key); if (had && had.width) return had; const E = plainShirt(u, no, px), W = E.width, H = E.height, c = PPL.cv(W, H), g = c.getContext('2d'), l = Math.round(px * .34); g.putImageData(E, 0, 0);
   const sew = q => g.drawImage(q, Math.round((W - l) / 2), Math.round(H * .15)), q = draw(cl, l, { small: 1 }); if (!q.late) sew(q); else { c.late = []; need(cl).then(() => { if (q.late || !c.width) return; sew(q); for (const k of c.late) if (k.width) k.getContext('2d').drawImage(c, 0, 0); c.late = null; }); } return shelf.set(key, c);
 };
-Object.assign(LOGO, { floor, floorIn, shirt, on, onIn, drawIn, here, gather, need, ready, load, draw, at });
+Object.assign(LOGO, { plainShirt, floor, floorIn, shirt, on, onIn, drawIn, here, gather, need, ready, load, draw, at });
 })(typeof window !== 'undefined' ? window : globalThis);
