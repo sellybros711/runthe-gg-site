@@ -2,7 +2,7 @@
    Every dollar that moves is in the books (nothing is left for Other), the page's two sides add up to the cash in the bank, a copy of the club never writes in the real one's books, what a fix is said to bring is what it brings,
    and the forecast is right: held beside what really came, from the first day of a season and from the middle, when nobody buys or sells anything */
 import { createRequire } from 'module'; const R = createRequire(import.meta.url), { X, season, summer } = R('./bot.js'), B = globalThis.BOOKS, N = +process.argv[2] || 6, Y = +process.argv[3] || 5; let bad = [], n = 0; const ok = (what, t, say) => { n++; if (!t) bad.push(`${what}: ${say || ''}`); };
-let berths = 0, rounds = 0, titles = 0; const by = [], off = [], half = [], broke = { said: 0, came: 0, missed: 0 };
+const by = []; let berths = 0, rounds = 0, titles = 0; const off = [], half = [], broke = { said: 0, came: 0, missed: 0 };
 const v0 = X.verdict, c0 = X.closeStretch; let F = null;
 /* what is left of the season, played with nobody at the desk */
 const rest = S => { const C = JSON.parse(JSON.stringify(S)), r = X.rng(S.tag + ':rest'); let low = null; for (let k = C.hist.length; k < X.GAMES.length; k++) { const P = X.practice(C, r.shuf(Object.keys(C.lib)).slice(0, 3)), G = X.nights(C, P), Q = X.bigNight(C, P, G); while (!Q.over) Q.next(); const V = v0(C, P, G, Q); c0(C, P, V); if (V.topup && low == null) low = k; if (k < X.GAMES.length - 1) X.nextStretch(C); } return { cash: C.cash - C.hist.slice(S.hist.length).reduce((a, h) => a + h.topup, 0), low }; };
