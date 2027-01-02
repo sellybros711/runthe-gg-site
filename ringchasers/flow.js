@@ -61,17 +61,6 @@ FL.practice = (ids, at) => {
   });
 };
 
-/* ---------- ONE MAN IN THE GYM, and the coach: a session you paid for with film (FILM.work), watched. It is all settled and saved before it begins. o: what FILM.work handed back, w: his bars before and after (SIM.bars), after: what comes when you leave.
-   His shots fall as well as the session went (o.z). His bars fill while he works, and only when they are full is there a key in place of Skip ---------- */
-const ALONE = { shoot: 'L', inside: 'Y', play: 'H', def: 'S', reb: 'Y', tran: 'R' }, SOLO = { walk: 2600, fill: 4800 };
-FL.solo = (m, o, w, after) => {
-  const S = U.S, cat = o.what === 'skill' ? U.SKC[o.x] : ROLES.R[o.r].cat, drill = ALONE[cat] || 'F', N = 7, good = Math.round(N * (.4 + .5 * o.z)), falls = Array.from({ length: N }, (_, i) => Math.floor((i + 1) * good / N) > Math.floor(i * good / N) ? 1 : 0); let shot = 0, done = 0;
-  U.open(`<div class="scroll solo"><h2>${name(m)} in the gym</h2><div class="st"></div>${BOARD.earnedRow(U.P, { m, w, sk: o.what === 'skill' ? [o.x] : [] })}</div><div class="foot"><button class="k" data-left>Skip</button></div>`, s => {
-    const st = C.stage($('.st', s), 1.5), G = C.gym(st, S), a = new Man(kit(m), -50, .62), co = HUDDLE.boss(coach()), Z = { drill, id: 'solo', len: 40 + m.i, work: [m.i], on: [m.i], next: () => !!falls[shot++ % N], rep: (i, made) => { if (made !== false && !done) FXS.fx('pop', shot % 5); } }; a.m = m; const F = PLAYS.gym(G, Z, [a], S); F.add(co); U.sp = 1; { /* Skip is where the key was that paid for this: it is not there for a second, so a quick third tap does not cut short what he bought */ const k = $('[data-left]', s), id = PACE.shut(k, 1); setTimeout(() => PACE.show(k, id), PACE.LEAST / U.base); } loop(s.querySelector('.solo'), dt => F.draw(dt, co));
-    const land = () => { if (done || !s.querySelector('.solo')) return; done = 1; FXS.fx('win'); const k = $('[data-left]', s); k.className = 'k go'; k.textContent = 'Good'; PACE.beat(k); }; setTimeout(land, PARTS.xpPlay(s, { wait: SOLO.walk, ms: 2600, max: SOLO.fill, step: 0, at: up => { if (up > 0) FXS.fx('coin', shot % 7); } }) + 500); on('[data-left]', () => U.shut(), s);
-  }, after, 'worksheet');
-};
-
 /* ---------- THE BIG NIGHT, and a deciding game in the spring ---------- */
 /* A TRIP THAT WAS PLAYED, PLAYED AGAIN: the same dice and the same answer. e: null, nobody was asked. A number, what you answered. 's', you skipped to the end */
 const again = (B, e) => { if (e === 's') { while (!B.over) B.next(); return; } if (B.over) return; const a = B.ask(); return a && e != null ? B.answer(a, a.opts[e]) : B.next(); };
@@ -214,6 +203,6 @@ FL.resume = async () => {
   const to = { room: () => goTab(h.t || 'club'), arena: () => { goTab(h.t || 'club', 'none'); U.arena('fade', h.p); }, plan: () => BOARD.schedule('fade', h.list), prac: () => FL.practice(null, h.s), rep: () => BOARD.report(d.P), road: () => FL.ticker(), eve: () => BOARD.bigEve(l => FL.bigNight(l)), night: () => FL.bigNight(h.how, h.log),
     paper: () => { const B = tonight(S, h.how, h.log); for (const e of h.log) again(B, e); return FL.verdict(h.done); }, 'break': () => RECORDS.pause(1), struck: () => FL.struck(h), series: () => FL.seasonEnd(h.from, h.seen), dec: () => FL.decider(S.post.now, me(), () => FL.seasonEnd(), h.log),
     champs: () => FL.champs(), awards: () => FL.awards(), worth: () => FL.worth(), decade: () => FL.decade(), draft: () => FL.draft(h), deals: () => FL.deals('fade', h.i), summer: () => U.S.off ? FL.summer() : FL.off(), off: () => FL.off(), market: () => FL.market('fade'), dev: () => U.dev('fade') };
-  try { await (to[h.k] || to.room)(); } catch (e) { console.error('no way back to', h.k, e); U.free(); goTab('club'); }
+  try { await (to[h.k] || to.room)(); if (S.solo) SESSION.watch(); /* a drill that was on when it was put down */ } catch (e) { console.error('no way back to', h.k, e); U.free(); goTab('club'); }
 };
 })();
