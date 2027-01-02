@@ -12,7 +12,7 @@ const INIT = () => {
 };
 export async function open(url, o = {}) {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.dpr || 2, reducedMotion: o.calm ? 'reduce' : 'no-preference' }), errs = []; p.on('pageerror', e => errs.push(String(e.stack).slice(0, 500))); p.on('console', m => /error|warning/.test(m.type()) && errs.push(m.text()));
-  await p.addInitScript(INIT); await p.goto(url + '?seed=' + (o.seed || 1984) + (o.talk ? '' : '&voices=off')); for (let i = 0; i < 400 && !await p.evaluate(() => !!(window.UI && window.PPL && PPL.props && UI.page)); i++) await p.waitForTimeout(25); await p.evaluate(() => __tick(3)); return { b, p, errs };
+  await p.addInitScript(INIT); await p.goto(url + '?seed=' + (o.seed || 1984) + (o.talk ? '' : '&voices=off&moments=off')); for (let i = 0; i < 400 && !await p.evaluate(() => !!(window.UI && window.PPL && PPL.props && UI.page)); i++) await p.waitForTimeout(25); await p.evaluate(() => __tick(3)); return { b, p, errs };
 }
 /* straight to a scene, with the same club, the same practice and the same night every time */
 export const SCENE = {

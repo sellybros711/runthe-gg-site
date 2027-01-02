@@ -317,6 +317,26 @@ jobs:
           node ringchasers/tools/pace.mjs http://localhost:8000/ringchasers/
           node ringchasers/tools/guide.mjs http://localhost:8000/ringchasers/
 
+  moments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.47.2
+          npx playwright install --with-deps chromium
+      - name: Every result is acted out, saved first, and lets him go
+        env:
+          SLOW: '3'
+        run: |
+          python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          node ringchasers/tools/moments.mjs http://localhost:8000/ringchasers/
+
   street:
     runs-on: ubuntu-latest
     timeout-minutes: 10

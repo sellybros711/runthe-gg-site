@@ -3,13 +3,11 @@
    U.devSend(m)    the question before a man goes, in the one layout (decide.js). devBack: before he is called back
    U.devKey(m)     the key on a man's card, or nothing. U.devCell(S): the small cell on the bench of the roster page
    U.devRookie     the same choice on draft night, for the man just picked, when the roster is full
-   U.devIcon(z)    its picture, drawn here: a small hall with a ball over the door */
+   U.devIcon(z)    its picture, z points wide */
 (function () {
 const U = UI, K = PARTS, D = DEV, FL = window.FLOW, { X, $, show, on, shut, bar, back, deep, bust, kit, usd, name, posOf, cap1, toast, top } = U, N = D.NAME, THE = `the ${N}`, HALF = `${Math.round(D.PAID * 100)}%`, one = v => v.toFixed(1), year_ = m => cap1(U.yearOf(m));
 
-/* ---------- ITS PICTURE ---------- 18 by 18, in whole pixels, the walls in the club's color */
-const ICON = ['..................', '........oo........', '.......oBBo.......', '.......oBBo.......', '........oo........', '......oooooo......', '....oorrrrrroo....', '..oorrrrrrrrrroo..', '.orrrrrrrrrrrrrro.', '.oooooooooooooooo.', '..owwwwwwwwwwwwo..', '..owllwwwwwwllwo..', '..owllwooooowlwo..', '..owwwwoddodwwwo..', '..owwwwoddodwwwo..', '..owwwwoddodwwwo..', '.oooooooooooooooo.', '..................'];
-const made = {}; function icon(z) { const c = U.S ? U.S.club.c : '#0f7f86', k = c + z; if (!made[k]) { const q = PPL.cv(18, 18), g = q.getContext('2d'), P = { o: K.INK, B: '#f08a2c', r: K.mix(c, K.INK, .25), w: K.mix(c, '#ffffff', .18), l: '#ffe08a', d: '#3b2a22' }; ICON.forEach((l, y) => [...l].forEach((p, x) => { if (P[p]) { g.fillStyle = P[p]; g.fillRect(x, y, 1, 1); } })); made[k] = q.toDataURL(); PPL.wipe(q); } return `<i class="ic dvi" style="--z:${z}px;background-image:url(${made[k]})" aria-hidden="true"></i>`; }
+/* its picture, the owner's: a small hall with a ball over the door */ const icon = z => K.ic('hall', z / 18);
 
 /* ---------- WHO IS DOWN ---------- */
 /* his range on a bar from 45 to 99: what it was the day he went, in gray, and what is left of it */
