@@ -24,6 +24,7 @@ export const GLOSSARY = [
   ['payroll, cap, cap space', 'what players are paid, the most it should come to, and what is left under it', 'wages, wage line, wage room, salary, room'],
   ['deal', "a player's contract: a price a year and a number of years", 'contract. And never a trade'],
   ['trade, trade calls', 'swapping men with a club, and the clubs that want to', 'deal, the phone'],
+  ['patience', 'how many poor offers their GM hears before he leaves the talks', 'mood (a player has that), interest'],
   ['release, leave, fire', 'you let a player go now, a player goes when his deal ends, you let staff go', 'let go, walk, cut'],
   ['tickets, ticket money', 'what the building brings in', 'the gate'],
   ['bills', 'payroll, staff and upkeep together', '-'],
