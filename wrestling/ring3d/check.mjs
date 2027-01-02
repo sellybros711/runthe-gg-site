@@ -86,7 +86,11 @@ async function open(url, opts = {}) {
 /* ---------- 3. every clip, played frame by frame ---------- */
 section('every clip plays to the end and keeps both bodies in the ring');
 {
-  const { page, errs } = await open(URL_ + '/wrestling/ring3d/lab.html?manual=1');
+  /* The clips and the builds are checked for where the bodies go, not how the
+     picture looks, so this page draws with the pixel renderer: frame by frame in
+     software WebGL, the full resolution Smooth renderer costs minutes here and
+     proves nothing more. The real matches below run the default, Smooth. */
+  const { page, errs } = await open(URL_ + '/wrestling/ring3d/lab.html?manual=1', { init: () => { window.RTR_GFX = 'retro'; } });
   await page.waitForFunction(() => window.LAB_READY, null, { timeout: 60000 });
   const out = await page.evaluate(async () => {
     const { allClips } = await import('./moves.js?v=1');
@@ -156,6 +160,39 @@ section('every clip plays to the end and keeps both bodies in the ring');
   await page.close();
 }
 
+/* ---------- 4b. the smooth body, every build ----------
+   Smooth sculpts each wrestler into one skin (fuse.js). Every build and both
+   figures must come out as a real mesh, skinned to sane bones, in a time a
+   phone can afford, with no NaN anywhere in it. */
+section('Smooth sculpts every build into one skin');
+{
+  const { page, errs } = await open(URL_ + '/wrestling/ring3d/lab.html?manual=1');
+  await page.waitForFunction(() => window.LAB_READY, null, { timeout: 60000 });
+  const out = await page.evaluate(() => {
+    const st = STAGE, res = [];
+    for (const build of ['cruiser', 'athletic', 'heavy', 'super', 'giant']) for (const figure of ['m', 'f']) {
+      const t0 = performance.now();
+      st.look('extra', { v: 2, build, figure, skin: 4, hair: 'short', bottom: figure === 'f' ? 'tights' : 'trunks', top: figure === 'f' ? 'tank' : 'none', boots: 'tall', gear: '#2f6fd8', trim: '#f2d27a', mk: Math.random() });
+      const ms = performance.now() - t0;
+      const fm = st.figs.extra.w && st.figs.extra.w._fusedMesh;
+      if (!fm) { res.push({ build, figure, none: true }); continue; }
+      const g = fm.geometry, P = g.attributes.position.array, W = g.attributes.skinWeight.array;
+      let nan = false; for (let i = 0; i < P.length; i++) if (!Number.isFinite(P[i])) { nan = true; break; }
+      let wbad = 0; for (let i = 0; i < W.length; i += 4) { const s = W[i] + W[i + 1] + W[i + 2] + W[i + 3]; if (Math.abs(s - 1) > 0.01) wbad++; }
+      st.show('extra', true); st.figs.extra.go('ready', null, 1); st.frame(1 / 30);
+      const h = st.figs.extra.w.point('head').y;
+      res.push({ build, figure, verts: g.attributes.position.count, tris: g.index.count / 3, ms: Math.round(ms), nan, wbad, h: +h.toFixed(2) });
+    }
+    st.show('extra', false);
+    return res;
+  });
+  const badOnes = out.filter((r) => r.none || r.nan || r.wbad || r.verts < 4000 || r.verts > 90000);
+  if (badOnes.length) for (const r of badOnes) bad(`${r.build}/${r.figure}: ${r.none ? 'no smooth body' : r.nan ? 'NaN in the mesh' : r.wbad ? r.wbad + ' vertices with weights not summing to 1' : r.verts + ' vertices'}`);
+  else ok('every build sculpted: ' + out.map((r) => `${r.build}${r.figure} ${(r.verts / 1000).toFixed(0)}k/${r.ms}ms`).join(', '));
+  if (errs.length) bad('errors: ' + errs.slice(0, 3).join(' | '));
+  await page.close();
+}
+
 /* ---------- 5. a real match, in 3D, to its result ---------- */
 async function match(opts) {
   const { page, errs } = await open(URL_ + '/wrestling/', opts);
@@ -180,7 +217,7 @@ async function match(opts) {
       try { const mo = document.getElementById('momentBack'); if (mo && mo.classList.contains('open')) nextMoment(); } catch (_) {}
       await new Promise((res) => setTimeout(res, 150));
     }
-    return { r3d: r3dAtBell, done: !!(LAST_RESULT && LAST_RESULT.o === o), calls: window.R3D ? R3D.r.info.render.calls : (typeof R3D !== 'undefined' && R3D ? R3D.r.info.render.calls : null), canvas: !!document.querySelector('#arena canvas'), cls: document.getElementById('arena').classList.contains('r3d') };
+    return { r3d: r3dAtBell, done: !!(LAST_RESULT && LAST_RESULT.o === o), calls: (typeof R3D !== 'undefined' && R3D) ? (R3D.sceneCalls != null ? R3D.sceneCalls : R3D.r.info.render.calls) : null, canvas: !!document.querySelector('#arena canvas'), cls: document.getElementById('arena').classList.contains('r3d') };
   });
   await page.close();
   return { r, errs };

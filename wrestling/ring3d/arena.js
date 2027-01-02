@@ -61,9 +61,13 @@ function rngOf(seed) {
    texel mat lands on about a hundred pixels: nearest sampling there drops
    whole letters and crawls as the camera moves. Magnification never touches
    the mip chain, so the desktop shot stays hard edged. */
+/* the style: Smooth (the default) filters every texture and drops the ink line;
+   Retro is the pixel arena exactly as it was. Set by buildArena from the stage. */
+let SMOOTH_A = false;
 function canvasTex(cv, repeat, mip) {
   const t = new THREE.CanvasTexture(cv);
-  t.magFilter = THREE.NearestFilter;
+  t.magFilter = SMOOTH_A ? THREE.LinearFilter : THREE.NearestFilter;
+  if (SMOOTH_A) { mip = true; t.anisotropy = 8; }
   t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter; t.generateMipmaps = !!mip;
   t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
@@ -75,7 +79,59 @@ function canvasTex(cv, repeat, mip) {
    and every pixel is then forced fully on or fully off, which gives hard
    blocky letters at any size, for any promotion name, with no font of our own
    to maintain. An optional dark outline makes it read on a busy ground. */
+/* Smooth draws every printed surface at HI times its pixel size with the
+   drawing context scaled to match, so the layout code below keeps its pixel
+   coordinates and the canvas, the apron and the screen come out sharp. A
+   canvas carries its layout size as lw and lh; LW and LH read it. */
+const HI = 4;
+const LW = (c) => c.lw || c.width, LH = (c) => c.lh || c.height;
+function hiCanvas(w, h, k) {
+  const cv = document.createElement('canvas'); const K = SMOOTH_A ? (k || HI) : 1;
+  cv.width = Math.round(w * K); cv.height = Math.round(h * K); cv.lw = w; cv.lh = h; cv.K = K;
+  const g = cv.getContext('2d'); if (K !== 1) g.scale(K, K);
+  return { cv, g };
+}
+/* Procedural normal maps (Smooth): a height field drawn in code, turned into
+   normals with a Sobel filter. 'weave' is the ring canvas's woven duck with a
+   scatter of scuffs, 'fabric' the apron's grain. Nothing is downloaded. */
+function normalTex(kind, size, rep) {
+  const n = size, hgt = new Float32Array(n * n);
+  let sd = 1337; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let v;
+    if (kind === 'weave') { const a = Math.sin(x * Math.PI / 2) * 0.5 + 0.5, b = Math.sin(y * Math.PI / 2) * 0.5 + 0.5; v = ((x >> 1) + (y >> 1)) & 1 ? a : b; v = v * 0.7 + r() * 0.3; }
+    else v = r() * 0.6 + Math.sin(y * 0.9) * 0.2;
+    hgt[y * n + x] = v;
+  }
+  if (kind === 'weave') for (let i = 0; i < 40; i++) { const cx = r() * n, cy = r() * n, rr = 2 + r() * 6; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = Math.hypot(x - cx, y - cy); if (d < rr) hgt[y * n + x] -= (1 - d / rr) * 0.5; } }
+  const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'); const id = g.createImageData(n, n);
+  const H = (x, y) => hgt[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x - 1, y) + H(x - 1, y + 1));
+    const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1)) - (H(x - 1, y - 1) + 2 * H(x, y - 1) + H(x + 1, y - 1));
+    const nx = -dx, ny = -dy, nz = 2.0, L = Math.hypot(nx, ny, nz); const o = (y * n + x) * 4;
+    id.data[o] = (nx / L * 0.5 + 0.5) * 255; id.data[o + 1] = (ny / L * 0.5 + 0.5) * 255; id.data[o + 2] = (nz / L * 0.5 + 0.5) * 255; id.data[o + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
+  t.colorSpace = THREE.NoColorSpace; return t;
+}
+
+/* the lettering in Smooth: the brand's own face, antialiased, with an ink stroke */
+function smoothText(text, h, maxW, color, ink) {
+  const font = (s) => `900 ${s}px "Barlow Semi Condensed", "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  const m = document.createElement('canvas').getContext('2d'); m.font = font(h);
+  let w = m.measureText(text).width, fs = h;
+  if (w > maxW) { fs = Math.max(6, h * maxW / w); m.font = font(fs); w = m.measureText(text).width; }
+  const pad = ink ? 2 : 0, lw = Math.ceil(w) + pad * 2, lh = Math.ceil(fs * 1.05) + pad * 2;
+  const { cv, g } = hiCanvas(lw, lh);
+  g.font = font(fs); g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (ink) { g.strokeStyle = ink; g.lineWidth = 2.2; g.strokeText(text, pad, lh / 2 + 1); }
+  g.fillStyle = color; g.fillText(text, pad, lh / 2 + 1);
+  return cv;
+}
 function pixelText(text, h, maxW, color, ink) {
+  if (SMOOTH_A) return smoothText(text, h, maxW, color, ink);
   const cv = document.createElement('canvas'), g = cv.getContext('2d');
   const font = (s) => `900 ${s}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
   g.font = font(h);
@@ -181,6 +237,7 @@ class Builder {
    line fades with the body it belongs to. */
 function inkMat(w, list) {
   const m = new THREE.MeshBasicMaterial({ color: 0x14121a, side: THREE.BackSide });
+  if (SMOOTH_A) m.visible = false;
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>',
       'vec3 transformed = vec3(position) + normalize(normal) * ' + w.toFixed(4) + ';');
@@ -254,6 +311,15 @@ function fanAtlas() {
 
 /* the camera flash: a four point star, white */
 function flashSprite() {
+  if (SMOOTH_A) {
+    // a soft glow with a bright core and a faint star, for the smooth house
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(220,230,255,0.25)'); gr.addColorStop(1, 'rgba(220,230,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(31, 4, 2, 56); g.fillRect(4, 31, 56, 2);
+    return canvasTex(cv);
+  }
   const cv = document.createElement('canvas'); cv.width = cv.height = 7;
   const g = cv.getContext('2d'); g.fillStyle = '#fff';
   g.fillRect(3, 0, 1, 7); g.fillRect(0, 3, 7, 1); g.fillRect(2, 2, 3, 3);
@@ -323,6 +389,91 @@ void main() {
   #include <fog_fragment>
 }`;
 
+/* ---- the 3D fan (Smooth): a body, a head, hair and two arms, one merged
+   shape instanced across the house. aPart says which piece a vertex is (0
+   shirt, 1 skin, 2 hair, 3 left arm, 4 right arm) so one draw colours them
+   all; the bob and the arms going up are the sprite crowd's own heat maths. */
+const FAN3_VS = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+attribute float aPart;
+attribute float aSeed;
+attribute float aShade;
+uniform float uTime;
+uniform float uHeat;
+varying vec3 vShirt;
+varying float vSeed;
+varying float vShade;
+varying float vPart;
+varying float vLit;
+void main() {
+  float ph = aSeed * 6.2831853;
+  float sp = 5.0 + fract(aSeed * 7.13) * 4.0;
+  float s = sin(uTime * sp + ph);
+  float keen = fract(aSeed * 13.71);
+  float up = step(keen, 0.12 + uHeat * 0.88);
+  float amp = 0.03 + uHeat * 0.30 * up;
+  float bob = max(0.0, s) * amp + sin(uTime * 1.3 + ph) * 0.02;
+  float cheer = up * step(keen, uHeat * 0.95);
+  vec3 p = position; vec3 n = normal;
+  if (aPart > 2.5) {
+    /* an arm swings up round its shoulder; the keen ones pump */
+    float side = aPart > 3.5 ? -1.0 : 1.0;
+    vec3 sh = vec3(0.40 * side, 1.28, 0.0);
+    float a = cheer * (2.5 + 0.35 * max(0.0, s)) + (1.0 - cheer) * 0.12 * sin(uTime * 0.9 + ph);
+    float c = cos(a), sn = sin(a);
+    vec3 q = p - sh;
+    p = sh + vec3(q.x, q.y * c - q.z * sn, q.y * sn + q.z * c);
+    n = vec3(n.x, n.y * c - n.z * sn, n.y * sn + n.z * c);
+  }
+  p.y += bob;
+  vec4 wp = modelMatrix * instanceMatrix * vec4(p, 1.0);
+  vec3 wn = normalize(mat3(modelMatrix * instanceMatrix) * n);
+  vLit = 0.42 + 0.58 * max(0.0, dot(wn, normalize(vec3(0.15, 0.9, 0.35)))) + 0.35 * pow(1.0 - max(0.0, wn.y), 3.0) * 0.4;
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+  vShirt = instanceColor; vSeed = aSeed; vShade = aShade; vPart = aPart;
+  #include <fog_vertex>
+}`;
+const FAN3_FS = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform vec3 uSkin[4];
+uniform vec3 uHair[4];
+uniform float uBright;
+varying vec3 vShirt;
+varying float vSeed;
+varying float vShade;
+varying float vPart;
+varying float vLit;
+void main() {
+  int k = int(fract(vSeed * 31.7) * 3.999);
+  int j = int(fract(vSeed * 57.3) * 3.999);
+  vec3 c = vShirt;
+  if (vPart > 0.5 && vPart < 1.5) c = uSkin[k];
+  else if (vPart > 1.5 && vPart < 2.5) c = uHair[j];
+  else if (vPart > 2.5) c = fract(vSeed * 91.3) > 0.5 ? vShirt : uSkin[k];
+  gl_FragColor = vec4(c * vLit * uBright * 2.2 * vShade, 1.0);
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+function fan3Geometry() {
+  const parts = [];
+  const add = (g, part, m) => { g = g.toNonIndexed(); if (m) g.applyMatrix4(m); const n = g.attributes.position.count; g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(n).fill(part), 1)); g.deleteAttribute('uv'); parts.push(g); };
+  const T = (x, y, z, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
+  add(new THREE.CapsuleGeometry(0.36, 0.55, 3, 8), 0, T(0, 0.92, 0, 1, 1, 0.72));          // the body, in its shirt
+  add(new THREE.SphereGeometry(0.27, 10, 8), 1, T(0, 1.68, 0.02));                          // the head
+  add(new THREE.SphereGeometry(0.29, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), 2, T(0, 1.71, -0.02, 1, 0.9, 1));   // the hair
+  for (const [side, part] of [[1, 3], [-1, 4]]) add(new THREE.CapsuleGeometry(0.1, 0.5, 2, 6), part, T(0.42 * side, 0.98, 0.02));   // the arms hang from the shoulder
+  // merge
+  let n = 0; parts.forEach((g) => { n += g.attributes.position.count; });
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n); let o = 0;
+  parts.forEach((g) => { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); A.set(g.attributes.aPart.array, o); o += g.attributes.position.count; g.dispose(); });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('aPart', new THREE.BufferAttribute(A, 1));
+  return out;
+}
+
 const FLASH_VS = /* glsl */`
 #include <common>
 #include <fog_pars_vertex>
@@ -361,10 +512,24 @@ void main() {
   #include <fog_fragment>
 }`;
 
+const FLASH_FS_SOFT = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform sampler2D uMap;
+varying vec2 vUv;
+varying float vOn;
+void main() {
+  if (vOn < 0.5) discard;
+  vec4 t = texture2D(uMap, vUv);
+  gl_FragColor = vec4(vec3(1.0, 0.98, 0.92) * t.a * 1.8, 1.0);
+  #include <fog_fragment>
+}`;
+
 /* ============================================================ buildArena */
 export function buildArena(theme, opts = {}) {
   const T = theme;
   const name = String(opts.name || '').toUpperCase();
+  SMOOTH_A = !!opts.smooth;
   const high = opts.quality !== 'low';
   const seats = Math.max(2, Math.min(6, T.seats | 0));
   const rnd = rngOf(name + '|' + T.mat[0] + '|' + T.seats);
@@ -378,7 +543,11 @@ export function buildArena(theme, opts = {}) {
   const toon = (c, extra) => {
     const key = (typeof c === 'string' ? c : '#' + col(c).getHexString()) + (extra ? JSON.stringify(Object.keys(extra)) : '');
     if (!extra && toonC.has(key)) return toonC.get(key);
-    const m = own(new THREE.MeshToonMaterial(Object.assign({ color: col(c), gradientMap: GRAD }, extra || {})));
+    const m = own(SMOOTH_A
+      ? new THREE.MeshStandardMaterial(Object.assign((c === steel || c === steelD)
+          ? { color: col(c), roughness: 0.3, metalness: 0.85, envMapIntensity: 1.0 }      // the posts and the steps are steel
+          : { color: col(c), roughness: 0.72, metalness: 0, envMapIntensity: 0.5 }, extra || {}))
+      : new THREE.MeshToonMaterial(Object.assign({ color: col(c), gradientMap: GRAD }, extra || {})));
     if (!extra) toonC.set(key, m);
     return m;
   };
@@ -400,9 +569,9 @@ export function buildArena(theme, opts = {}) {
      the ropes to the apron edge, faint seams, and the promotion's short name
      lettered in the middle a shade darker than the mat */
   const MATPX = 192;
-  const matCv = document.createElement('canvas'); matCv.width = matCv.height = MATPX;
+  const { cv: matCv, g: matG } = hiCanvas(MATPX, MATPX);
   {
-    const g = matCv.getContext('2d');
+    const g = matG;
     const m0 = new THREE.Color(T.mat[0]), m1 = new THREE.Color(T.mat[1]);
     g.fillStyle = '#' + m0.getHexString(); g.fillRect(0, 0, MATPX, MATPX);
     const px = MATPX / (APRON * 2);              /* texels per foot */
@@ -418,28 +587,30 @@ export function buildArena(theme, opts = {}) {
     /* the lettering */
     if (name) {
       const tx = pixelText(name, Math.round(MATPX * 0.17), MATPX * 0.62, '#' + m0.clone().lerp(m1, 0.9).getHexString());
-      g.globalAlpha = 0.85; g.drawImage(tx, Math.round((MATPX - tx.width) / 2), Math.round((MATPX - tx.height) / 2)); g.globalAlpha = 1;
+      g.globalAlpha = 0.85; g.drawImage(tx, Math.round((MATPX - LW(tx)) / 2), Math.round((MATPX - LH(tx)) / 2), LW(tx), LH(tx)); g.globalAlpha = 1;
     }
     /* a border line at the very edge of the canvas, where it folds over */
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, MATPX, 1); g.fillRect(0, MATPX - 1, MATPX, 1); g.fillRect(0, 0, 1, MATPX); g.fillRect(MATPX - 1, 0, 1, MATPX);
   }
   const matTex = own(canvasTex(matCv, false, true));
-  const matMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(APRON * 2, APRON * 2)), toon('#ffffff', { map: matTex }));
+  const matMesh = new THREE.Mesh(own(new THREE.PlaneGeometry(APRON * 2, APRON * 2)), toon('#ffffff', SMOOTH_A
+    ? { map: matTex, normalMap: own(normalTex('weave', 128, 18)), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.82 }
+    : { map: matTex }));
   matMesh.rotation.x = -Math.PI / 2; matMesh.receiveShadow = true; matMesh.name = 'canvas';
   group.add(matMesh);
 
   /* the apron skirt: four faces of the ring box below the canvas, in the apron
      gradient (banded, pixel style) with a rope coloured trim along the top and
      the name lettered on every side, the way a real skirt is printed */
-  const apCv = document.createElement('canvas'); apCv.width = 192; apCv.height = 34;
+  const { cv: apCv, g: apG } = hiCanvas(192, 34);
   {
-    const g = apCv.getContext('2d');
-    bandFill(g, 0, 0, apCv.width, apCv.height, T.apron[0], T.apron[1], 5);
-    g.fillStyle = T.rope; g.fillRect(0, 1, apCv.width, 1);
-    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, apCv.width, 1); g.fillRect(0, apCv.height - 2, apCv.width, 2);
+    const g = apG, AW = LW(apCv), AH = LH(apCv);
+    bandFill(g, 0, 0, AW, AH, T.apron[0], T.apron[1], SMOOTH_A ? 12 : 5);
+    g.fillStyle = T.rope; g.fillRect(0, 1, AW, 1);
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, AW, 1); g.fillRect(0, AH - 2, AW, 2);
     if (name) {
-      const tx = pixelText(name, 18, apCv.width * 0.7, '#f4efe4', '#120c0a');
-      g.drawImage(tx, Math.round((apCv.width - tx.width) / 2), Math.round((apCv.height - tx.height) / 2) + 1);
+      const tx = pixelText(name, 18, AW * 0.7, '#f4efe4', '#120c0a');
+      g.drawImage(tx, Math.round((AW - LW(tx)) / 2), Math.round((AH - LH(tx)) / 2) + 1, LW(tx), LH(tx));
     }
   }
   const apTex = own(canvasTex(apCv, false, true));
@@ -461,7 +632,9 @@ export function buildArena(theme, opts = {}) {
     skirtGeo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     skirtGeo.setIndex(I);
   }
-  const skirt = new THREE.Mesh(own(skirtGeo), toon('#ffffff', { map: apTex }));
+  const skirt = new THREE.Mesh(own(skirtGeo), toon('#ffffff', SMOOTH_A
+    ? { map: apTex, normalMap: own(normalTex('fabric', 64, 10)), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.6 }
+    : { map: apTex }));
   skirt.receiveShadow = true; skirt.name = 'apron'; group.add(skirt);
   /* the ring's silhouette in ink, so the box reads against the floor */
   const ringInk = new THREE.Mesh(own(new THREE.BoxGeometry(APRON * 2, -FLOOR, APRON * 2)), inkMat(0.07, inkList));
@@ -765,8 +938,7 @@ export function buildArena(theme, opts = {}) {
     for (const sx of [-1, 1]) lit.box(sx * (tronHalf + 0.7), (fy0 + fy1) / 2 + 0.6, fz, 0.8, fy1 - fy0 + 1.4, 0.8, steelD);
     lit.box(0, fy1 + 0.9, fz, tronHalf * 2 + 2.2, 0.8, 0.8, steelD);
     entrance.y = sY; entrance.z = sz0 - 1.5;
-    screenCv = document.createElement('canvas'); screenCv.width = 120; screenCv.height = 48;
-    screenG = screenCv.getContext('2d');
+    ({ cv: screenCv, g: screenG } = hiCanvas(120, 48, 3));
     screenTex = own(canvasTex(screenCv, false, true));
     screen = new THREE.Mesh(own(new THREE.PlaneGeometry(tronHalf * 2, 10)), own(new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false })));
     screen.position.set(0, fy0 + 5.2, fz + 0.45); screen.name = 'tron';
@@ -775,12 +947,11 @@ export function buildArena(theme, opts = {}) {
     /* a banner hung above the far stands */
     const farRow = rows[rows.length - 1];
     const bz = -(outer - 0.6), by = Math.min(H - 6.5, farRow.y + 4.2), bw = seats <= 2 ? 13 : 16, bh = bw * 0.28;
-    screenCv = document.createElement('canvas'); screenCv.width = 96; screenCv.height = 27;
-    const g = screenCv.getContext('2d');
-    bandFill(g, 0, 0, 96, 27, T.apron[0], T.apron[1], 4);
+    let g; ({ cv: screenCv, g } = hiCanvas(96, 27));
+    bandFill(g, 0, 0, 96, 27, T.apron[0], T.apron[1], SMOOTH_A ? 10 : 4);
     g.fillStyle = T.rope; g.fillRect(0, 2, 96, 1); g.fillRect(0, 24, 96, 1);
     const tx = pixelText(name, 17, 80, '#f6f0e2', '#120c0a');
-    g.drawImage(tx, Math.round((96 - tx.width) / 2), Math.round((27 - tx.height) / 2));
+    g.drawImage(tx, Math.round((96 - LW(tx)) / 2), Math.round((27 - LH(tx)) / 2), LW(tx), LH(tx));
     screenTex = own(canvasTex(screenCv, false, true));
     screen = new THREE.Mesh(own(new THREE.PlaneGeometry(bw, bh)), toon('#ffffff', { map: screenTex, emissive: new THREE.Color('#ffffff'), emissiveMap: screenTex, emissiveIntensity: 0.25 }));
     screen.position.set(0, by, bz); screen.name = 'banner'; group.add(screen);
@@ -827,13 +998,15 @@ export function buildArena(theme, opts = {}) {
      shot is never a white sheet); the sweeping ones only appear during an
      entrance or a hot crowd and swing out over the stands, coloured. */
   let beams = null, beamDefs = [];
-  if (high) {
+  if (high || SMOOTH_A) {
     const bg = own(new THREE.CylinderGeometry(0.18, 1, 1, 10, 1, true));
     bg.translate(0, -0.5, 0);
     const pc = bg.attributes.position, cc = [];
     for (let i = 0; i < pc.count; i++) { const y = -pc.getY(i); const a = 0.45 * Math.pow(1 - y, 1.5) + 0.03; cc.push(1, 1, 1, a); }
     bg.setAttribute('color', new THREE.Float32BufferAttribute(cc, 4));
-    const bm = own(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    // Smooth draws the beams fainter: at full resolution a cone's edge reads as a
+    // hard triangle across the shot, where the pixel picture softened it for free
+    const bm = own(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: SMOOTH_A, opacity: SMOOTH_A ? 0.4 : 1 }));
     canPos.forEach((p, i) => {
       const k = i / canPos.length * Math.PI * 2;
       beamDefs.push({ from: new THREE.Vector3(...p), kind: 'wash', target: new THREE.Vector3(Math.cos(k) * 6.5, 0, Math.sin(k) * 6.5), color: (i % 2 && seats > 2) ? padC : warm, bright: 0.2 });
@@ -857,7 +1030,7 @@ export function buildArena(theme, opts = {}) {
 
   /* ================================================================ CROWD */
   const fanCount = fans.length;
-  const fanGeo = own(new THREE.PlaneGeometry(1.5, 2.0));
+  const fanGeo = own(SMOOTH_A ? fan3Geometry() : new THREE.PlaneGeometry(1.5, 2.0));
   const fanTex = own(fanAtlas());
   const fanU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uTime: { value: 0 }, uHeat: { value: 0.2 }, uMap: { value: null }, uBright: { value: 0.16 + dim * 0.5 },
@@ -866,14 +1039,19 @@ export function buildArena(theme, opts = {}) {
     uSign: { value: new THREE.Color('#eeeae0') },
   }]);
   fanU.uMap.value = fanTex;
-  const fanMat = own(new THREE.ShaderMaterial({ uniforms: fanU, vertexShader: FAN_VS, fragmentShader: FAN_FS, fog: true }));
+  const fanMat = own(new THREE.ShaderMaterial({ uniforms: fanU, vertexShader: SMOOTH_A ? FAN3_VS : FAN_VS, fragmentShader: SMOOTH_A ? FAN3_FS : FAN_FS, fog: true }));
   const crowd = new THREE.InstancedMesh(fanGeo, fanMat, Math.max(1, fanCount));
   {
     const aFrame = new Float32Array(Math.max(1, fanCount)), aSeed = new Float32Array(Math.max(1, fanCount)), aShade = new Float32Array(Math.max(1, fanCount));
     const accent = ['#d23a3a', '#e8e4da', '#2e5aa8', '#e2b23a', '#3a8a4a', '#1c1c22'].map((c) => new THREE.Color(c));
     fans.forEach((f, i) => {
       const s = (0.92 + rnd() * 0.16) * (f.deck ? 1.05 : 1);
-      M.makeScale(s, s, s); M.setPosition(f.x, f.y + (s - 1) * 1.0, f.z); crowd.setMatrixAt(i, M);
+      if (SMOOTH_A) {
+        // a body standing on its row, turned to face the ring
+        const yaw = Math.atan2(-f.x, -f.z);
+        M.compose(new THREE.Vector3(f.x, f.y - 1.0, f.z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), S.set(s * 1.05, s * 1.05, s * 1.05));
+      } else { M.makeScale(s, s, s); M.setPosition(f.x, f.y + (s - 1) * 1.0, f.z); }
+      crowd.setMatrixAt(i, M);
       /* shirts come mostly from the promotion's crowd tones, with a few in
          stronger colours so the house never reads as one flat swatch */
       const c = rnd() < 0.72 ? tones[(rnd() * tones.length) | 0].clone().multiplyScalar(0.8 + rnd() * 0.5) : accent[(rnd() * accent.length) | 0].clone();
@@ -893,7 +1071,9 @@ export function buildArena(theme, opts = {}) {
   const flashGeo = own(new THREE.PlaneGeometry(1, 1));
   const flashU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uRate: { value: 0.1 }, uBurst: { value: 0 }, uMap: { value: null } }]);
   flashU.uMap.value = own(flashSprite());
-  const flashMat = own(new THREE.ShaderMaterial({ uniforms: flashU, vertexShader: FLASH_VS, fragmentShader: FLASH_FS, fog: true, depthWrite: false }));
+  const flashMat = own(SMOOTH_A
+    ? new THREE.ShaderMaterial({ uniforms: flashU, vertexShader: FLASH_VS, fragmentShader: FLASH_FS_SOFT, fog: true, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, toneMapped: false })
+    : new THREE.ShaderMaterial({ uniforms: flashU, vertexShader: FLASH_VS, fragmentShader: FLASH_FS, fog: true, depthWrite: false }));
   const flashes = new THREE.InstancedMesh(flashGeo, flashMat, Math.max(1, nFlash));
   {
     const aSeed = new Float32Array(Math.max(1, nFlash));
@@ -924,7 +1104,9 @@ export function buildArena(theme, opts = {}) {
     for (let i = 0; i < 24; i++) { g.fillRect(i, i, 2, 1); g.fillRect(23 - i, i, 2, 1); }
     g.fillStyle = '#7d828c'; for (let i = 0; i < 24; i += 2) { g.fillRect(i, i + 1, 1, 1); g.fillRect(23 - i, i + 1, 1, 1); }
     const t = own(new THREE.CanvasTexture(cv));
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapNearestFilter;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (SMOOTH_A) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; }
+    else { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapNearestFilter; }
     t.colorSpace = THREE.SRGBColorSpace;
     const tile = 2.0, Lw = CAGE_R * 2;
     t.repeat.set(Lw / tile, CAGE_H / tile);
@@ -992,9 +1174,10 @@ export function buildArena(theme, opts = {}) {
   const key = new THREE.SpotLight('#fff6e8', 3.0, 0, Math.atan((APRON + 3) / 34), 0.45, 0);
   key.position.set(0, 34, 4);
   key.target.position.set(0, 0, 0.5);
-  key.castShadow = high;
-  if (high) {
-    key.shadow.mapSize.set(1024, 1024);
+  key.castShadow = high || SMOOTH_A;
+  if (high || SMOOTH_A) {
+    key.shadow.mapSize.set(SMOOTH_A && high ? 2048 : 1024, SMOOTH_A && high ? 2048 : 1024);
+    if (SMOOTH_A) key.shadow.radius = 4;
     key.shadow.camera.near = 22; key.shadow.camera.far = 44;
     key.shadow.bias = -0.0008; key.shadow.normalBias = 0.02;
   }
@@ -1004,6 +1187,16 @@ export function buildArena(theme, opts = {}) {
   fillL.position.set(4, 12, 30); fillL.target.position.set(0, 0, 0);
   group.add(hemi, key, key.target, rim, rim.target, fillL, fillL.target);
   lights.push(hemi, key, rim, fillL);
+  /* Smooth lights the ring like television: less flat fill, a harder key, and
+     two rims from behind (the theme's glow on one side, cool white on the
+     other) that cut every body out of the house. */
+  if (SMOOTH_A) {
+    hemi.intensity *= 0.38; fillL.intensity = 0.3; key.intensity = 3.4; key.penumbra = 0.6;
+    rim.intensity = 2.4; rim.position.set(-14, 14, -20);
+    const rim2 = new THREE.DirectionalLight('#cfe0ff', 1.8);
+    rim2.position.set(16, 12, -18); rim2.target.position.set(0, 2, 0);
+    group.add(rim2, rim2.target); lights.push(rim2);
+  }
 
   /* ================================================================ STATE */
   const state = { heat: 0.2, beam: 0, tronT: 0, tronF: 0, cageOn: false, prize: null };
@@ -1012,7 +1205,7 @@ export function buildArena(theme, opts = {}) {
 
   function drawTron(t, entering) {
     if (!screenCv || !screenG) return;
-    const g = screenG, w = screenCv.width, h = screenCv.height;
+    const g = screenG, w = LW(screenCv), h = LH(screenCv);
     g.fillStyle = '#05060a'; g.fillRect(0, 0, w, h);
     /* scrolling diagonal colour bars */
     const sp = entering ? 40 : 14, off = (t * sp) % 24;
@@ -1026,7 +1219,7 @@ export function buildArena(theme, opts = {}) {
     g.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
     if (nameBmp) {
       const pulse = entering && (Math.floor(t * 6) % 2) ? 1 : 0;
-      g.drawImage(nameBmp, Math.round((w - nameBmp.width) / 2), Math.round((h - nameBmp.height) / 2) + pulse);
+      g.drawImage(nameBmp, Math.round((w - LW(nameBmp)) / 2), Math.round((h - LH(nameBmp)) / 2) + pulse, LW(nameBmp), LH(nameBmp));
     }
     g.fillStyle = tronCols[0]; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1);
     screenTex.needsUpdate = true;
