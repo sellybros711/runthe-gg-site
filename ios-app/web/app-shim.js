@@ -281,9 +281,16 @@
   // rtg_delete_my_account() (supabase/65_delete_account.sql) does the work.
   function addDelete() {
     var out = document.querySelector('#rec-signout, #au-out');
-    if (!out || out.parentNode.querySelector('.app-del')) return;
+    if (!out || document.querySelector('.app-acct')) return;
+    // Their own full-width row. Inside the sign out row (a flex row on the profile) they were squeezed,
+    // and Delete account ran off the edge, where Apple's reviewers must be able to find it.
+    // climb out of every side by side row around the sign out button, then go below the last one
+    var isRow = function (el) { try { var c = getComputedStyle(el); return /flex|grid/.test(c.display) && !/column/.test(c.flexDirection); } catch (e) { return false; } };
+    var at = out;
+    while (at.parentNode && at.parentNode !== document.body && isRow(at.parentNode)) at = at.parentNode;
+    var wrap = document.createElement('div'); wrap.className = 'app-acct';
     var b = document.createElement('button');
-    b.type = 'button'; b.className = (out.className || 'btn ghost') + ' app-del'; b.textContent = 'Delete account';
+    b.type = 'button'; b.textContent = 'Delete account';
     b.onclick = function () {
       if (!window.confirm('Delete your account? This removes your sign-in, name and progress in every RunThe.GG game. It cannot be undone.')) return;
       b.disabled = true; b.textContent = 'Deleting…';
@@ -298,11 +305,12 @@
           : 'We could not delete the account right now. Try again in a bit.');
       }, function () { b.disabled = false; b.textContent = 'Delete account'; window.alert('We could not delete the account right now. Try again in a bit.'); });
     };
-    out.parentNode.insertBefore(b, out.nextSibling);
     var r = document.createElement('button');
-    r.type = 'button'; r.className = (out.className || 'btn ghost') + ' app-del app-restore'; r.textContent = 'Restore purchases';
+    r.type = 'button'; r.className = 'btn ghost app-del app-restore'; r.textContent = 'Restore purchases';
     r.onclick = function () { restore(r); };
-    out.parentNode.insertBefore(r, out.nextSibling);
+    b.className = 'btn ghost app-del';
+    wrap.appendChild(r); wrap.appendChild(b);
+    at.parentNode.insertBefore(wrap, at.nextSibling);
   }
 
   /* ------------------------------------------------------------------ links to the rest of the site */

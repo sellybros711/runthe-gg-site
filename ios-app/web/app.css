@@ -14,4 +14,5 @@ html:not(.app-google) #au-google, html:not(.app-google) #au-google + .author { d
   background: #0b1f3a; color: #f3e3b5; border: 1px solid #d4a63a; border-radius: 12px; padding: 10px 14px;
   font: 600 14px/1.35 -apple-system, system-ui, sans-serif; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 #app-offline[hidden] { display: none; }
-.app-del { margin-top: 8px; width: 100%; }
+.app-acct { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 10px 0 12px; }
+.app-acct .app-del { width: 100%; margin: 0; font-size: 13px; padding: 10px 14px; min-height: 0; }
