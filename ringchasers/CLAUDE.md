@@ -343,6 +343,7 @@ Cut what a title, a label, an icon or a number beside it says already. Never cut
 | **the promise** | one a season, to the town. Kept or broken. One over three seasons is a long promise. How hard: Should be doable, Could go either way, A long shot | goal, pledge, vow, a stretch |
 | **Decade Score, season score** | the number after ten seasons, and what each season adds to it | the score, strike the score |
 | **start over** | delete this club and begin again | new run, restart |
+| **unlocked, unlock** | what you discover and what is counted: combos, archetypes, drills | found, find, discovered |
 | **archetype** | what a man does on the court: Shooter, Stopper. He has one, and may learn a second. The word is written once, `ROLES.WORD` in `roles.js`: copy reads it from there, and the code and the save still say role | role, job, position, fit |
 | **advanced archetype** | one nobody has at the start. It is unlocked, never hinted at | found, secret, hidden, class |
 | **New to it, Knows it, Good at it, Mastered** | how well a man knows his archetype | level, rank, stars |
