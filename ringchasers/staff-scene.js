@@ -26,31 +26,32 @@ const there = m => [() => m.far() < 7, 2.6], stand = (el, kit) => { const q = fl
 const fit = () => U.S.roster.filter(m => X.fit(m)), least = k => fit().slice().sort((a, b) => a[k] - b[k] || b.o - a.o)[0];
 /* HE IS AT WORK. fast: it has been seen in full before */
 const WORK = {
-  trainer(el, kit, fast) { const m = least('en'), q = floor(el), p = m && q.man(U.kit(m), 24, .5), w = q.man(kit, calm() || fast ? -40 : -q.W / 2 - 20, .5); if (p) { p.act = 'down'; p.look = [24, 3]; }
-    q.say(function* () { w.go(p ? -2 : 0, .5, 120); yield there(w); w.look = p ? [p.x, .5] : [0, 3]; w.act = 'crouch'; for (let i = 0; i < 5; i++) { if (p) q.mark(p); yield .24; } w.act = null; w.base = 'hips'; if (!p) return; p.act = null; p.play([['crouch', .2, .05], ['idle', .14, 0]]); yield .45; w.act = 'refGood'; for (let i = 0; i < 3; i++) { p.jump(calm() ? 0 : 20, .46, 'cheerA', null); FXS.fx('pop', i); yield .62; } p.act = null; p.base = 'clap'; yield 1.2; w.act = null; }()); return q; },
-  teacher: (el, kit) => drill(el, kit, [least('y')], 'L'),
-  head: (el, kit) => drill(el, kit, X.five(U.S).filter(Boolean).filter(m => X.fit(m)).slice(0, 4), 'A'),
-  scouts: (el, kit) => drill(el, kit, [null], 'L')
+  trainer(el, kit, fast, hit) { const m = least('en'), q = floor(el), p = m && q.man(U.kit(m), 24, .5), w = q.man(kit, calm() || fast ? -40 : -q.W / 2 - 20, .5); if (p) { p.act = 'down'; p.look = [24, 3]; }
+    q.say(function* () { w.go(p ? -2 : 0, .5, 120); yield there(w); w.look = p ? [p.x, .5] : [0, 3]; w.act = 'crouch'; for (let i = 0; i < 5; i++) { if (p) q.mark(p); if (i === 2) hit(); yield .24; } w.act = null; w.base = 'hips'; if (!p) return; p.act = null; p.play([['crouch', .2, .05], ['idle', .14, 0]]); yield .45; w.act = 'refGood'; for (let i = 0; i < 3; i++) { p.jump(calm() ? 0 : 20, .46, 'cheerA', null); FXS.fx('pop', i); yield .62; } p.act = null; p.base = 'clap'; yield 1.2; w.act = null; }()); return q; },
+  teacher: (el, kit, fast, hit) => drill(el, kit, [least('y')], 'L', fast, hit),
+  head: (el, kit, fast, hit) => drill(el, kit, X.five(U.S).filter(Boolean).filter(m => X.fit(m)).slice(0, 4), 'A', fast, hit),
+  scouts: (el, kit, fast, hit) => drill(el, kit, [null], 'L', fast, hit)
 };
 /* the real drills of the gym (plays.js), and he walks the side. null: nobody of yours, a kid at a tryout */
-function drill(el, kit, l, mode) {
+function drill(el, kit, l, mode, fast, hit) {
   const S = U.S, st = C.stage(el, 1.5), G = C.gym(st, S), men = l.filter(m => m !== undefined).map((m, i) => { const a = new C.Man(m ? U.kit(m) : PPL.someone(41, { c: '#8a8f9c', t: '#f2ead8', no: 0 }), -50 + i * 34, .62); a.m = m || { i: 'tryout', en: 90, o: 60 }; return a; }); let shot = 0;
-  if (!men.length) return stand(el, kit);
+  if (!men.length) { setTimeout(hit, 700); return stand(el, kit); }
   const w = new C.Man(kit, men.length > 1 ? 44 : 30, men.length > 1 ? .16 : .44), Z = { drill: mode, id: 'solo', len: 40, work: men.map(a => a.m.i), on: men.map(a => a.m.i), next: () => shot++ % 4 !== 1, rep: () => {} }, P = PLAYS.gym(G, Z, men, S); w.K = 1.2; w.base = 'hips'; w.speak = () => {}; P.add(w); /* plays.js sends a coach to his place by the wall: this one stays where he is seen */ const go = w.go.bind(w), own = [w.x, w.d]; w.go = () => go(own[0], own[1], 90); let t = 0, on_ = 0; U.sp = 1;
-  U.loop(el, dt => { t += Math.min(.05, dt); const a0 = men[0]; w.look = [a0.x, a0.d]; if (!w.moving && !w.c) { const k = Math.floor(t / 1.1) % 3; if (k !== on_) { on_ = k; w.act = k === 1 ? 'refOne' : k === 2 ? 'clap' : null; } } P.draw(dt, w); }); return { men, w };
+  U.loop(el, dt => { t += Math.min(.05, dt); if (t > (fast ? .6 : 1.5)) hit(); const a0 = men[0]; w.look = [a0.x, a0.d]; if (!w.moving && !w.c) { const k = Math.floor(t / 1.1) % 3; if (k !== on_) { on_ = k; w.act = k === 1 ? 'refOne' : k === 2 ? 'clap' : null; } } P.draw(dt, w); }); return { men, w };
 }
 /* ONE GOES, ONE COMES. out, inn: their clothes, or nobody */
-const swap = (el, out, inn) => { const q = floor(el), a = out && q.man(out, inn ? 30 : 0, .5); if (a) q.say(function* () { a.base = 'sad'; yield .7; a.act = null; a.base = 'idle'; a.look = null; a.go(q.W / 2 + 60, .5, 84); }()); if (inn) { const b = q.man(inn, calm() ? 0 : -q.W / 2 - 30, .5); q.say(function* () { yield a ? 1 : .2; b.go(0, .5, 96); yield there(b); b.look = [0, 3]; b.act = 'chest'; yield .3; b.act = 'cheerA'; FXS.fx('cheer'); yield .9; b.act = null; b.base = 'hips'; }()); } return q; };
+const swap = (el, out, inn, hit) => { const q = floor(el), a = out && q.man(out, inn ? 30 : 0, .5); if (a) q.say(function* () { a.base = 'sad'; yield .7; a.act = null; a.base = 'idle'; a.look = null; a.go(q.W / 2 + 60, .5, 84); if (!inn) { yield .6; hit(); } }()); if (inn) { const b = q.man(inn, calm() ? 0 : -q.W / 2 - 30, .5); q.say(function* () { yield a ? 1 : .2; b.go(0, .5, 96); yield there(b); b.look = [0, 3]; hit(); b.act = 'chest'; yield .3; b.act = 'cheerA'; FXS.fx('cheer'); yield .9; b.act = null; b.base = 'hips'; }()); } return q; };
 
 /* ---------- THE SHEET. What changed is seen first, and then the words, few ---------- */
-const LAND = { level: [1500, 700], hire: [2300, 1200], fire: [1500, 900] };
+const LATE = { level: [2600, 1100], hire: [2900, 1200], fire: [1700, 900] };
 function play(kind, d) { return new Promise(left => {
-  const full = PACE.full(d.pace), { job: j, now: w, was: a } = d, go = w || a, T = calm() ? 60 : LAND[kind][full ? 0 : 1] / U.base, from = a ? main(j, a) : 0, to = w ? main(j, w) : 0;
+  const full = PACE.full(d.pace), { job: j, now: w, was: a } = d, go = w || a, T = calm() ? 60 : LATE[kind][full ? 0 : 1] / U.base, from = a ? main(j, a) : 0, to = w ? main(j, w) : 0;
   open(`<div class="scroll stx" data-show="${kind}"><div class="st"></div><div class="stn"><small>${X.JOBS[j]}${w ? ` · ${F.tier(w)}` : ''}</small><h2>${go.n}</h2></div>${w ? steps(j, w, { from: kind === 'level' ? F.level(a) : .5, plain: 1 }) : ''}<p class="stv"><span>${OF[j]}</span><b data-at="${from}">${from}%</b><span>${WAY[j]}</span></p><div class="land">${d.got && d.got.length ? `<div class="brg">${d.got.map(i => `<span>${K.tile(i, 40)}${BOOK.D[i].n}</span>`).join('')}</div>` : ''}${d.say ? `<p class="stsay">"${d.say}"${d.by ? `<small>${d.by}</small>` : ''}</p>` : ''}</div></div><div class="foot">${K.go('Good', '', '', 'data-do')}</div>`, s => {
-    const el = s.querySelector('.st'), kit = d.kit; if (kind === 'level') { WORK[j](el, kit, !full); requestAnimationFrame(() => fly(Math.min(6, Math.ceil(d.cost / 10)), el)); } else swap(el, d.out, d.inn);
-    const bars = [...s.querySelectorAll('.st5 span')], n = w ? F.level(w) : 0, live = () => s.querySelector('.stx') && bars.every(b => b.isConnected);
+    const el = s.querySelector('.st'), kit = d.kit; const bars = [...s.querySelectorAll('.st5>span')], n = w ? F.level(w) : 0, live = () => s.querySelector('.stx') && bars.every(b => b.isConnected);
     const fill = k => { const b = bars[k - 1]; if (!b) return; b.className = 'on pop'; FXS.fx('coin', k); }, num = () => { const e = s.querySelector('.stv b'); K.count(e, to, v => v + '%', 800); };
-    setTimeout(() => { if (!live()) return; if (kind === 'level') fill(n); else for (let k = 1; k <= n; k++) setTimeout(() => live() && fill(k), calm() ? 0 : (k - 1) * 170 / U.base); num(); setTimeout(() => { if (!live()) return; s.querySelector('.stx').classList.add('done'); FXS.fx(kind === 'fire' ? 'stamp' : 'win'); }, calm() ? 0 : 850 / U.base); }, T);
+    /* when it happens on the floor, the bar fills. Never later than LATE, on a phone that is slow */
+    let once = 0; function hit() { if (once++ || !live()) return; if (kind === 'level') fill(n); else for (let k = 1; k <= n; k++) setTimeout(() => live() && fill(k), calm() ? 0 : (k - 1) * 170 / U.base); num(); setTimeout(() => { if (!live()) return; s.querySelector('.stx').classList.add('done'); FXS.fx(kind === 'fire' ? 'stamp' : 'win'); }, calm() ? 0 : 850 / U.base); } setTimeout(hit, T);
+    if (kind === 'level') { WORK[j](el, kit, !full, hit); requestAnimationFrame(() => fly(Math.min(6, Math.ceil(d.cost / 10)), el)); } else swap(el, d.out, d.inn, hit);
     on('[data-do]', () => shut(), s); PACE.hold(s, d.pace, { key: '[data-do],[data-x]' });
   }, left, 'worksheet');
 }); }
