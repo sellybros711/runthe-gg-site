@@ -31,7 +31,7 @@ function book(B) {
   return O;
 }
 /* XP, ONE LOOK: the skill's own icon and color and the number the engine gives (SIM.called). fold: one entry a man and skill */
-const SK = { S: 'shoot', I: 'inside', P: 'plays', D: 'def' }, xpOf = (sk, n) => `<em class="bxp" style="--c:${K.COL[SK[sk]]}">${K.chip(SK[sk], 18)}+${n} XP</em>`, fold = l => Object.values(l.reduce((a, x) => { const k = x.i + x.sk; (a[k] = a[k] || { i: x.i, sk: x.sk, n: 0 }).n += x.n; return a; }, {}));
+const SK = { S: 'shoot', I: 'inside', P: 'plays', D: 'def' }, xpOf = (sk, n) => `<em class="bxp" style="--c:${K.COL[SK[sk]]}">${K.chip(SK[sk], 18)}+${K.xp(n)} XP</em>`, fold = l => Object.values(l.reduce((a, x) => { const k = x.i + x.sk; (a[k] = a[k] || { i: x.i, sk: x.sk, n: 0 }).n += x.n; return a; }, {}));
 const learned = l => l && l.length ? `<div class="lab">Your calls paid off</div><div class="mat bxl">${fold(l).map(x => { const m = U.S.roster.find(q => q.i === x.i); if (!m) return ''; const q = barOf(m, x.sk); return `<div data-pay="${m.i},${x.sk},${q.v},${q.at}"><span>${m.n}</span>${xpOf(x.sk, x.n)}${K.xpbar(q)}${K.xpnum(q, null, { bare: 1 })}</div>`; }).join('')}</div>` : '',
   /* the bar of that skill, as everywhere else. It stands where he was until the stretch is closed and the engine has given it to him. paid: then it goes to where he is now, when it is looked at */
   barOf = (m, sk) => ({ ...U.xpq(SIM.bars(U.S, m).sk[sk], K.COL[SK[sk]]), down: false }),   /* this is what he won, so it is never the red of a man who slips */
